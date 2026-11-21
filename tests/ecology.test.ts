@@ -335,6 +335,16 @@ describe('campaign rules', () => {
 });
 
 describe('campaign economy', () => {
+  it('expedition mode keeps seasons, disturbances and objectives but drops crew and budget limits', () => {
+    const sim = new WatershedSim({ mode: 'expedition' });
+    expect(sim.objectives).toHaveLength(7);
+    expect(sim.costOf('plant:speckled_alder')).toBe(0);
+    const banks = riparianBanks(sim).slice(0, CREW_ACTIONS_PER_DAY + 4);
+    expect(banks.every((b) => sim.plant(b.x, b.z, 'speckled_alder').ok)).toBe(true);
+    sim.advanceDay(46);
+    expect(sim.seasonInfo().season).toBe('winter');
+  });
+
   it('charges data-driven costs and blocks purchases the budget cannot cover', () => {
     const sim = new WatershedSim({ mode: 'campaign' });
     const start = sim.funds;

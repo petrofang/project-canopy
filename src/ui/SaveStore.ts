@@ -11,7 +11,10 @@ export interface ExpeditionSave {
 export interface Settings {
   sensitivity: number;
   volume: number;
+  quality: 'low' | 'medium' | 'high';
 }
+
+const DEFAULT_SETTINGS: Settings = { sensitivity: 1, volume: 0.8, quality: 'medium' };
 
 function storage(): Storage | null {
   try {
@@ -50,9 +53,9 @@ export const SaveStore = {
   },
   get settings(): Settings {
     try {
-      return { sensitivity: 1, volume: 0.8, ...JSON.parse(storage()?.getItem(SETTINGS_KEY) ?? '{}') };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(storage()?.getItem(SETTINGS_KEY) ?? '{}') };
     } catch {
-      return { sensitivity: 1, volume: 0.8 };
+      return { ...DEFAULT_SETTINGS };
     }
   },
   set settings(s: Settings) {

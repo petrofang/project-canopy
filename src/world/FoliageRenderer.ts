@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { hash, instanceColor, instanceIndex, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
+import { hash, instanceColor, instanceIndex, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLORA, GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { FloraForm, Season, Tile } from '../sim/Types';
-import { HALF_EXTENT, TERRAIN_HALF, TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
+import { TERRAIN_HALF, TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 
 export interface PartSpec {
   geometry: THREE.BufferGeometry;
@@ -31,7 +31,9 @@ export const windStrength = uniform(1);
  */
 export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, side });
-  const h = positionLocal.y.max(0);
+  // Height above the plant's own base. positionLocal is already instance-transformed (world
+  // elevation), which made trees on high ridges whip tens of metres.
+  const h = positionGeometry.y.max(0);
   const phase = hash(instanceIndex).mul(6.283);
   const gust = sin(time.mul(1.6).add(phase)).mul(0.6).add(sin(time.mul(0.55).add(phase.mul(0.37))).mul(0.4));
   const sway = gust.mul(windStrength).mul(flex).mul(h.mul(h));
@@ -332,7 +334,6 @@ interface SpeciesBatch {
   colonies: Map<string, InstanceRecord[]>;
 }
 
-const GRASS_RADIUS = 38;
 const GRASS_CELL = 0.9;
 const MAX_GRASS = 16000;
 const KNOTWEED_PER_TILE = 30;
@@ -395,6 +396,13 @@ export class FoliageRenderer {
   private season: Season = 'spring';
   private growing = true;
   private grassDirty = true;
+  /** Radius (m) of the grass disc around the viewer; scaled by the quality setting. */
+  grassRadius = 38;
+
+  setGrassRadius(r: number): void {
+    this.grassRadius = r;
+    this.grassDirty = true;
+  }
 
   constructor(sim: WatershedSim, terrain: TerrainMesh) {
     this.sim = sim;
@@ -524,11 +532,11 @@ export class FoliageRenderer {
     const wild = new THREE.Color(0x7a8644);
     const tint = new THREE.Color();
     let n = 0;
-    const r2 = GRASS_RADIUS * GRASS_RADIUS;
-    const i0 = Math.floor((cx - GRASS_RADIUS) / GRASS_CELL);
-    const i1 = Math.floor((cx + GRASS_RADIUS) / GRASS_CELL);
-    const j0 = Math.floor((cz - GRASS_RADIUS) / GRASS_CELL);
-    const j1 = Math.floor((cz + GRASS_RADIUS) / GRASS_CELL);
+    const r2 = this.grassRadius * this.grassRadius;
+    const i0 = Math.floor((cx - this.grassRadius) / GRASS_CELL);
+    const i1 = Math.floor((cx + this.grassRadius) / GRASS_CELL);
+    const j0 = Math.floor((cz - this.grassRadius) / GRASS_CELL);
+    const j1 = Math.floor((cz + this.grassRadius) / GRASS_CELL);
     for (let j = j0; j <= j1 && n < MAX_GRASS; j++) {
       for (let i = i0; i <= i1 && n < MAX_GRASS; i++) {
         const seed = i * 73.1 + j * 157.3;
@@ -543,7 +551,7 @@ export class FoliageRenderer {
         const tile = cell ? this.sim.tile(cell[0], cell[1]) : undefined;
         const cover = tile ? tile.grassCover * (1 - tile.invasive * 0.7) : 0.55 * (1 - clamp(fbm(x * 0.02, z * 0.02) * 1.4 - 0.45));
         if (rnd(seed + 2) > 0.3 + cover * 1.1) continue;
-        if (this.terrain.normalAt(x, z, this.v).y < 0.82) continue;
+        if (this.terrain.sampleFlatness(x, z) < 0.82) continue;
         if (tile) {
           tint.copy(dry).lerp(lush, clamp(tile.soil.moisture * 0.7 + tile.soil.nitrogen * 0.6));
         } else tint.copy(wild);
@@ -551,10 +559,10 @@ export class FoliageRenderer {
         else if (this.season === 'winter') tint.copy(winter);
         else if (this.season === 'summer') tint.lerp(dry, 0.15);
         tint.multiplyScalar(0.85 + rnd(seed + 5) * 0.3);
-        const fade = 1 - THREE.MathUtils.smoothstep(Math.sqrt(dist2), GRASS_RADIUS * 0.7, GRASS_RADIUS);
+        const fade = 1 - THREE.MathUtils.smoothstep(Math.sqrt(dist2), this.grassRadius * 0.7, this.grassRadius);
         const scale = (0.7 + rnd(seed + 3) * 0.6 + (tile?.grassCover ?? 0.4) * 0.5) * fade * (this.season === 'winter' ? 0.7 : 1);
         this.q.setFromAxisAngle(this.v.set(0, 1, 0), rnd(seed + 4) * 6.28);
-        this.m.compose(this.v.set(x, this.terrain.heightAt(x, z) - 0.03, z), this.q, this.s.setScalar(Math.max(0.001, scale)));
+        this.m.compose(this.v.set(x, this.terrain.sampleHeight(x, z) - 0.03, z), this.q, this.s.setScalar(Math.max(0.001, scale)));
         this.grass.setMatrixAt(n, this.m);
         this.grass.setColorAt(n, tint);
         n++;
@@ -648,10 +656,5 @@ export class FoliageRenderer {
     if (this.grassDirty || Math.hypot(viewer.x - this.grassCenter.x, viewer.z - this.grassCenter.y) > 6) {
       this.rebuildGrass(viewer.x, viewer.z);
     }
-  }
-
-  /** True when a world point lies inside the restorable reach. */
-  static inReach(wx: number, wz: number): boolean {
-    return Math.abs(wx) < HALF_EXTENT && Math.abs(wz) < HALF_EXTENT;
   }
 }

@@ -7,13 +7,21 @@ import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
 import { Player } from './Player';
 import { Soundscape } from './Soundscape';
-import { FALL_Z, HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
+import { HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
 import { WaterSystem } from './WaterSystem';
+import { Waterfall } from './Waterfall';
 import { WildlifeRenderer } from './WildlifeRenderer';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
 const DAWN = 0.25;
+
+export type Quality = 'low' | 'medium' | 'high';
+const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: number; lod: number }> = {
+  low: { pixelRatio: 0.75, shadow: 1024, grass: 24, lod: 110 },
+  medium: { pixelRatio: 1, shadow: 2048, grass: 34, lod: 170 },
+  high: { pixelRatio: 1.5, shadow: 2048, grass: 44, lod: 260 },
+};
 
 export interface GroundTarget {
   point: THREE.Vector3;
@@ -31,6 +39,7 @@ export class SceneManager {
   readonly foliage: FoliageRenderer;
   readonly wildlife: WildlifeRenderer;
   readonly landscape: Landscape;
+  readonly waterfall: Waterfall;
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
@@ -54,6 +63,7 @@ export class SceneManager {
   private healthCache = 0;
   private healthTimer = 0;
   private lightningTimer = 12;
+  private lodTimer = 0;
   private readonly falls: THREE.Vector3;
 
   private constructor(container: HTMLElement, sim: WatershedSim) {
@@ -75,7 +85,8 @@ export class SceneManager {
     this.foliage = new FoliageRenderer(sim, this.terrain);
     this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
     this.landscape = new Landscape(this.terrain);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.wildlife.group, this.landscape.group);
+    this.waterfall = new Waterfall(this.terrain);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.wildlife.group, this.landscape.group, this.waterfall.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -93,7 +104,7 @@ export class SceneManager {
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
-    this.falls = new THREE.Vector3(this.terrain.axisX(FALL_Z), this.terrain.waterLevelAt(FALL_Z), FALL_Z);
+    this.falls = this.waterfall.base;
 
     window.addEventListener('resize', () => this.resize());
   }
@@ -125,6 +136,22 @@ export class SceneManager {
 
   setTimeOfDay(preset: TimePreset): void {
     this.atmosphere.setPreset(preset);
+  }
+
+  /** Trades fidelity for frame rate: resolution, shadow detail, grass and forest detail distances. */
+  setQuality(level: Quality): void {
+    const q = QUALITY[level];
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    const shadow = this.atmosphere.sun.shadow;
+    if (shadow.mapSize.x !== q.shadow) {
+      shadow.mapSize.set(q.shadow, q.shadow);
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
+    this.foliage.setGrassRadius(q.grass);
+    this.landscape.lodDistance = q.lod;
+    this.landscape.updateLod(this.camera.position);
   }
 
   /** 24h clock string for the current phase, in 10-minute steps. */
@@ -266,7 +293,13 @@ export class SceneManager {
     }
 
     this.water.tick(dt);
+    this.waterfall.tick(dt, this.atmosphere.daylight);
     this.foliage.tick(dt, this.camera.position);
+    this.lodTimer -= dt;
+    if (this.lodTimer <= 0) {
+      this.lodTimer = 0.5;
+      this.landscape.updateLod(this.camera.position);
+    }
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);

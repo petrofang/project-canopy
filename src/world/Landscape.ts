@@ -5,6 +5,8 @@ import { bake, makeInstanced, rnd, tintable, windMaterial, type PartSpec } from 
 
 const FAR_SIZE = 1800;
 const FAR_SEGMENTS = 300;
+const FOREST_CHUNK = 150;
+const LOD_DISTANCE = 190;
 const SPRUCE = 2600;
 const BIRCH = 700;
 const ROCKS = 260;
@@ -54,8 +56,24 @@ function birchGeometry(): THREE.BufferGeometry {
   return bake(parts);
 }
 
+/** Distant spruce: a few stacked cones read the same at range for a fraction of the vertices. */
+function spruceLodGeometry(): THREE.BufferGeometry {
+  return bake([
+    { geometry: new THREE.CylinderGeometry(0.1, 0.25, 3, 5), color: 0x4a3c30, position: [0, 1.5, 0] },
+    { geometry: new THREE.ConeGeometry(2.6, 5, 7), color: 0x263c25, position: [0, 3.8, 0] },
+    { geometry: new THREE.ConeGeometry(1.7, 4.5, 7), color: 0x2a4428, position: [0, 6.8, 0] },
+  ]);
+}
+
+function birchLodGeometry(): THREE.BufferGeometry {
+  return bake([
+    { geometry: new THREE.CylinderGeometry(0.1, 0.14, 7, 5), color: 0xd0cabb, position: [0, 3.5, 0] },
+    { geometry: new THREE.IcosahedronGeometry(1, 1), color: 0x5a7a3a, position: [0, 8.2, 0], scale: [2.3, 2.2, 2.3], softNormals: 0.6 },
+  ]);
+}
+
 function boulderGeometry(seed: number): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 3);
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 2);
   g.deleteAttribute('uv');
   g.deleteAttribute('normal');
   g = mergeVertices(g);
@@ -81,6 +99,9 @@ export class Landscape {
   private readonly flames: THREE.Mesh[] = [];
   private readonly terrain: TerrainMesh;
   private farHeights!: Float32Array;
+  /** Distance at which forest chunks switch to low-detail trees. */
+  lodDistance = LOD_DISTANCE;
+  private readonly chunks: Array<{ x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh }> = [];
 
   constructor(terrain: TerrainMesh) {
     this.terrain = terrain;
@@ -150,16 +171,27 @@ export class Landscape {
   }
 
   private buildForest(): void {
-    const spruce = makeInstanced(spruceGeometry(), windMaterial(0.0009), SPRUCE);
-    const birch = makeInstanced(birchGeometry(), windMaterial(0.0015), BIRCH);
-    const m = new THREE.Matrix4();
+    const detail = { spruce: spruceGeometry(), birch: birchGeometry() };
+    const lod = { spruce: spruceLodGeometry(), birch: birchLodGeometry() };
+    const mats = { spruce: windMaterial(0.0009), birch: windMaterial(0.0015) };
+    const lodMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9 });
+    type Kind = 'spruce' | 'birch';
+    const buckets = new Map<string, { kind: Kind; cx: number; cz: number; m: THREE.Matrix4[]; c: THREE.Color[] }>();
+    const add = (kind: Kind, wx: number, wz: number, m: THREE.Matrix4, c: THREE.Color) => {
+      const ci = Math.floor(wx / FOREST_CHUNK);
+      const cj = Math.floor(wz / FOREST_CHUNK);
+      const key = `${kind}:${ci},${cj}`;
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = { kind, cx: (ci + 0.5) * FOREST_CHUNK, cz: (cj + 0.5) * FOREST_CHUNK, m: [], c: [] }));
+      b.m.push(m);
+      b.c.push(c);
+    };
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
     const nrm = new THREE.Vector3();
-    const tint = new THREE.Color();
     let ns = 0;
     let nb = 0;
-    for (let i = 0; i < 60000 && (ns < SPRUCE || nb < BIRCH); i++) {
+    for (let i = 0; i < 80000 && (ns < SPRUCE || nb < BIRCH); i++) {
       const wx = (rnd(i * 1.13) - 0.5) * FAR_SIZE * 0.72;
       const wz = (rnd(i * 2.71 + 9) - 0.5) * FAR_SIZE * 0.72;
       const inReach = Math.abs(wx) < HALF_EXTENT + 6 && Math.abs(wz) < HALF_EXTENT + 6;
@@ -172,27 +204,44 @@ export class Landscape {
       if (open || rnd(i + 5) > density * 1.6) continue;
       this.terrain.normalAt(wx, wz, nrm);
       if (nrm.y < 0.55) continue;
-      const y = this.terrain.heightAt(wx, wz) - 0.2;
+      const y = this.surfaceAt(wx, wz) - 0.2;
       q.setFromAxisAngle(up, rnd(i + 7) * 6.28);
       const conifer = rnd(i + 11) < 0.72 || Math.abs(wz - FALL_Z) < 60;
       if (conifer && ns < SPRUCE) {
         const s = 1.1 + rnd(i + 13) * 1.1;
-        m.compose(new THREE.Vector3(wx, y, wz), q, new THREE.Vector3(s, s * (0.9 + rnd(i + 17) * 0.4), s));
-        spruce.setMatrixAt(ns, m);
-        spruce.setColorAt(ns++, tint.setHSL(0.28 + rnd(i) * 0.05, 0.25, 0.75 + rnd(i + 1) * 0.4));
+        add('spruce', wx, wz, new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), q, new THREE.Vector3(s, s * (0.9 + rnd(i + 17) * 0.4), s)), new THREE.Color().setHSL(0.28 + rnd(i) * 0.05, 0.25, 0.75 + rnd(i + 1) * 0.4));
+        ns++;
       } else if (!conifer && nb < BIRCH) {
         const s = 0.9 + rnd(i + 19) * 0.6;
-        m.compose(new THREE.Vector3(wx, y, wz), q, new THREE.Vector3(s, s, s));
-        birch.setMatrixAt(nb, m);
-        birch.setColorAt(nb++, tint.setHSL(0.18 + rnd(i) * 0.06, 0.25, 0.75 + rnd(i + 2) * 0.4));
+        add('birch', wx, wz, new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), q, new THREE.Vector3(s, s, s)), new THREE.Color().setHSL(0.18 + rnd(i) * 0.06, 0.25, 0.75 + rnd(i + 2) * 0.4));
+        nb++;
       }
     }
-    spruce.count = ns;
-    birch.count = nb;
-    for (const mesh of [spruce, birch]) {
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
+    // One culled mesh pair per chunk: full detail nearby, a cheap silhouette in the distance.
+    for (const b of buckets.values()) {
+      const near = new THREE.InstancedMesh(detail[b.kind], mats[b.kind], b.m.length);
+      const far = new THREE.InstancedMesh(lod[b.kind], lodMat, b.m.length);
+      for (const mesh of [near, far]) {
+        b.m.forEach((m, k) => {
+          mesh.setMatrixAt(k, m);
+          mesh.setColorAt(k, b.c[k]);
+        });
+        mesh.computeBoundingSphere();
+        mesh.receiveShadow = true;
+        this.group.add(mesh);
+      }
+      near.castShadow = true;
+      this.chunks.push({ x: b.cx, z: b.cz, near, far });
+    }
+  }
+
+  /** Swaps chunk detail levels by distance from the viewer. */
+  updateLod(viewer: THREE.Vector3): void {
+    const d2 = this.lodDistance * this.lodDistance;
+    for (const c of this.chunks) {
+      const near = (c.x - viewer.x) ** 2 + (c.z - viewer.z) ** 2 < d2;
+      c.near.visible = near;
+      c.far.visible = !near;
     }
   }
 
@@ -202,8 +251,11 @@ export class Landscape {
     const counts = [0, 0, 0];
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
+    const q2 = new THREE.Quaternion();
     const e = new THREE.Euler();
     const c = new THREE.Color();
+    const up = new THREE.Vector3(0, 1, 0);
+    const nrm = new THREE.Vector3();
     for (let i = 0; i < 9000 && counts.reduce((a, b) => a + b, 0) < ROCKS * 3; i++) {
       const wx = (rnd(i * 3.7) - 0.5) * 520;
       const wz = (rnd(i * 5.3 + 2) - 0.5) * 520;
@@ -216,11 +268,14 @@ export class Landscape {
       const k = i % 3;
       if (counts[k] >= ROCKS) continue;
       const s = nearBank ? 0.35 + rnd(i + 2) ** 2 * 1.4 : 0.8 + rnd(i + 2) ** 2 * 3.5;
-      e.set(rnd(i + 3) * 0.6, rnd(i + 4) * 6.28, rnd(i + 5) * 0.6);
-      m.compose(new THREE.Vector3(wx, this.terrain.heightAt(wx, wz) - s * 0.25, wz), q.setFromEuler(e), new THREE.Vector3(s, s, s));
+      // Seat each boulder into the slope: tilt toward the surface normal and bury its lower half.
+      this.terrain.normalAt(wx, wz, nrm);
+      q.setFromUnitVectors(up, nrm).multiply(q2.setFromEuler(e.set((rnd(i + 3) - 0.5) * 0.4, rnd(i + 4) * 6.28, (rnd(i + 5) - 0.5) * 0.4)));
+      const bury = nrm.y < 0.8 ? 0.55 : 0.35;
+      m.compose(new THREE.Vector3(wx, this.surfaceAt(wx, wz) - s * bury, wz), q, new THREE.Vector3(s, s, s));
       meshes[k].setMatrixAt(counts[k], m);
       // Granite greys with moss and lichen tints.
-      c.setHSL(0.1 + rnd(i + 6) * 0.15, 0.06 + rnd(i + 7) * 0.12, 0.3 + rnd(i + 8) * 0.18);
+      c.setHSL(0.1 + rnd(i + 6) * 0.15, 0.05 + rnd(i + 7) * 0.1, 0.36 + rnd(i + 8) * 0.14);
       meshes[k].setColorAt(counts[k]++, c);
     }
     meshes.forEach((mesh, k) => {
@@ -239,7 +294,7 @@ export class Landscape {
       if (fbm(wx * 0.012, wz * 0.012) < 0.45) continue;
       e.set(0, rnd(i + 1) * 6.28, 0);
       const s = 0.7 + rnd(i + 2) * 0.6;
-      m.compose(new THREE.Vector3(wx, this.terrain.heightAt(wx, wz) + 0.15, wz), q.setFromEuler(e), new THREE.Vector3(s, s, s));
+      m.compose(new THREE.Vector3(wx, this.surfaceAt(wx, wz) + 0.15, wz), q.setFromEuler(e), new THREE.Vector3(s, s, s));
       logs.setMatrixAt(n++, m);
     }
     logs.count = n;

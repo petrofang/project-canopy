@@ -174,6 +174,7 @@ export class TerrainMesh {
   /** Stream x position sampled every 2 m of z, for valley-axis queries. */
   private readonly axis: Float32Array;
   private readonly fallsX: number;
+  private readonly positions: Float32Array;
   private overlayMesh: THREE.Mesh | null = null;
 
   constructor(sim: WatershedSim) {
@@ -203,6 +204,7 @@ export class TerrainMesh {
     }
     this.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
     this.geometry.computeVertexNormals();
+    this.positions = pos.array as Float32Array;
 
     const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
     // Two octaves of procedural grain stand in for ground textures.
@@ -289,6 +291,33 @@ export class TerrainMesh {
     return base + channel + terrace + rolling + walls + micro;
   }
 
+  /** Fast bilinear height lookup from the built mesh (for bulk scattering). */
+  sampleHeight(wx: number, wz: number): number {
+    const n = SEGMENTS;
+    const fx = ((wx + TERRAIN_HALF) / (TERRAIN_HALF * 2)) * n;
+    const fz = ((wz + TERRAIN_HALF) / (TERRAIN_HALF * 2)) * n;
+    if (fx < 0 || fz < 0 || fx >= n || fz >= n) return this.heightAt(wx, wz);
+    const i = Math.floor(fx);
+    const j = Math.floor(fz);
+    const tx = fx - i;
+    const tz = fz - j;
+    const a = this.positions;
+    const r = n + 1;
+    const h00 = a[(j * r + i) * 3 + 1];
+    const h10 = a[(j * r + i + 1) * 3 + 1];
+    const h01 = a[((j + 1) * r + i) * 3 + 1];
+    const h11 = a[((j + 1) * r + i + 1) * 3 + 1];
+    return (h00 + (h10 - h00) * tx) * (1 - tz) + (h01 + (h11 - h01) * tx) * tz;
+  }
+
+  /** Surface normal's y component from mesh samples (1 = flat). */
+  sampleFlatness(wx: number, wz: number): number {
+    const e = 0.6;
+    const hx = this.sampleHeight(wx + e, wz) - this.sampleHeight(wx - e, wz);
+    const hz = this.sampleHeight(wx, wz + e) - this.sampleHeight(wx, wz - e);
+    return (2 * e) / Math.hypot(hx, 2 * e, hz);
+  }
+
   waterLevelAt(wz: number): number {
     return valleyGrade(wz) - WATER_BELOW_GRADE;
   }
@@ -303,11 +332,6 @@ export class TerrainMesh {
     const hx = this.heightAt(wx + e, wz) - this.heightAt(wx - e, wz);
     const hz = this.heightAt(wx, wz + e) - this.heightAt(wx, wz - e);
     return out.set(-hx, 2 * e, -hz).normalize();
-  }
-
-  tileSurfaceY(x: number, z: number): number {
-    const [wx, wz] = tileCenterXZ(x, z);
-    return this.heightAt(wx, wz);
   }
 
   private computeTileColor(tile: Tile, season: Season, out: THREE.Color): void {

@@ -279,11 +279,6 @@ export class WatershedSim {
     return out;
   }
 
-  upstreamOf(tile: Tile): Tile | undefined {
-    const i = this.streamPath.indexOf(tile);
-    return i > 0 ? this.streamPath[i - 1] : undefined;
-  }
-
   seasonInfo(): SeasonEffects {
     return this.flags.seasons ? seasonEffects(this.day) : NEUTRAL_SEASON;
   }

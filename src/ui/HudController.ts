@@ -139,6 +139,7 @@ export class HudController {
             <label>Mouse sensitivity <input type="range" min="0.3" max="2.5" step="0.05" data-set="sensitivity"></label>
             <label>Volume <input type="range" min="0" max="1" step="0.05" data-set="volume"></label>
             <label>Light <select data-set="time"><option value="cycle">Natural cycle</option><option value="dawn">Hold dawn</option><option value="noon">Hold noon</option><option value="dusk">Hold dusk</option><option value="night">Hold night</option></select></label>
+            <label>Quality <select data-set="quality"><option value="low">Low (fastest)</option><option value="medium">Medium</option><option value="high">High</option></select></label>
           </div>
         </div>
       </div>
@@ -213,7 +214,8 @@ export class HudController {
           return;
         }
         const s = SaveStore.settings;
-        s[key as 'sensitivity' | 'volume'] = Number(input.value);
+        if (key === 'quality') s.quality = input.value as typeof s.quality;
+        else s[key as 'sensitivity' | 'volume'] = Number(input.value);
         SaveStore.settings = s;
         this.applySettings();
       }),
@@ -228,7 +230,10 @@ export class HudController {
     const s = SaveStore.settings;
     this.scene.player.sensitivity = 0.0022 * s.sensitivity;
     this.scene.sound.setVolume(s.volume);
+    this.scene.setQuality(s.quality);
     this.el.pause?.querySelectorAll<HTMLInputElement>('input[data-set]').forEach((i) => (i.value = String(s[i.dataset.set as 'sensitivity' | 'volume'])));
+    const q = this.el.pause?.querySelector<HTMLSelectElement>('select[data-set="quality"]');
+    if (q) q.value = s.quality;
   }
 
   private showPause(show: boolean): void {
