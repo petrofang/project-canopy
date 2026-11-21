@@ -1,4 +1,4 @@
-export type TitleChoice = 'continue' | 'campaign' | 'sandbox';
+export type TitleChoice = 'continue' | 'expedition' | 'sandbox';
 
 /** Opening screen shown while the 3D world streams in behind it. */
 export class TitleScreen {
@@ -10,16 +10,17 @@ export class TitleScreen {
     this.root.innerHTML = `
       <div class="title-card glass">
         <h1>Project Canopy</h1>
-        <p class="subtitle">Watershed restoration field survey</p>
-        <p class="lede">A silted, sun-baked stream winds through cleared meadow. Shade it, stabilize its banks and
-        aerate its riffles until sensitive species return.</p>
+        <p class="subtitle">A watershed restoration expedition</p>
+        <p class="lede">At the head of a quiet valley, a silted, sun-baked stream winds through cleared meadow.
+        Walk its banks, read its soil and water, and coax it back to life: shade, stone, roots and time.</p>
         <div class="title-actions">
-          ${hasSave ? '<button data-choice="continue" class="primary">Continue survey</button>' : ''}
-          <button data-choice="campaign" class="${hasSave ? '' : 'primary'}">New campaign
-            <small>Seasons, storms, invasives and beavers. Six crew actions a day. Seven objectives.</small></button>
-          <button data-choice="sandbox">Sandbox
-            <small>Seasons only. Unlimited crew, no objectives or disturbances.</small></button>
+          ${hasSave ? '<button data-choice="continue" class="primary">Continue expedition</button>' : ''}
+          <button data-choice="expedition" class="${hasSave ? '' : 'primary'}">New expedition
+            <small>Seasons, storms, invasives and beavers. Seven objectives with deadlines.</small></button>
+          <button data-choice="sandbox">Sandbox expedition
+            <small>Seasons only. No deadlines or disturbances. Wander and experiment.</small></button>
         </div>
+        <p class="muted small">Best with headphones.</p>
         <p class="loading-note muted small">Loading 3D watershed…</p>
       </div>`;
     parent.appendChild(this.root);

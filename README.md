@@ -18,7 +18,7 @@ npm run dev        # http://localhost:5173
 
 ## Game modes
 
-- **Campaign:** seasons, random disturbances, a crew of 6 actions per day, and seven objectives with deadlines. You lose if Watershed Health stays at 8 or below for 5 days, or the final deadline passes.
+- **Campaign:** seasons, random disturbances, a budget, a crew of 6 actions per day, and seven objectives with deadlines. Every intervention has a price set in `src/data` (species, amendments and `economy.json`). Funds come from a daily grant, a stipend for each indicator species present, first-sighting awards and objective rewards. You lose if Watershed Health stays at 8 or below for 5 days, or the final deadline passes.
 - **Sandbox:** seasons and plant maturity only. Unlimited actions, no objectives or disturbances.
 - **Lab** (code only, `new WatershedSim()`): no seasons, disturbances or limits. The unit tests use it as the baseline.
 
@@ -49,9 +49,9 @@ The progress autosaves to `localStorage`. The ☰ menu starts new games, saves, 
 
 ```
 src/
-  data/    species.json, amendments.json, objectives.json
-  sim/     WatershedSim (engine, persistence, undo), Seasons, Disturbances, Diagnostics, Rng, Types
-  world/   SceneManager, TerrainMesh (+ analysis overlay), WaterSystem, FoliageRenderer, WildlifeRenderer, OverlayRamps
+  data/    species.json, amendments.json, objectives.json, economy.json
+  sim/     WatershedSim (engine, economy, persistence, undo), Seasons, Disturbances, Diagnostics, Rng, Types
+  world/   SceneManager, Atmosphere (sky, day/night, fog, light shafts), TerrainMesh (+ analysis overlay), WaterSystem, FoliageRenderer, WildlifeRenderer, OverlayRamps
   ui/      HudController, TitleScreen, Tutorial, SaveStore, MicroscopeModal, LitmusOverlay, style.css
 tests/     ecology.test.ts (vitest), smoke.mjs (browser smoke test)
 ```

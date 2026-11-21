@@ -1,0 +1,8 @@
+{
+  "startingFunds": 200,
+  "dailyGrant": 5,
+  "stipendPerSpecies": { "tolerant": 0, "facultative": 1, "sensitive": 3 },
+  "firstSightingBonus": { "tolerant": 0, "facultative": 10, "sensitive": 20 },
+  "objectiveReward": 40,
+  "costs": { "riffle": 10, "clearInvasive": 4, "removeDam": 6 }
+}

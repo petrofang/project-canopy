@@ -34,6 +34,8 @@ export class MicroscopeModal {
   private raf = 0;
   private last = 0;
   private open = false;
+  /** Fired after the eyepiece closes (used to recapture the mouse). */
+  onClose: (() => void) | null = null;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -133,9 +135,11 @@ export class MicroscopeModal {
   }
 
   close(): void {
+    if (!this.open) return;
     this.open = false;
     cancelAnimationFrame(this.raf);
     this.root.classList.add('hidden');
+    this.onClose?.();
   }
 
   private step(dt: number, t: number): void {

@@ -7,7 +7,7 @@ async function main(): Promise<void> {
   const app = document.querySelector<HTMLDivElement>('#app')!;
   app.innerHTML = '<div id="viewport"></div><div id="hud"></div>';
 
-  const sim = new WatershedSim({ mode: 'campaign' });
+  const sim = new WatershedSim({ mode: 'expedition' });
   const title = new TitleScreen(app, SaveStore.hasSave());
 
   // Three.js and the HUD live in lazily loaded chunks so the title screen paints immediately.
@@ -18,29 +18,34 @@ async function main(): Promise<void> {
   });
 
   const choice = await title.choose();
+  const save = choice === 'continue' ? SaveStore.read() : null;
   let restored = false;
-  if (choice === 'continue') {
+  if (save) {
     try {
-      sim.load(SaveStore.read()!);
+      sim.load(save.sim);
       restored = true;
     } catch (err) {
       console.warn('Discarding unreadable save', err);
     }
   }
-  if (!restored) sim.reset(choice === 'sandbox' ? 'sandbox' : 'campaign');
+  if (!restored) sim.reset(choice === 'sandbox' ? 'sandbox' : 'expedition');
 
   const loading = document.createElement('div');
   loading.className = 'loading';
-  loading.textContent = 'Surveying the watershed…';
+  loading.textContent = 'Walking down to the valley…';
   app.appendChild(loading);
   const { scene, HudController } = await worldReady;
   loading.remove();
-  new HudController(app.querySelector('#hud')!, sim, scene, {
-    startTutorial: choice === 'campaign' && !SaveStore.tutorialDone,
+  if (restored && save) {
+    scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
+    scene.atmosphere.phase = save.phase;
+  }
+  const hud = new HudController(app.querySelector('#hud')!, sim, scene, {
+    startTutorial: !restored && choice === 'expedition' && !SaveStore.tutorialDone,
   });
 
   // Exposed for debugging and the smoke test.
-  Object.assign(window, { canopy: { sim, scene } });
+  Object.assign(window, { canopy: { sim, scene, hud: hud.debug } });
 }
 
 main().catch((err) => {

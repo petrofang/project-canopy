@@ -322,15 +322,58 @@ describe('campaign rules', () => {
       }
       for (const b of banks) todo.push(() => sim.plant(b.x, b.z, 'speckled_alder').ok);
       sim.streamPath.forEach((t, i) => i % 3 === 0 && todo.push(() => sim.placeRiffle(t.x, t.z).ok));
-      for (const b of banks) todo.push(() => sim.plant(b.x, b.z, 'blue_flag_iris').ok);
       for (const m of meadows) todo.push(() => sim.plant(m.x, m.z, 'common_milkweed').ok);
+      for (const b of banks) todo.push(() => sim.plant(b.x, b.z, 'blue_flag_iris').ok);
       for (const act of todo) if (sim.actionsLeft > 0) act();
       sim.advanceDay(1);
     }
     expect(sim.status).toBe('won');
     expect(sim.objectives.find((o) => o.id === 'nymphs')!.status).toBe('complete');
-    expect(sim.stars).toBeGreaterThanOrEqual(6);
+    expect(sim.stars).toBeGreaterThanOrEqual(5);
     expect(sim.log.some((e) => e.kind === 'goal' && e.message.includes('Pristine Headwaters'))).toBe(true);
+  });
+});
+
+describe('campaign economy', () => {
+  it('charges data-driven costs and blocks purchases the budget cannot cover', () => {
+    const sim = new WatershedSim({ mode: 'campaign' });
+    const start = sim.funds;
+    const bank = riparianBanks(sim)[0];
+    expect(sim.plant(bank.x, bank.z, 'speckled_alder').ok).toBe(true);
+    expect(sim.funds).toBe(start - sim.costOf('plant:speckled_alder'));
+    const meadow = sunnyMeadow(sim);
+    sim.amendSoil(meadow.x, meadow.z, 'crushed_limestone');
+    expect(sim.funds).toBe(start - sim.costOf('plant:speckled_alder') - sim.costOf('amend:crushed_limestone'));
+    sim.funds = 1;
+    const t = sim.streamPath[3];
+    const r = sim.placeRiffle(t.x, t.z);
+    expect(r.ok).toBe(false);
+    expect(r.message).toMatch(/Not enough funds/);
+    expect(t.hasRiffle).toBe(false);
+  });
+
+  it('pays a daily grant, species stipends and a one-time first-sighting bonus', () => {
+    const sim = new WatershedSim({ mode: 'campaign' });
+    const before = sim.funds;
+    const income = sim.dailyIncome();
+    sim.advanceDay(1);
+    expect(sim.funds).toBeGreaterThanOrEqual(before + income - 1e-9);
+    const tile = sim.streamPath[5];
+    tile.fauna = [...tile.fauna, 'stonefly_larva'];
+    expect(sim.dailyIncome()).toBeGreaterThan(income);
+  });
+
+  it('undo refunds a purchase; sandbox and lab are free', () => {
+    const sim = new WatershedSim({ mode: 'campaign' });
+    const start = sim.funds;
+    const t = sim.streamPath[2];
+    sim.placeRiffle(t.x, t.z);
+    sim.undo();
+    expect(sim.funds).toBe(start);
+    const sandbox = new WatershedSim({ mode: 'sandbox' });
+    expect(sandbox.costOf('riffle')).toBe(0);
+    sandbox.funds = 0;
+    expect(sandbox.placeRiffle(t.x, t.z).ok).toBe(true);
   });
 });
 

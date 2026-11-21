@@ -1,6 +1,7 @@
 import speciesData from '../data/species.json';
 import amendmentData from '../data/amendments.json';
 import objectiveData from '../data/objectives.json';
+import economyData from '../data/economy.json';
 import { Rng } from './Rng';
 import { NEUTRAL_SEASON, seasonEffects, type SeasonEffects } from './Seasons';
 import { rollDisturbances, stepInvasives, decayWeather } from './Disturbances';
@@ -8,6 +9,7 @@ import type {
   ActionResult,
   Amendment,
   ChangeKind,
+  EconomyConfig,
   FaunaSpecies,
   FloraSpecies,
   GameMode,
@@ -31,6 +33,7 @@ export const FLORA: readonly FloraSpecies[] = speciesData.flora as unknown as Fl
 export const FAUNA: readonly FaunaSpecies[] = speciesData.fauna as unknown as FaunaSpecies[];
 export const AMENDMENTS: readonly Amendment[] = amendmentData.amendments as Amendment[];
 export const OBJECTIVES: readonly ObjectiveDef[] = objectiveData.objectives as unknown as ObjectiveDef[];
+export const ECONOMY: Readonly<EconomyConfig> = economyData as EconomyConfig;
 
 export const GRID_SIZE = 16;
 export const MAX_PLANTS_PER_TILE = 3;
@@ -48,12 +51,14 @@ const MIN_SUNLIGHT = 0.15;
 const OWN_TILE_SHADE = 0.35;
 const DEATH_HEALTH = 0.2;
 const DAM_POND_REACH = 2;
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 
 export const MODE_FLAGS: Record<GameMode, SimFlags> = {
-  lab: { seasons: false, disturbances: false, objectives: false, crew: false, maturity: false },
-  sandbox: { seasons: true, disturbances: false, objectives: false, crew: false, maturity: true },
-  campaign: { seasons: true, disturbances: true, objectives: true, crew: true, maturity: true },
+  lab: { seasons: false, disturbances: false, objectives: false, crew: false, maturity: false, economy: false },
+  sandbox: { seasons: true, disturbances: false, objectives: false, crew: false, maturity: true, economy: false },
+  campaign: { seasons: true, disturbances: true, objectives: true, crew: true, maturity: true, economy: true },
+  /** First-person exploration: walking and real time pace play instead of crew hours and funds. */
+  expedition: { seasons: true, disturbances: true, objectives: true, crew: false, maturity: true, economy: false },
 };
 
 export const CREW_ACTIONS_PER_DAY = 6;
@@ -141,6 +146,8 @@ export interface SimSnapshot {
   objectives: ObjectiveState[];
   lowHealthDays: number;
   actionsLeft: number;
+  funds: number;
+  sighted: string[];
   rngState: number;
   tiles: Tile[];
   log: LogEntry[];
@@ -171,6 +178,9 @@ export class WatershedSim {
   objectives: ObjectiveState[] = [];
   lowHealthDays = 0;
   actionsLeft = CREW_ACTIONS_PER_DAY;
+  funds = ECONOMY.startingFunds;
+  /** Fauna ids ever recorded, for first-sighting bonuses. */
+  sighted: string[] = [];
   readonly rng: Rng;
 
   private readonly baseMoisture = new Map<Tile, number>();
@@ -231,6 +241,7 @@ export class WatershedSim {
     // Settle the degraded baseline into steady state before day 0.
     for (let i = 0; i < 15; i++) this.stepEnvironment();
     this.evaluateFauna(true);
+    this.sighted = Object.keys(this.faunaCounts());
     this.record('info', 'Survey begins: a silted, sun-baked stream cuts through cleared meadow. Restore the watershed!');
   }
 
@@ -397,6 +408,10 @@ export class WatershedSim {
         p.state.status = 'complete';
         p.state.day = this.day;
         this.record('goal', `★ Objective complete: ${p.def.title}!`);
+        if (this.flags.economy && !p.def.final) {
+          this.funds += ECONOMY.objectiveReward;
+          this.record('goal', `Grant award: +${ECONOMY.objectiveReward} funds for meeting "${p.def.title}".`);
+        }
         if (p.def.final) {
           this.status = 'won';
           this.record('goal', `The watershed is restored! ${this.stars}/${this.objectives.length} objectives achieved.`);
@@ -449,6 +464,8 @@ export class WatershedSim {
       objectives: this.objectives,
       lowHealthDays: this.lowHealthDays,
       actionsLeft: this.actionsLeft,
+      funds: this.funds,
+      sighted: this.sighted,
       rngState: this.rng.state,
       tiles: this.tiles,
       log: this.log,
@@ -468,6 +485,8 @@ export class WatershedSim {
     this.objectives = s.objectives;
     this.lowHealthDays = s.lowHealthDays;
     this.actionsLeft = s.actionsLeft;
+    this.funds = s.funds;
+    this.sighted = s.sighted;
     this.rng.state = s.rngState;
     this.log = s.log;
     s.tiles.forEach((t, i) => Object.assign(this.tiles[i], t));
@@ -508,10 +527,13 @@ export class WatershedSim {
 
   // ---------------------------------------------------------------- interventions
 
-  private guard(): ActionResult | null {
+  private guard(cost = 0): ActionResult | null {
     if (this.status !== 'playing') return this.fail('The survey has ended. Start a new game from the menu.');
     if (this.flags.crew && this.actionsLeft <= 0) {
       return this.fail('Your field crew is out of hours today. Advance the day to keep working.');
+    }
+    if (this.flags.economy && this.funds < cost) {
+      return this.fail(`Not enough funds: this costs ${cost}, you have ${Math.floor(this.funds)}. Stipends from indicator species grow as the stream recovers.`);
     }
     return null;
   }
@@ -521,11 +543,12 @@ export class WatershedSim {
     if (!tile || tile.terrain !== 'stream') return this.fail('Riffles can only be built on stream tiles.');
     if (tile.hasRiffle) return this.fail('A riffle already exists here.');
     if (tile.hasDam) return this.fail('A beaver dam occupies this reach.');
-    const blocked = this.guard();
+    const cost = ECONOMY.costs.riffle;
+    const blocked = this.guard(cost);
     if (blocked) return blocked;
     this.checkpoint();
     tile.hasRiffle = true;
-    return this.succeed(`Built a cobble riffle at (${x}, ${z}). Tumbling water will aerate downstream reaches.`);
+    return this.succeed(`Built a cobble riffle at (${x}, ${z}). Tumbling water will aerate downstream reaches.`, cost);
   }
 
   amendSoil(x: number, z: number, amendmentId: string): ActionResult {
@@ -533,14 +556,14 @@ export class WatershedSim {
     const amendment = getAmendment(amendmentId);
     if (!tile || !amendment) return this.fail('Unknown tile or amendment.');
     if (tile.terrain === 'stream') return this.fail('Soil amendments must be applied to bank or meadow soil.');
-    const blocked = this.guard();
+    const blocked = this.guard(amendment.cost);
     if (blocked) return blocked;
     this.checkpoint();
     const s = tile.soil;
     s.ph = clamp(s.ph + amendment.phDelta, 4.0, 8.5);
     s.organicMatter = clamp(s.organicMatter + amendment.organicDelta);
     s.moisture = clamp(s.moisture + amendment.moistureDelta);
-    return this.succeed(`Applied ${amendment.name} at (${x}, ${z}) → pH ${s.ph.toFixed(1)}, organic ${(s.organicMatter * 100).toFixed(0)}%.`);
+    return this.succeed(`Applied ${amendment.name} at (${x}, ${z}) → pH ${s.ph.toFixed(1)}, organic ${(s.organicMatter * 100).toFixed(0)}%.`, amendment.cost);
   }
 
   plant(x: number, z: number, speciesId: string): ActionResult {
@@ -553,7 +576,7 @@ export class WatershedSim {
     if (tile.plants.some((p) => p.speciesId === speciesId)) return this.fail(`${species.name} is already growing here.`);
     if (tile.plants.length >= MAX_PLANTS_PER_TILE) return this.fail('This tile is fully planted.');
     if (tile.invasive > 0.5) return this.fail('Dense knotweed smothers this tile. Clear the invasives first.');
-    const blocked = this.guard();
+    const blocked = this.guard(species.cost);
     if (blocked) return blocked;
     this.checkpoint();
     const plant: PlantInstance = { speciesId, ageDays: 0, health: 0.6, blooming: false };
@@ -561,34 +584,68 @@ export class WatershedSim {
     this.recomputeSunlight();
     const suit = plantSuitability(tile, species);
     const warn = suit.overall < 0.5 ? ` Warning: poor ${suit.limitingFactor} match — it may wither.` : '';
-    return this.succeed(`Planted ${species.name} at (${x}, ${z}).${warn}`);
+    return this.succeed(`Planted ${species.name} at (${x}, ${z}).${warn}`, species.cost);
   }
 
   removeInvasive(x: number, z: number): ActionResult {
     const tile = this.tile(x, z);
     if (!tile || tile.invasive <= 0) return this.fail('No knotweed grows here.');
-    const blocked = this.guard();
+    const blocked = this.guard(ECONOMY.costs.clearInvasive);
     if (blocked) return blocked;
     this.checkpoint();
     tile.invasive = 0;
-    return this.succeed(`Dug out Japanese Knotweed rhizomes at (${x}, ${z}).`);
+    return this.succeed(`Dug out Japanese Knotweed rhizomes at (${x}, ${z}).`, ECONOMY.costs.clearInvasive);
   }
 
   removeDam(x: number, z: number): ActionResult {
     const tile = this.tile(x, z);
     if (!tile || !tile.hasDam) return this.fail('There is no beaver dam here.');
-    const blocked = this.guard();
+    const blocked = this.guard(ECONOMY.costs.removeDam);
     if (blocked) return blocked;
     this.checkpoint();
     tile.hasDam = false;
-    return this.succeed(`Notched the beaver dam at (${x}, ${z}). The pond drains and flow resumes.`);
+    return this.succeed(`Notched the beaver dam at (${x}, ${z}). The pond drains and flow resumes.`, ECONOMY.costs.removeDam);
   }
 
-  private succeed(message: string): ActionResult {
+  private succeed(message: string, cost = 0): ActionResult {
     if (this.flags.crew) this.actionsLeft--;
+    if (this.flags.economy) this.funds -= cost;
     this.record('action', message);
     this.emit('action');
     return { ok: true, message };
+  }
+
+  /** Price of an action in campaign funds (0 outside economy mode). */
+  costOf(action: 'riffle' | 'clear' | 'undam' | `amend:${string}` | `plant:${string}`): number {
+    if (!this.flags.economy) return 0;
+    if (action === 'riffle') return ECONOMY.costs.riffle;
+    if (action === 'clear') return ECONOMY.costs.clearInvasive;
+    if (action === 'undam') return ECONOMY.costs.removeDam;
+    if (action.startsWith('amend:')) return getAmendment(action.slice(6))?.cost ?? 0;
+    return getFlora(action.slice(6))?.cost ?? 0;
+  }
+
+  /** Daily income: base grant plus a stipend per indicator species currently present. */
+  dailyIncome(): number {
+    const counts = this.faunaCounts();
+    let income = ECONOMY.dailyGrant;
+    for (const sp of FAUNA) if (counts[sp.id]) income += ECONOMY.stipendPerSpecies[sp.tolerance];
+    return income;
+  }
+
+  private stepEconomy(): void {
+    if (!this.flags.economy) return;
+    this.funds += this.dailyIncome();
+    for (const id of Object.keys(this.faunaCounts())) {
+      if (this.sighted.includes(id)) continue;
+      this.sighted.push(id);
+      const sp = getFauna(id)!;
+      const bonus = ECONOMY.firstSightingBonus[sp.tolerance];
+      if (bonus > 0) {
+        this.funds += bonus;
+        this.record('goal', `Grant award: +${bonus} funds for documenting the first ${sp.name}.`);
+      }
+    }
   }
 
   private fail(message: string): ActionResult {
@@ -607,6 +664,7 @@ export class WatershedSim {
       if (this.flags.disturbances) stepInvasives(this);
       this.stepEnvironment();
       this.evaluateFauna(false);
+      this.stepEconomy();
       this.evaluateObjectives();
       decayWeather(this);
     }

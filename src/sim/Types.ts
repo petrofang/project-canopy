@@ -73,6 +73,8 @@ export interface FloraSpecies {
   sunlight: [number, number];
   bloomDays: number;
   cover: number;
+  /** Purchase price in campaign funds. */
+  cost: number;
   effects: FloraEffects;
   description: string;
 }
@@ -118,6 +120,7 @@ export interface Amendment {
   phDelta: number;
   organicDelta: number;
   moistureDelta: number;
+  cost: number;
   description: string;
 }
 
@@ -138,9 +141,20 @@ export interface SimFlags {
   crew: boolean;
   /** Plants' shade and filtering scale with age. */
   maturity: boolean;
+  /** Interventions cost funds; income comes from grants, indicator stipends and rewards. */
+  economy: boolean;
 }
 
-export type GameMode = 'lab' | 'sandbox' | 'campaign';
+export interface EconomyConfig {
+  startingFunds: number;
+  dailyGrant: number;
+  stipendPerSpecies: Record<'tolerant' | 'facultative' | 'sensitive', number>;
+  firstSightingBonus: Record<'tolerant' | 'facultative' | 'sensitive', number>;
+  objectiveReward: number;
+  costs: { riffle: number; clearInvasive: number; removeDam: number };
+}
+
+export type GameMode = 'lab' | 'sandbox' | 'campaign' | 'expedition';
 export type GameStatus = 'playing' | 'won' | 'lost';
 
 export interface WeatherState {

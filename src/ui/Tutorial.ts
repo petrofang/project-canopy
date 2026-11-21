@@ -1,6 +1,6 @@
 import { SaveStore } from './SaveStore';
 
-export type TutorialEvent = 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'advance' | 'overlay';
+export type TutorialEvent = 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
 
 interface Step {
   title: string;
@@ -11,42 +11,47 @@ interface Step {
 
 const STEPS: Step[] = [
   {
-    title: 'Welcome, field ecologist',
-    body: 'This stream is too warm, too silty and short on oxygen. Only tolerant midge larvae survive. Your job is to bring back sensitive species within the deadlines in the Objectives panel.',
+    title: 'The valley',
+    body: 'Below camp, a silted stream winds through cleared meadow. It runs too warm and too cloudy for anything but midge larvae. Your work is to bring it back to life.',
+  },
+  {
+    title: 'Walk the banks',
+    body: 'Click to look around. <b>WASD</b> to walk, <b>Shift</b> to stride, <b>C</b> to crouch. Head down toward the sound of water.',
+    until: 'move',
   },
   {
     title: 'Read the soil',
-    body: 'Pick <b>Soil Corer + Litmus</b> (key 1) and click any meadow or bank tile to pull a core and dip a test strip.',
+    body: 'Hold the <b>soil corer</b> (key 1), aim at the ground and press <b>E</b> or click.',
     until: 'soil',
   },
   {
     title: 'Sample the stream',
-    body: 'Pick <b>Kick-Net Microscope</b> (key 2) and click the brown water. Red midge larvae mean the water is degraded.',
+    body: 'Take the <b>kick-net</b> (2), aim at the water and sweep it. Blood-red midge larvae mean degraded water.',
     until: 'kicknet',
   },
   {
     title: 'Shade the channel',
-    body: 'Choose <b>Speckled Alder</b> and plant it on a bank tile right next to the stream. Once mature, each alder cools adjacent reaches by 2.5 °C.',
+    body: 'Take <b>seedlings</b> (4) and scroll the mouse wheel (or press <b>Q</b>) to choose <b>Speckled Alder</b>. Plant it on the bank right beside the water.',
     until: 'plant:speckled_alder',
   },
   {
-    title: 'Aerate the water',
-    body: 'Choose <b>Place Stream Riffle</b> (key 4) and click a stream tile. Tumbling over cobbles adds oxygen downstream.',
+    title: 'Give the water a voice',
+    body: 'Take <b>river cobbles</b> (3) and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
     until: 'riffle',
   },
   {
-    title: 'Let time pass',
-    body: 'Your crew has <b>6 actions per day</b>. Press <b>Advance 1 Day</b> (Space) to see the ecosystem respond.',
-    until: 'advance',
+    title: 'Your field journal',
+    body: 'Press <b>Tab</b> to open the journal: objectives, survey readings, a map, and what lives here. <b>O</b> toggles the survey lens.',
+    until: 'journal',
   },
   {
-    title: 'See the invisible',
-    body: 'Use the <b>map overlay</b> bar at the bottom to colour the valley by water temperature, oxygen, turbidity, pH or moisture.',
-    until: 'overlay',
+    title: 'Let time work',
+    body: 'Days pass as you explore, about eight minutes each. Back at camp, press <b>R</b> by the fire to sleep until dawn.',
+    until: 'sleep',
   },
   {
-    title: 'You’re on your own',
-    body: 'Watch for storms, heat waves, invasive knotweed and beavers in the Event Log. <b>Ctrl+Z</b> undoes a mistake. Your progress saves automatically. Good luck!',
+    title: 'Listen',
+    body: 'The valley tells you how it is doing. Birdsong thickens as the stream heals; storms, knotweed and beavers will test you. Good luck.',
   },
 ];
 
@@ -56,7 +61,7 @@ export class Tutorial {
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
-    this.root.className = 'tutorial glass hidden';
+    this.root.className = 'tutorial hidden';
     parent.appendChild(this.root);
   }
 
@@ -74,6 +79,11 @@ export class Tutorial {
     if (STEPS[this.index].until === event) this.advance();
   }
 
+  /** Advances a Next-button step (also bound to Enter). */
+  next(): void {
+    if (this.index >= 0 && !STEPS[this.index].until) this.advance();
+  }
+
   private advance(): void {
     this.index++;
     if (this.index >= STEPS.length) this.finish();
@@ -86,15 +96,19 @@ export class Tutorial {
     this.root.classList.add('hidden');
   }
 
+  hide(): void {
+    this.index = -1;
+    this.root.classList.add('hidden');
+  }
+
   private render(): void {
     const step = STEPS[this.index];
     const last = this.index === STEPS.length - 1;
     this.root.innerHTML = `
-      <div class="tutorial-head"><span class="muted small">Field briefing ${this.index + 1}/${STEPS.length}</span>
-        <button class="link skip">Skip</button></div>
+      <div class="tutorial-head"><span>Field notes ${this.index + 1}/${STEPS.length}</span><button class="link skip">skip</button></div>
       <h3>${step.title}</h3>
       <p>${step.body}</p>
-      ${step.until ? '<p class="muted small waiting">Waiting for you…</p>' : `<button class="next">${last ? 'Start surveying' : 'Next'}</button>`}`;
+      ${step.until ? '' : `<button class="next">${last ? 'Begin' : 'Next'} <span class="muted">(Enter)</span></button>`}`;
     this.root.classList.remove('hidden');
     this.root.querySelector('.skip')!.addEventListener('click', () => this.finish());
     this.root.querySelector('.next')?.addEventListener('click', () => this.advance());

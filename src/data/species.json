@@ -11,6 +11,7 @@
       "sunlight": [0.3, 1.0],
       "bloomDays": 4,
       "cover": 0.35,
+      "cost": 12,
       "effects": {
         "shadeSunlight": 0.25,
         "streamCoolingC": 2.5,
@@ -30,6 +31,7 @@
       "sunlight": [0.6, 1.0],
       "bloomDays": 3,
       "cover": 0.2,
+      "cost": 4,
       "effects": {},
       "description": "Sun-loving meadow perennial with pink umbels. The only larval host plant of the Monarch Butterfly."
     },
@@ -59,6 +61,7 @@
       "sunlight": [0.1, 0.65],
       "bloomDays": 2,
       "cover": 0.15,
+      "cost": 3,
       "effects": {},
       "description": "Low violet of damp, shaded ground. Host plant of the Great Spangled Fritillary."
     },

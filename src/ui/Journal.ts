@@ -1,0 +1,288 @@
+import { fieldGuide, soilCore, waterQualityLabel } from '../sim/Diagnostics';
+import { FAUNA, GRID_SIZE, type WatershedSim } from '../sim/WatershedSim';
+import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
+import type { Tile } from '../sim/Types';
+import type { SceneManager } from '../world/SceneManager';
+import { OVERLAYS, overlayColor, type OverlayMode } from '../world/OverlayRamps';
+import { HALF_EXTENT, TILE_SIZE, tileAt, tileCenterXZ } from '../world/TerrainMesh';
+
+export type JournalPage = 'objectives' | 'survey' | 'here' | 'map' | 'log' | 'controls';
+
+const PAGES: Array<[JournalPage, string]> = [
+  ['objectives', 'Objectives'],
+  ['survey', 'Survey'],
+  ['here', 'Here'],
+  ['map', 'Map'],
+  ['log', 'Log'],
+  ['controls', 'Controls'],
+];
+
+const SEASON = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
+
+export class Journal {
+  private readonly root: HTMLElement;
+  private readonly body: HTMLElement;
+  private readonly sim: WatershedSim;
+  private readonly scene: SceneManager;
+  private page: JournalPage = 'objectives';
+  private mapMode: OverlayMode = 'none';
+  isOpen = false;
+  onClose: (() => void) | null = null;
+
+  constructor(parent: HTMLElement, sim: WatershedSim, scene: SceneManager) {
+    this.sim = sim;
+    this.scene = scene;
+    this.root = document.createElement('div');
+    this.root.className = 'journal-backdrop hidden';
+    this.root.innerHTML = `
+      <div class="journal">
+        <nav>${PAGES.map(([id, label]) => `<button data-page="${id}">${label}</button>`).join('')}</nav>
+        <div class="page"></div>
+        <p class="journal-foot">Tab or Esc to close</p>
+      </div>`;
+    parent.appendChild(this.root);
+    this.body = this.root.querySelector('.page')!;
+    this.root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.page = b.dataset.page as JournalPage;
+        this.render();
+      }),
+    );
+    this.root.addEventListener('click', (e) => {
+      if (e.target === this.root) this.close();
+    });
+  }
+
+  open(page?: JournalPage): void {
+    if (page) this.page = page;
+    this.isOpen = true;
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  close(): void {
+    if (!this.isOpen) return;
+    this.isOpen = false;
+    this.root.classList.add('hidden');
+    this.onClose?.();
+  }
+
+  toggle(page?: JournalPage): void {
+    if (this.isOpen && (!page || page === this.page)) this.close();
+    else this.open(page);
+  }
+
+  render(): void {
+    if (!this.isOpen) return;
+    this.root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === this.page));
+    const s = this.sim.seasonInfo();
+    const header = `<header><h1>Field Journal</h1><span>Day ${this.sim.day} · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}</span></header>`;
+    let content = '';
+    switch (this.page) {
+      case 'objectives':
+        content = this.objectives();
+        break;
+      case 'survey':
+        content = this.survey();
+        break;
+      case 'here':
+        content = this.here();
+        break;
+      case 'map':
+        content = this.mapPage();
+        break;
+      case 'log':
+        content = `<h2>Notes</h2><ul class="journal-log">${this.sim.log
+          .slice(-60)
+          .reverse()
+          .map((e) => `<li class="log-${e.kind}"><span>Day ${e.day}</span>${e.message}</li>`)
+          .join('')}</ul>`;
+        break;
+      case 'controls':
+        content = this.controls();
+        break;
+    }
+    this.body.innerHTML = header + content;
+    if (this.page === 'map') this.drawMap();
+  }
+
+  private objectives(): string {
+    if (!this.sim.flags.objectives) return '<h2>Objectives</h2><p class="muted">Sandbox expedition: no deadlines. Restore the valley at your own pace.</p>';
+    const rows = this.sim
+      .objectiveProgress()
+      .map((p) => {
+        const st = p.state.status;
+        const mark = st === 'complete' ? '★' : st === 'failed' ? '✕' : '○';
+        const sustain = p.def.sustainDays && st === 'active' && p.progress >= 1 ? ` · holding ${p.state.streak ?? 0}/${p.def.sustainDays} days` : '';
+        const due = st === 'active' ? (p.daysLeft >= 0 ? `${p.daysLeft} days left` : 'overdue') : st === 'complete' ? `met on day ${p.state.day}` : `missed on day ${p.state.day}`;
+        return `<li class="obj obj-${st}"><span class="mark">${mark}</span><div><b>${p.def.title}${p.def.final ? ' <em>final</em>' : ''}</b>
+          <p>${p.def.description}</p><span class="muted">${due}${sustain}</span>
+          <div class="bar"><i style="width:${Math.round(p.progress * 100)}%"></i></div></div></li>`;
+      })
+      .join('');
+    return `<h2>Objectives <span class="muted">${this.sim.stars}/${this.sim.objectives.length} ★</span></h2><ul class="objective-list">${rows}</ul>`;
+  }
+
+  private survey(): string {
+    const h = this.sim.health();
+    const species = FAUNA.map((f) => {
+      const n = h.faunaCounts[f.id] ?? 0;
+      const seen = this.sim.sighted.includes(f.id) || n > 0;
+      return `<li class="${n ? 'present' : seen ? 'seen' : 'unseen'} tol-${f.tolerance}"><b>${seen ? f.name : '— undocumented —'}</b>
+        <span>${seen ? `<i>${f.latin}</i> · ${n ? `${n} reach${n > 1 ? 'es' : ''}` : 'not present'}` : f.tolerance}</span></li>`;
+    }).join('');
+    const w = this.sim.weather;
+    const weather = [w.stormDays ? `thunderstorm (${w.stormDays}d)` : '', w.heatDays ? `heat wave (${w.heatDays}d)` : ''].filter(Boolean).join(', ') || 'settled';
+    return `<h2>Watershed survey</h2>
+      <div class="survey-grade"><b>${h.grade}</b><span>Health ${h.score}/100</span></div>
+      <dl class="readings">
+        <dt>Mean stream temp</dt><dd>${h.meanTempC.toFixed(1)} °C</dd>
+        <dt>Dissolved O₂</dt><dd>${h.meanDO.toFixed(1)} mg/L</dd>
+        <dt>Turbidity</dt><dd>${h.meanTurbidity.toFixed(2)}</dd>
+        <dt>Weather</dt><dd>${weather}</dd>
+        <dt>Knotweed</dt><dd>${this.sim.tiles.filter((t) => t.invasive > 0).length} tiles</dd>
+        <dt>Beaver dams</dt><dd>${this.sim.streamPath.filter((t) => t.hasDam).length}</dd>
+      </dl>
+      <h3>Indicator species</h3><ul class="species-list">${species}</ul>`;
+  }
+
+  private currentTile(): Tile | null {
+    const p = this.scene.player.position;
+    const cell = tileAt(p.x, p.z);
+    return cell ? (this.sim.tile(cell[0], cell[1]) ?? null) : null;
+  }
+
+  private here(): string {
+    const tile = this.currentTile();
+    if (!tile) return '<h2>Here</h2><p class="muted">You are outside the survey reach. Walk back down into the valley.</p>';
+    const g = fieldGuide(this.sim, tile);
+    const list = (items: { name: string; detail: string }[], empty: string) =>
+      items.length ? `<ul class="entries">${items.map((i) => `<li><b>${i.name}</b><span>${i.detail}</span></li>`).join('')}</ul>` : `<p class="muted">${empty}</p>`;
+    const readings = tile.water
+      ? `<dt>Water</dt><dd>${tile.water.tempC.toFixed(1)} °C · DO ${tile.water.dissolvedOxygen.toFixed(1)} · ${waterQualityLabel(tile.water)}</dd>
+         <dt>Turbidity</dt><dd>${tile.water.turbidity.toFixed(2)} · flow ${tile.water.flow.toFixed(2)}</dd>`
+      : (() => {
+          const c = soilCore(tile);
+          return `<dt>Soil</dt><dd>pH ${c.ph.toFixed(1)} (${c.phLabel.toLowerCase()})</dd><dt>Moisture</dt><dd>${c.moisturePct}% · organic ${c.organicPct}%</dd><dt>Sunlight</dt><dd>${c.sunlightPct}%</dd>`;
+        })();
+    return `<h2>${g.title}</h2><dl class="readings">${readings}</dl>
+      <h3>Growing here</h3>${list(g.activeFlora, 'Nothing planted.')}
+      <h3>Living here</h3>${list(g.activeFauna, 'No indicator species.')}
+      <h3>Notes to self</h3><ul class="hints">${g.hints.map((h) => `<li>${h}</li>`).join('') || '<li>Conditions here are excellent.</li>'}</ul>`;
+  }
+
+  private mapPage(): string {
+    return `<h2>Survey map</h2>
+      <div class="map-modes"><button data-map="none" class="${this.mapMode === 'none' ? 'active' : ''}">Terrain</button>${OVERLAYS.map(
+        (o) => `<button data-map="${o.id}" class="${this.mapMode === o.id ? 'active' : ''}">${o.label}</button>`,
+      ).join('')}</div>
+      <canvas class="map-canvas" width="560" height="560"></canvas>
+      <p class="muted small">▲ you · ⌂ camp · ■ riffle · ≡ beaver dam · ✕ knotweed · ● plantings</p>`;
+  }
+
+  private drawMap(): void {
+    this.body.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.mapMode = b.dataset.map as OverlayMode;
+        this.render();
+      }),
+    );
+    const canvas = this.body.querySelector<HTMLCanvasElement>('.map-canvas')!;
+    const g = canvas.getContext('2d')!;
+    const W = canvas.width;
+    const cell = W / GRID_SIZE;
+    const def = OVERLAYS.find((o) => o.id === this.mapMode);
+    g.fillStyle = '#e9e0c9';
+    g.fillRect(0, 0, W, W);
+    for (const t of this.sim.tiles) {
+      let fill: string;
+      const rgb = def ? overlayColor(def, t) : null;
+      if (rgb) fill = `rgb(${rgb.map((v) => Math.round(v * 255)).join(',')})`;
+      else if (def) fill = '#d8cfb8';
+      else fill = t.terrain === 'stream' ? '#8aa3a3' : t.terrain === 'bank' ? '#b9bf98' : '#d3cfa6';
+      g.fillStyle = fill;
+      g.globalAlpha = def ? 0.85 : 0.75;
+      g.fillRect(t.x * cell, t.z * cell, cell, cell);
+    }
+    g.globalAlpha = 1;
+    // Pencil grid and the stream's true course.
+    g.strokeStyle = 'rgba(60, 50, 35, 0.15)';
+    for (let i = 0; i <= GRID_SIZE; i++) {
+      g.beginPath();
+      g.moveTo(i * cell, 0);
+      g.lineTo(i * cell, W);
+      g.moveTo(0, i * cell);
+      g.lineTo(W, i * cell);
+      g.stroke();
+    }
+    const toMap = (wx: number, wz: number): [number, number] => [((wx + HALF_EXTENT) / (TILE_SIZE * GRID_SIZE)) * W, ((wz + HALF_EXTENT) / (TILE_SIZE * GRID_SIZE)) * W];
+    g.strokeStyle = '#3f6a78';
+    g.lineWidth = 4;
+    g.beginPath();
+    this.scene.terrain.centerline.forEach((p, i) => {
+      const [x, y] = toMap(p.x, p.y);
+      if (i === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    });
+    g.stroke();
+    g.font = '14px Georgia, serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const t of this.sim.tiles) {
+      const [cx, cz] = tileCenterXZ(t.x, t.z);
+      const [x, y] = toMap(cx, cz);
+      g.fillStyle = '#2d281f';
+      if (t.hasRiffle) g.fillText('■', x, y);
+      if (t.hasDam) g.fillText('≡', x, y);
+      if (t.invasive > 0) {
+        g.fillStyle = '#8a2f2a';
+        g.fillText('✕', x + cell * 0.25, y - cell * 0.25);
+      }
+      t.plants.forEach((_, i) => {
+        g.fillStyle = '#3d5a2c';
+        g.beginPath();
+        g.arc(x - cell * 0.28 + i * cell * 0.18, y + cell * 0.28, 3.2, 0, Math.PI * 2);
+        g.fill();
+      });
+    }
+    const camp = this.scene.landscape.camp;
+    const [kx, ky] = toMap(camp.x, camp.z);
+    g.fillStyle = '#2d281f';
+    g.font = '18px Georgia, serif';
+    g.fillText('⌂', kx, Math.max(10, ky));
+    const p = this.scene.player.position;
+    const [px, py] = toMap(p.x, p.z);
+    g.save();
+    g.translate(Math.min(W - 8, Math.max(8, px)), Math.min(W - 8, Math.max(8, py)));
+    g.rotate(-this.scene.player.yaw + Math.PI);
+    g.fillStyle = '#9a3b22';
+    g.beginPath();
+    g.moveTo(0, -11);
+    g.lineTo(7, 8);
+    g.lineTo(0, 4);
+    g.lineTo(-7, 8);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  private controls(): string {
+    const rows: Array<[string, string]> = [
+      ['Click', 'Capture mouse / resume'],
+      ['W A S D', 'Walk'],
+      ['Shift', 'Stride'],
+      ['C', 'Crouch'],
+      ['1 – 6', 'Choose tool'],
+      ['Wheel / Q', 'Choose species or amendment'],
+      ['E / Left click', 'Use tool'],
+      ['R', 'Sleep until dawn (at camp)'],
+      ['Tab', 'Field journal'],
+      ['F', 'Journal: here'],
+      ['M', 'Journal: map'],
+      ['O', 'Cycle survey lens'],
+      ['Ctrl+Z', 'Undo last action'],
+      ['Esc', 'Pause'],
+    ];
+    return `<h2>Controls</h2><dl class="readings keys">${rows.map(([k, v]) => `<dt><kbd>${k}</kbd></dt><dd>${v}</dd>`).join('')}</dl>`;
+  }
+}

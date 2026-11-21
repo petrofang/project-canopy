@@ -17,7 +17,7 @@ export interface OverlayDef {
 export const OVERLAYS: OverlayDef[] = [
   {
     id: 'temp',
-    label: 'Water temp',
+    label: 'Temp',
     unit: '°C',
     min: 10,
     max: 28,
@@ -26,7 +26,7 @@ export const OVERLAYS: OverlayDef[] = [
   },
   {
     id: 'do',
-    label: 'Dissolved O₂',
+    label: 'O₂',
     unit: 'mg/L',
     min: 3,
     max: 11,
@@ -44,7 +44,7 @@ export const OVERLAYS: OverlayDef[] = [
   },
   {
     id: 'ph',
-    label: 'Soil pH',
+    label: 'pH',
     unit: '',
     min: 4,
     max: 8.5,
@@ -53,7 +53,7 @@ export const OVERLAYS: OverlayDef[] = [
   },
   {
     id: 'moisture',
-    label: 'Soil moisture',
+    label: 'Moisture',
     unit: '%',
     min: 0,
     max: 1,

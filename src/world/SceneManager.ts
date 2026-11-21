@@ -1,82 +1,101 @@
 import * as THREE from 'three/webgpu';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { WatershedSim } from '../sim/WatershedSim';
-import { FoliageRenderer, makeInstanced } from './FoliageRenderer';
-import { HALF_EXTENT, TerrainMesh, fbm, tileAt } from './TerrainMesh';
+import type { Tile } from '../sim/Types';
+import { Atmosphere, type TimePreset } from './Atmosphere';
+import { FoliageRenderer, windStrength } from './FoliageRenderer';
+import { HeldTool } from './HeldTool';
+import { Landscape } from './Landscape';
+import { Player } from './Player';
+import { Soundscape } from './Soundscape';
+import { FALL_Z, HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
 import { WaterSystem } from './WaterSystem';
 import { WildlifeRenderer } from './WildlifeRenderer';
 
-const FOG_COLOR = 0xd9b98f;
-const SUN_POSITION = new THREE.Vector3(-30, 17, 8);
+/** Seconds of real time per in-game day. */
+export const DAY_SECONDS = 480;
+const DAWN = 0.25;
 
-export type TileCallback = (x: number, z: number) => void;
+export interface GroundTarget {
+  point: THREE.Vector3;
+  tile: Tile | null;
+  onWater: boolean;
+  distance: number;
+}
 
 export class SceneManager {
   readonly renderer: THREE.WebGPURenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  readonly controls: OrbitControls;
   readonly terrain: TerrainMesh;
   readonly water: WaterSystem;
   readonly foliage: FoliageRenderer;
   readonly wildlife: WildlifeRenderer;
+  readonly landscape: Landscape;
+  readonly atmosphere: Atmosphere;
+  readonly player: Player;
+  readonly held: HeldTool;
+  readonly sound = new Soundscape();
+  readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
+  fps = 0;
+  /** Called every frame after the world updates (HUD hook). */
+  onFrame: ((dt: number) => void) | null = null;
+  /** Called after the day rolls over at dawn. */
+  onDawn: (() => void) | null = null;
+  /** Called when lightning strikes, with a 0–3 distance estimate. */
+  onLightning: ((distance: number) => void) | null = null;
 
-  onTileHover: ((tile: [number, number] | null) => void) | null = null;
-  onTileClick: TileCallback | null = null;
-
+  private readonly sim: WatershedSim;
   private readonly container: HTMLElement;
-  private readonly raycaster = new THREE.Raycaster();
-  private readonly pointer = new THREE.Vector2();
-  private readonly hoverHighlight: THREE.Group;
-  private readonly selectHighlight: THREE.Group;
-  private hovered: [number, number] | null = null;
-  private downAt: { x: number; y: number } | null = null;
   private lastTime = performance.now();
   private elapsed = 0;
   private frames = 0;
-  fps = 0;
   private fpsTimer = 0;
+  private healthCache = 0;
+  private healthTimer = 0;
+  private lightningTimer = 12;
+  private readonly falls: THREE.Vector3;
 
   private constructor(container: HTMLElement, sim: WatershedSim) {
+    this.sim = sim;
     this.container = container;
     this.renderer = new THREE.WebGPURenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 500);
-    this.camera.position.set(24, 21, 30);
-
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.target.set(0, -0.5, 0);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 6;
-    this.controls.maxDistance = 75;
-    this.controls.maxPolarAngle = Math.PI * 0.47;
-
-    this.scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0088);
-    this.scene.background = new THREE.Color(FOG_COLOR);
-    this.buildLighting();
-    this.buildSky();
+    this.camera = new THREE.PerspectiveCamera(68, container.clientWidth / container.clientHeight, 0.05, 2600);
+    this.scene.add(this.camera);
 
     this.terrain = new TerrainMesh(sim);
     this.water = new WaterSystem(sim, this.terrain);
     this.foliage = new FoliageRenderer(sim, this.terrain);
-    this.wildlife = new WildlifeRenderer(sim, this.terrain);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.wildlife.group);
-    this.buildBackdrop();
+    this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
+    this.landscape = new Landscape(this.terrain);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.wildlife.group, this.landscape.group);
+    this.scene.add(this.terrain.createOverlay());
 
-    this.hoverHighlight = this.terrain.createHighlight(0xffffff, 0.16);
-    this.selectHighlight = this.terrain.createHighlight(0xffc94d, 0.26);
-    this.scene.add(this.hoverHighlight, this.selectHighlight);
+    const mistAnchors = this.terrain.centerline
+      .filter((p) => Math.abs(p.y) < HALF_EXTENT + 90)
+      .map((p) => new THREE.Vector3(p.x, this.terrain.waterLevelAt(p.y), p.y));
+    this.atmosphere = new Atmosphere(this.scene, this.renderer, mistAnchors);
+    this.atmosphere.cycleSeconds = DAY_SECONDS;
+    this.atmosphere.phase = 0.262;
 
-    this.bindEvents();
+    this.highlight = this.terrain.createHighlight(0xe8d6a8, 0.16);
+    this.scene.add(this.highlight);
+
+    this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
+    this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
+    const camp = this.landscape.camp;
+    this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
+    this.held = new HeldTool(this.camera);
+    this.falls = new THREE.Vector3(this.terrain.axisX(FALL_Z), this.terrain.waterLevelAt(FALL_Z), FALL_Z);
+
+    window.addEventListener('resize', () => this.resize());
   }
 
   static async create(container: HTMLElement, sim: WatershedSim): Promise<SceneManager> {
@@ -84,147 +103,93 @@ export class SceneManager {
     await sm.renderer.init();
     const backend = sm.renderer.backend as unknown as { isWebGPUBackend?: boolean };
     sm.backend = backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2';
+    sm.atmosphere.ready = true;
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
   }
 
-  private buildLighting(): void {
-    const sun = new THREE.DirectionalLight(0xffc68a, 3.6);
-    sun.position.copy(SUN_POSITION);
-    sun.target.position.set(0, 0, 0);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    const cam = sun.shadow.camera;
-    cam.left = -26;
-    cam.right = 26;
-    cam.top = 26;
-    cam.bottom = -26;
-    cam.near = 1;
-    cam.far = 90;
-    sun.shadow.bias = -0.0005;
-    sun.shadow.normalBias = 0.04;
-    sun.shadow.radius = 4;
-    this.scene.add(sun, sun.target);
-
-    this.scene.add(new THREE.HemisphereLight(0xb9d4ff, 0x5a4a2e, 0.85));
-    const rim = new THREE.DirectionalLight(0x9fc2ff, 0.35);
-    rim.position.set(20, 10, 25);
-    this.scene.add(rim);
+  get canvas(): HTMLCanvasElement {
+    return this.renderer.domElement;
   }
 
-  private buildSky(): void {
-    const geo = new THREE.SphereGeometry(400, 32, 16);
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    const colors = new Float32Array(pos.count * 3);
-    const horizon = new THREE.Color(0xf4c690);
-    const zenith = new THREE.Color(0x5d86bd);
-    const sunGlow = new THREE.Color(0xffe0a8);
-    const sunDir = SUN_POSITION.clone().normalize();
-    const c = new THREE.Color();
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).normalize();
-      c.copy(horizon).lerp(zenith, Math.pow(Math.max(0, v.y), 0.55));
-      c.lerp(sunGlow, Math.pow(Math.max(0, v.dot(sunDir)), 12) * 0.9);
-      colors.set([c.r, c.g, c.b], i * 3);
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    const sky = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-    sky.renderOrder = -1;
-    this.scene.add(sky);
+  get pointerLocked(): boolean {
+    return document.pointerLockElement === this.canvas;
   }
 
-  /** Far meadow + misty treeline so the 16x16 site sits in a continuous valley. */
-  private buildBackdrop(): void {
-    const size = 220;
-    const geo = new THREE.PlaneGeometry(size, size, 110, 110).rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position as THREE.BufferAttribute;
-    const colors = new Float32Array(pos.count * 3);
-    const meadow = new THREE.Color(0x8a8a48);
-    const forest = new THREE.Color(0x3b5230);
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const wx = pos.getX(i);
-      const wz = pos.getZ(i);
-      const inside = Math.abs(wx) < HALF_EXTENT - 1 && Math.abs(wz) < HALF_EXTENT - 1;
-      const ridge = Math.max(0, Math.hypot(wx, wz) - 40) * 0.12;
-      pos.setY(i, this.terrain.heightAt(wx, wz) + ridge - (inside ? 0.6 : 0.02));
-      c.copy(meadow).lerp(forest, Math.min(1, fbm(wx * 0.05, wz * 0.05) * 1.4 - 0.2 + ridge * 0.15));
-      colors.set([c.r, c.g, c.b], i * 3);
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const far = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-    far.receiveShadow = true;
-    this.scene.add(far);
-
-    const pine = new THREE.ConeGeometry(1.4, 5, 7).translate(0, 2.5, 0);
-    const trees = makeInstanced(pine, new THREE.MeshStandardMaterial({ color: 0x2f4a2c, roughness: 0.9, flatShading: true }), 420);
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const tint = new THREE.Color();
-    let n = 0;
-    for (let i = 0; i < 2000 && n < 420; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const r = 30 + Math.random() * 70;
-      const wx = Math.cos(a) * r;
-      const wz = Math.sin(a) * r;
-      if (this.terrain.distanceToStream(wx, wz) < 6) continue;
-      const ridge = Math.max(0, Math.hypot(wx, wz) - 40) * 0.12;
-      const s = 0.7 + Math.random() * 0.9;
-      m.compose(new THREE.Vector3(wx, this.terrain.heightAt(wx, wz) + ridge - 0.2, wz), q, new THREE.Vector3(s, s * (0.9 + Math.random() * 0.5), s));
-      trees.setMatrixAt(n, m);
-      trees.setColorAt(n, tint.setHSL(0.27 + Math.random() * 0.06, 0.3, 0.6 + Math.random() * 0.4));
-      n++;
-    }
-    trees.count = n;
-    trees.castShadow = true;
-    this.scene.add(trees);
+  lockPointer(): void {
+    this.sound.start();
+    // Browsers may refuse (no user gesture, headless); the pause screen covers that case.
+    const request = this.canvas.requestPointerLock?.() as unknown as Promise<void> | undefined;
+    request?.catch?.(() => undefined);
   }
 
-  private bindEvents(): void {
-    const el = this.renderer.domElement;
-    el.addEventListener('pointermove', (e) => {
-      this.updatePointer(e);
-      const tile = this.pick();
-      if (tile?.[0] !== this.hovered?.[0] || tile?.[1] !== this.hovered?.[1]) {
-        this.hovered = tile;
-        if (tile) this.terrain.placeHighlight(this.hoverHighlight, tile[0], tile[1]);
-        else this.hoverHighlight.visible = false;
-        this.onTileHover?.(tile);
+  setTimeOfDay(preset: TimePreset): void {
+    this.atmosphere.setPreset(preset);
+  }
+
+  /** 24h clock string for the current phase, in 10-minute steps. */
+  get clock(): string {
+    const minutes = Math.floor(this.atmosphere.phase * 144) * 10;
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  }
+
+  get campDistance(): number {
+    return Math.hypot(this.player.position.x - this.landscape.camp.x, this.player.position.z - this.landscape.camp.z);
+  }
+
+  /** Sleeps through to the next dawn (or several), advancing the simulation. */
+  sleep(nights = 1): void {
+    this.sim.advanceDay(nights);
+    this.atmosphere.preset = 'cycle';
+    this.atmosphere.phase = DAWN + 0.012;
+    this.onDawn?.();
+  }
+
+  /** Marches a ray from the eye to find the ground or water surface the player is looking at. */
+  pickGround(maxDist = 6.5): GroundTarget | null {
+    const origin = this.camera.getWorldPosition(new THREE.Vector3());
+    const dir = this.camera.getWorldDirection(new THREE.Vector3());
+    const p = new THREE.Vector3();
+    for (let t = 0.3; t <= maxDist; t += 0.08) {
+      p.copy(origin).addScaledVector(dir, t);
+      const ground = this.terrain.heightAt(p.x, p.z);
+      const overWater = this.terrain.distanceToStream(p.x, p.z) < 2.3;
+      const surface = overWater ? Math.max(ground, this.terrain.waterLevelAt(p.z)) : ground;
+      if (p.y <= surface) {
+        p.y = surface;
+        const cell = tileAt(p.x, p.z);
+        const raw = cell ? (this.sim.tile(cell[0], cell[1]) ?? null) : null;
+        const onWater = overWater && surface > ground + 0.02;
+        return { point: p.clone(), tile: raw ? this.effectiveTile(raw, p, onWater) : null, onWater, distance: t };
       }
-    });
-    el.addEventListener('pointerleave', () => {
-      this.hovered = null;
-      this.hoverHighlight.visible = false;
-      this.onTileHover?.(null);
-    });
-    el.addEventListener('pointerdown', (e) => (this.downAt = { x: e.clientX, y: e.clientY }));
-    el.addEventListener('pointerup', (e) => {
-      if (!this.downAt || e.button !== 0) return;
-      const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
-      this.downAt = null;
-      if (moved > 5) return;
-      this.updatePointer(e);
-      const tile = this.pick();
-      if (tile) this.onTileClick?.(tile[0], tile[1]);
-    });
-    window.addEventListener('resize', () => this.resize());
+    }
+    return null;
   }
 
-  private updatePointer(e: PointerEvent): void {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  /**
+   * Sim tiles are 12 m, so dry bank beside the water can sit inside a "stream" tile and a meander can
+   * carry water into a bank tile. Map dry ground to the nearest land tile and water to the nearest reach.
+   */
+  private effectiveTile(tile: Tile, p: THREE.Vector3, onWater: boolean): Tile {
+    const wantStream = onWater;
+    if ((tile.terrain === 'stream') === wantStream) return tile;
+    let best = tile;
+    let bestD = Infinity;
+    for (const n of this.sim.neighbors(tile)) {
+      if ((n.terrain === 'stream') !== wantStream) continue;
+      const [cx, cz] = tileCenterXZ(n.x, n.z);
+      const d = (cx - p.x) ** 2 + (cz - p.z) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = n;
+      }
+    }
+    return best;
   }
 
-  private pick(): [number, number] | null {
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObject(this.terrain.mesh, false)[0];
-    return hit ? tileAt(hit.point.x, hit.point.z) : null;
-  }
-
-  select(x: number, z: number): void {
-    this.terrain.placeHighlight(this.selectHighlight, x, z);
+  showTile(tile: Tile | null): void {
+    if (tile) this.terrain.placeHighlight(this.highlight, tile.x, tile.z);
+    else this.highlight.visible = false;
   }
 
   /** Pushes the latest simulation state into every visual subsystem. */
@@ -233,6 +198,27 @@ export class SceneManager {
     this.water.update();
     this.foliage.update();
     this.wildlife.sync();
+    this.atmosphere.setStorm(this.sim.weather.stormDays > 0 ? 1 : 0);
+  }
+
+  /** Distance and flow of the nearest stream reach, for sound and HUD. */
+  private nearestReach(): { dist: number; flow: number; riffle: number } {
+    const px = this.player.position.x;
+    const pz = this.player.position.z;
+    const dist = this.terrain.distanceToStream(px, pz);
+    let flow = 0.3;
+    let riffle = 0;
+    let best = Infinity;
+    for (const t of this.sim.streamPath) {
+      const [cx, cz] = tileCenterXZ(t.x, t.z);
+      const d = Math.hypot(cx - px, cz - pz);
+      if (d < best) {
+        best = d;
+        flow = t.water!.flow;
+      }
+      if (t.hasRiffle) riffle = Math.max(riffle, Math.exp(-d / 12));
+    }
+    return { dist, flow, riffle };
   }
 
   private resize(): void {
@@ -255,14 +241,59 @@ export class SceneManager {
       this.frames = 0;
       this.fpsTimer = 0;
     }
-    const pulse = 0.2 + Math.sin(this.elapsed * 4) * 0.06;
-    const fill = this.selectHighlight.getObjectByName('fill') as THREE.Mesh;
-    (fill.material as THREE.MeshBasicMaterial).opacity = pulse;
+
+    const storm = this.sim.weather.stormDays > 0;
+    windStrength.value += ((storm ? 2.6 : 1) - windStrength.value) * (1 - Math.exp(-dt * 0.6));
+
+    const before = this.atmosphere.phase;
+    this.player.update(dt);
+    this.atmosphere.update(dt, this.camera.position);
+    // Real-time days: each dawn the watershed advances one simulated day.
+    if (this.atmosphere.preset === 'cycle' && before < DAWN && this.atmosphere.phase >= DAWN && this.sim.status === 'playing') {
+      this.sim.advanceDay(1);
+      this.onDawn?.();
+    }
+
+    if (storm) {
+      this.lightningTimer -= dt;
+      if (this.lightningTimer <= 0) {
+        this.lightningTimer = 7 + Math.random() * 18;
+        const distance = Math.random() * 3;
+        this.atmosphere.flash = 1 - distance / 4;
+        setTimeout(() => this.sound.thunder(distance), 300 + distance * 1200);
+        this.onLightning?.(distance);
+      }
+    }
 
     this.water.tick(dt);
-    this.foliage.tick(dt, this.elapsed);
-    this.wildlife.tick(dt, this.elapsed);
-    this.controls.update();
+    this.foliage.tick(dt, this.camera.position);
+    this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
+    this.landscape.tick(this.elapsed, this.atmosphere.night);
+    this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
+
+    this.healthTimer -= dt;
+    if (this.healthTimer <= 0) {
+      this.healthTimer = 2;
+      this.healthCache = this.sim.health().score / 100;
+    }
+    const reach = this.nearestReach();
+    this.sound.update({
+      dt,
+      streamDist: reach.dist,
+      flow: reach.flow,
+      riffle: reach.riffle,
+      fallsDist: this.camera.position.distanceTo(this.falls),
+      campDist: this.campDistance,
+      wind: windStrength.value,
+      daylight: this.atmosphere.daylight,
+      golden: this.atmosphere.golden,
+      night: this.atmosphere.night,
+      health: this.healthCache,
+      storm: storm ? 1 : 0,
+      season: this.sim.seasonInfo().season,
+    });
+
+    this.onFrame?.(dt);
     this.renderer.render(this.scene, this.camera);
   }
 }

@@ -1,5 +1,17 @@
-const SAVE_KEY = 'canopy.save.v2';
-const TUTORIAL_KEY = 'canopy.tutorialDone';
+const SAVE_KEY = 'canopy.save.v3';
+const TUTORIAL_KEY = 'canopy.tutorialDone.fp';
+const SETTINGS_KEY = 'canopy.settings';
+
+export interface ExpeditionSave {
+  sim: string;
+  player: { x: number; z: number; yaw: number; pitch: number };
+  phase: number;
+}
+
+export interface Settings {
+  sensitivity: number;
+  volume: number;
+}
 
 function storage(): Storage | null {
   try {
@@ -13,19 +25,21 @@ export const SaveStore = {
   hasSave(): boolean {
     return !!storage()?.getItem(SAVE_KEY);
   },
-  read(): string | null {
-    return storage()?.getItem(SAVE_KEY) ?? null;
-  },
-  write(json: string): boolean {
+  read(): ExpeditionSave | null {
     try {
-      storage()?.setItem(SAVE_KEY, json);
+      const raw = storage()?.getItem(SAVE_KEY);
+      return raw ? (JSON.parse(raw) as ExpeditionSave) : null;
+    } catch {
+      return null;
+    }
+  },
+  write(save: ExpeditionSave): boolean {
+    try {
+      storage()?.setItem(SAVE_KEY, JSON.stringify(save));
       return true;
     } catch {
       return false;
     }
-  },
-  clear(): void {
-    storage()?.removeItem(SAVE_KEY);
   },
   get tutorialDone(): boolean {
     return storage()?.getItem(TUTORIAL_KEY) === '1';
@@ -33,5 +47,15 @@ export const SaveStore = {
   set tutorialDone(done: boolean) {
     if (done) storage()?.setItem(TUTORIAL_KEY, '1');
     else storage()?.removeItem(TUTORIAL_KEY);
+  },
+  get settings(): Settings {
+    try {
+      return { sensitivity: 1, volume: 0.8, ...JSON.parse(storage()?.getItem(SETTINGS_KEY) ?? '{}') };
+    } catch {
+      return { sensitivity: 1, volume: 0.8 };
+    }
+  },
+  set settings(s: Settings) {
+    storage()?.setItem(SETTINGS_KEY, JSON.stringify(s));
   },
 };

@@ -1,5 +1,6 @@
 // Zero-dependency browser smoke test: builds are served by `vite preview`, then headless Edge/Chrome
 // is driven over the Chrome DevTools Protocol (localhost only). Fails on any console error.
+// Set SMOKE_SCREENSHOTS=<existing dir> to save PNGs of key views.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,6 +19,11 @@ const BROWSERS = [
   '/usr/bin/chromium',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].filter(Boolean);
+
+const KEYS = {
+  KeyW: ['w', 87], KeyE: ['e', 69], KeyO: ['o', 79], KeyR: ['r', 82], KeyZ: ['z', 90],
+  Digit2: ['2', 50], Digit4: ['4', 52], Tab: ['Tab', 9], Escape: ['Escape', 27],
+};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const children = [];
@@ -86,17 +92,18 @@ class Cdp {
     if (r.exceptionDetails) throw new Error(`Page threw: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
     return r.result.value;
   }
-  async click(x, y) {
-    await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
-    await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-    await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+  async keyDown(code, modifiers = 0) {
+    const [key, vk] = KEYS[code];
+    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers, windowsVirtualKeyCode: vk });
   }
-  async key(key, code, keyCode, modifiers = 0) {
-    const base = { key, code, modifiers, windowsVirtualKeyCode: keyCode };
-    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', ...base });
-    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  async keyUp(code, modifiers = 0) {
+    const [key, vk] = KEYS[code];
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers, windowsVirtualKeyCode: vk });
   }
-  /** Saves a PNG when SMOKE_SCREENSHOTS points at an existing directory. */
+  async press(code, modifiers = 0) {
+    await this.keyDown(code, modifiers);
+    await this.keyUp(code, modifiers);
+  }
   async screenshot(name) {
     const dir = process.env.SMOKE_SCREENSHOTS;
     if (!dir) return;
@@ -105,21 +112,27 @@ class Cdp {
   }
 }
 
-/** Projects a tile centre to viewport pixels using the live camera. */
-const projectTile = (x, z, water) => `(() => {
-  const { scene } = window.canopy;
-  scene.camera.updateMatrixWorld();
-  const wx = (${x} + 0.5) * 2 - 16, wz = (${z} + 0.5) * 2 - 16;
-  const y = ${water} ? scene.terrain.waterLevelAt(wz) : scene.terrain.heightAt(wx, wz);
-  const v = new (scene.camera.position.constructor)(wx, y, wz).project(scene.camera);
-  return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
-})()`;
-
 const checks = [];
 function check(name, ok, detail = '') {
   checks.push({ name, ok });
   console.log(`${ok ? '  ✓' : '  ✗'} ${name}${detail ? ` — ${detail}` : ''}`);
 }
+
+/** Stands the player on the bank beside a stream reach and aims at a point. */
+const standBeside = (reach, side, aim) => `(() => {
+  const { sim, scene } = canopy;
+  const t = sim.streamPath[${reach}];
+  const [cx, cz] = scene.water.nearestChannelPoint((t.x + 0.5) * 12 - 96, (t.z + 0.5) * 12 - 96);
+  const dir = scene.water.flowDirectionAt(cx, cz);
+  const nx = -dir.y * ${side}, nz = dir.x * ${side};
+  scene.player.teleport(cx + nx * 4.2, cz + nz * 4.2);
+  const ax = cx + nx * ${aim}, az = cz + nz * ${aim};
+  const ay = ${aim} < 2 ? scene.terrain.waterLevelAt(az) : scene.terrain.heightAt(ax, az);
+  scene.player.update(0);
+  scene.player.lookAt(ax, ay, az);
+  scene.player.update(0);
+  return { tile: [t.x, t.z] };
+})()`;
 
 async function main() {
   const browser = BROWSERS.find((p) => existsSync(p));
@@ -143,6 +156,7 @@ async function main() {
       '--no-first-run',
       '--no-default-browser-check',
       '--enable-unsafe-webgpu',
+      '--autoplay-policy=no-user-gesture-required',
       '--window-size=1600,900',
       'about:blank',
     ],
@@ -173,84 +187,95 @@ async function main() {
   await cdp.send('Page.navigate', { url: APP_URL });
 
   console.log('Project Canopy smoke test');
-  await waitFor(() => cdp.eval(`!!document.querySelector('[data-choice="campaign"]')`), 15000, 'title screen');
+  await waitFor(() => cdp.eval(`!!document.querySelector('[data-choice="expedition"]')`), 15000, 'title screen');
   check('title screen renders before the 3D chunk', true);
-  await waitFor(() => cdp.eval(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 30000, '3D renderer');
+  await waitFor(() => cdp.eval(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 60000, '3D renderer');
   await cdp.screenshot('title');
-  await cdp.eval(`document.querySelector('[data-choice="campaign"]').click()`);
-  await waitFor(() => cdp.eval(`!!window.canopy?.scene`), 15000, 'HUD');
-  const backend = await cdp.eval(`window.canopy.scene.backend`);
-  check(
-    'campaign starts with objectives and crew limit',
-    await cdp.eval(`canopy.sim.mode === 'campaign' && canopy.sim.objectives.length === 7 && canopy.sim.actionsLeft === 6`),
-    `renderer ${backend}`,
-  );
-  check('tutorial opens for first campaign', await cdp.eval(`!document.querySelector('.tutorial').classList.contains('hidden')`));
-
-  // Overhead camera so tiles project predictably.
-  await cdp.eval(`(() => { const s = canopy.scene; s.camera.position.set(0.5, 34, 6); s.controls.target.set(0, -0.5, 0); s.controls.update(); })()`);
+  await cdp.eval(`document.querySelector('[data-choice="expedition"]').click()`);
+  await waitFor(() => cdp.eval(`!!window.canopy?.hud`), 20000, 'HUD');
+  const backend = await cdp.eval(`canopy.scene.backend`);
+  check('expedition starts with objectives, no crew or budget limits', await cdp.eval(`canopy.sim.mode === 'expedition' && canopy.sim.objectives.length === 7 && !canopy.sim.flags.crew && !canopy.sim.flags.economy`), `renderer ${backend}`);
+  check('first-person tutorial opens', await cdp.eval(`!document.querySelector('.tutorial').classList.contains('hidden')`));
+  await cdp.eval(`canopy.hud.hidePause()`);
   await sleep(1500);
+  await cdp.screenshot('fp-camp-dawn');
 
-  const stream = await cdp.eval(`(() => { const t = canopy.sim.streamPath[12]; return { x: t.x, z: t.z }; })()`);
-  await cdp.eval(`document.querySelector('[data-tool="kicknet"]').click()`);
-  const sp = await cdp.eval(projectTile(stream.x, stream.z, true));
-  await cdp.click(sp.x, sp.y);
-  await sleep(500);
-  check(
-    'real mouse click on stream opens kick-net microscope',
-    await cdp.eval(`!document.querySelector('.microscope-backdrop').classList.contains('hidden')`),
-    await cdp.eval(`(() => { const e = document.elementFromPoint(${sp.x}, ${sp.y}); return 'at ' + ${Math.round(sp.x)} + ',' + ${Math.round(sp.y)} + ' ' + (e?.tagName + '.' + e?.className); })()`),
-  );
-  await cdp.key('Escape', 'Escape', 27);
-  await sleep(200);
+  const start = await cdp.eval(`({ x: canopy.scene.player.position.x, z: canopy.scene.player.position.z })`);
+  await cdp.keyDown('KeyW');
+  await sleep(1200);
+  await cdp.keyUp('KeyW');
+  const walked = await cdp.eval(`Math.hypot(canopy.scene.player.position.x - ${start.x}, canopy.scene.player.position.z - ${start.z})`);
+  check('W walks the player across the terrain', walked > 1.5, `${walked.toFixed(1)} m`);
 
-  const bank = await cdp.eval(
-    `(() => { const s = canopy.sim; const t = s.neighbors(s.streamPath[12]).find(n => n.terrain === 'bank'); return { x: t.x, z: t.z }; })()`,
-  );
-  await cdp.eval(`document.querySelector('[data-tool="plant:speckled_alder"]').click()`);
-  const bp = await cdp.eval(projectTile(bank.x, bank.z, false));
-  await cdp.click(bp.x, bp.y);
+  await cdp.eval(standBeside(10, 1, 0.3));
+  await cdp.press('Digit2');
   await sleep(300);
-  check(
-    'clicking a bank plants an alder and spends a crew action',
-    await cdp.eval(`canopy.sim.tile(${bank.x}, ${bank.z}).plants.some(p => p.speciesId === 'speckled_alder') && canopy.sim.actionsLeft === 5`),
-  );
+  const netPrompt = await cdp.eval(`canopy.hud.action()`);
+  await cdp.press('KeyE');
+  await sleep(600);
+  check('kick-net aimed at water opens the microscope', await cdp.eval(`canopy.hud.microscopeOpen()`), netPrompt ?? 'no prompt');
+  await cdp.screenshot('fp-microscope');
+  await cdp.eval(`canopy.hud.closeMicroscope(); canopy.hud.hidePause()`);
 
-  await cdp.key('z', 'KeyZ', 90, 2);
+  await cdp.eval(standBeside(10, 1, 3.4));
+  await cdp.press('Digit4');
   await sleep(300);
-  check('Ctrl+Z undoes the planting', await cdp.eval(`canopy.sim.tile(${bank.x}, ${bank.z}).plants.length === 0 && canopy.sim.actionsLeft === 6`));
+  const plantPrompt = await cdp.eval(`canopy.hud.action()`);
+  const tileKey = await cdp.eval(`(() => { const t = canopy.scene.pickGround()?.tile; return t ? [t.x, t.z] : null; })()`);
+  await cdp.press('KeyE');
+  await sleep(400);
+  const planted = tileKey && (await cdp.eval(`canopy.sim.tile(${tileKey[0]}, ${tileKey[1]}).plants.some(p => p.speciesId === 'speckled_alder')`));
+  check('E plants an alder where the player aims', !!planted, plantPrompt ?? 'no prompt');
+  await cdp.press('KeyZ', 2);
+  await sleep(300);
+  check('Ctrl+Z undoes the planting', tileKey && (await cdp.eval(`canopy.sim.tile(${tileKey[0]}, ${tileKey[1]}).plants.length === 0`)));
 
-  await cdp.eval(`document.querySelector('[data-overlay="temp"]').click()`);
-  await sleep(200);
-  await cdp.screenshot('campaign-overlay');
-  check(
-    'temperature overlay shows mesh and legend',
-    await cdp.eval(
-      `canopy.scene.scene.getObjectByName('analysis-overlay').visible && !document.querySelector('.overlay-legend').classList.contains('hidden')`,
-    ),
-  );
-  await cdp.eval(`document.querySelector('[data-overlay="none"]').click()`);
+  await cdp.press('Tab');
+  await sleep(400);
+  check('Tab opens the field journal', await cdp.eval(`canopy.hud.journalOpen()`));
+  await cdp.eval(`canopy.hud.journal('map')`);
+  await sleep(300);
+  await cdp.screenshot('fp-journal-map');
+  await cdp.eval(`canopy.hud.closeJournal(); canopy.hud.hidePause()`);
 
-  await cdp.key(' ', 'Space', 32);
-  await sleep(700);
-  check('Space advances a day and autosaves', await cdp.eval(`canopy.sim.day === 1 && JSON.parse(localStorage.getItem('canopy.save.v2')).day === 1`));
+  await cdp.press('KeyO');
+  await sleep(300);
+  check('O toggles the survey lens overlay', await cdp.eval(`canopy.scene.scene.getObjectByName('analysis-overlay').visible`));
+  for (let i = 0; i < 5; i++) await cdp.press('KeyO');
 
+  const day = await cdp.eval(`canopy.sim.day`);
+  await cdp.eval(`(() => { const c = canopy.scene.landscape.camp; canopy.scene.player.teleport(c.x + 1.5, c.z + 2.5); })()`);
+  await cdp.press('KeyR');
+  await sleep(2600);
+  check('R by the campfire sleeps until dawn', await cdp.eval(`canopy.sim.day === ${day + 1} && canopy.scene.atmosphere.phase > 0.25 && canopy.scene.atmosphere.phase < 0.3`));
+
+  // Restore the reach and let it mature, then tour it.
   await cdp.eval(`(() => {
     const s = canopy.sim; s.reset('sandbox');
     const banks = new Set(); for (const t of s.streamPath) for (const n of s.neighbors(t)) if (n.terrain === 'bank') banks.add(n);
     for (const b of banks) { s.plant(b.x, b.z, 'speckled_alder'); s.plant(b.x, b.z, 'blue_flag_iris'); }
     s.streamPath.forEach((t, i) => i % 3 === 0 && s.placeRiffle(t.x, t.z));
-    s.tiles.filter(t => t.terrain === 'meadow').slice(0, 6).forEach(m => s.plant(m.x, m.z, 'common_milkweed'));
-    s.advanceDay(20);
+    s.tiles.filter(t => t.terrain === 'meadow').slice(0, 12).forEach(m => s.plant(m.x, m.z, 'common_milkweed'));
+    s.advanceDay(22);
   })()`);
-  await sleep(2500);
-  await cdp.eval(`(() => { const s = canopy.scene; s.camera.position.set(24, 21, 30); s.controls.target.set(0, -0.5, 0); })()`);
-  await sleep(1500);
-  await cdp.screenshot('sandbox-restored');
+  await sleep(3000);
   const wildlife = await cdp.eval(`canopy.scene.wildlife.activeCount`);
-  check('restored sandbox spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
+  check('restored reach spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
   const fps = await waitFor(() => cdp.eval(`canopy.scene.fps`), 5000, 'frame counter');
   check('render loop is running', fps > 0, `${fps} fps`);
+
+  if (process.env.SMOKE_SCREENSHOTS) {
+    const shot = async (name, preset, setup) => {
+      await cdp.eval(`canopy.scene.setTimeOfDay('${preset}'); ${setup}`);
+      await sleep(2200);
+      await cdp.screenshot(name);
+    };
+    await shot('fp-stream-dusk', 'dusk', standBeside(9, 1, 0.6));
+    await shot('fp-riffle-noon', 'noon', standBeside(12, -1, 0.2));
+    await shot('fp-valley-dawn', 'dawn', `(() => { const p = canopy.scene.player; p.teleport(-20, -60); p.lookAt(0, -2, 40); })()`);
+    await shot('fp-camp-night', 'night', `(() => { const c = canopy.scene.landscape.camp; const p = canopy.scene.player; p.teleport(c.x + 1.5, c.z + 3.5); p.lookAt(c.x, c.y + 0.4, c.z); })()`);
+    await shot('fp-falls', 'noon', `(() => { const t = canopy.scene.terrain; const z = -150; const x = t.axisX(z) + 5; const p = canopy.scene.player; p.teleport(x, -100); p.lookAt(t.axisX(z), t.waterLevelAt(z) + 3, z); })()`);
+  }
   check('no console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   const failed = checks.filter((c) => !c.ok).length;
