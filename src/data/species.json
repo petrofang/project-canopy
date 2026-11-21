@@ -1,0 +1,171 @@
+{
+  "flora": [
+    {
+      "id": "speckled_alder",
+      "name": "Speckled Alder",
+      "latin": "Alnus incana ssp. rugosa",
+      "form": "tree",
+      "terrains": ["bank"],
+      "ph": [5.0, 7.8],
+      "moisture": [0.45, 1.0],
+      "sunlight": [0.3, 1.0],
+      "bloomDays": 4,
+      "cover": 0.35,
+      "effects": {
+        "shadeSunlight": 0.25,
+        "streamCoolingC": 2.5,
+        "nitrogenPerDay": 0.01,
+        "turbidityFilter": 0.04
+      },
+      "description": "Nitrogen-fixing riparian shrub-tree. Its canopy shades the channel, cooling adjacent stream reaches by 2.5 °C each."
+    },
+    {
+      "id": "common_milkweed",
+      "name": "Common Milkweed",
+      "latin": "Asclepias syriaca",
+      "form": "stalk",
+      "terrains": ["meadow"],
+      "ph": [5.5, 8.0],
+      "moisture": [0.15, 0.7],
+      "sunlight": [0.6, 1.0],
+      "bloomDays": 3,
+      "cover": 0.2,
+      "effects": {},
+      "description": "Sun-loving meadow perennial with pink umbels. The only larval host plant of the Monarch Butterfly."
+    },
+    {
+      "id": "blue_flag_iris",
+      "name": "Blue Flag Iris",
+      "latin": "Iris versicolor",
+      "form": "blade",
+      "terrains": ["bank"],
+      "ph": [5.0, 7.5],
+      "moisture": [0.5, 1.0],
+      "sunlight": [0.2, 1.0],
+      "bloomDays": 3,
+      "cover": 0.3,
+      "cost": 4,
+      "effects": { "turbidityFilter": 0.12 },
+      "description": "Rhizomatous bank stabilizer. Dense roots trap sediment and filter runoff before it clouds the stream."
+    },
+    {
+      "id": "swamp_violet",
+      "name": "Swamp Violet",
+      "latin": "Viola cucullata",
+      "form": "tuft",
+      "terrains": ["bank", "meadow"],
+      "ph": [5.0, 7.5],
+      "moisture": [0.5, 1.0],
+      "sunlight": [0.1, 0.65],
+      "bloomDays": 2,
+      "cover": 0.15,
+      "effects": {},
+      "description": "Low violet of damp, shaded ground. Host plant of the Great Spangled Fritillary."
+    },
+    {
+      "id": "lowbush_blueberry",
+      "name": "Lowbush Blueberry",
+      "latin": "Vaccinium angustifolium",
+      "form": "shrub",
+      "terrains": ["meadow", "bank"],
+      "ph": [4.5, 5.5],
+      "moisture": [0.2, 0.7],
+      "sunlight": [0.5, 1.0],
+      "bloomDays": 4,
+      "cover": 0.2,
+      "cost": 5,
+      "effects": {},
+      "description": "Acid-loving heath shrub. Will wither unless soil pH is lowered to 4.5–5.5."
+    }
+  ],
+  "fauna": [
+    {
+      "id": "midge_larva",
+      "name": "Midge Larva",
+      "latin": "Chironomidae",
+      "group": "aquatic",
+      "tolerance": "tolerant",
+      "rule": { "type": "water", "maxDO": 7.0 },
+      "emergeMessage": "Blood-red Midge Larvae dominate the silt — a sign of warm, oxygen-starved water.",
+      "departMessage": "Midge Larvae are being outcompeted as oxygen levels climb.",
+      "description": "Hemoglobin-rich larvae that tolerate stagnant, warm, low-oxygen water."
+    },
+    {
+      "id": "caddisfly_larva",
+      "name": "Caddisfly Larva",
+      "latin": "Trichoptera",
+      "group": "aquatic",
+      "tolerance": "facultative",
+      "rule": { "type": "water", "minDO": 5.5, "maxTurbidity": 0.6 },
+      "emergeMessage": "Caddisfly Larvae are building stone cases in the stream bed.",
+      "departMessage": "Caddisfly Larvae have abandoned their cases.",
+      "description": "Builds portable cases from sand and twigs. Needs moderate dissolved oxygen."
+    },
+    {
+      "id": "dragonfly_nymph",
+      "name": "Dragonfly Nymph",
+      "latin": "Gomphidae",
+      "group": "aquatic",
+      "tolerance": "sensitive",
+      "rule": { "type": "water", "minDO": 7.5, "maxTurbidity": 0.3 },
+      "emergeMessage": "Dragonfly Nymphs detected! Clear, well-oxygenated water is returning.",
+      "departMessage": "Dragonfly Nymphs have vanished from the stream.",
+      "description": "Ambush predator with a hinged lower jaw. Requires DO ≥ 7.5 mg/L and turbidity ≤ 0.3."
+    },
+    {
+      "id": "stonefly_larva",
+      "name": "Stonefly Larva",
+      "latin": "Plecoptera",
+      "group": "aquatic",
+      "tolerance": "sensitive",
+      "rule": { "type": "water", "minDO": 9.0, "maxTempC": 16 },
+      "emergeMessage": "Stonefly Larvae found under the cobbles — the stream is cold and pristine!",
+      "departMessage": "Stonefly Larvae have disappeared; the water has warmed or lost oxygen.",
+      "description": "The gold standard of clean water. Requires DO ≥ 9.0 mg/L and temperature ≤ 16 °C."
+    },
+    {
+      "id": "brook_trout",
+      "name": "Brook Trout",
+      "latin": "Salvelinus fontinalis",
+      "group": "water",
+      "tolerance": "sensitive",
+      "rule": { "type": "water", "minDO": 8.5 },
+      "emergeMessage": "Brook Trout are rising in the cool, oxygen-rich pools!",
+      "departMessage": "Brook Trout have fled the warming water.",
+      "description": "Native char that needs cold water with DO ≥ 8.5 mg/L."
+    },
+    {
+      "id": "eastern_clubtail",
+      "name": "Eastern Clubtail Dragonfly",
+      "latin": "Gomphurus fraternus",
+      "group": "air",
+      "tolerance": "sensitive",
+      "rule": { "type": "emergence", "from": "dragonfly_nymph", "minDays": 5 },
+      "emergeMessage": "Adult Eastern Clubtail Dragonflies emerged from the nymph shucks and are patrolling the riffles!",
+      "departMessage": "The Eastern Clubtail Dragonflies have dispersed.",
+      "description": "Emerges once Dragonfly Nymphs have thrived for 5+ consecutive days."
+    },
+    {
+      "id": "monarch_butterfly",
+      "name": "Monarch Butterfly",
+      "latin": "Danaus plexippus",
+      "group": "air",
+      "tolerance": "facultative",
+      "rule": { "type": "host", "hostPlant": "common_milkweed", "maxWatershedTurbidity": 0.4 },
+      "emergeMessage": "Monarch Butterflies emerged and are fluttering over the blooming milkweed!",
+      "departMessage": "The Monarchs have moved on.",
+      "description": "Requires blooming Common Milkweed and a watershed with low turbidity."
+    },
+    {
+      "id": "great_spangled_fritillary",
+      "name": "Great Spangled Fritillary",
+      "latin": "Speyeria cybele",
+      "group": "air",
+      "tolerance": "facultative",
+      "rule": { "type": "host", "hostPlant": "swamp_violet" },
+      "emergeMessage": "Great Spangled Fritillaries are dancing above the violets!",
+      "departMessage": "The Fritillaries have left the violet patch.",
+      "description": "Requires blooming Swamp Violets, which need damp shade."
+    }
+  ]
+}

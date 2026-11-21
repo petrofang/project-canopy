@@ -1,0 +1,59 @@
+{
+  "objectives": [
+    {
+      "id": "cool_channel",
+      "title": "Cool the Channel",
+      "description": "Shade the stream until its mean temperature is 20 °C or less.",
+      "deadline": 20,
+      "conditions": [{ "type": "meanTempMax", "value": 20 }]
+    },
+    {
+      "id": "clear_water",
+      "title": "Clear the Water",
+      "description": "Stabilize the banks until mean turbidity is 0.30 or less.",
+      "deadline": 30,
+      "conditions": [{ "type": "meanTurbidityMax", "value": 0.3 }]
+    },
+    {
+      "id": "nymphs",
+      "title": "Return of the Nymphs",
+      "description": "Bring Dragonfly Nymphs back to the stream bed.",
+      "deadline": 35,
+      "conditions": [{ "type": "faunaPresent", "id": "dragonfly_nymph" }]
+    },
+    {
+      "id": "clubtails",
+      "title": "Wings over the Riffles",
+      "description": "Let nymphs thrive long enough for adult Eastern Clubtails to emerge before winter.",
+      "deadline": 44,
+      "conditions": [{ "type": "faunaPresent", "id": "eastern_clubtail" }]
+    },
+    {
+      "id": "monarchs",
+      "title": "Monarch Waystation",
+      "description": "Host Monarch Butterflies on blooming milkweed (they only fly in spring and summer).",
+      "deadline": 90,
+      "conditions": [{ "type": "faunaPresent", "id": "monarch_butterfly" }]
+    },
+    {
+      "id": "trout",
+      "title": "Trout Pools",
+      "description": "Support Brook Trout along at least 8 stream reaches for 5 consecutive days.",
+      "deadline": 100,
+      "sustainDays": 5,
+      "conditions": [{ "type": "faunaTilesMin", "id": "brook_trout", "value": 8 }]
+    },
+    {
+      "id": "pristine",
+      "title": "Pristine Headwaters",
+      "description": "Final goal: keep Stonefly Larvae present and Watershed Health at 85+ for 10 consecutive days.",
+      "deadline": 120,
+      "final": true,
+      "sustainDays": 10,
+      "conditions": [
+        { "type": "faunaPresent", "id": "stonefly_larva" },
+        { "type": "healthMin", "value": 85 }
+      ]
+    }
+  ]
+}

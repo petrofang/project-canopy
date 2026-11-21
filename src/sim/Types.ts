@@ -1,0 +1,194 @@
+export type TerrainType = 'stream' | 'bank' | 'meadow';
+
+export interface SoilState {
+  /** 4.0 – 8.5 */
+  ph: number;
+  /** 0 – 1 */
+  moisture: number;
+  /** 0 – 1 */
+  organicMatter: number;
+  /** 0 – 1, reduced by nearby canopy */
+  sunlight: number;
+  /** 0 – 1, enriched by nitrogen-fixing alders */
+  nitrogen: number;
+}
+
+export interface WaterState {
+  /** 0 – 1 (velocity / aeration index) */
+  flow: number;
+  /** 0 – 1 */
+  turbidity: number;
+  /** 10 – 28 °C */
+  tempC: number;
+  /** mg/L */
+  dissolvedOxygen: number;
+}
+
+export interface PlantInstance {
+  speciesId: string;
+  ageDays: number;
+  /** 0 – 1 */
+  health: number;
+  blooming: boolean;
+}
+
+export interface Tile {
+  x: number;
+  z: number;
+  elevation: number;
+  terrain: TerrainType;
+  hasRiffle: boolean;
+  soil: SoilState;
+  water: WaterState | null;
+  /** 0 – 1 grass / ground cover */
+  grassCover: number;
+  plants: PlantInstance[];
+  /** 0 – 1 Japanese Knotweed infestation */
+  invasive: number;
+  /** Beaver dam impounding this reach */
+  hasDam: boolean;
+  /** Fauna ids currently present on this tile */
+  fauna: string[];
+  /** Consecutive days each fauna id has been present */
+  streaks: Record<string, number>;
+}
+
+export type FloraForm = 'tree' | 'stalk' | 'blade' | 'tuft' | 'shrub';
+
+export interface FloraEffects {
+  shadeSunlight?: number;
+  streamCoolingC?: number;
+  nitrogenPerDay?: number;
+  turbidityFilter?: number;
+}
+
+export interface FloraSpecies {
+  id: string;
+  name: string;
+  latin: string;
+  form: FloraForm;
+  terrains: TerrainType[];
+  ph: [number, number];
+  moisture: [number, number];
+  sunlight: [number, number];
+  bloomDays: number;
+  cover: number;
+  effects: FloraEffects;
+  description: string;
+}
+
+export interface WaterRule {
+  type: 'water';
+  minDO?: number;
+  maxDO?: number;
+  maxTurbidity?: number;
+  minTempC?: number;
+  maxTempC?: number;
+}
+
+export interface EmergenceRule {
+  type: 'emergence';
+  from: string;
+  minDays: number;
+}
+
+export interface HostRule {
+  type: 'host';
+  hostPlant: string;
+  maxWatershedTurbidity?: number;
+}
+
+export type FaunaRule = WaterRule | EmergenceRule | HostRule;
+
+export interface FaunaSpecies {
+  id: string;
+  name: string;
+  latin: string;
+  group: 'aquatic' | 'water' | 'air';
+  tolerance: 'tolerant' | 'facultative' | 'sensitive';
+  rule: FaunaRule;
+  emergeMessage: string;
+  departMessage: string;
+  description: string;
+}
+
+export interface Amendment {
+  id: string;
+  name: string;
+  phDelta: number;
+  organicDelta: number;
+  moistureDelta: number;
+  description: string;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  message: string;
+}
+
+export type LogKind = 'spawn' | 'despawn' | 'action' | 'warning' | 'info' | 'event' | 'goal';
+
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+
+export interface SimFlags {
+  seasons: boolean;
+  disturbances: boolean;
+  objectives: boolean;
+  /** Limited field-crew actions per day. */
+  crew: boolean;
+  /** Plants' shade and filtering scale with age. */
+  maturity: boolean;
+}
+
+export type GameMode = 'lab' | 'sandbox' | 'campaign';
+export type GameStatus = 'playing' | 'won' | 'lost';
+
+export interface WeatherState {
+  stormDays: number;
+  heatDays: number;
+}
+
+export type ObjectiveCondition =
+  | { type: 'meanTempMax'; value: number }
+  | { type: 'meanTurbidityMax'; value: number }
+  | { type: 'faunaPresent'; id: string }
+  | { type: 'faunaTilesMin'; id: string; value: number }
+  | { type: 'healthMin'; value: number };
+
+export interface ObjectiveDef {
+  id: string;
+  title: string;
+  description: string;
+  deadline: number;
+  final?: boolean;
+  /** Conditions must hold for this many consecutive days. */
+  sustainDays?: number;
+  conditions: ObjectiveCondition[];
+}
+
+export interface ObjectiveState {
+  id: string;
+  status: 'active' | 'complete' | 'failed';
+  day?: number;
+  streak?: number;
+}
+
+export type ChangeKind = 'action' | 'day' | 'restore';
+
+export interface LogEntry {
+  day: number;
+  kind: LogKind;
+  message: string;
+}
+
+export interface HealthSummary {
+  /** 0 – 100 */
+  score: number;
+  grade: string;
+  meanTempC: number;
+  meanDO: number;
+  meanTurbidity: number;
+  speciesPresent: number;
+  /** fauna id -> number of tiles where present */
+  faunaCounts: Record<string, number>;
+}

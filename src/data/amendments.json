@@ -1,0 +1,28 @@
+{
+  "amendments": [
+    {
+      "id": "pine_needles",
+      "name": "Pine Needles",
+      "phDelta": -0.5,
+      "organicDelta": 0.15,
+      "moistureDelta": 0,
+      "description": "Acidic mulch. Lowers pH by 0.5 and adds organic matter."
+    },
+    {
+      "id": "crushed_limestone",
+      "name": "Crushed Limestone",
+      "phDelta": 0.6,
+      "organicDelta": 0,
+      "moistureDelta": 0,
+      "description": "Calcium carbonate. Raises pH by 0.6."
+    },
+    {
+      "id": "leaf_compost",
+      "name": "Leaf Compost",
+      "phDelta": 0,
+      "organicDelta": 0.25,
+      "moistureDelta": 0.1,
+      "description": "Humus-rich compost. Adds organic matter and water-holding capacity."
+    }
+  ]
+}
