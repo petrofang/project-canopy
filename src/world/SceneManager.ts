@@ -11,6 +11,9 @@ import { HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
 import { WaterSystem } from './WaterSystem';
 import { Waterfall } from './Waterfall';
 import { WildlifeRenderer } from './WildlifeRenderer';
+import { TreeRenderer } from './trees/TreeRenderer';
+import { applySeason } from './trees/TreeMaterials';
+import { YEAR_LENGTH } from '../sim/Seasons';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
@@ -37,6 +40,7 @@ export class SceneManager {
   readonly terrain: TerrainMesh;
   readonly water: WaterSystem;
   readonly foliage: FoliageRenderer;
+  readonly trees: TreeRenderer;
   readonly wildlife: WildlifeRenderer;
   readonly landscape: Landscape;
   readonly waterfall: Waterfall;
@@ -83,10 +87,11 @@ export class SceneManager {
     this.terrain = new TerrainMesh(sim);
     this.water = new WaterSystem(sim, this.terrain);
     this.foliage = new FoliageRenderer(sim, this.terrain);
+    this.trees = new TreeRenderer(sim, this.terrain);
     this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
     this.landscape = new Landscape(this.terrain);
     this.waterfall = new Waterfall(this.terrain);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.wildlife.group, this.landscape.group, this.waterfall.group);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -115,6 +120,10 @@ export class SceneManager {
     const backend = sm.renderer.backend as unknown as { isWebGPUBackend?: boolean };
     sm.backend = backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     sm.atmosphere.ready = true;
+    // Build every pipeline (≈40 tree materials among them) behind the title screen, so the first
+    // seconds of play don't hitch while shaders compile.
+    sm.landscape.updateLod(sm.camera.position);
+    await sm.renderer.compileAsync(sm.scene, sm.camera);
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
   }
@@ -152,6 +161,13 @@ export class SceneManager {
     this.foliage.setGrassRadius(q.grass);
     this.landscape.lodDistance = q.lod;
     this.landscape.updateLod(this.camera.position);
+  }
+
+  /** 0 – 1 through the simulated year (0 = first day of spring), advancing smoothly through each day. */
+  get yearPhase(): number {
+    if (!this.sim.flags.seasons) return 0.4;
+    const sinceDawn = (this.atmosphere.phase - DAWN + 1) % 1;
+    return ((this.sim.day + sinceDawn) % YEAR_LENGTH) / YEAR_LENGTH;
   }
 
   /** 24h clock string for the current phase, in 10-minute steps. */
@@ -224,6 +240,7 @@ export class SceneManager {
     this.terrain.updateColors();
     this.water.update();
     this.foliage.update();
+    this.trees.sync();
     this.wildlife.sync();
     this.atmosphere.setStorm(this.sim.weather.stormDays > 0 ? 1 : 0);
   }
@@ -295,6 +312,8 @@ export class SceneManager {
     this.water.tick(dt);
     this.waterfall.tick(dt, this.atmosphere.daylight);
     this.foliage.tick(dt, this.camera.position);
+    this.trees.tick();
+    applySeason(this.yearPhase);
     this.lodTimer -= dt;
     if (this.lodTimer <= 0) {
       this.lodTimer = 0.5;

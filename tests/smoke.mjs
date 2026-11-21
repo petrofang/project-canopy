@@ -200,6 +200,8 @@ async function main() {
   await sleep(1500);
   await cdp.screenshot('fp-camp-dawn');
 
+  // The first frames build shadow pipelines and the sky environment; wait for the loop to run.
+  await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 60000, 'first frames');
   const start = await cdp.eval(`({ x: canopy.scene.player.position.x, z: canopy.scene.player.position.z })`);
   await cdp.keyDown('KeyW');
   await sleep(1200);
@@ -256,13 +258,46 @@ async function main() {
     for (const b of banks) { s.plant(b.x, b.z, 'speckled_alder'); s.plant(b.x, b.z, 'blue_flag_iris'); }
     s.streamPath.forEach((t, i) => i % 3 === 0 && s.placeRiffle(t.x, t.z));
     s.tiles.filter(t => t.terrain === 'meadow').slice(0, 12).forEach(m => s.plant(m.x, m.z, 'common_milkweed'));
+    // A streamside grove of native trees on soil prepared to suit them.
+    const grove = ['eastern_hemlock', 'sugar_maple', 'american_elm', 'american_beech', 'paper_birch', 'northern_red_oak'];
+    [...banks].filter(b => b.plants.length < 3).slice(0, grove.length).forEach((b, i) => { b.soil.ph = 5.6; b.soil.moisture = 0.62; s.plant(b.x, b.z, grove[i]); });
     s.advanceDay(22);
   })()`);
   await sleep(3000);
+  await cdp.eval(`canopy.scene.trees.flush()`);
+  const grown = await cdp.eval(`canopy.scene.trees.individuals.map(t => [t.id, t.height])`);
+  const tallest = {};
+  for (const [id, h] of grown) tallest[id] = Math.max(tallest[id] ?? 0, h);
+  check('planted native trees grow from saplings', grown.length >= 4 && grown.every(([, h]) => h > 3), Object.entries(tallest).map(([id, h]) => `${id} ${h.toFixed(1)} m`).join(', '));
+  const census = await cdp.eval(`canopy.scene.landscape.forest.census()`);
+  check('surrounding forest is zoned into native species', Object.values(census).filter((n) => n > 20).length >= 8, JSON.stringify(census));
+  await cdp.eval(`(() => { const t = canopy.scene.trees.individuals.find((t) => t.id === 'sugar_maple') ?? canopy.scene.trees.individuals[0]; canopy.scene.player.teleport(t.x + 3, t.z + 3); canopy.hud.journal('trees'); document.querySelector('[data-tree="sugar_maple"]').click(); })()`);
+  await sleep(400);
+  check('journal Trees page shows the species guide', await cdp.eval(`document.querySelector('.tree-name')?.textContent.includes('Sugar Maple') && document.querySelectorAll('.tree-tabs button').length === 10`));
+  if (process.env.SMOKE_SCREENSHOTS) await cdp.screenshot('fp-journal-trees');
+  await cdp.eval(`canopy.hud.closeJournal()`);
   const wildlife = await cdp.eval(`canopy.scene.wildlife.activeCount`);
   check('restored reach spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
   const fps = await waitFor(() => cdp.eval(`canopy.scene.fps`), 5000, 'frame counter');
   check('render loop is running', fps > 0, `${fps} fps`);
+  if (process.env.SMOKE_PERF) {
+    const probe = async (label, setup) => {
+      await cdp.eval(setup);
+      await sleep(3500);
+      console.log('PERF', label, await cdp.eval(`canopy.scene.fps`));
+    };
+    await probe('baseline', `canopy.scene.player.teleport(0, 0); canopy.scene.player.lookAt(120, 10, 0)`);
+    await probe('forest all far', `canopy.scene.landscape.forest.lodDistance = 1; canopy.scene.landscape.updateLod(canopy.scene.camera.position)`);
+    await probe('forest hidden', `canopy.scene.landscape.forest.group.visible = false`);
+    await probe('planted hidden', `canopy.scene.trees.group.visible = false`);
+    await probe('all restored', `canopy.scene.landscape.forest.group.visible = true; canopy.scene.trees.group.visible = true; canopy.scene.landscape.forest.lodDistance = 170; canopy.scene.landscape.updateLod(canopy.scene.camera.position)`);
+    await probe('no shadows', `canopy.scene.renderer.shadowMap.enabled = false`);
+    console.log('PERF frame', await cdp.eval(`new Promise((done) => {
+      const sm = canopy.scene; const orig = sm.frame.bind(sm); const times = []; let last = performance.now(); const gaps = [];
+      sm.frame = () => { const t = performance.now(); gaps.push(t - last); last = t; orig(); times.push(performance.now() - t); };
+      setTimeout(() => { sm.frame = orig; const avg = (a) => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1); done('js ' + avg(times) + ' ms / interval ' + avg(gaps) + ' ms over ' + times.length); }, 3000);
+    })`));
+  }
 
   if (process.env.SMOKE_SCREENSHOTS) {
     const shot = async (name, preset, setup) => {
@@ -275,6 +310,22 @@ async function main() {
     await shot('fp-valley-dawn', 'dawn', `(() => { const p = canopy.scene.player; p.teleport(-20, -60); p.lookAt(0, -2, 40); })()`);
     await shot('fp-camp-night', 'night', `(() => { const c = canopy.scene.landscape.camp; const p = canopy.scene.player; p.teleport(c.x + 1.5, c.z + 3.5); p.lookAt(c.x, c.y + 0.4, c.z); })()`);
     await shot('fp-falls', 'noon', `(() => { const t = canopy.scene.terrain; const z = -150; const x = t.axisX(z) + 5; const p = canopy.scene.player; p.teleport(x, -100); p.lookAt(t.axisX(z), t.waterLevelAt(z) + 3, z); })()`);
+    const grove = `(() => { const all = canopy.scene.trees.individuals; const t = all.find((t) => t.id === 'sugar_maple') ?? all[0]; const p = canopy.scene.player; p.teleport(t.x + 14, t.z + 10); p.lookAt(t.x, canopy.scene.terrain.heightAt(t.x, t.z) + 6, t.z); })()`;
+    await shot('fp-grove-noon', 'noon', grove);
+    const forestView = (id) => `(() => {
+      const b = canopy.scene.landscape.forest.batches.find((b) => b.id === '${id}');
+      const t = b.trees.filter((t) => Math.abs(t.x) > 108 && Math.abs(t.x) < 150 && Math.abs(t.z) < 130).sort((a, c) => Math.abs(a.x) - Math.abs(c.x))[0];
+      const p = canopy.scene.player; const s = Math.sign(t.x);
+      p.teleport(t.x - s * 15, t.z + 7); p.lookAt(t.x, canopy.scene.terrain.heightAt(t.x, t.z) + 7, t.z);
+    })()`;
+    await shot('fp-forest-maple', 'noon', forestView('sugar_maple'));
+    await shot('fp-forest-hemlock', 'dusk', forestView('eastern_hemlock'));
+    await cdp.eval(`canopy.sim.day = 36`);
+    await shot('fp-grove-autumn', 'noon', grove);
+    await shot('fp-forest-maple-autumn', 'noon', forestView('sugar_maple'));
+    await shot('fp-valley-autumn', 'dawn', `(() => { const p = canopy.scene.player; p.teleport(-20, -60); p.lookAt(0, -2, 40); })()`);
+    await cdp.eval(`canopy.sim.day = 52`);
+    await shot('fp-valley-winter', 'noon', `(() => { const p = canopy.scene.player; p.teleport(-20, -60); p.lookAt(0, -2, 40); })()`);
   }
   check('no console errors or exceptions', errors.length === 0, errors.slice(0, 3).join(' | '));
 

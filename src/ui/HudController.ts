@@ -360,6 +360,7 @@ export class HudController {
           tutorial: `plant:${sp.id}`,
           run: () => {
             this.scene.foliage.setAnchor(tile, sp.id, t.point.x, t.point.z);
+            this.scene.trees.setAnchor(tile, sp.id, t.point.x, t.point.z);
             return sim.plant(tile.x, tile.z, sp.id);
           },
         };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CREW_ACTIONS_PER_DAY, WatershedSim, computeDissolvedOxygen } from '../src/sim/WatershedSim';
 import { seasonOf } from '../src/sim/Seasons';
-import { fieldGuide, kickNetSample, litmusColor } from '../src/sim/Diagnostics';
+import { fieldGuide, kickNetSample, litmusColor, rankTrees } from '../src/sim/Diagnostics';
 import type { Tile } from '../src/sim/Types';
 
 /** Bank tiles touching the stream (8-neighbourhood). */
@@ -434,3 +434,58 @@ function restoreStreamWithin(sim: WatershedSim): void {
   for (const b of riparianBanks(sim).slice(0, CREW_ACTIONS_PER_DAY)) sim.plant(b.x, b.z, 'speckled_alder');
 }
 
+
+describe('native trees', () => {
+  const streamside = (sim: WatershedSim) => sim.neighbors(sim.streamPath[8]).find((n) => n.terrain === 'bank')!;
+  const grown = (speciesId: string) => ({ speciesId, ageDays: 200, health: 1, blooming: false });
+
+  it('evergreen shade keeps cooling the stream in winter while oak shade drops with its leaves', () => {
+    const sim = new WatershedSim({ mode: 'sandbox' });
+    const bank = streamside(sim);
+    const reach = sim.streamPath[8];
+    const shadeIn = (id: string, day: number) => {
+      bank.plants = [grown(id)];
+      sim.day = day;
+      return sim.shadeCount(reach);
+    };
+    expect(seasonOf(20)).toBe('summer');
+    expect(seasonOf(50)).toBe('winter');
+    expect(shadeIn('eastern_hemlock', 50)).toBeCloseTo(shadeIn('eastern_hemlock', 20));
+    expect(shadeIn('northern_red_oak', 50)).toBeLessThan(shadeIn('northern_red_oak', 20) * 0.5);
+    // Hemlock is the densest streamside shade of all.
+    expect(shadeIn('eastern_hemlock', 20)).toBeGreaterThan(shadeIn('speckled_alder', 20));
+  });
+
+  it('litter drifts soil pH: hemlock acidifies, sugar maple sweetens', () => {
+    const drift = (id: string, startPh: number) => {
+      const sim = new WatershedSim();
+      const tile = streamside(sim);
+      tile.soil.ph = startPh;
+      tile.soil.moisture = 0.65;
+      expect(sim.plant(tile.x, tile.z, id).ok).toBe(true);
+      sim.advanceDay(40);
+      expect(tile.plants.some((p) => p.speciesId === id)).toBe(true);
+      return tile.soil.ph - startPh;
+    };
+    expect(drift('eastern_hemlock', 5.8)).toBeLessThan(-0.3);
+    expect(drift('sugar_maple', 5.8)).toBeGreaterThan(0.2);
+  });
+
+  it('young trees mature over their species growth time, birch fastest', () => {
+    const sim = new WatershedSim({ mode: 'sandbox' });
+    const at = (id: string) => sim.maturity({ speciesId: id, ageDays: 20, health: 1, blooming: false });
+    expect(at('paper_birch')).toBeGreaterThan(at('white_oak'));
+    expect(at('white_oak')).toBeLessThan(1);
+  });
+
+  it('reads the site and ranks the trees it suits', () => {
+    const sim = new WatershedSim();
+    const tile = streamside(sim);
+    Object.assign(tile.soil, { ph: 4.8, moisture: 0.75, sunlight: 0.3 });
+    const ranked = rankTrees(tile);
+    expect(ranked).toHaveLength(10);
+    expect(ranked.slice(0, 3).map((t) => t.id)).toContain('eastern_hemlock');
+    expect(ranked.slice(-3).map((t) => t.id)).toContain('paper_birch');
+    expect(fieldGuide(sim, tile).hints.some((h) => h.startsWith('Site reading:') && h.includes('Eastern Hemlock'))).toBe(true);
+  });
+});

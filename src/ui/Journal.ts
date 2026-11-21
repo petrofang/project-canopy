@@ -1,17 +1,20 @@
-import { fieldGuide, soilCore, waterQualityLabel } from '../sim/Diagnostics';
-import { FAUNA, GRID_SIZE, type WatershedSim } from '../sim/WatershedSim';
+import { fieldGuide, rankTrees, soilCore, waterQualityLabel } from '../sim/Diagnostics';
+import { FAUNA, GRID_SIZE, getFlora, type WatershedSim } from '../sim/WatershedSim';
+import { TREE_RECORDS } from '../sim/TreeSpecies';
+import { drawSpecimen, type LeafKind } from '../world/trees/LeafAtlas';
 import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
 import type { Tile } from '../sim/Types';
 import type { SceneManager } from '../world/SceneManager';
 import { OVERLAYS, overlayColor, type OverlayMode } from '../world/OverlayRamps';
 import { HALF_EXTENT, TILE_SIZE, tileAt, tileCenterXZ } from '../world/TerrainMesh';
 
-export type JournalPage = 'objectives' | 'survey' | 'here' | 'map' | 'log' | 'controls';
+export type JournalPage = 'objectives' | 'survey' | 'here' | 'trees' | 'map' | 'log' | 'controls';
 
 const PAGES: Array<[JournalPage, string]> = [
   ['objectives', 'Objectives'],
   ['survey', 'Survey'],
   ['here', 'Here'],
+  ['trees', 'Trees'],
   ['map', 'Map'],
   ['log', 'Log'],
   ['controls', 'Controls'],
@@ -26,6 +29,7 @@ export class Journal {
   private readonly scene: SceneManager;
   private page: JournalPage = 'objectives';
   private mapMode: OverlayMode = 'none';
+  private tree = TREE_RECORDS[0].id;
   isOpen = false;
   onClose: (() => void) | null = null;
 
@@ -88,6 +92,9 @@ export class Journal {
       case 'here':
         content = this.here();
         break;
+      case 'trees':
+        content = this.treesPage();
+        break;
       case 'map':
         content = this.mapPage();
         break;
@@ -104,6 +111,7 @@ export class Journal {
     }
     this.body.innerHTML = header + content;
     if (this.page === 'map') this.drawMap();
+    if (this.page === 'trees') this.wireTrees();
   }
 
   private objectives(): string {
@@ -169,6 +177,68 @@ export class Journal {
       <h3>Growing here</h3>${list(g.activeFlora, 'Nothing planted.')}
       <h3>Living here</h3>${list(g.activeFauna, 'No indicator species.')}
       <h3>Notes to self</h3><ul class="hints">${g.hints.map((h) => `<li>${h}</li>`).join('') || '<li>Conditions here are excellent.</li>'}</ul>`;
+  }
+
+  /** Native tree guide: researched habit, leaf, bark and what each species indicates, plus fit here. */
+  private treesPage(): string {
+    const r = TREE_RECORDS.find((t) => t.id === this.tree) ?? TREE_RECORDS[0];
+    const tile = this.currentTile();
+    const ranked = tile && tile.terrain !== 'stream' ? rankTrees(tile) : [];
+    const fit = ranked.find((t) => t.id === r.id);
+    const census = this.scene.landscape.forest.census();
+    const planted = this.sim.tiles.reduce((n, t) => n + t.plants.filter((p) => p.speciesId === r.id).length, 0);
+    const tabs = TREE_RECORDS.map((t) => {
+      const score = ranked.find((x) => x.id === t.id)?.score;
+      const dot = score === undefined ? '' : `<i class="fit fit-${score >= 0.85 ? 'good' : score >= 0.6 ? 'fair' : 'poor'}"></i>`;
+      return `<button data-tree="${t.id}" class="${t.id === r.id ? 'active' : ''}">${dot}${t.name}</button>`;
+    }).join('');
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const here = fit
+      ? `${pct(fit.score)} suited to the ground you stand on${fit.limitingFactor && fit.score < 0.99 ? ` — limited by ${fit.limitingFactor === 'ph' ? 'soil pH' : fit.limitingFactor}` : ''}.`
+      : 'Stand on dry ground in the reach to judge how well it would grow here.';
+    const flora = getFlora(r.id);
+    const verified = new Set(r.verified);
+    const v = (field: string) => (verified.has(field) ? ' <span class="verified" title="Confirmed against the cited source">✓</span>' : '');
+    return `<h2>Native trees</h2>
+      <div class="tree-guide">
+        <nav class="tree-tabs">${tabs}</nav>
+        <article>
+          <div class="tree-head">
+            <canvas class="specimen" width="180" height="220"></canvas>
+            <div>
+              <h3 class="tree-name">${r.name} <i>${r.latin}</i></h3>
+              <p class="muted">${r.type === 'conifer' ? 'Conifer' : 'Broadleaf'} · ${r.evergreen ? 'evergreen' : 'deciduous'} · to ${r.matureHeightM} m · lives ${r.maxAgeYears} yrs</p>
+              <dl class="readings">
+                <dt>Shade tolerance</dt><dd>${r.shadeTolerance}${v('shadeTolerance')}</dd>
+                <dt>Soil pH</dt><dd>${r.soilPh[0].toFixed(1)} – ${r.soilPh[1].toFixed(1)}</dd>
+                <dt>Soil moisture</dt><dd>${pct(r.moistureRange[0])} – ${pct(r.moistureRange[1])}</dd>
+                <dt>Growth</dt><dd>${r.growthRate} · full effect in ${flora?.tree?.matureDays ?? r.growthDays} days</dd>
+                <dt>In this valley</dt><dd>${census[r.id] ?? 0} in the forest · ${planted} planted</dd>
+              </dl>
+              <p class="fit-here">${here}</p>
+            </div>
+          </div>
+          <h3>Indicates</h3><p>${r.indicates}${v('indicates')}</p>
+          <h3>Where it grows</h3><p>${r.siteText}${v('siteText')}</p>
+          <h3>Form</h3><p>${r.habit}${v('habit')} <b>Leaf:</b> ${r.leaf}${v('leaf')} <b>Bark:</b> ${r.bark}${v('bark')}</p>
+          <h3>In the soil</h3><p>${r.litterEffect}${v('litterEffect')}</p>
+          <h3>Succession</h3><p>${r.succession}${v('succession')}</p>
+          <h3>History</h3><p>${r.history}</p>
+          <p class="sources muted">Source: ${r.source.map((u) => `<a href="${u}" target="_blank" rel="noopener">${new URL(u).hostname}</a>`).join(', ')} · ✓ = confirmed against source</p>
+        </article>
+      </div>`;
+  }
+
+  private wireTrees(): void {
+    this.body.querySelectorAll<HTMLButtonElement>('[data-tree]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.tree = b.dataset.tree!;
+        this.render();
+      }),
+    );
+    const canvas = this.body.querySelector<HTMLCanvasElement>('canvas.specimen');
+    const r = TREE_RECORDS.find((t) => t.id === this.tree);
+    if (canvas && r) drawSpecimen(canvas.getContext('2d')!, r.look.leaf as LeafKind, canvas.width, canvas.height);
   }
 
   private mapPage(): string {

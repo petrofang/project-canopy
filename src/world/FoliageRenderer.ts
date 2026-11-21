@@ -3,6 +3,9 @@ import { hash, instanceColor, instanceIndex, positionGeometry, positionLocal, si
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLORA, GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { FloraForm, Season, Tile } from '../sim/Types';
+
+/** Herbs and shrubs; trees (alder included) are grown and drawn by trees/TreeRenderer. */
+const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
 import { TERRAIN_HALF, TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 
 export interface PartSpec {
@@ -125,62 +128,7 @@ interface SpeciesModel {
   castShadow: boolean;
 }
 
-function alderParts(): { base: PartSpec[]; canopy: PartSpec[]; bloom: PartSpec[] } {
-  const bark = 0x6a645a;
-  const base: PartSpec[] = [];
-  // Speckled alder grows as a clump of leaning stems.
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    const lean = 0.12 + rnd(i) * 0.12;
-    const h = 2.0 + rnd(i + 3) * 0.6;
-    base.push({
-      geometry: new THREE.CylinderGeometry(0.035, 0.07, h, 7, 3),
-      color: bark,
-      position: [Math.cos(a) * 0.12 + Math.cos(a) * lean * h * 0.5, h / 2, Math.sin(a) * 0.12 + Math.sin(a) * lean * h * 0.5],
-      rotation: [Math.sin(a) * lean, 0, -Math.cos(a) * lean],
-    });
-    base.push({
-      geometry: new THREE.CylinderGeometry(0.015, 0.03, 0.8, 5),
-      color: bark,
-      position: [Math.cos(a + 0.6) * 0.45, h * 0.72, Math.sin(a + 0.6) * 0.45],
-      rotation: [Math.sin(a + 0.6) * 0.9, 0, -Math.cos(a + 0.6) * 0.9],
-    });
-  }
-  const canopy: PartSpec[] = [];
-  const greens = [0x37502a, 0x41592e, 0x4a6334, 0x3b5530, 0x506a38];
-  // Shrubby crown that reaches low on the stems, as speckled alder does.
-  for (let i = 0; i < 20; i++) {
-    const a = rnd(i * 3.3) * Math.PI * 2;
-    const tier = i / 20;
-    const y = 0.9 + tier * 2.0 + rnd(i + 5) * 0.3;
-    const r = (0.45 + rnd(i) * 0.75) * (1.15 - tier * 0.55);
-    const size = 0.42 + rnd(i + 9) * 0.28;
-    canopy.push({
-      geometry: new THREE.IcosahedronGeometry(1, 2),
-      color: greens[i % greens.length],
-      position: [Math.cos(a) * r, y, Math.sin(a) * r],
-      scale: [size, size * 0.75, size],
-      lumpy: 0.6,
-      softNormals: 0.65,
-    });
-  }
-  const bloom: PartSpec[] = [];
-  for (let i = 0; i < 14; i++) {
-    const a = rnd(i * 5.1) * Math.PI * 2;
-    const r = 0.8 + rnd(i + 2) * 0.35;
-    bloom.push({
-      geometry: new THREE.CylinderGeometry(0.022, 0.016, 0.16, 5),
-      color: 0x6a4836,
-      position: [Math.cos(a) * r, 1.75 + rnd(i + 7) * 0.7, Math.sin(a) * r],
-      rotation: [0.25, 0, 0.2],
-    });
-  }
-  return { base, canopy, bloom };
-}
-
 function buildModels(): Record<string, SpeciesModel> {
-  const alder = alderParts();
-
   const milkweed: PartSpec[] = [{ geometry: new THREE.CylinderGeometry(0.014, 0.024, 1.15, 6), color: 0x5f7448, position: [0, 0.57, 0] }];
   for (let i = 0; i < 10; i++) {
     const a = i * 1.57 + (i % 2) * 0.3;
@@ -253,14 +201,13 @@ function buildModels(): Record<string, SpeciesModel> {
     shrub: { colony: 26, radius: 4.5, size: 1.6, flex: 0.1, castShadow: true },
   };
   const geos: Record<string, [PartSpec[], PartSpec[] | null, PartSpec[]]> = {
-    speckled_alder: [alder.base, alder.canopy, alder.bloom],
     common_milkweed: [milkweed, null, milkweedBloom],
     blue_flag_iris: [iris, null, irisBloom],
     swamp_violet: [violet, null, violetBloom],
     lowbush_blueberry: [blueberry, null, blueberryBloom],
   };
   const models: Record<string, SpeciesModel> = {};
-  for (const sp of FLORA) {
+  for (const sp of HERBS) {
     const [b, c, f] = geos[sp.id] ?? geos.common_milkweed;
     models[sp.id] = { base: bake(b), canopy: c ? bake(c) : null, bloom: bake(f), ...forms[sp.form] };
   }
@@ -408,7 +355,7 @@ export class FoliageRenderer {
     this.sim = sim;
     this.terrain = terrain;
     const models = buildModels();
-    for (const sp of FLORA) {
+    for (const sp of HERBS) {
       const model = models[sp.id];
       const capacity = GRID_SIZE * GRID_SIZE * model.colony;
       const mat = windMaterial(model.flex);

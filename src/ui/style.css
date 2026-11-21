@@ -231,3 +231,22 @@ kbd {
 .wq-fair { background: rgba(242, 193, 78, 0.22); color: #ffe1a0; }
 .wq-good { background: rgba(122, 213, 141, 0.22); color: #b8f5c4; }
 .wq-pristine { background: rgba(90, 200, 250, 0.22); color: #bfeaff; }
+
+/* Field journal: native tree guide */
+.tree-guide { display: grid; grid-template-columns: 190px 1fr; gap: 18px; }
+.tree-tabs { display: flex; flex-direction: column; gap: 1px; }
+.journal .tree-tabs button { text-align: left; background: none; border: none; border-left: 2px solid transparent; border-radius: 0; color: var(--paper-muted); font: 14px Georgia, serif; padding: 5px 8px; }
+.journal .tree-tabs button.active { color: var(--paper-ink); border-left-color: #8a5a32; background: rgba(138, 90, 50, 0.08); }
+.tree-tabs .fit { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+.tree-tabs .fit-good { background: #4f7a3a; }
+.tree-tabs .fit-fair { background: #b8913a; }
+.tree-tabs .fit-poor { background: #a04a32; }
+.tree-head { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: start; }
+.tree-head .specimen { background: rgba(255, 250, 235, 0.5); border: 1px solid rgba(60, 50, 35, 0.18); border-radius: 3px; }
+.journal .tree-name { font: 400 21px Georgia, serif; color: var(--paper-ink); margin: 0 0 2px; }
+.journal .tree-name i { font-size: 15px; color: var(--paper-muted); }
+.journal .tree-head .readings { grid-template-columns: 120px 1fr; margin-top: 8px; }
+.journal .fit-here { margin-top: 8px; font-style: italic; color: #5a4a32; }
+.journal .verified { color: #4f7a3a; font-size: 11px; }
+.journal .sources { margin-top: 14px; font-size: 12px; }
+.journal .sources a { color: #8a5a32; }

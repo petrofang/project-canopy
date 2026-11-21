@@ -1,76 +1,14 @@
 import * as THREE from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF_EXTENT, TERRAIN_HALF, FALL_Z, fbm, type TerrainMesh } from './TerrainMesh';
-import { bake, makeInstanced, rnd, tintable, windMaterial, type PartSpec } from './FoliageRenderer';
+import { makeInstanced, rnd, tintable } from './FoliageRenderer';
+import { ForestRenderer } from './trees/ForestRenderer';
 
 const FAR_SIZE = 1800;
 const FAR_SEGMENTS = 300;
-const FOREST_CHUNK = 150;
-const LOD_DISTANCE = 190;
-const SPRUCE = 2600;
-const BIRCH = 700;
+const FOREST_TREES = 3000;
 const ROCKS = 260;
 const LOGS = 45;
-
-/** Layered spruce, ~10 m tall before scaling: drooping irregular tiers on a tapering trunk. */
-function spruceGeometry(): THREE.BufferGeometry {
-  const parts: PartSpec[] = [{ geometry: new THREE.CylinderGeometry(0.06, 0.28, 10, 7), color: 0x4a3c30, position: [0, 5, 0] }];
-  const tiers = 10;
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1);
-    const r = 2.6 * (1 - t) ** 0.9 + 0.25;
-    const cone = new THREE.ConeGeometry(r, 1.7 - t * 0.6, 11, 2, true);
-    const pos = cone.attributes.position as THREE.BufferAttribute;
-    for (let k = 0; k < pos.count; k++) {
-      // Ragged, drooping branch tips.
-      const x = pos.getX(k);
-      const z = pos.getZ(k);
-      const n = 0.8 + rnd(k * 3.1 + i * 17) * 0.4;
-      pos.setXYZ(k, x * n, pos.getY(k) - (Math.hypot(x, z) / r) * 0.25, z * n);
-    }
-    parts.push({ geometry: cone, color: t > 0.7 ? 0x2f4a2c : 0x263c25, position: [0, 1.6 + t * 8.4, 0], rotation: [0, i * 0.7, 0] });
-  }
-  return bake(parts);
-}
-
-/** Paper birch: pale banded trunk with a light, airy crown. */
-function birchGeometry(): THREE.BufferGeometry {
-  const parts: PartSpec[] = [];
-  for (let i = 0; i < 6; i++) {
-    parts.push({ geometry: new THREE.CylinderGeometry(0.13 - i * 0.015, 0.15 - i * 0.015, 1.4, 7), color: i % 2 ? 0xd9d4c6 : 0xc8c2b2, position: [0, 0.7 + i * 1.4, 0] });
-    parts.push({ geometry: new THREE.CylinderGeometry(0.152 - i * 0.015, 0.152 - i * 0.015, 0.08, 7), color: 0x3a342c, position: [0, 0.4 + i * 1.4 + rnd(i) * 0.6, 0] });
-  }
-  const greens = [0x5a7a3a, 0x67853f, 0x4f6d34];
-  for (let i = 0; i < 7; i++) {
-    const a = rnd(i * 2.7) * Math.PI * 2;
-    const r = 0.6 + rnd(i + 3) * 1.1;
-    parts.push({
-      geometry: new THREE.IcosahedronGeometry(1, 2),
-      color: greens[i % 3],
-      position: [Math.cos(a) * r, 7 + rnd(i + 9) * 3, Math.sin(a) * r],
-      scale: [1.5 + rnd(i) * 0.6, 1.2, 1.5 + rnd(i + 1) * 0.6],
-      lumpy: 0.7,
-      softNormals: 0.6,
-    });
-  }
-  return bake(parts);
-}
-
-/** Distant spruce: a few stacked cones read the same at range for a fraction of the vertices. */
-function spruceLodGeometry(): THREE.BufferGeometry {
-  return bake([
-    { geometry: new THREE.CylinderGeometry(0.1, 0.25, 3, 5), color: 0x4a3c30, position: [0, 1.5, 0] },
-    { geometry: new THREE.ConeGeometry(2.6, 5, 7), color: 0x263c25, position: [0, 3.8, 0] },
-    { geometry: new THREE.ConeGeometry(1.7, 4.5, 7), color: 0x2a4428, position: [0, 6.8, 0] },
-  ]);
-}
-
-function birchLodGeometry(): THREE.BufferGeometry {
-  return bake([
-    { geometry: new THREE.CylinderGeometry(0.1, 0.14, 7, 5), color: 0xd0cabb, position: [0, 3.5, 0] },
-    { geometry: new THREE.IcosahedronGeometry(1, 1), color: 0x5a7a3a, position: [0, 8.2, 0], scale: [2.3, 2.2, 2.3], softNormals: 0.6 },
-  ]);
-}
 
 function boulderGeometry(seed: number): THREE.BufferGeometry {
   let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 2);
@@ -99,14 +37,13 @@ export class Landscape {
   private readonly flames: THREE.Mesh[] = [];
   private readonly terrain: TerrainMesh;
   private farHeights!: Float32Array;
-  /** Distance at which forest chunks switch to low-detail trees. */
-  lodDistance = LOD_DISTANCE;
-  private readonly chunks: Array<{ x: number; z: number; near: THREE.InstancedMesh; far: THREE.InstancedMesh }> = [];
+  readonly forest: ForestRenderer;
 
   constructor(terrain: TerrainMesh) {
     this.terrain = terrain;
     this.buildFarTerrain();
-    this.buildForest();
+    this.forest = new ForestRenderer(terrain, (x, z) => this.surfaceAt(x, z), FAR_SIZE * 0.72, FOREST_TREES);
+    this.group.add(this.forest.group);
     this.buildRocks();
     const cz = -HALF_EXTENT + 4;
     const cx = terrain.axisX(cz) + 14;
@@ -170,81 +107,14 @@ export class Landscape {
     this.group.add(far);
   }
 
-  private buildForest(): void {
-    const detail = { spruce: spruceGeometry(), birch: birchGeometry() };
-    const lod = { spruce: spruceLodGeometry(), birch: birchLodGeometry() };
-    const mats = { spruce: windMaterial(0.0009), birch: windMaterial(0.0015) };
-    const lodMat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.9 });
-    type Kind = 'spruce' | 'birch';
-    const buckets = new Map<string, { kind: Kind; cx: number; cz: number; m: THREE.Matrix4[]; c: THREE.Color[] }>();
-    const add = (kind: Kind, wx: number, wz: number, m: THREE.Matrix4, c: THREE.Color) => {
-      const ci = Math.floor(wx / FOREST_CHUNK);
-      const cj = Math.floor(wz / FOREST_CHUNK);
-      const key = `${kind}:${ci},${cj}`;
-      let b = buckets.get(key);
-      if (!b) buckets.set(key, (b = { kind, cx: (ci + 0.5) * FOREST_CHUNK, cz: (cj + 0.5) * FOREST_CHUNK, m: [], c: [] }));
-      b.m.push(m);
-      b.c.push(c);
-    };
-    const q = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
-    const nrm = new THREE.Vector3();
-    let ns = 0;
-    let nb = 0;
-    for (let i = 0; i < 80000 && (ns < SPRUCE || nb < BIRCH); i++) {
-      const wx = (rnd(i * 1.13) - 0.5) * FAR_SIZE * 0.72;
-      const wz = (rnd(i * 2.71 + 9) - 0.5) * FAR_SIZE * 0.72;
-      const inReach = Math.abs(wx) < HALF_EXTENT + 6 && Math.abs(wz) < HALF_EXTENT + 6;
-      if (inReach) continue;
-      const d = this.terrain.distanceToStream(wx, wz);
-      if (d < 9 + rnd(i + 3) * 8) continue;
-      // Forest is patchy: open meadow glades on the lower valley floor.
-      const density = fbm(wx * 0.012, wz * 0.012);
-      const open = Math.abs(wx - this.terrain.axisX(wz)) < 70 && density < 0.5;
-      if (open || rnd(i + 5) > density * 1.6) continue;
-      this.terrain.normalAt(wx, wz, nrm);
-      if (nrm.y < 0.55) continue;
-      const y = this.surfaceAt(wx, wz) - 0.2;
-      q.setFromAxisAngle(up, rnd(i + 7) * 6.28);
-      const conifer = rnd(i + 11) < 0.72 || Math.abs(wz - FALL_Z) < 60;
-      if (conifer && ns < SPRUCE) {
-        const s = 1.1 + rnd(i + 13) * 1.1;
-        add('spruce', wx, wz, new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), q, new THREE.Vector3(s, s * (0.9 + rnd(i + 17) * 0.4), s)), new THREE.Color().setHSL(0.28 + rnd(i) * 0.05, 0.25, 0.75 + rnd(i + 1) * 0.4));
-        ns++;
-      } else if (!conifer && nb < BIRCH) {
-        const s = 0.9 + rnd(i + 19) * 0.6;
-        add('birch', wx, wz, new THREE.Matrix4().compose(new THREE.Vector3(wx, y, wz), q, new THREE.Vector3(s, s, s)), new THREE.Color().setHSL(0.18 + rnd(i) * 0.06, 0.25, 0.75 + rnd(i + 2) * 0.4));
-        nb++;
-      }
-    }
-    // One culled mesh pair per chunk: full detail nearby, a cheap silhouette in the distance.
-    for (const b of buckets.values()) {
-      const near = new THREE.InstancedMesh(detail[b.kind], mats[b.kind], b.m.length);
-      const far = new THREE.InstancedMesh(lod[b.kind], lodMat, b.m.length);
-      for (const mesh of [near, far]) {
-        b.m.forEach((m, k) => {
-          mesh.setMatrixAt(k, m);
-          mesh.setColorAt(k, b.c[k]);
-        });
-        mesh.computeBoundingSphere();
-        mesh.receiveShadow = true;
-        this.group.add(mesh);
-      }
-      near.castShadow = true;
-      this.chunks.push({ x: b.cx, z: b.cz, near, far });
-    }
-  }
-
-  /** Swaps chunk detail levels by distance from the viewer. */
+  /** Swaps forest detail levels by distance from the viewer. */
   updateLod(viewer: THREE.Vector3): void {
-    const d2 = this.lodDistance * this.lodDistance;
-    for (const c of this.chunks) {
-      const near = (c.x - viewer.x) ** 2 + (c.z - viewer.z) ** 2 < d2;
-      c.near.visible = near;
-      c.far.visible = !near;
-    }
+    this.forest.update(viewer);
   }
 
+  set lodDistance(d: number) {
+    this.forest.lodDistance = d;
+  }
   private buildRocks(): void {
     const shapes = [0, 1, 2].map((k) => boulderGeometry(k * 4.7));
     const meshes = shapes.map((g) => makeInstanced(...tintable(g, 0.92), ROCKS));

@@ -62,11 +62,38 @@ export interface FloraEffects {
   turbidityFilter?: number;
 }
 
+/** Researched traits of a native forest tree (see src/data/trees.json). */
+export interface TreeTraits {
+  type: 'conifer' | 'broadleaf';
+  evergreen: boolean;
+  /** Days from seedling to full ecological effect. */
+  matureDays: number;
+  /** pH the litter drifts its soil toward, and how fast per mature day. */
+  litterPh: number;
+  litterRate: number;
+  shadeTolerance: string;
+  matureHeightM: number;
+  maxAgeYears: number;
+  growthRate: string;
+  siteText: string;
+  indicates: string;
+  succession: string;
+  habit: string;
+  leaf: string;
+  bark: string;
+  litterEffect: string;
+  history: string;
+  source: string[];
+  verified: string[];
+}
+
 export interface FloraSpecies {
   id: string;
   name: string;
   latin: string;
   form: FloraForm;
+  /** Present for native forest trees. */
+  tree?: TreeTraits;
   terrains: TerrainType[];
   ph: [number, number];
   moisture: [number, number];

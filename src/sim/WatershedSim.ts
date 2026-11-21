@@ -5,6 +5,7 @@ import economyData from '../data/economy.json';
 import { Rng } from './Rng';
 import { NEUTRAL_SEASON, seasonEffects, type SeasonEffects } from './Seasons';
 import { rollDisturbances, stepInvasives, decayWeather } from './Disturbances';
+import { TREE_FLORA, coolingWeight } from './TreeSpecies';
 import type {
   ActionResult,
   Amendment,
@@ -29,7 +30,7 @@ import type {
   WeatherState,
 } from './Types';
 
-export const FLORA: readonly FloraSpecies[] = speciesData.flora as unknown as FloraSpecies[];
+export const FLORA: readonly FloraSpecies[] = [...(speciesData.flora as unknown as FloraSpecies[]), ...TREE_FLORA];
 export const FAUNA: readonly FaunaSpecies[] = speciesData.fauna as unknown as FaunaSpecies[];
 export const AMENDMENTS: readonly Amendment[] = amendmentData.amendments as Amendment[];
 export const OBJECTIVES: readonly ObjectiveDef[] = objectiveData.objectives as unknown as ObjectiveDef[];
@@ -285,14 +286,29 @@ export class WatershedSim {
 
   /** 0 – 1 fraction of a plant's ecological effect it delivers at its current age. */
   maturity(p: PlantInstance): number {
-    return this.flags.maturity ? clamp(0.25 + (0.75 * p.ageDays) / MATURITY_DAYS) : 1;
+    if (!this.flags.maturity) return 1;
+    const days = getFlora(p.speciesId)?.tree?.matureDays ?? MATURITY_DAYS;
+    return clamp(0.25 + (0.75 * p.ageDays) / days);
   }
 
-  /** Alder shading on a stream tile, weighted by canopy maturity (capped). */
+  /** Seasonal fraction of a plant's canopy in leaf: evergreens keep theirs through winter. */
+  leafOut(speciesId: string, season = this.seasonInfo()): number {
+    return getFlora(speciesId)?.tree?.evergreen ? 1 : season.canopy;
+  }
+
+  /**
+   * Canopy shading a stream tile, in mature-alder equivalents (each cools 2.5 °C), weighted by
+   * each species' cooling, maturity and seasonal leaf-out, then capped.
+   */
   shadeCount(tile: Tile): number {
+    const season = this.seasonInfo();
     let count = 0;
     for (const n of this.neighbors(tile)) {
-      for (const p of n.plants) if (p.speciesId === 'speckled_alder') count += this.maturity(p);
+      for (const p of n.plants) {
+        const sp = getFlora(p.speciesId);
+        if (!sp?.effects.streamCoolingC) continue;
+        count += coolingWeight(sp) * this.maturity(p) * this.leafOut(p.speciesId, season);
+      }
     }
     return Math.min(MAX_SHADE_COUNT, count);
   }
@@ -686,13 +702,37 @@ export class WatershedSim {
   }
 
   private recomputeSunlight(): void {
-    const canopy = this.seasonInfo().canopy;
+    const season = this.seasonInfo();
     for (const tile of this.tiles) {
-      let shade = tile.plants.reduce((s, p) => s + (p.speciesId === 'speckled_alder' ? OWN_TILE_SHADE : 0), 0);
-      for (const n of this.neighbors(tile)) {
-        for (const p of n.plants) shade += (getFlora(p.speciesId)?.effects.shadeSunlight ?? 0) * this.maturity(p);
+      let shade = 0;
+      for (const p of tile.plants) {
+        const sp = getFlora(p.speciesId);
+        if (sp?.form !== 'tree') continue;
+        // A tree shades the ground beneath it; planted saplings only once they size up.
+        shade += OWN_TILE_SHADE * (sp.tree ? this.maturity(p) : 1) * this.leafOut(p.speciesId, season);
       }
-      tile.soil.sunlight = clamp(1 - shade * canopy, MIN_SUNLIGHT, 1);
+      for (const n of this.neighbors(tile)) {
+        for (const p of n.plants) {
+          shade += (getFlora(p.speciesId)?.effects.shadeSunlight ?? 0) * this.maturity(p) * this.leafOut(p.speciesId, season);
+        }
+      }
+      tile.soil.sunlight = clamp(1 - shade, MIN_SUNLIGHT, 1);
+    }
+  }
+
+  /** Leaf litter drifts soil pH toward each tree's litter chemistry and builds organic matter. */
+  private stepLitter(): void {
+    for (const tile of this.tiles) {
+      for (const p of tile.plants) {
+        const t = getFlora(p.speciesId)?.tree;
+        if (!t) continue;
+        const k = t.litterRate * this.maturity(p) * p.health;
+        for (const [n, w] of [[tile, 1], ...this.neighbors(tile).map((x) => [x, 0.35] as const)] as const) {
+          if (n.terrain === 'stream') continue;
+          n.soil.ph = clamp(n.soil.ph + (t.litterPh - n.soil.ph) * k * w, 4, 8.5);
+          n.soil.organicMatter = clamp(n.soil.organicMatter + 0.03 * k * w);
+        }
+      }
     }
   }
 
@@ -710,6 +750,7 @@ export class WatershedSim {
       }
     }
 
+    this.stepLitter();
     this.recomputeSunlight();
 
     for (const tile of this.tiles) {
@@ -746,7 +787,7 @@ export class WatershedSim {
       w.flow = clamp(baseFlow + (tile.hasRiffle ? RIFFLE_FLOW_BONUS : 0) + FLOW_CARRY * (upstream.flow - baseFlow));
       if (pond) w.flow *= 0.4;
 
-      const localTemp = unshadedTemp - 2.5 * this.shadeCount(tile) * season.canopy + (pond ? 1.5 : 0);
+      const localTemp = unshadedTemp - 2.5 * this.shadeCount(tile) + (pond ? 1.5 : 0);
       const targetTemp = 0.6 * localTemp + 0.4 * upstream.tempC;
       w.tempC = clamp(w.tempC + (targetTemp - w.tempC) * 0.5, 10, 28);
 

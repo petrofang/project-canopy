@@ -160,7 +160,7 @@ export function fieldGuide(sim: WatershedSim, tile: Tile): FieldGuideReport {
     const w = tile.water;
     const shade = sim.shadeCount(tile);
     if (w.tempC > 16) {
-      hints.push(`Water is ${fmt(w.tempC)} °C. Each mature Speckled Alder on an adjacent bank cools it 2.5 °C (${fmt(shade)}/4 shading now).`);
+      hints.push(`Water is ${fmt(w.tempC)} °C. Trees on adjacent banks shade it: each mature alder cools 2.5 °C, a hemlock more, and evergreens keep shading through winter (${fmt(shade)}/4 now).`);
     }
     if (tile.hasDam) {
       hints.push('A beaver dam ponds this reach: silt settles out downstream, but the still water warms and loses oxygen. Notch it with Remove Beaver Dam if trout need the flow.');
@@ -189,7 +189,7 @@ export function fieldGuide(sim: WatershedSim, tile: Tile): FieldGuideReport {
       hints.push(`Japanese Knotweed covers ${Math.round(tile.invasive * 100)}% of this tile — it smothers natives and its shallow roots let banks erode. Use Clear Knotweed.`);
     }
     for (const sp of FLORA) {
-      if (!sp.terrains.includes(tile.terrain)) continue;
+      if (sp.tree || !sp.terrains.includes(tile.terrain)) continue;
       const suit = plantSuitability(tile, sp);
       if (suit.overall >= 0.99) {
         hints.push(`✓ ${sp.name} would thrive here.`);
@@ -205,6 +205,7 @@ export function fieldGuide(sim: WatershedSim, tile: Tile): FieldGuideReport {
       }
       hints.push(`${sp.name}: ${Math.round(suit.overall * 100)}% suitable (${fix}).`);
     }
+    hints.push(siteReading(tile));
     const meanTurb = sim.meanStreamTurbidity();
     for (const p of tile.plants) {
       if (p.speciesId === 'common_milkweed' && !tile.fauna.includes('monarch_butterfly')) {
@@ -222,4 +223,37 @@ export function fieldGuide(sim: WatershedSim, tile: Tile): FieldGuideReport {
     ? `Stream reach (${tile.x}, ${tile.z}) — ${waterQualityLabel(tile.water)}`
     : `${tile.terrain === 'bank' ? 'Riparian bank' : 'Meadow'} (${tile.x}, ${tile.z})`;
   return { title, activeFlora, activeFauna, hints };
+}
+
+export interface TreeFit {
+  id: string;
+  name: string;
+  /** 0 – 1 */
+  score: number;
+  limitingFactor: 'ph' | 'moisture' | 'sunlight' | null;
+}
+
+/** Native trees ranked by how well this ground suits them. */
+export function rankTrees(tile: Tile): TreeFit[] {
+  return FLORA.filter((sp) => sp.tree && sp.terrains.includes(tile.terrain))
+    .map((sp) => {
+      const s = plantSuitability(tile, sp);
+      // Overall is the limiting factor; the mean breaks ties between equally limited species.
+      return { id: sp.id, name: sp.name, score: s.overall * 0.8 + ((s.ph + s.moisture + s.sunlight) / 3) * 0.2, limitingFactor: s.limitingFactor };
+    })
+    .sort((a, b) => b.score - a.score);
+}
+
+/** One-line forester's reading of the ground: what would naturally grow here. */
+export function siteReading(tile: Tile): string {
+  const s = tile.soil;
+  const acidity = s.ph < 5 ? 'strongly acidic' : s.ph < 6 ? 'acidic' : s.ph < 7 ? 'near-neutral' : 'base-rich';
+  const wet = s.moisture < 0.35 ? 'dry' : s.moisture < 0.55 ? 'mesic' : 'moist';
+  const light = s.sunlight > 0.75 ? 'open' : s.sunlight > 0.45 ? 'part-shaded' : 'shaded';
+  const best = rankTrees(tile)
+    .filter((t) => t.score >= 0.7)
+    .slice(0, 3)
+    .map((t) => t.name);
+  const site = `${light}, ${wet}, ${acidity} ground (pH ${s.ph.toFixed(1)})`;
+  return best.length ? `Site reading: ${site} — suits ${best.join(', ')}.` : `Site reading: ${site} — no native tree would thrive here yet.`;
 }

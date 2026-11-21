@@ -28,7 +28,7 @@ You start at a camp at the head of the valley at dawn. Days pass in real time (a
 | Mouse wheel / `Q` | Choose a species or amendment |
 | `E` / left click | Use the tool on the ground or water you're looking at |
 | `R` | Sleep until dawn (at camp) |
-| `Tab` | Field journal: objectives, survey, notes on where you stand, map, log, controls |
+| `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
 | `F` / `M` | Journal straight to "Here" / "Map" |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
@@ -43,23 +43,27 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 
 - **Valley:** about 192 m of restorable reach (a 16×16 survey grid of 12 m tiles) inside walkable meadow, under forested valley walls. Upstream, the valley narrows to a rocky gorge with a waterfall, a streaked falling curtain over a foaming plunge pool with drifting spray.
 - **Sky and light:** a physically based sky with clouds and a day/night cycle, golden-hour light shafts, valley mist, moonlight and stars. Storms bring rain, lightning, thunder and wind.
-- **Life responds visibly:** colonies spread from where you plant. Alder canopies turn and drop their leaves with the seasons, and the water clears from brown to teal. Dragonflies dip to lay eggs, trout rise, butterflies drift over their host plants, and fireflies come out over restored banks.
+- **Native forest of yesteryear:** ten historically common northeastern trees, including American chestnut and American elm, shown as the healthy forest of before the blight and Dutch elm disease (neither disease is simulated). Each species grows where it belongs: hemlock in the cool gorge and along streams, elm on the floodplain, sugar maple and beech on rich mid-slopes, oaks and chestnut on drier south-facing ridges, red spruce and balsam fir on the cold heights, and paper birch in old disturbance patches.
+- **Trees grow branch by branch:** every tree is grown by a procedural model. Broadleaves use space colonization inside a species-shaped crown (the elm's vase, the white oak's wide limbs, the birch's narrow multi-stem form). Conifers use annual whorls (hemlock's nodding leader and drooping sprays, spruce's bottlebrush, fir's spire). A planted tree grows incrementally as it ages, leaning away from neighbouring crowns and toward the open light over the stream, and its lower limbs self-prune as the crown lifts.
+- **Seasons in the canopy:** spring flush, summer green, autumn colour leaf by leaf (maple red, birch and chestnut gold, red oak russet), then leaf fall. Beech and oaks keep some brown leaves through winter, and evergreens stay green.
+- **Life responds visibly:** herb colonies spread from where you plant, and the water clears from brown to teal. Dragonflies dip to lay eggs, trout rise, butterflies drift over their host plants, and fireflies come out over restored banks.
 - **Soundscape:** fully procedural WebAudio. Wind, the stream and the falls change with where you stand, and the campfire crackles. Birdsong thickens as the watershed heals, with a dawn chorus. Frogs call on spring nights; crickets sing after dark.
 
 ### Performance
 
 - **Wind sway** runs on the GPU and is measured from each plant's own base, so tall trees on high ridges move no more than those on the valley floor.
-- **The forest** is split into 150 m chunks, each with full-detail and low-detail trees. Distant chunks switch to simple silhouettes, and off-screen chunks are skipped.
+- **The forest** (about 3,000 trees) shares two grown templates per species. Every half second each tree is assigned to a full-detail mesh (bark tubes and alpha-tested leaf cards) or a distant silhouette by its distance from you, so the whole forest costs about 30 draw calls. Planted trees regrow under a per-frame time budget.
 - **Grass** is scattered only in a disc around you, using fast height lookups from the terrain mesh.
 - **The Quality setting** scales render resolution, shadow detail, grass distance and forest detail distance.
 
 ## Ecology model
 
-- **Hydrology:** the stream flows from the spring to the mouth. Riffles add flow and aeration. Mature Speckled Alders on adjacent banks cool a reach by 2.5 °C each, up to 4. Bare ground sheds silt, while Blue Flag Iris and ground cover filter it. Dissolved oxygen comes from temperature saturation, scaled by aeration and reduced by turbidity.
+- **Hydrology:** the stream flows from the spring to the mouth. Riffles add flow and aeration. Mature trees on adjacent banks shade and cool a reach: an alder by 2.5 °C, an eastern hemlock by 3.2 °C, up to 10 °C in total. Deciduous shade fades with leaf fall, but evergreens keep shading through winter. Bare ground sheds silt, while Blue Flag Iris and ground cover filter it. Dissolved oxygen comes from temperature saturation, scaled by aeration and reduced by turbidity.
 - **Indicators:**
   - Midge larvae signal degraded water. Caddisflies need moderate oxygen.
   - Dragonfly nymphs need DO ≥ 7.5 and turbidity ≤ 0.3. Stoneflies need DO ≥ 9 and ≤ 16 °C.
   - Adult Eastern Clubtails emerge after 5 days of nymphs. Monarchs need blooming milkweed; Fritillaries need violets.
+- **Native trees** (`src/data/trees.json`): each species has its researched soil pH and moisture range, shade tolerance (which sets the light a seedling needs), growth time, and litter chemistry. Litter slowly drifts the soil pH: hemlock and spruce acidify it, while sugar maple and elm sweeten it. The field guide gives a *site reading* of the ground you stand on and the trees it suits. The journal's **Trees** page shows each species' leaf, form, bark, what it indicates, succession and history. Facts come from the USDA Forest Service Fire Effects Information System (FEIS), and from Wikipedia and The American Chestnut Foundation for chestnut, which has no FEIS review. Each record lists its sources and which fields were checked against them.
 - **Seasons** (15 days each): summer heat and low flow; leaf-fall reduces shade; no blooms or adult insects in winter.
 - **Disturbances:** storms flush silt off bare banks. Heat waves warm the water. Knotweed spreads and smothers native plants. Beavers fell alders and dam the stream, which traps silt but stills and warms the water.
 
@@ -69,14 +73,16 @@ Game modes are defined in `MODE_FLAGS` in `WatershedSim.ts`. The game uses **exp
 
 ```
 src/
-  data/    species.json, amendments.json, objectives.json, economy.json
-  sim/     WatershedSim (engine, persistence, undo), Seasons, Disturbances, Diagnostics, Rng, Types
+  data/    species.json, trees.json (researched native trees), amendments.json, objectives.json, economy.json
+  sim/     WatershedSim (engine, persistence, undo), TreeSpecies, Seasons, Disturbances, Diagnostics, Rng, Types
   world/   SceneManager (frame loop, picking, quality), Player (first-person controller), HeldTool,
-           Atmosphere, Soundscape, TerrainMesh, Landscape (forest LOD, rocks, camp), Waterfall,
-           WaterSystem, FoliageRenderer, WildlifeRenderer, OverlayRamps
+           Atmosphere, Soundscape, TerrainMesh, Landscape (far terrain, rocks, camp), Waterfall,
+           WaterSystem, FoliageRenderer (herbs, grass), WildlifeRenderer, OverlayRamps
+    trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
+           TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)
   ui/      HudController (in-world HUD), Journal, TitleScreen, Tutorial, SaveStore, MicroscopeModal,
            LitmusOverlay, style.css
-tests/     ecology.test.ts (vitest), smoke.mjs (browser smoke test)
+tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test)
 ```
 
 `src/sim/` has no Three.js or DOM dependencies, so it runs headless in tests. The Three.js world and the HUD load as lazy chunks, so the title screen appears before the 3D engine has downloaded.
