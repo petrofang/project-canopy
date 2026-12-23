@@ -8,15 +8,19 @@ export interface ExpeditionSave {
   phase: number;
   /** Logbook, cases, tools and places (see nature/Expedition). */
   field?: string;
+  /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
+  wayfinding?: string;
 }
 
 export interface Settings {
   sensitivity: number;
   volume: number;
   quality: 'low' | 'medium' | 'high';
+  /** Guided shows directions on screen; orienteering leaves them to the compass, the sun and the player. */
+  wayfinding: 'orienteering' | 'guided';
 }
 
-const DEFAULT_SETTINGS: Settings = { sensitivity: 1, volume: 0.8, quality: 'medium' };
+const DEFAULT_SETTINGS: Settings = { sensitivity: 1, volume: 0.8, quality: 'medium', wayfinding: 'orienteering' };
 
 function storage(): Storage | null {
   try {

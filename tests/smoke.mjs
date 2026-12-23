@@ -29,10 +29,29 @@ async function main() {
   await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 60000, 'first frames');
   const start = await cdp.eval(`({ x: canopy.scene.player.position.x, z: canopy.scene.player.position.z })`);
   await cdp.keyDown('KeyW');
-  await sleep(1200);
+  const distance = () => cdp.eval(`Math.hypot(canopy.scene.player.position.x - ${start.x}, canopy.scene.player.position.z - ${start.z})`);
+  // Steps are taken per frame, so a busy machine needs longer to cover the ground.
+  await waitFor(async () => (await distance()) > 1.5, 20000, 'the player to walk').catch(() => {});
   await cdp.keyUp('KeyW');
-  const walked = await cdp.eval(`Math.hypot(canopy.scene.player.position.x - ${start.x}, canopy.scene.player.position.z - ${start.z})`);
+  const walked = await distance();
   check('W walks the player across the terrain', walked > 1.5, `${walked.toFixed(1)} m`);
+
+  // The compass is the only thing on screen that knows north, and only once it is raised.
+  check('no compass strip or bearings on screen by default', await cdp.eval(`document.querySelector('.compass').classList.contains('hidden') && !/ m [NESW]/.test(document.querySelector('.lead-question').textContent)`));
+  check('the compass is put away, and not drawn', await cdp.eval(`!canopy.scene.compass.up && !canopy.scene.compass.root.visible`));
+  await cdp.eval(`(() => { const p = canopy.scene.player; p.teleport(${start.x}, ${start.z}, -1.1, -0.1); })()`);
+  await cdp.press('KeyN');
+  await waitFor(() => cdp.eval(`canopy.scene.compass.raised === 1 && canopy.scene.compass.root.visible && canopy.scene.compass.steady`), 90000, 'the needle to settle');
+  const dial = await cdp.eval(`(() => { const c = canopy.scene.compass; const heading = ((-canopy.scene.player.yaw * 180) / Math.PI + 360) % 360; return { reading: c.reading, heading, error: ((c.reading - heading - 14 + 540) % 360) - 180, pull: c.pull }; })()`);
+  check('N raises the compass, which reads heading plus declination', Math.abs(dial.error) < 1.5, `heading ${dial.heading.toFixed(1)}, reads ${dial.reading.toFixed(1)}`);
+  await cdp.screenshot('fp-compass');
+  await cdp.press('KeyE');
+  await waitFor(() => cdp.eval(`canopy.hud.wayfinding.book.notes.length === 1`), 60000, 'the bearing');
+  const taken = await cdp.eval(`({ set: canopy.hud.wayfinding.bearing, off: canopy.scene.compass.off })`);
+  check('E takes a magnetic bearing and turns the ring to it', taken.set.reference === 'magnetic' && Math.abs(taken.set.true - dial.heading) < 2 && Math.abs(taken.off) < 2, `${taken.set.dial} magnetic, ${taken.set.true} true`);
+  await cdp.press('KeyN');
+  await waitFor(() => cdp.eval(`!canopy.scene.compass.up && !canopy.scene.compass.root.visible`), 30000, 'the compass to be lowered');
+  check('N lowers it again', true);
 
   await cdp.eval(standBeside(10, 1, 0.3));
   await cdp.press('Digit2');

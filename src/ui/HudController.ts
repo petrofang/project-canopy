@@ -11,6 +11,7 @@ import { FieldStudy } from './FieldStudy';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
+import { Orienteering } from './Orienteering';
 import { SaveStore } from './SaveStore';
 import { Tutorial } from './Tutorial';
 
@@ -61,6 +62,8 @@ export class HudController {
   private readonly tutorial: Tutorial;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
+  /** The compass in use, bearings and lessons. */
+  readonly wayfinding: Orienteering;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -117,7 +120,15 @@ export class HudController {
       },
       progress: (e) => this.tutorial.notify(e),
     });
+    this.wayfinding = new Orienteering(root, scene, this.expedition, {
+      toast: (m, k) => this.toast(m, k),
+      cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
+      ahead: () => this.knownSubject(),
+      overcast: () => this.sim.weather.stormDays > 0,
+    });
+    this.journal.wayfinding = () => this.wayfinding.journalPage();
     this.expedition.load(options.field);
+    this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
     this.applySettings();
     this.bind();
     this.selectSlot(0);
@@ -137,7 +148,7 @@ export class HudController {
   private template(): string {
     return `
       <div class="status"></div>
-      <div class="compass"><div class="compass-strip"></div><i class="compass-tick"></i></div>
+      <div class="compass hidden"><div class="compass-strip"></div><i class="compass-tick"></i></div>
       <div class="reticle"></div>
       <div class="prompt hidden"></div>
       <div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days</div>
@@ -166,6 +177,7 @@ export class HudController {
             <label>Volume <input type="range" min="0" max="1" step="0.05" data-set="volume"></label>
             <label>Light <select data-set="time"><option value="cycle">Natural cycle</option><option value="dawn">Hold dawn</option><option value="noon">Hold noon</option><option value="dusk">Hold dusk</option><option value="night">Hold night</option></select></label>
             <label>Quality <select data-set="quality"><option value="low">Low (fastest)</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+            <label>Wayfinding <select data-set="wayfinding"><option value="orienteering">Orienteering</option><option value="guided">Guided (directions on screen)</option></select></label>
           </div>
         </div>
       </div>
@@ -188,25 +200,30 @@ export class HudController {
     document.addEventListener('pointerlockchange', () => {
       const locked = this.scene.pointerLocked;
       this.scene.player.enabled = locked;
+      if (!locked) this.wayfinding.release();
       this.showPause(!locked && !this.modalOpen);
     });
     document.addEventListener('mousedown', (e) => {
       if (!this.scene.pointerLocked) return;
       if (e.button === 0) this.use();
-      if (e.button === 2) this.study.looking = true;
+      if (e.button === 2 && !this.wayfinding.look(true)) this.study.looking = true;
     });
     document.addEventListener('mouseup', (e) => {
-      if (e.button === 2) this.study.looking = false;
+      if (e.button !== 2) return;
+      this.study.looking = false;
+      this.wayfinding.look(false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyV') this.study.looking = false;
+      this.wayfinding.keyUp(e);
     });
     window.addEventListener('blur', () => (this.study.looking = false));
+    window.addEventListener('blur', () => this.wayfinding.release());
     document.addEventListener(
       'wheel',
       (e) => {
-        if (this.scene.pointerLocked) this.cycleOption(Math.sign(e.deltaY));
+        if (this.scene.pointerLocked && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.cycleOption(Math.sign(e.deltaY));
       },
       { passive: true },
     );
@@ -224,6 +241,7 @@ export class HudController {
         return;
       }
       if (this.microscope.isOpen) return;
+      if (!this.sleeping && this.wayfinding.keyDown(e)) return;
       if (e.code === 'Enter') this.tutorial.next();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
         e.preventDefault();
@@ -254,6 +272,7 @@ export class HudController {
         }
         const s = SaveStore.settings;
         if (key === 'quality') s.quality = input.value as typeof s.quality;
+        else if (key === 'wayfinding') s.wayfinding = input.value as typeof s.wayfinding;
         else s[key as 'sensitivity' | 'volume'] = Number(input.value);
         SaveStore.settings = s;
         this.applySettings();
@@ -273,6 +292,11 @@ export class HudController {
     this.el.pause?.querySelectorAll<HTMLInputElement>('input[data-set]').forEach((i) => (i.value = String(s[i.dataset.set as 'sensitivity' | 'volume'])));
     const q = this.el.pause?.querySelector<HTMLSelectElement>('select[data-set="quality"]');
     if (q) q.value = s.quality;
+    const guided = s.wayfinding === 'guided';
+    const w = this.el.pause?.querySelector<HTMLSelectElement>('select[data-set="wayfinding"]');
+    if (w) w.value = s.wayfinding;
+    this.study.guided = this.wayfinding.guided = guided;
+    this.el.compass.parentElement!.classList.toggle('hidden', !guided);
   }
 
   private showPause(show: boolean): void {
@@ -290,6 +314,7 @@ export class HudController {
       try {
         this.sim.load(save.sim);
         this.expedition.load(save.field);
+        this.wayfinding.load(save.wayfinding);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.toast(`Loaded day ${this.sim.day}.`, 'info');
@@ -302,6 +327,7 @@ export class HudController {
   newGame(mode: GameMode): void {
     this.sim.reset(mode);
     this.expedition.load(null);
+    this.wayfinding.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
@@ -312,7 +338,15 @@ export class HudController {
 
   save(): boolean {
     const p = this.scene.player;
-    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize() });
+    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize(), wayfinding: this.wayfinding.serialize() });
+  }
+
+  /** Name of what the player is looking at, if it is in their logbook. */
+  private knownSubject(): string | null {
+    const s = this.study.subject;
+    const book = this.expedition.logbook;
+    const e = s && book.entry(s.id, s.kind);
+    return e && book.level(e) !== 'unknown' ? e.name : null;
   }
 
   /** Everything near the player that can be looked at closely. */
@@ -372,7 +406,7 @@ export class HudController {
 
   /** Works out what the current tool would do at the current target. */
   private resolveAction(t: GroundTarget | null): Action | null {
-    if (!t) return null;
+    if (!t || this.wayfinding.up) return null;
     const tile = t.tile;
     const kind = SLOTS[this.slot].kind;
     if (!tile) return null;
@@ -434,6 +468,7 @@ export class HudController {
 
   use(): void {
     if (this.sleeping) return;
+    if (this.wayfinding.use()) return;
     this.target = this.scene.pickGround();
     const action = this.resolveAction(this.target);
     if (!action) return;
@@ -547,8 +582,9 @@ export class HudController {
       this.el.camp.classList.toggle('hidden', this.scene.campDistance > 6);
       this.renderStatus();
     }
-    this.renderCompass();
+    if (this.wayfinding.guided) this.renderCompass();
     this.study.update(dt);
+    this.wayfinding.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -657,6 +693,7 @@ export class HudController {
       closeMicroscope: () => this.microscope.close(),
       hidePause: () => this.showPause(false),
       expedition: this.expedition,
+      wayfinding: this.wayfinding,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
     };

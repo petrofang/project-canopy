@@ -7,9 +7,11 @@ import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
 import { dayPart } from '../nature/Land';
+import { IRON_STRENGTH } from '../nature/Wayfinding';
 import { FaunaDirector } from './fauna/FaunaDirector';
 import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
+import { Compass } from './Compass';
 import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
 import { Player } from './Player';
@@ -76,6 +78,7 @@ export class SceneManager {
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
+  readonly compass: Compass;
   readonly sound = new Soundscape();
   readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
@@ -169,6 +172,8 @@ export class SceneManager {
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
+    this.compass = new Compass(this.camera);
+    this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
     this.falls = this.waterfall.base;
 
     window.addEventListener('resize', () => this.resize());
@@ -188,12 +193,14 @@ export class SceneManager {
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
+    sm.compass.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     applySeason(sm.yearPhase);
     sm.landscape.forest.applySeason();
     await sm.renderer.compileAsync(sm.scene, sm.camera);
+    sm.compass.root.visible = false;
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
   }
@@ -406,6 +413,14 @@ export class SceneManager {
     });
   }
 
+  private updateCompass(dt: number): void {
+    const { night, daylight, canopy } = this.atmosphere;
+    this.compass.tick(dt, this.player, { night, daylight, canopy, haze: (this.scene.fog as THREE.FogExp2).color });
+    this.held.stowed = this.compass.raised;
+    // Nothing between the eye and a lens.
+    if (this.camera.fov < BASE_FOV - 10) this.compass.root.visible = false;
+  }
+
   private resize(): void {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
@@ -525,6 +540,7 @@ export class SceneManager {
     });
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
+    this.updateCompass(dt);
 
     this.healthTimer -= dt;
     if (this.healthTimer <= 0) {

@@ -27,12 +27,14 @@ You start at a camp at the head of the valley at dawn. Days pass in real time (a
 | `1`–`6` | Soil corer, kick-net, river cobbles, seedlings, amendments, spade |
 | Mouse wheel / `Q` | Choose a species or amendment |
 | `E` / left click | Use the tool on the ground or water you're looking at |
+| `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
+| Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
 | `R` | Sleep until dawn (at camp) |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
 | `F` / `M` | Journal straight to "Here" / "Map" |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
-| `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day |
+| `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen) |
 
 - **Expedition:** seasons, storms, invasive knotweed, beavers, and seven objectives with deadlines.
 - **Sandbox expedition:** seasons only. No deadlines or disturbances.
