@@ -197,7 +197,7 @@ export class HudController {
       const kind = this.handKind();
       if (this.pack?.isTray) this.pack.close();
       if (!this.toolbar.selected) this.scene.held.set(null);
-      if (this.toolbar.selected === 'kit' && kind) this.scene.held.set(kind);
+      if (this.toolbar.selected === 'kit' && kind) this.scene.held.set(kind, this.toolbar.option?.id);
       this.pickTimer = 0;
     };
     this.study.notes.keyFor = (tool) => this.toolbar.keyFor(tool);

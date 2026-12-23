@@ -15,7 +15,8 @@ function arm(k: Kit, from: V3, to: V3): void {
   const at = (t: number): V3 => [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
   k.tube([at(0), at(0.35), at(0.62)], (t) => 0.025 + 0.005 * t, GLOVE, { sides: 16, steps: 8, flat: 0.86 });
   k.tube([at(0.5), at(0.56)], 0.0325, GLOVE, { sides: 16 });
-  k.tube([at(0.54), at(0.8), at(1.5)], (t) => 0.031 + 0.012 * t, CUFF, { sides: 16, steps: 6 });
+  // Long enough to leave the view whichever way the tool is held.
+  k.tube([at(0.54), at(0.8), at(1.5), at(3.4)], (t) => 0.031 + 0.024 * t, CUFF, { sides: 16, steps: 6 });
 }
 
 /** Closed round a shaft that runs along y, thumb uppermost and nearest the eye. `r` is the shaft's radius. */

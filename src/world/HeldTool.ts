@@ -1,7 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { TOOL_KINDS, buildHeld, type ToolKind } from './HeldModels';
+import { TOOL_KINDS, buildHeld, heldLift, type ToolKind } from './HeldModels';
 
 export type { ToolKind };
+
+/** Even light on what is held, as a share of the fill light. */
+const LIFT = 0.16;
 
 /** Tool held in the lower right of the view; bobs with walking and dips when used. */
 export class HeldTool {
@@ -60,6 +63,7 @@ export class HeldTool {
   }
 
   tick(dt: number, walk: number, time: number): void {
+    heldLift.value.copy(this.fill.color).multiplyScalar(this.fill.intensity * LIFT);
     this.use = Math.max(0, this.use - dt * 2.2);
     this.swap = Math.max(0, this.swap - dt * 4);
     const u = Math.sin(this.use * Math.PI);
