@@ -70,7 +70,7 @@ export function entryPage(desk: Desk, e: CatalogueEntry, crumbs: Trail, history:
       <h2 class="lb-name" tabindex="-1" ${desk.item(`e:${e.key}:${level}`)}>${esc(e.name)} ${e.latin ? `<i>${esc(e.latin)}</i>` : ''}</h2>${faces(e, 'entry')}
       <p>${desk.words.text(e.fieldMarks)}</p>${caution}${e.indicates ? `<h3>${means}</h3><p>${desk.words.text(e.indicates)}</p>` : ''}${prints}`,
     right: `<header class="lb-head"><ol class="lb-ladder">${ladder}</ol><span class="lb-quiet">${plural(d.count, 'record')}, ${plural(d.days, 'day')}</span></header>
-      <div class="lb-charts"><figure>${seasonWheel(d, e.seasons)}<figcaption>Seasons</figcaption></figure><figure>${hourDial(d, e.active)}<figcaption>Hours</figcaption></figure>${e.kind === 'sky' ? '' : `<figure>${elevationBar(d, desk.ctx.elevationRange)}<figcaption>Height</figcaption></figure>`}</div>
+      <div class="lb-charts"><figure>${seasonWheel(d, e.seasons)}<figcaption>Seasons</figcaption></figure><figure>${hourDial(d, e.active)}<figcaption>Hours</figcaption></figure>${e.kind === 'sky' ? '' : `<figure>${elevationBar(d, desk.ctx.elevationRange)}<figcaption>Height</figcaption></figure><figure><div class="bk-sheet"></div><figcaption>Where</figcaption></figure>`}</div>
       ${e.habitats.length ? habitats(desk, e) : ''}
       <dl class="lb-dates">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}${history}</dl>${unlocks}
       ${req.next ? `<div class="lb-next">${meter(req.progress)}<p><b>To know it better.</b> ${esc(req.advice.slice(0, 2).join(' '))}</p></div>` : ''}${sourcesLine(e.sources, e.verified)}`,

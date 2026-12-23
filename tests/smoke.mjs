@@ -97,6 +97,15 @@ async function main() {
   await sleep(400);
   check('J opens the field book at the brook, with what it needs', await cdp.eval(`canopy.hud.logbook.isOpen && canopy.hud.logbook.route === 'brook' && document.querySelectorAll('.bk-goals li').length === 7`));
   await cdp.screenshot('fp-book-brook');
+  // The brook's page carries a tracing over the one map, and leads to it and back.
+  await cdp.eval(`document.querySelector('.bk-reach .bk-sheet button').click()`);
+  await waitFor(() => cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen && canopy.hud.mapDesk.map.sharp !== null`), 60000, 'the map from the brook page');
+  const traced = await cdp.eval(`document.querySelector('.pm-tracing [data-lay]').getAttribute('aria-pressed') === 'true'`);
+  await cdp.press('KeyO');
+  const next = await cdp.eval(`document.querySelector('.pm-tracing [data-reading][aria-pressed="true"]')?.dataset.reading`);
+  await cdp.eval(`document.querySelector('.pm-tracing [data-lay]').click()`);
+  await cdp.press('KeyM');
+  check('the survey is traced over the map, and folding it away brings the brook page back', traced && next === 'do' && (await cdp.eval(`canopy.hud.logbook.isOpen && canopy.hud.logbook.route === 'brook' && !canopy.hud.mapDesk.isOpen`)), [traced, next].join());
   await cdp.press('KeyF');
   await sleep(300);
   check('F turns to what is known of the ground underfoot', await cdp.eval(`canopy.hud.logbook.route === 'here' && /The (soil|water) here/.test(document.querySelector('.lb-spread').textContent)`));
@@ -111,6 +120,62 @@ async function main() {
   await sleep(300);
   check('M unfolds the paper map and folds it away', mapDrawn && !(await cdp.eval(`canopy.hud.mapDesk.isOpen`)) && errors.length === before);
   await cdp.eval(`canopy.hud.hidePause()`);
+
+  // No copy of the map may change with where the player or their tent is, or where exactly something was recorded.
+  const pictures = (x, z, dx) => cdp.eval(`(async () => {
+    const { scene, hud } = canopy, desk = hud.mapDesk, farm = scene.terrain.land.place('farm');
+    hud.expedition.visited.add('farm');
+    scene.player.teleport(${x}, ${z}, ${x} / 100);
+    scene.camp.spot = { x: ${z}, z: ${x}, yaw: 0 };
+    const hash = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 7; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h; };
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:400px';
+    document.body.append(host);
+    const out = [];
+    for (const records of [undefined, [{ x: farm.x + ${dx}, z: farm.z - ${dx} }]]) { const v = desk.copy(host, { records }); out.push(hash(v.canvas)); v.dispose(); }
+    host.remove();
+    desk.open({ x: 100, z: 0, scale: 1.5 });
+    const map = desk.map, still = () => map.sharp?.view === Object.values(map.view).join();
+    while (map.motion || !still()) await new Promise((r) => setTimeout(r, 100));
+    map.render();
+    out.push(hash(map.canvas));
+    map.close();
+    scene.camp.spot = null;
+    hud.hidePause();
+    return out.join();
+  })()`);
+  // Both well away from any place, since arriving at one rightly adds a tick.
+  const one = await pictures(-150, 60, 20);
+  const two = await pictures(180, 60, -35);
+  await cdp.eval(`localStorage.setItem('canopy.settings', JSON.stringify({ wayfinding: 'guided' }))`);
+  const guided = await pictures(180, 60, -35);
+  await cdp.eval(`localStorage.setItem('canopy.settings', JSON.stringify({ wayfinding: 'orienteering' })); canopy.hud.expedition.visited.delete('farm')`);
+  check('no map shows where the player, the tent or a record is, unless guided', one === two && guided.split(',').every((h, i) => h !== two.split(',')[i]), `${one} | ${two} | ${guided}`);
+
+  // Round the houses: the book's copy to the map and back, then from the map to a place's page and back.
+  await cdp.eval(`canopy.hud.expedition.visited.add('farm'); (() => { const l = canopy.scene.terrain.land, p = l.place('farm'); canopy.hud.expedition.logbook.record({ kind: 'place', id: 'farm', x: p.x, z: p.z, day: 1, hour: 9, season: 'spring', habitat: 'old_field', elevationM: 400 }); })(); canopy.hud.logbook.open('place:farm')`);
+  await sleep(300);
+  const handsReady = await cdp.eval(`(() => { document.querySelector('.lb-spread [data-act="map"][data-arg="place:farm"]').click(); const m = canopy.hud.mapDesk.map; return !m.motion || JSON.stringify(m.motion.grips) === JSON.stringify(m.foldingHands()); })()`);
+  await sleep(1200);
+  const centred = await cdp.eval(`(() => { const { view } = canopy.hud.mapDesk.map, p = canopy.scene.terrain.land.place('farm'); return canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen && view.x === p.x && view.z === p.z; })()`);
+  await cdp.press('KeyM');
+  const back = await cdp.eval(`canopy.hud.logbook.isOpen && canopy.hud.logbook.route === 'place:farm' && !canopy.hud.mapDesk.isOpen`);
+  await cdp.press('KeyM');
+  const fromBook = await cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`);
+  await cdp.press('KeyM');
+  await cdp.press('Tab');
+  await cdp.eval(`canopy.hud.hidePause()`);
+  await cdp.press('KeyM');
+  await sleep(1200);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 800, y: 450 });
+  await sleep(200);
+  await cdp.eval(`document.querySelector('.pm-place:not(.hidden)').click()`);
+  const page = await cdp.eval(`canopy.hud.logbook.isOpen && !canopy.hud.mapDesk.isOpen && document.querySelector('.lb-name').textContent.includes('The Old Farm')`);
+  await cdp.press('Tab');
+  const returned = await cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`);
+  await cdp.press('KeyM');
+  check('the book and the map lead to each other, and each closes back to where the player came from', centred && handsReady && back && fromBook && page && returned && (await cdp.eval(`!canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`)), [centred, handsReady, back, fromBook, page, returned].join());
+  await cdp.eval(`canopy.hud.expedition.visited.delete('farm'); canopy.hud.hidePause()`);
 
   await cdp.press('KeyO');
   await sleep(300);
@@ -157,6 +222,7 @@ async function main() {
   check('K again pitches it there, away from the station', !!site && !!spot && Math.hypot(spot.x - site.x, spot.z - site.z) < 1 && fromStation > 100, `${fromStation.toFixed(0)} m away`);
   await sleep(1200);
   await cdp.screenshot('fp-camp-tent');
+  check('the first tent brings a word about marking it on the map', await waitFor(() => cdp.eval(`/pencil a mark/.test(document.querySelector('.notice.on')?.textContent ?? '')`), 30000, 'the word').catch(() => false));
   const eve = await cdp.eval(`canopy.sim.day`);
   await cdp.press('KeyR');
   await sleep(2600);

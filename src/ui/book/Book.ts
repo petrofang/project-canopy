@@ -25,8 +25,7 @@ import './pages.css';
 export interface BookOptions extends BookContext {
   glossary: readonly Term[];
   way(): WayNotes;
-  /** Closes the book and opens the paper map, or the list of keys on the pause screen. */
-  openMap(): void;
+  /** Closes the book and opens the list of keys on the pause screen. */
   openHelp(): void;
 }
 
@@ -56,6 +55,7 @@ export class Book {
   private readonly search: HTMLInputElement;
   private readonly live: HTMLElement;
   private readonly words: Words;
+  private readonly desk: Desk;
   private readonly sections: readonly Section[];
   private readonly mysteries: Mysteries;
   private at: Stop = { route: 'today', sheet: 0, focus: null };
@@ -69,10 +69,11 @@ export class Book {
   constructor(host: HTMLElement, options: BookOptions) {
     this.o = options;
     this.words = new Words(options.glossary);
-    const desk = new Desk(options, this.words, this.newness);
+    this.desk = new Desk(options, this.words, this.newness);
+    const { desk } = this;
     const naming = new Sightings(desk);
     this.mysteries = new Mysteries(desk);
-    const rest: Section[] = [this.mysteries, new Nature(desk, naming), new Places(desk), new Skills(desk, () => options.way()), new OwnBook(desk)];
+    const rest: Section[] = [this.mysteries, new Nature(desk, naming), new Places(desk, (route) => this.go(route)), new Skills(desk, () => options.way()), new OwnBook(desk)];
     this.sections = [new Today(desk, naming, () => rest.flatMap((s) => s.items())), ...rest];
     this.root = document.createElement('div');
     this.root.className = 'lb-backdrop hidden';
@@ -143,6 +144,7 @@ export class Book {
     this.search.value = '';
     this.closeWord();
     for (const s of this.sections) s.leave?.(true);
+    this.desk.clearSheets();
     window.removeEventListener('keydown', this.keydown, true);
     this.root.classList.add('hidden');
     this.onClose?.();
@@ -260,6 +262,7 @@ export class Book {
     this.closeWord();
     const focus = this.body.contains(document.activeElement) ? this.focusKey() : null;
     this.words.reset();
+    this.desk.clearSheets();
     const spread = pageOf(this.at.route) === 'search' ? this.results() : this.section.spread(this.at.route, this.at.sheet);
     this.body.className = `lb-spread at-${pageOf(this.at.route)}`;
     this.body.innerHTML = spread.flow !== undefined ? `<div class="bk-flow">${spread.flow}</div>`
@@ -492,6 +495,10 @@ export class Book {
       case 'turn': return this.turn(Number(arg));
       case 'help': return this.o.openHelp();
       case 'word': return this.openWord(b, arg);
+      case 'map': {
+        const p = this.o.ground().land.places.find((q) => `place:${q.id}` === arg);
+        return this.o.openMap(p && { x: p.x, z: p.z, scale: 1.5 });
+      }
       default: this.settle(this.section.act?.(b.dataset.act!, arg, this.at.route) ?? false);
     }
   };

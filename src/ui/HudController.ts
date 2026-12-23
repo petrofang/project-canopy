@@ -20,7 +20,6 @@ import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection
 import { AlmanacPages } from './Almanac';
 import { Book } from './book/Book';
 import { gatherLessons, wayLesson } from './book/lessons';
-import { mountSheet } from './book/mapSlot';
 import { CampSetup } from './CampSetup';
 import { controlsHtml } from './controls';
 import { measureAt, registerFieldTools } from './FieldTools';
@@ -224,7 +223,9 @@ export class HudController {
       census: () => scene.landscape.forest.census(),
       album: () => (this.trailcam?.owned ? this.trailcam.album : null),
       elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
-      sheet: mountSheet(land, this.expedition),
+      sheet: (host, options) => this.mapDesk.copy(host, options),
+      reach: (host) => this.mapDesk.reach(host),
+      ground: () => this.mapDesk.ground,
       cue: (kind) => (kind === 'write' ? scene.cues?.pencil() : scene.cues?.pageTurn()),
       solve: (c, h, k) => this.expedition.solve(c, h, k),
       readCore: (id) => this.expedition.readCore(id),
@@ -233,17 +234,14 @@ export class HudController {
         const p = scene.player.position;
         return this.expedition.tools.has('borer') && !!spot && Math.hypot(spot.x - p.x, spot.z - p.z) < spot.radius + 40;
       },
-      openMap: () => {
-        this.leaveBook();
-        this.mapDesk.open();
-      },
+      openMap: (at) => this.toMap(at),
       openHelp: () => {
         this.leaveBook();
         this.showPause(true);
         this.showControls(true);
       },
     });
-    this.logbook.onClose = () => this.scene.lockPointer();
+    this.logbook.onClose = () => this.mapDesk.resume() || this.scene.lockPointer();
     this.tent = new CampSetup(root, scene, { toast: (m, k) => this.toast(m, k), fade: (change) => this.pass(change, true), changed: () => this.save() });
     this.core = new CorePanel(root);
     this.core.onClose = () => this.scene.lockPointer();
@@ -284,7 +282,8 @@ export class HudController {
     this.almanac.load(options.field ? SaveStore.read()?.signs : null);
     this.expedition.load(options.field, sim.mode);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
-    this.mapDesk = new MapDesk(root, scene, this.expedition, (m, k) => this.toast(m, k));
+    this.mapDesk = new MapDesk(root, scene, this.expedition, () => sim.tiles, (m, k) => this.toast(m, k));
+    this.mapDesk.onPage = (id) => this.openBook(`place:${id}`);
     this.mapDesk.bearingSource = () => {
       const b = this.wayfinding.bearing;
       return b && { magnetic: trueToDial(b.true, 0), declinationSet: b.reference === 'true' };
@@ -436,10 +435,7 @@ export class HudController {
       else if (e.code === 'KeyH' && !e.repeat) this.trailcam.press();
       else if (e.code === 'KeyJ') this.openBook('brook');
       else if (e.code === 'KeyF') this.openBook('here');
-      else if (e.code === 'KeyM') {
-        this.wayfinding.learn('declination');
-        this.mapDesk.open();
-      }
+      else if (e.code === 'KeyM') this.toMap();
       else if (e.code === 'KeyO') this.cycleLens();
       else if (e.code === 'KeyL' && !e.repeat) this.toggleTorch();
     });
@@ -774,6 +770,14 @@ export class HudController {
     const { x, z } = this.scene.player.position;
     const lead = this.expedition.leadCase(x, z);
     return lead && this.expedition.cases.progress(lead.id).status === 'ready' && this.logbook.newness.isNew(`c:${lead.id}:ready`) ? `case:${lead.id}` : undefined;
+  }
+
+  /** Unfolds the map, over the book if it is open; folding it away brings the book back at the same page. */
+  private toMap(at?: Parameters<MapDesk['open']>[0]): void {
+    const page = this.logbook.isOpen ? this.logbook.route : null;
+    if (page) this.leaveBook();
+    this.wayfinding.learn('declination');
+    this.mapDesk.open(at, page ? () => this.logbook.open(page) : null);
   }
 
   /** Puts the book away without going back to the game, for something else that wants the screen. */

@@ -42,7 +42,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
       { keys: 'Tab', does: 'Field book, where you left it. While a message is showing, the page it is about', words: 'journal logbook notebook' },
       { keys: 'J', does: 'The brook’s page', words: 'stream survey health restore objectives' },
       { keys: 'F', does: 'What is known about where you stand', words: 'here soil habitat' },
-      { keys: 'M', does: 'Paper map', words: 'lost where' },
+      { keys: 'M', does: 'Unfold the map, or fold it. Q and E turn it, Space lowers it, O traces the brook’s readings on it', words: 'lost where paper tracing' },
       { keys: 'Enter', does: 'Put a message away, or open the question in hand' },
       { keys: 'Esc', does: 'Pause, settings and this list', words: 'menu options volume sensitivity save' },
     ],

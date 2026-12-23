@@ -60,7 +60,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'The valley is open',
-    body: 'There is a compass in your pocket: press <b>N</b>. Turn its ring with the wheel until N sits on the red end, and the letter at the arrow is the way you face. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
+    body: 'There is a compass in your pocket: press <b>N</b>. Turn its ring with the wheel until N sits on the red end, and the letter at the arrow is the way you face. The map is on <b>M</b>. It will not tell you where you are, but you can write on it, and your field book copies what you write. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
   },
 ];
 
@@ -101,7 +101,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Your field book',
-    body: 'Press <b>J</b> for the brook’s page: what it needs, how it is, and what lives in it. <b>Tab</b> opens the book where you left it, <b>F</b> at the ground you stand on. <b>O</b> paints the readings on the land.',
+    body: 'Press <b>J</b> for the brook’s page: what it needs, how it is, and what lives in it. <b>Tab</b> opens the book where you left it, <b>F</b> at the ground you stand on. <b>O</b> paints the readings on the land, and with the map open at the brook, on the map.',
     until: 'journal',
     cue: '<b>J</b> opens the brook’s page',
   },

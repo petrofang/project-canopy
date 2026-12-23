@@ -23,8 +23,8 @@ export function objectivesHtml(desk: Desk, limit = Infinity): string {
   return `<section class="bk-goals"><header><h2>What the brook needs</h2><span class="lb-quiet">${limit < active.length ? go('brook', `all ${all.length}, and the readings`, 'bk-link') : `${sim.stars} of ${all.length} met`}</span></header><ul>${rows}</ul>${past}</section>`;
 }
 
-/** Readings from the top of the reach to the bottom, on one strip of paper. */
-function profile(sim: WatershedSim): string {
+/** Readings from the top of the reach to the bottom, on one strip of paper. `brief` leaves the explanation to the label. */
+function profile(sim: WatershedSim, brief = false): string {
   const path = sim.streamPath;
   const [w, left, right] = [560, 92, 8];
   const x = (i: number) => left + (i / (path.length - 1)) * (w - left - right);
@@ -47,9 +47,11 @@ function profile(sim: WatershedSim): string {
     sim.tiles.some((t) => t.plants.length) ? '<span class="plant">planted banks</span>' : '', path.some((t) => t.hasRiffle) ? '<span>riffles</span>' : '',
     path.some((t) => t.hasDam) ? '<span>dams</span>' : '', sim.tiles.some((t) => t.invasive > 0) ? '<span class="weed">knotweed</span>' : '',
   ].filter(Boolean);
-  return `<figure class="bk-profile"><svg viewBox="0 0 ${w} 206" role="img" aria-label="Temperature, oxygen and silt along the brook">
-    ${band(6, 42, 'Warmth', '°C', (t) => t.water!.tempC, 8, 26, [8, 16])}${band(60, 42, 'Oxygen', 'mg/L', (t) => t.water!.dissolvedOxygen, 3, 12, [7.5, 12])}${band(114, 42, 'Silt', '0 to 1', (t) => t.water!.turbidity, 0, 1, [0, 0.3])}${marks}</svg>
-    <figcaption>From the top of the reach, on the left, down to the bottom. The green bands are where it could be healthy.${below.length ? ` Below: ${below.join(', ')}.` : ' Nothing is planted along it yet.'}</figcaption></figure>`;
+  const about = `From the top of the reach, on the left, down to the bottom. The green bands are where it could be healthy.`;
+  const drawn = below.length ? 206 : 166;
+  return `<figure class="bk-profile${brief ? ' brief' : ''}"><svg viewBox="0 0 ${w} ${drawn}" role="img" aria-label="Temperature, oxygen and silt along the brook. ${about}">
+    ${band(6, 42, 'Warmth', '°C', (t) => t.water!.tempC, 8, 26, [8, 16])}${band(60, 42, 'Oxygen', 'mg/L', (t) => t.water!.dissolvedOxygen, 3, 12, [7.5, 12])}${band(114, 42, 'Silt', '0 to 1', (t) => t.water!.turbidity, 0, 1, [0, 0.3])}${below.length ? marks : ''}</svg>
+    ${brief ? '' : `<figcaption>${about}${below.length ? ` Below: ${below.join(', ')}.` : ' Nothing is planted along it yet.'}</figcaption>`}</figure>`;
 }
 
 const TOLERANCE: Record<FaunaSpecies['tolerance'], string> = { sensitive: 'asks for cold, clear water', facultative: 'gets by in fair water', tolerant: 'puts up with almost anything' };
@@ -87,8 +89,8 @@ export function brookPage(desk: Desk): Spread {
   return {
     crumbs: [['The Cut-Over Reach', 'place:reach'], ['The brook', null]],
     left: `<header class="bk-health"><h2 tabindex="-1">The brook</h2>${meter(h.score / 100)}<p><i>${GRADES[h.grade] ?? ''}</i> <span class="lb-quiet">${h.score} of 100</span></p></header>
-      <dl class="bk-readings">${readings.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${profile(sim)}
-      <p class="lb-quiet">Shade cools it, stones give it air, and roots hold the banks. ${go('place:reach', 'What else was found here', 'bk-link')}</p>${goals ? `<h2>Who lives in it</h2>${animals(desk).replace('bk-lives', 'bk-lives brief')}` : ''}`,
+      <div class="bk-reach${goals ? ' brief' : ''}"><div><dl class="bk-readings">${readings.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <p>Shade cools it, stones give it air, and roots hold the banks.</p><p class="lb-quiet">${go('place:reach', 'What else was found here', 'bk-link')}. The readings are traced on the map: press it to unfold.</p></div><div class="bk-sheet"></div></div>${profile(sim, !!goals)}${goals ? `<h2>Who lives in it</h2>${animals(desk).replace('bk-lives', 'bk-lives brief')}` : ''}`,
     right: goals ? `${goals}${diary}` : `<h2>Who lives in it</h2>${animals(desk)}${diary}`,
   };
 }

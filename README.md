@@ -40,10 +40,10 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | `Tab` | The field book, open where you left it, or at *Today* on a new day. While a find or a message is showing, or once a question can be answered, at that page |
 | `J` | The brook's page: its health from top to bottom, who lives in it, and in the restoration challenge what it needs |
 | `F` | What is known about the ground you stand on |
-| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are |
+| `M` | Unfold the map, from the land or from the field book: mark, measure, plot bearings, pin where you think you are. Turn it with `Q` `E` or the right mouse button; `Space` lowers it. Point at a place you have been to for its page in the book. At the reach, `O` lays the brook's readings over it on tracing paper |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
-| `Esc` | Pause, every key there is, and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen) |
+| `Esc` | Pause, every key there is, and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen, and you and your tent on the map) |
 
 - **Expedition:** seasons, storms, invasive knotweed, beavers, and seven objectives with deadlines.
 - **Sandbox expedition:** seasons only. No deadlines or disturbances.
@@ -95,7 +95,7 @@ One leather notebook (`src/ui/book/`) holds everything the player knows. It has 
 - **Addresses:** every page has one (`route.ts`): `entry:flora:sugar_maple`, `case:bare_banks`, `place:farm`, `lessons:sky/polaris`. `hud.logbook.open(address)` goes there; names from the two older books still work. Give a notice `leads: address` and `Tab` opens the book at that page while it is on screen.
 - **A section** (`Desk.ts`) says what is on a page (`spread`), what in it can be new (`items`) and what search may find (`findables`), which must never name anything the player has not found.
 - **Typography:** everything is measured in the book's own text size, so 720 and 1080 lines show the same pages. Give a page `flow` and its text runs from page to page by itself.
-- **The map** in *Places* is one element filled by one function, `mapSlot.ts`. It never shows where the player is.
+- **The map** is always the one paper sheet: a page puts down `<div class="bk-sheet">` and fills it with `desk.sheet(host, options)`, which mounts a `SheetView` (`src/ui/map/SheetView.ts`) and clears it away when the page is turned. No copy shows where the player is, unless wayfinding is guided. Where things were recorded is told in words by `src/nature/RecordPlaces.ts`.
 - `node tests/logbook-viewer.mjs pages` photographs every page empty, early and well filled, at both sizes, without the 3D scene, then checks search, links, Back, keys and marks. `node tests/book-tour.mjs <dir>` asks the book eighteen questions in the real game, with real keys, and counts the steps.
 
 ## Learning the valley

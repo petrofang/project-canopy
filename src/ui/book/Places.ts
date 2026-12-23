@@ -10,7 +10,7 @@ import type { BookItem, Desk, Section, Spread } from './Desk';
 import { capital, esc, go, pips, plural } from './html';
 import { argOf, pageOf, type Route } from './route';
 import type { Findable } from './search';
-import { foundAt } from './whereabouts';
+import { finds } from './whereabouts';
 
 /** Room on the page for the list, and what each row takes of it, in lines of text. */
 const ROOM = 20.5;
@@ -22,9 +22,11 @@ export class Places implements Section {
   readonly id = 'places' as const;
   readonly label = 'Places';
   private readonly desk: Desk;
+  private readonly turnTo: (route: Route) => void;
 
-  constructor(desk: Desk) {
+  constructor(desk: Desk, turnTo: (route: Route) => void) {
     this.desk = desk;
+    this.turnTo = turnTo;
   }
 
   private get all(): CatalogueEntry[] {
@@ -91,8 +93,9 @@ export class Places implements Section {
     const been = this.all.filter((e) => this.visited(e.id));
     const told = this.all.filter((e) => !this.visited(e.id) && this.revealed(e.id));
     const rest = this.all.filter((e) => !this.visited(e.id) && !this.revealed(e.id));
+    const found = finds(this.desk);
     const row = (e: CatalogueEntry) => {
-      const n = this.visited(e.id) ? foundAt(this.desk, e.id).length : 0;
+      const n = found.get(e.id as PlaceId)?.length ?? 0;
       const note = !this.visited(e.id) ? esc(logbook.hint(e)) : n ? `${plural(n, 'thing')} found` : 'nothing written down yet';
       return `<li ${this.desk.item(this.itemKey(e))}>${go(`place:${e.id}`, `<b>${esc(e.name)}${this.desk.dot(this.itemKey(e))}</b><span>${note}</span>`, this.visited(e.id) ? 'been' : 'told')}</li>`;
     };
@@ -115,7 +118,7 @@ export class Places implements Section {
       sheets,
       left: `<header class="lb-head"><h2 tabindex="-1">Places</h2><span class="lb-quiet">${been.length ? `${been.length} visited` : 'none visited yet'}</span></header>
         <ul class="lb-places">${(pages[sheet] ?? pages[0]).join('')}</ul>${sheet === sheets - 1 ? heard : ''}`,
-      right: '<div class="bk-sheet" data-place=""></div><p class="lb-quiet bk-caption">Rings are places you have been, broken rings places you have been told of. Dots are where you wrote something down. The map to find your way by is the one in your pocket, on <kbd>M</kbd>.</p>',
+      right: '<div class="bk-sheet"></div><p class="lb-quiet bk-caption"><b>✓ 5</b> You have been there, and written down five things. Press a name for its page, or the paper to unfold the map there.</p>',
     };
   }
 
@@ -147,7 +150,7 @@ export class Places implements Section {
   private placePage(e: CatalogueEntry): Spread {
     const { logbook, cases } = this.desk.ctx.expedition;
     const level = logbook.level(e);
-    const found = foundAt(this.desk, e.id);
+    const found = finds(this.desk).get(e.id as PlaceId) ?? [];
     const stories = this.casesAt(e.id);
     const d = logbook.dataFor(e);
     const told = e.unlocks.filter((u) => level === 'known' || (u.level === 'studied' && level === 'studied'));
@@ -167,8 +170,8 @@ export class Places implements Section {
     }).join('');
     return {
       crumbs: [[e.name, null]],
-      left: `<canvas class="lb-plate wide" data-sketch="${esc(e.key)}"></canvas>
-        <h2 class="lb-name" tabindex="-1" ${this.desk.item(this.itemKey(e))}>${esc(e.name)}</h2><div class="bk-row">${pips(level)}<span class="lb-quiet">${plural(d?.days ?? 1, 'day')} here, the first on day ${d?.first.day ?? 0}</span></div>
+      left: `<div class="bk-pair"><canvas class="lb-plate" data-sketch="${esc(e.key)}"></canvas><div class="bk-sheet" data-place="${esc(e.id)}"></div></div>
+        <h2 class="lb-name" tabindex="-1" ${this.desk.item(this.itemKey(e))}>${esc(e.name)}</h2><div class="bk-row">${pips(level)}<span class="lb-quiet">${plural(d?.days ?? 1, 'day')} here, the first on day ${d?.first.day ?? 0}</span><button type="button" class="bk-link lb-quiet" data-act="map" data-arg="${esc(e.key)}">On the map</button></div>
         <p>${this.desk.words.text(e.fieldMarks)}</p>${told.map((u) => `<h3>${esc(u.title)}</h3><p>${this.desk.words.text(u.text)}</p>`).join('')}${waiting}
         <ul class="lb-habitats">${e.habitats.map((h) => `<li>${go(`kinds:all@${h}`, esc(HABITAT_LABEL[h]), 'seen')}</li>`).join('')}</ul>`,
       right: `${question ? `<h2>What happened here</h2><ul class="bk-stories">${question}</ul>` : ''}${now.length ? `<h2>Now</h2><ul class="lb-hints">${now.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}${things}`,
@@ -181,7 +184,7 @@ export class Places implements Section {
       crumbs: [[named ? e.name : 'Somewhere else', null]],
       left: `<canvas class="lb-plate wide" data-sketch="${esc(e.key)}" data-faint="1"></canvas><h2 class="lb-name" tabindex="-1" ${this.desk.item(this.itemKey(e))}>${named ? esc(e.name) : 'A place you have not reached'}</h2>
         <p class="lb-quiet">${named ? 'On your map, but not yet visited.' : 'Not on your map.'}</p><h3>To get there</h3><p class="lb-hint">${esc(this.desk.ctx.expedition.logbook.hint(e))}</p>`,
-      right: named ? '<div class="bk-sheet" data-place=""></div>' : '',
+      right: named ? `<div class="bk-sheet" data-place="${esc(e.id)}" data-whole="1"></div>` : '',
     };
   }
 
@@ -247,9 +250,14 @@ export class Places implements Section {
     return hints.length ? `<h3>What would help</h3><ul class="lb-hints tight">${hints.map((h) => `<li>${esc(h.replace(/^✓ /, ''))}</li>`).join('')}</ul>` : '';
   }
 
-  paint(root: HTMLElement): void {
+  paint(root: HTMLElement, route: Route): void {
     const host = root.querySelector<HTMLElement>('.bk-sheet');
-    if (host) this.desk.ctx.sheet(host, { place: host.dataset.place || null });
+    if (!host) return;
+    if (pageOf(route) === 'brook') return this.desk.sheet(host, { ...this.desk.ctx.reach(host), tracing: true, onOpen: () => this.desk.ctx.openMap('tracing') });
+    const place = this.desk.ctx.ground().land.places.find((q) => q.id === host.dataset.place);
+    // On the whole sheet a name leads to its page; on a page about one place, the paper leads to the map there.
+    const onPlace = place ? undefined : (id: PlaceId) => this.turnTo(`place:${id}`);
+    this.desk.sheet(host, { onPlace, highlight: place?.id, ...(place && !host.dataset.whole ? { centre: { x: place.x, z: place.z }, scale: host.clientWidth / 520 } : {}) });
   }
 
   beside(route: Route, by: number): Route | null {

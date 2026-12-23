@@ -9,7 +9,8 @@ import type { WatershedSim } from '../../sim/WatershedSim';
 import type { Album } from './Album';
 import type { LessonPage } from './lessons';
 import type { Newness } from './Newness';
-import type { SheetView } from './mapSlot';
+import type { Ground } from '../../nature/RecordPlaces';
+import type { SheetSpot, SheetView, SheetViewOptions } from '../map/SheetView';
 import { newDot } from './html';
 import type { Route, SectionId } from './route';
 import type { Findable } from './search';
@@ -50,8 +51,14 @@ export interface BookContext {
   album(): Album | null;
   /** Lowest and highest ground (m). */
   elevationRange: [number, number];
-  /** Fills the one place in the book kept for a map. See mapSlot.ts. */
-  sheet(host: HTMLElement, view: SheetView): void;
+  /** Lays a copy of the paper map in a page. Pages ask for one with {@link Desk.sheet}, which clears it away again. */
+  sheet(host: HTMLElement, options: SheetViewOptions): SheetView;
+  /** Middle and scale at which a copy shows the surveyed reach, for the tracing. */
+  reach(host: HTMLElement): Pick<SheetViewOptions, 'centre' | 'scale'>;
+  /** What tells which place a record belongs to. */
+  ground(): Ground;
+  /** Unfolds the map itself: as it was left, at a point, or with the brook's readings traced on it. It folds back to this page. */
+  openMap(at?: SheetSpot | 'tracing'): void;
   cue(kind: 'write' | 'page'): void;
   solve(caseId: string, hypothesis: string, clues: readonly string[]): Verdict;
   readCore(caseId: string): void;
@@ -69,6 +76,17 @@ export class Desk {
     this.ctx = ctx;
     this.words = words;
     this.newness = newness;
+  }
+
+  private readonly sheets: SheetView[] = [];
+
+  /** A copy of the map in a page, until the page is turned. */
+  sheet(host: HTMLElement | null, options: SheetViewOptions): void {
+    if (host) this.sheets.push(this.ctx.sheet(host, { onOpen: (at) => this.ctx.openMap(at), ...options }));
+  }
+
+  clearSheets(): void {
+    for (const s of this.sheets.splice(0)) s.dispose();
   }
 
   /** Attribute for an element that stands for something in the book: once shown, it is no longer new. */

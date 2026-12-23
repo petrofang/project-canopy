@@ -250,6 +250,8 @@ export class Nature implements Section {
 
   paint(root: HTMLElement, route: Route): void {
     this.naming.paint(root);
+    const e = pageOf(route) === 'entry' ? this.desk.ctx.expedition.logbook.entry(argOf(route)) : undefined;
+    if (e) this.desk.sheet(root.querySelector('.bk-sheet'), { records: this.desk.ctx.expedition.logbook.dataFor(e)?.sites ?? [] });
     const page = pageOf(route);
     if (page === 'card' || page === 'album') this.album?.fill(root);
     else this.album?.fillPasted(root);

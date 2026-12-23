@@ -164,7 +164,7 @@
 .lb-ladder li { color: rgba(60, 50, 35, 0.6); }
 .lb-ladder li + li::before { content: '→'; margin: 0 0.4em 0 0.2em; color: rgba(60, 50, 35, 0.4); }
 .lb-ladder li.done { color: var(--lb-rust); }
-.lb-charts { display: flex; justify-content: space-around; gap: 1em; margin: 0 0 0.35em; }
+.lb-charts { display: flex; justify-content: space-around; gap: 0.7em; margin: 0 0 0.35em; }
 .lb-charts figure { width: 8.4em; text-align: center; }
 .lb-charts figcaption { font-size: 0.86em; font-style: italic; color: var(--soft); }
 .lb-chart { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
@@ -239,9 +239,18 @@
 .lb-places .told span { grid-column: 1 / -1; line-height: 1.35; }
 .bk-heard li { padding: 0.2em 0 0.2em 1.3em; position: relative; color: #4e4029; }
 .bk-heard li::before { content: '?'; position: absolute; left: 0.2em; color: var(--lb-rust); font-style: italic; }
-.bk-sheet { flex: 1 1 0 !important; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.bk-sheet canvas { border: 1px solid rgba(60, 50, 35, 0.4); box-shadow: 2px 3px 0 rgba(60, 50, 35, 0.1); }
-.bk-caption { text-align: center; padding-top: 0.5em !important; }
+.bk-sheet { position: relative; }
+.lb-page > .bk-sheet { align-self: center; width: min(100%, 34em); aspect-ratio: 1; flex: 0 1 auto !important; min-height: 0; }
+.lb-charts .bk-sheet { width: 88%; aspect-ratio: 1; margin: 3% auto 9%; }
+.bk-caption { text-align: center; padding-top: 0.2em !important; }
+.bk-caption b { font-family: var(--hand); color: #3f3d45; }
+.bk-pair { display: grid; grid-template-columns: 1fr 13em; gap: 0.9em; height: 13em; margin: 0.2em 0 0.5em; }
+.bk-pair .lb-plate { width: 100%; height: 100%; margin: 0; }
+.bk-pair .bk-sheet { transform: rotate(0.8deg); }
+.bk-reach { display: grid; grid-template-columns: 1fr 12.5em; gap: 1.2em; margin-bottom: 0.5em; }
+.bk-reach .bk-sheet { height: 12.5em; }
+.bk-reach.brief { grid-template-columns: 1fr 10em; }
+.bk-reach.brief .bk-sheet { height: 10em; }
 .bk-stories li { padding: 0.2em 0 0.3em; border-bottom: 1px dotted var(--lb-line); }
 
 .bk-health { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1em; border-bottom: 1px solid var(--lb-line); padding-bottom: 0.45em; margin-bottom: 0.4em; }

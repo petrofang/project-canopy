@@ -18,7 +18,13 @@ import { Album } from '../src/ui/book/Album';
 import { Book } from '../src/ui/book/Book';
 import type { Witnessed } from '../src/ui/book/Desk';
 import { gatherLessons } from '../src/ui/book/lessons';
-import { mountSheet } from '../src/ui/book/mapSlot';
+import { PaperMap } from '../src/ui/map/PaperMap';
+import { SheetView, type SheetSource } from '../src/ui/map/SheetView';
+import { Tracing } from '../src/ui/map/tracing';
+import { kindsAt, type Ground } from '../src/nature/RecordPlaces';
+import { GRID_SIZE } from '../src/sim/WatershedSim';
+import { TILE_SIZE } from '../src/world/TerrainMesh';
+import { buildValley } from './valley';
 import { drawSketch } from '../src/ui/logbook/Sketches';
 import { TerrainMesh, tileAt } from '../src/world/TerrainMesh';
 
@@ -123,6 +129,13 @@ function photographs(): void {
 }
 
 const summit = land.place('summit');
+const valley = await buildValley();
+const tracing = new Tracing({ tiles: () => sim.tiles, tile: TILE_SIZE, grid: GRID_SIZE, course: valley.course, day: () => at.day });
+const ground = (): Ground => ({ land, trails: valley.net, station: valley.station, visited: expedition.visited });
+const counts = () => kindsAt(entries.flatMap((e) => (e.kind === 'place' || e.kind === 'sky' ? [] : [expedition.logbook.dataFor(e)?.sites ?? []])), ground());
+const nobody = () => ({ x: at.x, z: at.z, bearing: 0, day: at.day });
+const paper = new PaperMap(document.querySelector('#hud')!, { land, course: valley.course, trails: valley.net, evidence: valley.evidence, station: valley.station, tracing }, { revealed: () => expedition.revealed, visited: () => expedition.visited, player: nobody, guided: () => false, tent: () => null, counts, onClose: () => undefined });
+const source: SheetSource = { art: () => paper.sheet, notes: paper.notes, tracing, station: valley.station, half: 768, ground, revealed: () => expedition.revealed, counts, guided: () => false, player: nobody, tent: () => null };
 const book = new Book(document.querySelector('#hud')!, {
   expedition, sim, glossary: GLOSSARY,
   now: () => ({ day: at.day, season: seasonOf(at.day), dayOfSeason: dayOfSeason(at.day), hour: at.hour, habitat: land.habitatAt(at.x, at.z), x: at.x, z: at.z, weather, weatherWords: 'broken cloud' }),
@@ -140,12 +153,17 @@ const book = new Book(document.querySelector('#hud')!, {
   census: () => ({ sugar_maple: 4210, eastern_hemlock: 927, american_beech: 2100 }),
   album: () => (expedition.tools.has('camera') ? album : null),
   elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
-  sheet: mountSheet(land, expedition),
+  sheet: (host, options) => new SheetView(source).mount(host, options),
+  reach: (host) => {
+    const f = tracing.frame;
+    return { centre: { x: f.x, z: f.z }, scale: Math.min(host.clientWidth / (f.width + 14), host.clientHeight / (f.height + 14)) };
+  },
+  ground,
   cue: () => {},
   solve: (...a) => (said.push(`solve ${a[0]}`), expedition.solve(...a)),
   readCore: (id) => (said.push(`readCore ${id}`), expedition.readCore(id)),
   canReadCore: () => expedition.tools.has('borer'),
-  openMap: () => (said.push('map'), book.close()),
+  openMap: (at) => (said.push(`map ${JSON.stringify(at ?? null)}`), book.close()),
   openHelp: () => (said.push('help'), book.close()),
 });
 redraw = () => book.render();
