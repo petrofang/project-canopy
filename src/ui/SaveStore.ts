@@ -21,6 +21,8 @@ export interface ExpeditionSave {
   trailcam?: string;
   /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
   map?: string;
+  /** Where the field book lies open, and what in it has been looked at (see ui/book). */
+  book?: string;
   /** Weather signs noticed (see ui/Almanac). */
   signs?: string;
   /** The great moments witnessed, and when each last came (see nature/Wonders). */

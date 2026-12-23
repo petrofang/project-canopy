@@ -73,32 +73,34 @@ async function main() {
   console.log(await cdp.eval(`JSON.stringify(canopy.hud.trailcam.book.pictures.map((p) => p.frame.species ?? p.frame.cause))`));
 
   // A wrong guess, then the right one.
-  await cdp.eval(`(() => { const v = canopy.hud.trailcam.view, right = v.shown.frame.species; [...document.querySelectorAll('.tc-choices [data-act=name]')].find((b) => b.dataset.arg !== right).click(); })()`);
+  await cdp.eval(`(() => { const v = canopy.hud.trailcam.album, right = v.shown.frame.species; [...document.querySelectorAll('.tc-choices [data-act=name]')].find((b) => b.dataset.arg !== right).click(); })()`);
   check(await cdp.eval(`/Look again/.test(document.querySelector('.tc-reply').textContent)`), 'a wrong name is met with its field marks');
   await shot('5-wrong');
-  await cdp.eval(`(() => { const v = canopy.hud.trailcam.view; document.querySelector('.tc-choices [data-arg="' + v.shown.frame.species + '"]').click(); })()`);
-  const id = await cdp.eval(`canopy.hud.trailcam.view.shown.named`);
+  await cdp.eval(`(() => { const v = canopy.hud.trailcam.album; document.querySelector('.tc-choices [data-arg="' + v.shown.frame.species + '"]').click(); })()`);
+  const id = await cdp.eval(`canopy.hud.trailcam.album.shown.named`);
   check(!!id && (await cdp.eval(`canopy.hud.expedition.logbook.dataFor(canopy.hud.expedition.logbook.entry('${id}', 'fauna'))?.count`)) >= 1, `naming it records an observation (${id})`);
   await cdp.eval(`document.querySelector('[data-act=paste]').click()`);
   // Name everything else, for the album and the hours.
-  await cdp.eval(`(() => { const t = canopy.hud.trailcam; for (const p of t.book.album) if (!p.named) t.answer(p, p.frame.species); t.view.turnTo('album'); })()`);
+  await cdp.eval(`(() => { const t = canopy.hud.trailcam; for (const p of t.book.album) if (!p.named) t.answer(p, p.frame.species); canopy.hud.logbook.open('album'); })()`);
   await waitFor(() => cdp.eval(`[...document.querySelectorAll('.tc-print img')].every((i) => i.classList.contains('ready'))`), 120000, 'the album prints');
   await waitFor(() => cdp.eval(`!canopy.scene.trailcams.developing`), 120000, 'the album');
   await sleep(600);
   await shot('6-album');
-  await cdp.eval(`canopy.hud.trailcam.view.turnTo('hours')`);
+  await cdp.eval(`canopy.hud.logbook.open('hours')`);
   await sleep(300);
   await shot('7-hours');
-  await cdp.eval(`canopy.hud.trailcam.view.turnTo('practice')`);
+  await cdp.eval(`canopy.hud.logbook.open('lessons:camera')`);
   await sleep(300);
   await shot('8-practice');
   await cdp.press('KeyH');
-  check(await cdp.eval(`!canopy.hud.trailcam.isOpen`), 'H puts the album away');
+  const turned = await cdp.eval(`canopy.hud.logbook.route`);
+  await cdp.press('KeyH');
+  check(turned === 'album' && (await cdp.eval(`!canopy.hud.logbook.isOpen`)), 'H turns to the album, and from there puts the book away');
   await sleep(1500);
   await shot('9-back');
   await cdp.eval(`canopy.hud.logbook.showEntry('fauna:${id}')`);
   await sleep(900);
-  check(await cdp.eval(`!!document.querySelector('.tc-pasted img')?.src`), 'the print is glued into the logbook');
+  check(await cdp.eval(`!!document.querySelector('.tc-pasted img')?.src`), 'the print is glued in beside its entry');
   await shot('10-logbook');
   await cdp.eval(`canopy.hud.logbook.close()`);
 
@@ -113,7 +115,7 @@ async function main() {
   await sleep(1500);
   await cdp.press('KeyH');
   await sleep(800);
-  if (await cdp.eval(`canopy.hud.trailcam.isOpen`)) await cdp.press('KeyH');
+  if (await cdp.eval(`canopy.hud.logbook.isOpen`)) await cdp.press('KeyH');
   check((await cdp.eval(`canopy.hud.trailcam.book.inHand`)) === 0, 'H takes it down again');
   check(errors.length === 0, `no console errors ${JSON.stringify([...new Set(errors)].slice(0, 4))}`);
   cdp.ws.close();
