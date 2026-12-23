@@ -89,9 +89,9 @@ function meshes(item: Item): THREE.InstancedMesh[] {
     case 'puff':
       return [makeInstanced(puffGeometry(sk, conifer, look.barkColor, seed), bare, 1)];
     case 'mid':
-      return [makeInstanced(barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkColor, seed), look.bark, 1), makeInstanced(leafGeometry(sk, seed, 3), look.leaves, 1)];
+      return [makeInstanced(barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkId, seed), look.bark, 1), makeInstanced(leafGeometry(sk, seed, 3), look.leaves, 1)];
     default:
-      return [makeInstanced(barkGeometry(sk, 0.012, look.barkColor, seed), look.bark, 1), makeInstanced(leafGeometry(sk, seed), look.leaves, 1)];
+      return [makeInstanced(barkGeometry(sk, 0.012, look.barkId, seed), look.bark, 1), makeInstanced(leafGeometry(sk, seed), look.leaves, 1)];
   }
 }
 
@@ -220,9 +220,9 @@ function stats() {
     for (let k = 0; k < 5; k++) {
       const t0 = performance.now();
       const sk = new TreeGrowth(r.form, 11 + k).growTo(1, k % 2 ? FOREST : OPEN);
-      const bark = tris(barkGeometry(sk, 0.012, look.barkColor, 1));
+      const bark = tris(barkGeometry(sk, 0.012, look.barkId, 1));
       const leaves = tris(leafGeometry(sk, 1));
-      const mid = tris(leafGeometry(sk, 1, 3)) + tris(barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkColor, 1));
+      const mid = tris(leafGeometry(sk, 1, 3)) + tris(barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkId, 1));
       const far = tris(farGeometry(sk, conifer, look.barkColor, 1));
       const puff = tris(puffGeometry(sk, conifer, look.barkColor, 1));
       times.push(performance.now() - t0);

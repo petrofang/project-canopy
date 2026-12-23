@@ -1,16 +1,17 @@
 /**
  * Authored surface textures: bark, ground covers and a decal atlas, painted by the generator in art/.
  *
- * Every texture is an albedo (sRGB) plus a detail map (linear): RG = tangent-space normal XY with +Y up the
- * image, B = roughness. Ground layers also carry a height, folded into the detail map's alpha when loaded.
- * All bark shares one image size and all ground covers another, so the ground can live in texture arrays: the
- * shader then reads only the two layers that matter at each pixel, however many are blended across the terrain.
+ * On the graphics card each is a colour image (sRGB) and a relief image holding a tangent-space normal's x and y,
+ * with +y up the image. Ground colour carries its height in alpha, and moss and decals their opacity. Workers fetch and
+ * block-compress everything while the title screen is up: about 35 MB in place of 180.
  */
 import * as THREE from 'three/webgpu';
 import {
-  cameraViewMatrix, clamp, cross, dFdx, dFdy, dot, float, Fn, If, interleavedGradientNoise, inverseSqrt, mat3, mix, normalView, normalWorld, normalize, positionView,
-  positionWorld, screenCoordinate, select, smoothstep, sqrt, texture, uniformArray, uv, vec2, vec3, vec4,
+  Fn, If, clamp, cross, dFdx, dFdy, dot, float, inverseSqrt, mix, normalView, normalize, positionView, smoothstep, sqrt, texture, uv, vec2, vec3,
 } from 'three/tsl';
+import { compress, type BlockFormat, type Level } from './BlockCompress';
+import { runJob, type TextureJob, type TextureResult } from './TextureWorker';
+import { COVERS } from '../nature/GroundCover';
 
 export const BARK_IDS = [
   'sugar_maple', 'silver_maple', 'american_beech', 'paper_birch', 'yellow_birch', 'red_oak', 'white_oak', 'american_chestnut',
@@ -18,10 +19,8 @@ export const BARK_IDS = [
 ] as const;
 export type BarkId = (typeof BARK_IDS)[number];
 
-export const GROUND_IDS = [
-  'hardwood_litter', 'needle_duff', 'sphagnum', 'feather_moss', 'meadow_turf', 'alpine_turf', 'farm_soil', 'stream_gravel',
-  'wet_mud', 'granite', 'fieldstone', 'snow', 'charred',
-] as const;
+/** Layers of the ground array: the land's covers first, so a cover's number is its layer. */
+export const GROUND_IDS = [...COVERS, 'snow', 'charred'] as const;
 export type GroundId = (typeof GROUND_IDS)[number];
 
 /** Real size of one bark tile, in metres: around the trunk, along the trunk. */
@@ -84,6 +83,7 @@ export function decalInfo(id: DecalId): DecalInfo {
 
 export interface TexturePair {
   albedo: THREE.Texture;
+  /** Normal x and y. */
   detail: THREE.Texture;
 }
 
@@ -91,24 +91,24 @@ export interface TextureSet {
   bark: Record<BarkId, TexturePair>;
   /** Trunk-base moss; its albedo has alpha. Repeats around the trunk only. */
   moss: TexturePair;
-  /** Every ground layer, in GROUND_IDS order; detail alpha is height. */
-  ground: { albedo: THREE.DataArrayTexture; detail: THREE.DataArrayTexture };
+  /** Array textures holding every ground layer, in GROUND_IDS order; albedo alpha is height. */
+  ground: TexturePair;
   /** Decal atlas; its albedo has alpha. */
   decals: TexturePair;
   /** Files that could not be loaded and are standing in as flat colour. */
   missing: string[];
-  /** Colour and view-space normal of a bark, from cylindrical coordinates. Two texture reads. */
+  /** Settles once every file has arrived or been given up on. Never rejects. */
+  ready: Promise<void>;
+  /** Colour and view-space normal of a bark. Two texture reads near by, one beyond RELIEF_RANGE. */
   barkNodes(id: BarkId, options?: BarkOptions): SurfaceNodes;
   /** Colour, opacity, normal and roughness of a decal; the geometry's uv must already address the atlas (see decalInfo). */
   decalNodes(options?: { uv?: Vec2Node; relief?: number }): SurfaceNodes & { opacity: FloatNode };
-  /** Blended ground from per-vertex weights. At most five texture reads. */
-  groundNodes(options: GroundOptions): SurfaceNodes;
   dispose(): void;
 }
 
-type FloatNode = THREE.Node<'float'>;
-type Vec2Node = THREE.Node<'vec2'>;
-type Vec3Node = THREE.Node<'vec3'>;
+export type FloatNode = THREE.Node<'float'>;
+export type Vec2Node = THREE.Node<'vec2'>;
+export type Vec3Node = THREE.Node<'vec3'>;
 
 export interface SurfaceNodes {
   /** Linear albedo: colorNode. */
@@ -124,20 +124,10 @@ export interface BarkOptions {
   uv?: Vec2Node;
   /** Relief strength; 1 is as painted. */
   relief?: number;
-  /** Height above the ground in metres: grows moss at the trunk base (two more texture reads). */
+  /** Height above the ground in metres: grows moss at the trunk base (one more read, only where it grows). */
   mossHeight?: FloatNode;
   /** Amount of that moss, 0 – 1. */
   mossAmount?: FloatNode | number;
-}
-
-export interface GroundOptions {
-  /** Layers to blend: any number up to eight, typically 3 – 4. */
-  layers: readonly GroundId[];
-  /** One weight per layer, usually vertex attributes. They need not add up to one. */
-  weights: readonly FloatNode[];
-  relief?: number;
-  /** World position in metres; defaults to positionWorld.xz. */
-  position?: Vec2Node;
 }
 
 /**
@@ -152,100 +142,294 @@ export function barkUv(id: BarkId, radius: number, turn: number, along: number):
   return [turn * repeats, (along / h) * Math.max(1, squash)];
 }
 
-const GROUND_PX = 1024;
-const DETAIL_PX = 512;
-const FLAT_DETAIL: readonly number[] = [128, 128, 235, 255];
-const FALLBACK: Record<string, readonly number[]> = {
-  hardwood_litter: [112, 89, 68, 255], needle_duff: [104, 74, 50, 255], sphagnum: [118, 117, 72, 255], feather_moss: [97, 98, 50, 255],
-  meadow_turf: [99, 101, 56, 255], alpine_turf: [114, 106, 74, 255], farm_soil: [98, 78, 60, 255], stream_gravel: [121, 117, 109, 255],
-  wet_mud: [79, 66, 52, 255], granite: [144, 141, 135, 255], fieldstone: [128, 125, 118, 255], snow: [229, 232, 235, 255],
-  charred: [64, 58, 54, 255], paper_birch: [190, 186, 176, 255],
+/** Average colour of each ground layer and bark, for matching other things to them and for standing in when a file is missing. */
+export const GROUND_MEAN: Record<GroundId, string> = {
+  hardwood_litter: '#856b50', needle_duff: '#735439', feather_moss: '#605b30', sphagnum: '#757046', meadow_turf: '#616139', alpine_turf: '#736a49',
+  farm_soil: '#6d553f', stream_gravel: '#7a746a', wet_mud: '#584837', granite: '#908c82', fieldstone: '#807e74', snow: '#e3e6e7', charred: '#443d37',
 };
-const BARK_FALLBACK: readonly number[] = [124, 113, 101, 255];
+export const BARK_MEAN: Record<BarkId, string> = {
+  sugar_maple: '#807a71', silver_maple: '#878379', american_beech: '#979892', paper_birch: '#c3beb3', yellow_birch: '#98876c', red_oak: '#7a756d',
+  white_oak: '#999489', american_chestnut: '#7d6f60', american_elm: '#7b746b', eastern_hemlock: '#776556', red_spruce: '#817061', black_spruce: '#7b6f64',
+  balsam_fir: '#86877f', white_pine: '#6d625a', tamarack: '#856a5b', speckled_alder: '#7c7062',
+};
 
-/** Decodes an image without letting alpha or colour profiles disturb the stored numbers. */
-async function bitmap(url: string, flipY: boolean): Promise<ImageBitmap> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${res.status} ${url}`);
-  // A dev server answers unknown paths with its HTML page.
-  const blob = await res.blob();
-  if (!blob.type.startsWith('image/')) throw new Error(`Not an image: ${url}`);
-  return createImageBitmap(blob, { imageOrientation: flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+/** Corrections to painted bark under the forest's warm light: yellow birch is bronze and dull silver, not gold. */
+export const BARK_TINT: Partial<Record<BarkId, readonly [number, number, number]>> = {
+  yellow_birch: [0.68, 0.72, 0.8], paper_birch: [0.9, 0.87, 0.84], american_beech: [0.86, 0.79, 0.79], tamarack: [0.8, 0.86, 0.92], red_spruce: [0.84, 0.86, 0.9],
+};
+/** Average colour of a bark as drawn, linear. */
+export function barkColor(id: BarkId): THREE.Color {
+  const [r, g, b] = BARK_TINT[id] ?? [1, 1, 1];
+  const c = new THREE.Color(BARK_MEAN[id]);
+  return c.setRGB(c.r * r, c.g * g, c.b * b);
 }
 
-function configure<T extends THREE.Texture>(tex: T, name: string, srgb: boolean): T {
+/** Distance (m) beyond which surfaces are drawn without their fine relief. */
+export const RELIEF_RANGE = 22;
+
+const GROUND_PX = 1024;
+const RELIEF_PX = 512;
+
+const rgba = (hex: string, alpha: number): number[] => {
+  const v = parseInt(hex.slice(1), 16);
+  return [v >> 16, (v >> 8) & 255, v & 255, alpha];
+};
+const FLAT_RELIEF = [128, 128, 255, 255];
+
+/** Every mip level of a single colour. */
+function flat(color: readonly number[], width: number, height: number, format: BlockFormat | null): Level[] {
+  const texel = new Uint32Array(new Uint8Array(color).buffer)[0];
+  const levels: Level[] = [];
+  for (let w = width, h = height; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+    const px = new Uint8Array(new Uint32Array(w * h).fill(texel).buffer);
+    levels.push({ data: format ? compress(px, w, h, format) : px, width: w, height: h });
+    if (w === 1 && h === 1) return levels;
+  }
+}
+
+const FORMATS: Record<BlockFormat, THREE.CompressedPixelFormat> = { bc1: THREE.RGB_S3TC_DXT1_Format, bc3: THREE.RGBA_S3TC_DXT5_Format, bc5: THREE.RED_GREEN_RGTC2_Format };
+
+function blank(name: string, format: BlockFormat | null, srgb: boolean, color: readonly number[], layers = 0): THREE.Texture {
+  const levels = flat(color, 4, 4, format);
+  let tex: THREE.Texture;
+  if (format) tex = layers ? new THREE.CompressedArrayTexture([], 4, 4, layers, FORMATS[format]) : new THREE.CompressedTexture([], 4, 4, FORMATS[format]);
+  else tex = layers ? new THREE.DataArrayTexture(null, 4, 4, layers) : new THREE.DataTexture(null, 4, 4);
   tex.name = name;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
+  fill(tex, layers ? Array.from({ length: layers }, () => levels) : levels);
   return tex;
 }
 
-/** Pixels of an opaque image at the wanted size, or null when it cannot be loaded. */
-async function pixels(url: string, size: number, missing: string[]): Promise<Uint8ClampedArray | null> {
-  try {
-    const img = await bitmap(url, false);
-    const canvas = new OffscreenCanvas(size, size);
-    const g = canvas.getContext('2d', { willReadFrequently: true })!;
-    // Bottom row first, matching the flipped bitmaps used elsewhere.
-    g.setTransform(1, 0, 0, -1, 0, size);
-    g.drawImage(img, 0, 0, size, size);
-    img.close();
-    return g.getImageData(0, 0, size, size).data;
-  } catch {
-    missing.push(url);
-    return null;
+/** Puts finished pixels into a texture: one image's levels, or those of every layer of an array. */
+function fill(tex: THREE.Texture, levels: Level[] | Level[][]): void {
+  const layered = Array.isArray(levels[0]) ? (levels as Level[][]) : null;
+  const joined = layered
+    ? layered[0].map(({ width, height, data }, m) => {
+      const all = new Uint8Array(data.length * layered.length);
+      layered.forEach((l, i) => all.set(l[m].data, i * data.length));
+      return { width, height, data: all };
+    })
+    : (levels as Level[]);
+  const { width, height, data } = joined[0];
+  tex.dispose();
+  const compressed = (tex as THREE.CompressedTexture).isCompressedTexture;
+  tex.image = { width, height, depth: layered?.length, data: compressed ? undefined : data };
+  // Arrays of plain pixels only take their first level from here; the graphics card makes the rest.
+  tex.generateMipmaps = !compressed && !!layered;
+  if (!tex.generateMipmaps) tex.mipmaps = joined;
+  tex.needsUpdate = true;
+}
+
+/** Unpacks a stored normal: x and y scaled by `relief`, z rebuilt. */
+export const unpackNormal = (rg: Vec2Node, relief = 1): Vec3Node => {
+  const xy = rg.mul(2).sub(1).mul(relief).toVar();
+  return vec3(xy, sqrt(clamp(float(1).sub(dot(xy, xy)), 0.05, 1)));
+};
+
+/**
+ * Bends the view-space surface normal by a relief image, with the frame taken from how `st` runs across the screen.
+ * Beyond RELIEF_RANGE it skips the read and the arithmetic.
+ */
+export function reliefNormal(map: THREE.Texture, st: Vec2Node, relief = 1): Vec3Node {
+  return Fn(() => {
+    const N = normalView;
+    const dpx = dFdx(positionView).toVar();
+    const dpy = dFdy(positionView).toVar();
+    const dx = dFdx(st).toVar();
+    const dy = dFdy(st).toVar();
+    const out = N.toVar();
+    If(positionView.z.greaterThan(-RELIEF_RANGE), () => {
+      const px = vec2(RELIEF_PX);
+      const spread = dx.mul(px);
+      const drop = dy.mul(px);
+      const lod = dot(spread, spread).max(dot(drop, drop)).max(1e-6).log2().mul(0.5);
+      const fade = smoothstep(-RELIEF_RANGE, -RELIEF_RANGE * 0.6, positionView.z);
+      const n = unpackNormal(texture(map, st).level(lod).rg.sub(0.5).mul(fade).add(0.5) as Vec2Node, relief).toVar();
+      const a = cross(dpy, N);
+      const b = cross(N, dpx);
+      const T = a.mul(dx.x).add(b.mul(dy.x)).toVar();
+      const B = a.mul(dx.y).add(b.mul(dy.y)).toVar();
+      // One common scale keeps the frame right on both faces and when the image is mirrored.
+      const inv = inverseSqrt(dot(T, T).max(dot(B, B)).max(1e-20));
+      out.assign(normalize(T.mul(n.x.mul(inv)).add(B.mul(n.y.mul(inv))).add(N.mul(n.z))));
+    });
+    return out;
+  })();
+}
+
+function barkNodes(set: TextureSet, id: BarkId, { uv: st = uv(), relief = 1, mossHeight, mossAmount = 1 }: BarkOptions = {}): SurfaceNodes {
+  const pair = set.bark[id];
+  const bare = texture(pair.albedo, st).rgb.mul(vec3(...(BARK_TINT[id] ?? [1, 1, 1]))) as Vec3Node;
+  const color = mossHeight
+    ? Fn(() => {
+      const out = bare.toVar();
+      // Whole repeats around the trunk stay whole: the moss tile wraps as often as the bark does.
+      const at = vec2(st.x, clamp(mossHeight.div(MOSS_SIZE[1]), 0.004, 0.996)).toVar();
+      const lod = dFdx(at).length().max(dFdy(at).length()).mul(512).max(1).log2().toVar();
+      If(mossHeight.lessThan(MOSS_SIZE[1]), () => {
+        const moss = texture(set.moss.albedo, at).level(lod);
+        out.assign(mix(out, moss.rgb, smoothstep(0.3, 0.7, moss.a.mul(mossAmount))));
+      });
+      return out;
+    })()
+    : bare;
+  return { color, normal: reliefNormal(pair.detail, st, relief), roughness: float(0.94) };
+}
+
+function create(format: (f: BlockFormat) => BlockFormat | null): TextureSet {
+  const pair = (name: string, color: readonly number[], alpha: boolean, layers = 0): TexturePair => ({
+    albedo: blank(name, format(alpha ? 'bc3' : 'bc1'), true, color, layers),
+    detail: blank(`${name}_detail`, format('bc5'), false, FLAT_RELIEF, layers),
+  });
+  const moss = pair('moss_base', rgba('#50561e', 0), true);
+  const decals = pair('atlas', [90, 75, 60, 0], true);
+  const set: TextureSet = {
+    bark: Object.fromEntries(BARK_IDS.map((id) => [id, pair(id, rgba(BARK_MEAN[id], 255), false)])) as Record<BarkId, TexturePair>,
+    moss,
+    ground: pair('ground', rgba('#6d5f49', 128), true, GROUND_IDS.length),
+    decals,
+    missing: [],
+    ready: Promise.resolve(),
+    barkNodes: (id, options) => barkNodes(set, id, options),
+    decalNodes({ uv: st = uv(), relief = 1 } = {}) {
+      const albedo = texture(decals.albedo, st);
+      return { color: albedo.rgb, opacity: albedo.a, normal: reliefNormal(decals.detail, st, relief), roughness: float(0.9) };
+    },
+    dispose() {
+      for (const p of [...Object.values(set.bark), moss, set.ground, decals]) {
+        p.albedo.dispose();
+        p.detail.dispose();
+      }
+    },
+  };
+  for (const t of [moss.albedo, moss.detail, decals.albedo, decals.detail]) t.wrapT = THREE.ClampToEdgeWrapping;
+  for (const t of [decals.albedo, decals.detail]) t.wrapS = THREE.ClampToEdgeWrapping;
+  // Even before the files arrive each ground layer has its own colour, so nothing depends on them.
+  fill(set.ground.albedo, GROUND_IDS.map((id) => flat(rgba(GROUND_MEAN[id], 128), 4, 4, format('bc3'))));
+  return set;
+}
+
+/** Workers that share the reading out between them. */
+class Crew {
+  private readonly idle: Worker[] = [];
+  private readonly waiting: Array<() => void> = [];
+  private readonly all: Worker[] = [];
+
+  constructor() {
+    if (typeof Worker === 'undefined') return;
+    const cores = navigator.hardwareConcurrency || 4;
+    for (let i = 0; i < Math.min(4, Math.max(1, cores - 2)); i++) this.all.push(new Worker(new URL('./TextureWorker.ts', import.meta.url), { type: 'module' }));
+    this.idle.push(...this.all);
+  }
+
+  async run(job: TextureJob): Promise<TextureResult> {
+    if (!this.all.length) return runJob(job);
+    while (!this.idle.length) await new Promise<void>((r) => this.waiting.push(r));
+    const worker = this.idle.pop()!;
+    try {
+      return await new Promise<TextureResult>((resolve) => {
+        worker.onmessage = (e: MessageEvent<TextureResult>) => resolve(e.data);
+        worker.onerror = () => resolve({ id: job.id, levels: null, missing: [job.url] });
+        worker.postMessage(job);
+      });
+    } finally {
+      this.idle.push(worker);
+      this.waiting.shift()?.();
+    }
+  }
+
+  dismiss(): void {
+    for (const w of this.all) w.terminate();
   }
 }
 
-async function loadPair(base: string, name: string, fallback: readonly number[], missing: string[]): Promise<TexturePair> {
-  const one = async (suffix: string, srgb: boolean, flat: readonly number[]): Promise<THREE.Texture> => {
-    const url = `${base}${name}${suffix}.webp`;
-    try {
-      // The bitmap is already bottom-up: WebGPU and WebGL then agree without a flip on upload.
-      const tex = new THREE.Texture(await bitmap(url, true));
-      tex.flipY = false;
-      return configure(tex, name + suffix, srgb);
-    } catch {
-      missing.push(url);
-      return configure(new THREE.DataTexture(new Uint8Array(flat), 1, 1), name + suffix, srgb);
-    }
+async function read(set: TextureSet, base: string, format: (f: BlockFormat) => BlockFormat | null): Promise<void> {
+  const crew = new Crew();
+  // Without compression, half the size keeps the memory in bounds.
+  const shrink = format('bc1') ? 1 : 2;
+  // Workers run in their own place, so paths must be complete.
+  const root = typeof document === 'undefined' ? base : new URL(base, document.baseURI).href;
+  let id = 0;
+  const get = async (path: string, width: number, height: number, f: BlockFormat, extra: Partial<TextureJob> = {}) => {
+    const { levels, missing } = await crew.run({ id: id++, url: `${root}${path}.webp`, width: width / shrink, height: height / shrink, format: format(f), ...extra });
+    set.missing.push(...missing);
+    return levels;
   };
-  const [albedo, detail] = await Promise.all([one('', true, fallback), one('_detail', false, FLAT_DETAIL)]);
-  return { albedo, detail };
+  const load = async (tex: THREE.Texture, ...job: Parameters<typeof get>) => {
+    const levels = await get(...job);
+    if (levels) fill(tex, levels);
+  };
+  const ground = async (tex: THREE.Texture, suffix: string, px: number, f: BlockFormat) => {
+    const layers = await Promise.all(GROUND_IDS.map((g) => get(`ground/${g}${suffix}`, px, px, f, suffix ? {} : { heightUrl: `${root}ground/${g}_height.webp` })));
+    if (layers.some((l) => l)) fill(tex, layers.map((l, i) => l ?? flat(suffix ? FLAT_RELIEF : rgba(GROUND_MEAN[GROUND_IDS[i]], 128), px / shrink, px / shrink, format(f))));
+  };
+  await Promise.all([
+    ground(set.ground.albedo, '', GROUND_PX, 'bc3'),
+    ground(set.ground.detail, '_detail', RELIEF_PX, 'bc5'),
+    ...BARK_IDS.flatMap((b) => [load(set.bark[b].albedo, `bark/${b}`, 512, 1024, 'bc1'), load(set.bark[b].detail, `bark/${b}_detail`, 256, 512, 'bc5')]),
+    load(set.moss.albedo, 'bark/moss_base', 512, 512, 'bc3', { cutout: true }),
+    load(set.moss.detail, 'bark/moss_base_detail', 256, 256, 'bc5'),
+    load(set.decals.albedo, 'decals/atlas', 1024, 1024, 'bc3', { cutout: true }),
+    load(set.decals.detail, 'decals/atlas_detail', 512, 512, 'bc5'),
+  ]);
+  crew.dismiss();
+  if (set.missing.length) console.warn(`${set.missing.length} texture files missing; using flat colour`, set.missing);
 }
 
-async function loadGround(base: string, missing: string[]): Promise<TextureSet['ground']> {
-  const n = GROUND_IDS.length;
-  const albedo = new Uint8Array(GROUND_PX * GROUND_PX * 4 * n);
-  const detail = new Uint8Array(DETAIL_PX * DETAIL_PX * 4 * n);
-  await Promise.all(GROUND_IDS.map(async (id, layer) => {
-    const [a, d, h] = await Promise.all([
-      pixels(`${base}${id}.webp`, GROUND_PX, missing), pixels(`${base}${id}_detail.webp`, DETAIL_PX, missing), pixels(`${base}${id}_height.webp`, DETAIL_PX, missing),
-    ]);
-    const fill = (to: Uint8Array, size: number, from: Uint8ClampedArray | null, flat: readonly number[]) => {
-      const start = size * size * 4 * layer;
-      if (from) to.set(from, start);
-      else new Uint32Array(to.buffer, start, size * size).fill(new Uint32Array(new Uint8Array(flat).buffer)[0]);
-    };
-    fill(albedo, GROUND_PX, a, FALLBACK[id]);
-    fill(detail, DETAIL_PX, d, FLAT_DETAIL);
-    const start = DETAIL_PX * DETAIL_PX * 4 * layer;
-    for (let i = 0; i < DETAIL_PX * DETAIL_PX; i++) detail[start + i * 4 + 3] = h ? h[i * 4] : 128;
-  }));
-  const array = (data: Uint8Array<ArrayBuffer>, size: number, name: string, srgb: boolean) =>
-    configure(new THREE.DataArrayTexture(data, size, size, n), name, srgb);
-  return { albedo: array(albedo, GROUND_PX, 'ground', true), detail: array(detail, DETAIL_PX, 'ground_detail', false) };
+async function canCompress(): Promise<boolean> {
+  try {
+    const { gpu } = navigator as unknown as { gpu?: { requestAdapter(): Promise<{ features: ReadonlySet<string> } | null> } };
+    return (await gpu?.requestAdapter())?.features.has('texture-compression-bc') ?? false;
+  } catch {
+    return false;
+  }
+}
+
+let shared: TextureSet | null = null;
+
+/** The one set everything draws from. Where nothing has been loaded (tests, some viewers) it holds flat colours. */
+export function textures(): TextureSet {
+  return (shared ??= create(() => null));
+}
+
+/**
+ * Makes the shared set and starts filling it. The textures exist at once, so materials can be built while
+ * the files are on their way; wait for `ready` before drawing.
+ */
+export async function beginTextures(base = `${import.meta.env.BASE_URL}textures/`): Promise<TextureSet> {
+  if (shared) return shared;
+  const blocks = await canCompress();
+  if (shared) return shared;
+  const format = (f: BlockFormat) => (blocks ? f : null);
+  const set = (shared = create(format));
+  set.ready = read(set, base, format).catch((err) => console.warn('Textures unavailable; using flat colour', err));
+  return set;
+}
+
+/** Loads every texture. Never rejects: files that are missing or broken stay flat, listed in `missing`. */
+export async function loadTextures(base?: string): Promise<TextureSet> {
+  const set = await beginTextures(base);
+  await set.ready;
+  return set;
+}
+
+/** Bytes the set takes on the graphics card. */
+export function textureBytes(set: TextureSet): number {
+  let sum = 0;
+  for (const t of [...Object.values(set.bark), set.moss, set.ground, set.decals].flatMap((p) => [p.albedo, p.detail])) {
+    if (t.mipmaps?.length) for (const m of t.mipmaps) sum += (m as { data: Uint8Array }).data.length;
+    else sum += (((t.image as { data: Uint8Array }).data.length * 4) / 3) | 0;
+  }
+  return sum;
 }
 
 let macro: THREE.DataTexture | null = null;
 
-/** Small tiling cloud noise: R chooses where the ground shows its second, turned copy, G drifts its brightness. */
-function macroTexture(): THREE.DataTexture {
+/** Small tiling cloud noise in four independent channels: it chooses variants, frays borders and drifts brightness. */
+export function cloudTexture(): THREE.DataTexture {
   if (macro) return macro;
   const size = 128;
   const rand = (i: number) => {
@@ -253,201 +437,38 @@ function macroTexture(): THREE.DataTexture {
     return v - Math.floor(v);
   };
   const smooth = (t: number) => t * t * (3 - 2 * t);
-  const cloud = (x: number, y: number, seed: number) => {
-    let sum = 0;
+  const cloud = (seed: number) => {
+    const out = new Float32Array(size * size);
     let amp = 0.5;
     for (let cells = 8; cells <= 64; cells *= 2) {
-      const fx = (x / size) * cells;
-      const fy = (y / size) * cells;
-      const i = Math.floor(fx);
-      const j = Math.floor(fy);
-      const at = (a: number, b: number) => rand((a % cells) + (b % cells) * 71 + cells * 13 + seed);
-      const u = smooth(fx - i);
-      sum += amp * THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(i, j), at(i + 1, j), u), THREE.MathUtils.lerp(at(i, j + 1), at(i + 1, j + 1), u), smooth(fy - j));
+      const lattice = Float32Array.from({ length: cells * cells }, (_, i) => rand(i + cells * 131 + seed));
+      const at = (a: number, b: number) => lattice[(b % cells) * cells + (a % cells)];
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const fx = (x / size) * cells;
+          const fy = (y / size) * cells;
+          const i = Math.floor(fx);
+          const j = Math.floor(fy);
+          const u = smooth(fx - i);
+          const top = at(i, j) + (at(i + 1, j) - at(i, j)) * u;
+          const low = at(i, j + 1) + (at(i + 1, j + 1) - at(i, j + 1)) * u;
+          out[y * size + x] += amp * (top + (low - top) * smooth(fy - j));
+        }
+      }
       amp *= 0.5;
     }
-    return sum / 0.9375;
+    return out;
   };
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) data.set([cloud(x, y, 0) * 255, cloud(x, y, 977) * 255, 0, 255], (y * size + x) * 4);
-  }
-  macro = configure(new THREE.DataTexture(data, size, size), 'ground_macro', false);
-  macro.anisotropy = 1;
+  const channels = [0, 97711, 31337, 55217].map(cloud);
+  const data = new Uint8ClampedArray(size * size * 4);
+  // Stretch the range: sums of noise huddle round the middle.
+  channels.forEach((c, k) => c.forEach((v, i) => (data[i * 4 + k] = 255 * ((v / 0.9375 - 0.5) * 1.5 + 0.5))));
+  macro = new THREE.DataTexture(new Uint8Array(data.buffer), size, size);
+  macro.name = 'cloud';
+  macro.wrapS = macro.wrapT = THREE.RepeatWrapping;
+  macro.magFilter = THREE.LinearFilter;
+  macro.minFilter = THREE.LinearMipmapLinearFilter;
+  macro.generateMipmaps = true;
+  macro.needsUpdate = true;
   return macro;
-}
-
-/** Unpacks a stored normal: x and y scaled by `relief`, z rebuilt. */
-const unpack = (rg: Vec2Node, relief: number): Vec3Node => {
-  const xy = rg.mul(2).sub(1).mul(relief).toVar();
-  return vec3(xy, sqrt(clamp(float(1).sub(dot(xy, xy)), 0.05, 1)));
-};
-
-/** Tilts the view-space surface normal by a tangent-space one, with the frame taken from how `st` runs across the screen. */
-function perturb(st: Vec2Node, n: Vec3Node): Vec3Node {
-  const N = normalView;
-  const dpx = dFdx(positionView);
-  const dpy = dFdy(positionView);
-  const dx = dFdx(st);
-  const dy = dFdy(st);
-  const a = cross(dpy, N);
-  const b = cross(N, dpx);
-  const T = a.mul(dx.x).add(b.mul(dy.x));
-  const B = a.mul(dx.y).add(b.mul(dy.y));
-  // One common scale keeps the frame right on both faces and when the image is mirrored.
-  const inv = inverseSqrt(dot(T, T).max(dot(B, B)).max(1e-20));
-  return normalize(T.mul(n.x.mul(inv)).add(B.mul(n.y.mul(inv))).add(N.mul(n.z)));
-}
-
-function barkNodes(set: TextureSet, id: BarkId, { uv: st = uv(), relief = 1, mossHeight, mossAmount = 1 }: BarkOptions = {}): SurfaceNodes {
-  const pair = set.bark[id];
-  const detail = texture(pair.detail, st);
-  let color: Vec3Node = texture(pair.albedo, st).rgb;
-  let bump: Vec3Node = unpack(detail.rg, relief);
-  let roughness: FloatNode = detail.b;
-  if (mossHeight) {
-    // Whole repeats around the trunk stay whole: the moss tile wraps as often as the bark does.
-    const at = vec2(st.x, clamp(mossHeight.div(MOSS_SIZE[1]), 0.004, 0.996));
-    const moss = texture(set.moss.albedo, at);
-    const mossDetail = texture(set.moss.detail, at);
-    const cover = smoothstep(0.3, 0.7, moss.a.mul(mossAmount));
-    color = mix(color, moss.rgb, cover);
-    bump = mix(bump, unpack(mossDetail.rg, relief), cover);
-    roughness = mix(roughness, mossDetail.b, cover);
-  }
-  return { color, normal: perturb(st, bump), roughness };
-}
-
-/** Second copy of the same layer: turned by an odd angle and shifted, so its features never line up with the first. */
-const TURN = { cos: Math.cos(2.18), sin: Math.sin(2.18), x: 0.37, y: 0.61 };
-
-function groundNodes(set: TextureSet, { layers, weights, relief = 1, position = positionWorld.xz }: GroundOptions): SurfaceNodes {
-  if (!layers.length || layers.length !== weights.length || layers.length > 8) throw new Error('groundNodes needs one weight per layer, for 1 to 8 layers');
-  const slices = uniformArray(layers.map((id) => GROUND_IDS.indexOf(id)), 'int');
-  const scales = uniformArray(layers.map((id) => 1 / GROUND_SIZE[id]), 'float');
-
-  // Packs colour with roughness and the bent normal with height, so one function's work serves all three outputs.
-  const blend = Fn(() => {
-    // z runs south while image v runs up: negate it to keep the tangent frame right-handed.
-    const at = vec2(position.x, position.y.negate()).toVar();
-    const cloud = texture(macroTexture(), at.mul(1 / 19)).rg.toVar();
-    const gx = dFdx(at).toVar();
-    const gy = dFdy(at).toVar();
-
-    // The heaviest two layers, and the third's weight to make their changeovers seamless.
-    const w1 = float(-1).toVar();
-    const w2 = float(-1).toVar();
-    const w3 = float(0).toVar();
-    const i1 = float(0).toVar();
-    const i2 = float(0).toVar();
-    weights.forEach((weight, i) => {
-      const w = weight.max(0).toVar();
-      If(w.greaterThan(w1), () => {
-        w3.assign(w2);
-        w2.assign(w1);
-        i2.assign(i1);
-        w1.assign(w);
-        i1.assign(i);
-      }).ElseIf(w.greaterThan(w2), () => {
-        w3.assign(w2);
-        w2.assign(w);
-        i2.assign(i);
-      }).ElseIf(w.greaterThan(w3), () => {
-        w3.assign(w);
-      });
-    });
-    const first = w1.sub(w3.max(0)).max(1e-4);
-    const second = w2.sub(w3.max(0)).max(0);
-    /** 0 where one layer rules, 0.5 where two are equal. */
-    const share = second.div(first.add(second)).toVar();
-
-    // Tiling is broken up by laying each layer straight or turned, as the clouds dictate. Where a single layer rules,
-    // the second pair of reads cross-fades the two; between layers it is needed for the
-    // neighbour, so they swap across a narrow dithered line.
-    // Away from those borders nothing needs a second pair, and most ground costs just two reads and the cloud.
-    const EDGE = 0.06;
-    const lone = share.lessThan(EDGE).toVar();
-    const dissolve = interleavedGradientNoise(screenCoordinate.xy).sub(0.5).mul(0.02).mul(smoothstep(0, EDGE, share));
-    const turned = cloud.x.add(dissolve).greaterThan(0.5).toVar();
-    const fade = float(0.5).sub(cloud.x.sub(0.5).abs().mul(10)).max(0).mul(smoothstep(EDGE, 0, share));
-    const t = select(lone, fade, share.sub(EDGE).div(1 - EDGE * 2)).toVar();
-
-    const turn = (p: Vec2Node) => vec2(p.x.mul(TURN.cos).sub(p.y.mul(TURN.sin)), p.x.mul(TURN.sin).add(p.y.mul(TURN.cos)));
-    /** Reads one layer, straight or turned, with its relief brought back into the world's frame. */
-    const read = (index: THREE.Node<'int'>, spun: THREE.Node<'bool'>) => {
-      const slice = slices.element(index) as unknown as THREE.Node<'int'>;
-      const scale = scales.element(index) as unknown as FloatNode;
-      const st = select(spun, turn(at).add(vec2(TURN.x, TURN.y)), at).mul(scale).toVar();
-      // Explicit gradients: the choice of layer jumps from pixel to pixel, which would confuse automatic ones.
-      const a = select(spun, turn(gx), gx).mul(scale).toVar();
-      const b = select(spun, turn(gy), gy).mul(scale).toVar();
-      const detail = texture(set.ground.detail, st).depth(slice).grad(a, b).toVar();
-      const flat = detail.rg.mul(2).sub(1).toVar();
-      const back = vec2(flat.x.mul(TURN.cos).add(flat.y.mul(TURN.sin)), flat.y.mul(TURN.cos).sub(flat.x.mul(TURN.sin)));
-      detail.assign(vec4(select(spun, back, flat).mul(0.5).add(0.5), detail.ba));
-      return { color: texture(set.ground.albedo, st).depth(slice).grad(a, b).rgb, detail };
-    };
-    const one = read(i1.toInt(), turned);
-    const color = one.color.toVar();
-    const detail = one.detail.toVar();
-
-    If(t.greaterThan(0.004), () => {
-      const two = read(select(lone, i1, i2).toInt(), select(lone, turned.not(), turned));
-      // Height decides who shows: leaves keep lying over gravel, moss fills between stones. Pinned at both ends.
-      const pin = t.mul(float(1).sub(t)).mul(4);
-      const lead = t.add(two.detail.a.sub(detail.a).mul(0.55).mul(pin));
-      const f = clamp(lead.sub(0.5).mul(3.2).add(0.5), 0, 1).toVar();
-      color.assign(mix(color, two.color, f));
-      detail.assign(mix(detail, two.detail, f));
-    });
-
-    // Broad drifts of light and dark, in the shade range of real ground.
-    const drift = cloud.y.sub(0.5).mul(0.55).add(1);
-    return mat3(color.mul(drift), detail.rgb, vec3(0));
-  });
-  const packed = blend().toVar() as unknown as { element(column: number): Vec3Node };
-  const color = packed.element(0);
-  const detail = packed.element(1);
-  // World frame: tangent along +x and bitangent along -z, slid onto the slope.
-  const n = unpack(detail.rg, relief);
-  const N = normalWorld;
-  const T = normalize(vec3(1, 0, 0).sub(N.mul(N.x)));
-  const B = normalize(cross(N, T));
-  const world = normalize(T.mul(n.x).add(B.mul(n.y)).add(N.mul(n.z)));
-  return { color, normal: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz), roughness: detail.b };
-}
-
-/** Loads every texture. Never rejects: files that are missing or broken become flat 1x1 stand-ins, listed in `missing`. */
-export async function loadTextures(base = `${import.meta.env.BASE_URL}textures/`): Promise<TextureSet> {
-  const missing: string[] = [];
-  const [bark, moss, decals, ground] = await Promise.all([
-    Promise.all(BARK_IDS.map(async (id) => [id, await loadPair(`${base}bark/`, id, FALLBACK[id] ?? BARK_FALLBACK, missing)] as const)),
-    loadPair(`${base}bark/`, 'moss_base', [80, 86, 38, 0], missing),
-    loadPair(`${base}decals/`, 'atlas', [90, 75, 60, 0], missing),
-    loadGround(`${base}ground/`, missing),
-  ]);
-  for (const t of [moss.albedo, moss.detail, decals.albedo, decals.detail]) t.wrapT = THREE.ClampToEdgeWrapping;
-  for (const t of [decals.albedo, decals.detail]) t.wrapS = THREE.ClampToEdgeWrapping;
-  if (missing.length) console.warn(`${missing.length} texture files missing; using flat colour`, missing);
-  const set: TextureSet = {
-    bark: Object.fromEntries(bark) as Record<BarkId, TexturePair>,
-    moss,
-    ground,
-    decals,
-    missing,
-    barkNodes: (id, options) => barkNodes(set, id, options),
-    decalNodes({ uv: st = uv(), relief = 1 } = {}) {
-      const albedo = texture(decals.albedo, st);
-      const detail = texture(decals.detail, st);
-      return { color: albedo.rgb, opacity: albedo.a, normal: perturb(st, unpack(detail.rg, relief)), roughness: detail.b };
-    },
-    groundNodes: (options) => groundNodes(set, options),
-    dispose() {
-      for (const p of [...Object.values(set.bark), moss, ground, decals]) {
-        p.albedo.dispose();
-        p.detail.dispose();
-      }
-    },
-  };
-  return set;
 }

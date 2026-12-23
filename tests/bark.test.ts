@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import trees from '../src/data/trees.json';
 import { OPEN_ENV, TreeGrowth, type TreeEnv, type TreeForm } from '../src/world/trees/TreeGrower';
+import { BARK_FOR_TREE } from '../src/world/Textures';
 import { barkGeometry } from '../src/world/trees/TreeMesher';
 
 const FOREST: TreeEnv = { openness: 0.15, lightX: 0.6, lightZ: 0.8, neighbors: [] };
@@ -68,7 +69,7 @@ function forEachTree(check: (tubes: Ring[][], g: THREE.BufferGeometry, label: st
       for (const env of [OPEN_ENV, FOREST]) {
         const sk = new TreeGrowth(t.form as TreeForm, seed).growTo(1, env);
         for (const minRadius of [0.012, 0.035, 0.08]) {
-          const g = barkGeometry(sk, minRadius, new THREE.Color(1, 1, 1), seed);
+          const g = barkGeometry(sk, minRadius, BARK_FOR_TREE[t.id], seed);
           check(tubesOf(g), g, `${t.id} seed ${seed} openness ${env.openness} detail ${minRadius}`);
         }
       }

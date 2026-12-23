@@ -71,6 +71,8 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 - **Shadows** come from separate thinned meshes that only the shadow camera sees, limited to what can actually reach the shadow map around you.
 - **Herbs** are drawn in full within about 20 m and in a few triangles beyond that.
 - **`npm run perf`** times real GPU frames from fixed viewpoints. `node tests/perf.mjs --breakdown` switches subsystems off one at a time to show what each costs.
+- **`node tests/perf-pair.mjs <other build dir>`** compares two builds side by side, a few frames each in turn, so a busy machine slows both alike. `--draw=ground` or `--draw=forest` times one shader on its own.
+- **Ground and bark** wear painted textures (`art/`, `src/world/Textures.ts`), block-compressed in workers while the title screen is up: about 32 MB of graphics memory instead of 180. `src/nature/GroundCover.ts` decides what lies where, from the community, the trees overhead, slope and water; `GroundMaterial.ts` draws it with one colour read at most pixels. `groundWear.set(id, (x, z) => 0–1)` wears a path or a bare patch into it.
 - **Grass** is scattered only in a disc around you, using fast height lookups from the terrain mesh.
 - **The Quality setting** scales render resolution, shadow detail, grass distance and forest detail distance.
 

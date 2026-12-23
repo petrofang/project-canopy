@@ -4,6 +4,7 @@ import {
   attribute, cameraPosition, cameraViewMatrix, clamp, cross, dot, float, Fn, mat3, max, min, mix, normalize, positionWorld, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { groundTexture } from '../GroundMaterial';
+import { MatteMaterial } from '../MatteMaterial';
 import { SLOPE_SOFT, SURFACE } from './Stamps';
 
 type F = THREE.Node<'float'>;
@@ -131,21 +132,21 @@ export function trackMaterial(images: TrackImages): THREE.MeshStandardNodeMateri
     const inBark = tint.rgb.mul(mix(1, float(1).sub(tint.a), hollow)).mul(grain);
     const colour = inSnow.mul(snow).add(inMud.mul(mud)).add(inSoil.mul(float(1).sub(snow).sub(mud).sub(bark))).add(inBark.mul(bark)).mul(sky);
 
-    const rough = mix(mix(0.92, 0.36, hollow.mul(mud).mul(float(1).sub(wear))), 0.8, snow);
     const present = smoothstep(0.012, mix(0.16, 0.09, snow), down.abs());
     const alpha = present.mul(look.w).mul(float(1).sub(smoothstep(0.75, 1.25, look.x)));
-    return mat3(colour, n, vec3(rough, alpha, min(lit, mix(1, lit, clamp(deep.mul(220), 0, 1)))));
+    return mat3(colour, n, vec3(0, alpha, min(lit, mix(1, lit, clamp(deep.mul(220), 0, 1)))));
   });
   const result = build().toVar() as unknown as { element(column: number): V3 };
   const last = result.element(2);
 
-  const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0, transparent: true, depthWrite: false });
+  // Lit as the ground it is pressed into.
+  const mat = new MatteMaterial({ transparent: true, depthWrite: false });
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = -2;
   mat.polygonOffsetUnits = -2;
   mat.colorNode = result.element(0);
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(result.element(1), 0)).xyz);
-  mat.roughnessNode = last.x;
+  mat.skyNode = float(2.4);
   mat.opacityNode = last.y;
   const nodes = mat as unknown as { receivedShadowNode: unknown };
   nodes.receivedShadowNode = Fn(([shadow]: [F]) => shadow.mul(last.z));

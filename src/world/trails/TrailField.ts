@@ -1,18 +1,16 @@
 import * as THREE from 'three/webgpu';
 import type { PlacedEvidence } from '../../nature/EvidencePlan';
 import type { TreeIndex } from '../../nature/ForestPlan';
+import { fbm, smoothstep } from '../../nature/noise';
 import type { Pt } from '../../nature/Topo';
 import { planBlazes, planTrails, type TrailNetwork, type TrailSign, type Trunk } from '../../nature/Trails';
 import type { TerrainMesh } from '../TerrainMesh';
 import type { ForestRenderer } from '../trees/ForestRenderer';
 import { buildBlazes, type PaintedTree } from './Blazes';
-import { DrawnGround, treadGeometry, treadMaterial } from './Tread';
 import { DECK_HALF, DECK_LAP, DECK_RISE, PLANK_RISE, STONE_TOP, SignLettering, buildBogBridge, buildBridge, buildCairn, buildSign, buildSteppingStones } from './TrailModels';
 
-/** Trail points (about 2 m each) per strip of tread. */
-const STRIP = 22;
 /** Distance (m) within which each kind of thing is drawn. */
-const SEE = { tread: 65, sign: 90, cairn: 170, crossing: 120, plank: 60 };
+const SEE = { sign: 90, cairn: 170, crossing: 120, plank: 60 };
 const KEEP = 30;
 /** Trunk radius (m) of a full-grown tree, as the player's own collisions have it. */
 const TRUNK = 0.34;
@@ -76,25 +74,6 @@ export class TrailField {
     this.network = network;
     this.group.name = 'trails';
 
-    const ground = new DrawnGround(land);
-    for (const t of this.network.trails) {
-      for (let i = 0; i < t.points.length - 1; i += STRIP) {
-        const to = Math.min(t.points.length - 1, i + STRIP);
-        const mid = t.points[Math.floor((i + to) / 2)];
-        this.pieces.push({
-          x: mid.x, z: mid.z, see: SEE.tread, object: null,
-          build: () => {
-            const mesh = new THREE.Mesh(treadGeometry(land, ground, t, i, to), treadMaterial());
-            ground.forget();
-            mesh.receiveShadow = true;
-            mesh.name = 'tread';
-            // Before other see-through things, which stand on it.
-            mesh.renderOrder = -1;
-            return mesh;
-          },
-        });
-      }
-    }
     const place = (x: number, z: number, see: number, make: (ground: (dx: number, dz: number) => number) => THREE.Object3D) => {
       const y = land.height(x, z);
       this.pieces.push({
@@ -143,6 +122,19 @@ export class TrailField {
   /** How worn the ground is by feet (0 – 1), for terrain, litter and plants that should give way to the path. */
   treadAt(x: number, z: number): number {
     return this.network.treadAt(x, z);
+  }
+
+  /** Bare earth to show at a point, 0 – 1. The ground itself draws it. Cart roads are worn in two ruts with grass between. */
+  wearAt(x: number, z: number): number {
+    const near = this.network.nearest(x, z);
+    if (!near) return 0;
+    const { trail, distance } = near;
+    // Feet spread wider here and there.
+    const half = trail.width * 0.5 * (0.85 + fbm(x * 0.13, z * 0.13) * 0.5);
+    const across = distance / half;
+    if (trail.kind !== 'road') return Math.min(0.92, trail.wear * 1.05) * (1 - smoothstep(0.3, 1.2, across));
+    const rut = 1 - smoothstep(0.12, 0.42, Math.abs(across - 0.62));
+    return Math.min(1, trail.wear * 1.6) * Math.max(rut, 0.25 * (1 - smoothstep(0.8, 1.2, across)));
   }
 
   /** Shows what is near and builds at most one new piece per call. Returns whether any are still to be built. */

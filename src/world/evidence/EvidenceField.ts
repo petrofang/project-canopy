@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { PlacedEvidence } from '../../nature/EvidencePlan';
+import type { GroundPoint } from '../../nature/GroundCover';
 import type { Land } from '../../nature/Land';
 import type { EvidenceId, Observable } from '../../nature/types';
 import { buildEvidence } from './EvidenceModels';
@@ -40,6 +41,8 @@ export class EvidenceField {
   readonly group = new THREE.Group();
   private readonly land: Land;
   private readonly pieces: Piece[];
+  /** What the land wears at a point. `corners` remembers the points it was worked out from. Set before the first update. */
+  coverAt: ((x: number, z: number, out: GroundPoint, corners: Map<string, GroundPoint>) => GroundPoint) | null = null;
 
   constructor(land: Land, plan: readonly PlacedEvidence[]) {
     this.land = land;
@@ -51,10 +54,12 @@ export class EvidenceField {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const world = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const corners = new Map<string, GroundPoint>();
     const { object, focus } = buildEvidence(id, seed, (lx, lz) => {
       const [wx, wz] = world(lx, lz);
       return this.land.height(wx, wz) - p.y;
-    });
+    }, this.coverAt ? (lx, lz, out) => this.coverAt!(...world(lx, lz), out, corners) : undefined);
+    corners.clear();
     object.position.set(x, p.y, z);
     object.rotation.y = yaw;
     p.object = object;
@@ -85,6 +90,14 @@ export class EvidenceField {
     }
     if (next) this.build(next);
     return next !== null;
+  }
+
+  /** Lays the ground on built pieces again, after the reach around them has changed. */
+  repaint(within: number): void {
+    for (const p of this.pieces) {
+      if (Math.max(Math.abs(p.plan.x), Math.abs(p.plan.z)) > within) continue;
+      p.object?.traverse((o) => (o as THREE.Mesh).geometry?.userData.repaint?.());
+    }
   }
 
   observables(x: number, z: number, range = 120): Observable[] {

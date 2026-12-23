@@ -219,7 +219,7 @@ function fireRing(s: Sculpt, kit: Kit, cx: number, cz: number, radius: number, s
     const from = s.on(cx + Math.cos(a) * len, cz + Math.sin(a) * len, rise + thick * 0.6);
     const to = s.on(cx - Math.cos(a) * 0.07, cz - Math.sin(a) * 0.07, rise + radius * 0.3 + s.jit(0.03));
     s.tube([from, mixC(from, to, 0.5), to], () => thick, {
-      layer: 'furrowed', cols: 6, rows: 3,
+      layer: 'sugar_maple', cols: 6, rows: 3,
       paint: (_a, _y, t) => ({ color: mixC(tint('#5d4c3a', 0.5), tint('#15120f'), clamp01(t * 2.2 - 0.4)), aux: [0, 0, 0, 0.2] }),
       capStart: { layer: 'wood', paint: { color: tint('#8b7355', 0.6) } },
     });
@@ -239,7 +239,7 @@ function seat(s: Sculpt, x: number, z: number, angle: number, length: number, ra
   const dz = Math.sin(angle) * length * 0.5;
   const cap = { layer: 'wood' as const, paint: { color: tint('#8d7a5e', 0.55) } };
   s.tube([s.on(x - dx, z - dz, radius * 0.82), s.on(x, z, radius * 0.85), s.on(x + dx, z + dz, radius * 0.82)], (t) => radius * (1 - t * 0.08), {
-    layer: 'furrowed', cols: 12, rows: 6,
+    layer: 'sugar_maple', cols: 12, rows: 6,
     shape: (a) => 1 - 0.13 * Math.max(0, Math.cos(a)) ** 2,
     paint: (a, y) => ({ color: tint('#66584a', 0.6), aux: [Math.cos(a) < -0.2 ? 0.7 : 0.12, 0.3, Math.cos(a) > 0.75 && Math.abs(y - length / 2) < length * 0.36 ? 0.6 : 0, 0.4] }),
     capStart: cap, capEnd: cap,
@@ -388,7 +388,7 @@ export function buildStation(ground: Ground): CampModel {
       const r = s.range(0.055, 0.07);
       const end = { layer: 'wood' as const, paint: { color: tint('#b39468', 0.6 + s.rand() * 0.15) } };
       s.tube([pile(b, -0.23 + s.jit(0.03), 0.065 + row * 0.115), pile(b + s.jit(0.01), 0.23 + s.jit(0.03), 0.065 + row * 0.115)], () => r, {
-        layer: 'furrowed', cols: 6, rows: 1, shape: (a) => (Math.cos(a - i * 1.7) > 0.3 ? 0.78 : 1.05),
+        layer: 'sugar_maple', cols: 6, rows: 1, shape: (a) => (Math.cos(a - i * 1.7) > 0.3 ? 0.78 : 1.05),
         paint: (a) => ({ color: tint('#6b5b48', 0.6), aux: [0, 0.2, Math.cos(a - i * 1.7) > 0.1 ? 0.9 : 0, 0.7] }), capStart: end, capEnd: end,
       });
     }

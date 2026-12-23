@@ -47,7 +47,9 @@ import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
 import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
-import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
+import { easeCovers, settleLeaves, snowLineUniform } from './GroundMaterial';
+import { groundWear } from './GroundWear';
+import { beginTextures } from './Textures';
 import { attachTracks, trackContext } from './tracks/attach';
 import type { TrackField } from './tracks/TrackField';
 import { WonderSound } from '../sound/WonderSound';
@@ -202,6 +204,7 @@ export class SceneManager {
     const evidence = planEvidence(this.terrain.land, (z) => this.terrain.axisX(z));
     this.evidencePlan = evidence;
     this.evidence = new EvidenceField(this.terrain.land, evidence);
+    this.evidence.coverAt = (x, z, out, corners) => this.terrain.coverAt(x, z, out) ?? this.landscape.wild.coverAt(x, z, out, corners);
     this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
@@ -209,8 +212,10 @@ export class SceneManager {
       this.clearGround();
     };
     this.foliage.setBareGround(this.camp.bareGround);
+    groundWear.setCircles('camp', this.camp.bareGround);
     this.scene.add(this.camp.group);
     this.trails = new TrailField({ terrain: this.terrain, network: this.landscape.trails, station: this.landscape.camp, trees: this.landscape.trees, forest: this.landscape.forest });
+    groundWear.set('trails', (x, z) => this.trails.wearAt(x, z));
     this.waterfall = new Waterfall(this.terrain);
     this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
     this.passage = new Passage(FAUNA_RECORDS, this.landscape.query);
@@ -277,6 +282,8 @@ export class SceneManager {
   }
 
   static async create(container: HTMLElement, sim: WatershedSim): Promise<SceneManager> {
+    // Textures arrive while the world is being built.
+    const textures = await beginTextures();
     const sm = new SceneManager(container, sim, await fetchForest());
     await sm.renderer.init();
     const backend = sm.renderer.backend as unknown as { isWebGPUBackend?: boolean };
@@ -286,6 +293,7 @@ export class SceneManager {
     // seconds of play don't hitch while shaders compile.
     sm.applyYear(0);
     sm.landscape.wild.update(sm.camera.position, Infinity);
+    groundWear.update(sm.camera.position.x, sm.camera.position.z);
     while (sm.evidence.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     while (sm.trails.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
@@ -302,6 +310,7 @@ export class SceneManager {
     sm.compass.root.visible = sm.binoculars.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
+    await textures.ready;
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     applySeason(sm.yearPhase);
     sm.landscape.forest.applySeason();
@@ -322,6 +331,7 @@ export class SceneManager {
     const bare = [...this.camp.bareGround, ...this.trailcams.cleared];
     this.foliage.setBareGround(bare);
     this.understory.setBareGround(bare);
+    groundWear.setCircles('camp', this.camp.bareGround);
   }
 
   /** Narrows the view to look closely (vertical degrees), or null to return to the naked eye. */
@@ -527,6 +537,7 @@ export class SceneManager {
   /** Pushes the latest simulation state into every visual subsystem. */
   syncFromSim(): void {
     this.terrain.updateColors();
+    this.evidence.repaint(HALF_EXTENT + 10);
     this.water.update();
     this.foliage.update();
     this.trees.sync();
@@ -667,11 +678,8 @@ export class SceneManager {
     applySeason(phase);
     applyEvidenceSeason(phase);
     this.landscape.forest.applySeason();
-    const [r, g, b] = COVER_TINT[this.sim.seasonInfo().season];
-    const k = dt > 0 ? 1 - Math.exp(-dt * 0.8) : 1;
-    coverTint.value.r += (r - coverTint.value.r) * k;
-    coverTint.value.g += (g - coverTint.value.g) * k;
-    coverTint.value.b += (b - coverTint.value.b) * k;
+    easeCovers(this.sim.seasonInfo().season, dt > 0 ? 1 - Math.exp(-dt * 0.8) : 1);
+    settleLeaves(this.sim.flags.seasons ? phase : 0.4);
     snowLineUniform.value = this.weather.snowLine(phase, this.sim.flags.seasons);
     this.terrain.land.vernalFill = this.sim.flags.seasons ? vernalFillAt(phase) : 1;
     this.landscape.ponds.update();
@@ -753,6 +761,7 @@ export class SceneManager {
     if (viewChanged) this.landscape.updateLod(this.view);
     this.understory.update(this.view, viewChanged, this.season, dayOfSeason(this.sim.day));
     this.landscape.wild.update(this.camera.position, 5, this.view.glass ? this.view.centre : null);
+    groundWear.update(this.camera.position.x, this.camera.position.z);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     if (this.frameCount % 3 === 1) this.trails.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);

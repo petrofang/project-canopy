@@ -1,7 +1,9 @@
 // Page side of the texture viewer: `viewer.flat`, `viewer.trunks`, `viewer.ground`, `viewer.decals`.
 import * as THREE from 'three/webgpu';
 import { attribute, positionWorld } from 'three/tsl';
-import { BARK_SIZE, DECAL_IDS, GROUND_SIZE, barkUv, decalInfo, loadTextures, type BarkId, type DecalId, type GroundId } from '../src/world/Textures';
+import { blendGround } from '../src/world/GroundMaterial';
+import { MatteMaterial } from '../src/world/MatteMaterial';
+import { BARK_SIZE, DECAL_IDS, GROUND_SIZE, barkUv, decalInfo, loadTextures, textureBytes, type BarkId, type DecalId, type GroundId } from '../src/world/Textures';
 
 const flatPane = document.querySelector<HTMLDivElement>('#flat')!;
 const labels = document.querySelector<HTMLDivElement>('#labels')!;
@@ -61,16 +63,16 @@ function groundMesh(layers: GroundId[], weigh: (x: number, z: number) => number[
   const w = layers.map(() => new Float32Array(p.count));
   for (let i = 0; i < p.count; i++) weigh(p.getX(i), p.getZ(i)).forEach((v, k) => (w[k][i] = v));
   w.forEach((a, k) => g.setAttribute(`w${k}`, new THREE.BufferAttribute(a, 1)));
-  const mat = new THREE.MeshStandardNodeMaterial();
-  const nodes = set.groundNodes({ layers, weights: layers.map((_, k) => attribute(`w${k}`, 'float') as THREE.Node<'float'>) });
+  const mat = new MatteMaterial();
+  const nodes = blendGround({ weights: Object.fromEntries(layers.map((id, k) => [id, attribute(`w${k}`, 'float') as THREE.Node<'float'>])) });
   mat.colorNode = nodes.color;
   mat.normalNode = nodes.normal;
-  mat.roughnessNode = nodes.roughness;
   return new THREE.Mesh(g, mat);
 }
 
 const viewer = {
   loadMs,
+  megabytes: Math.round(textureBytes(set) / 1048576),
   missing: set.missing,
   backend: (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2',
 

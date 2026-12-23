@@ -227,6 +227,11 @@ export class Land {
     return h * fade;
   }
 
+  /** Metres to the stream's centreline. */
+  streamAt(x: number, z: number): number {
+    return this.streamDistance(x, z);
+  }
+
   /** 0 at a pond's centre, 1 at its shoreline. */
   private shore(w: WaterBody, x: number, z: number): number {
     const dx = (x - w.x) / w.rx;

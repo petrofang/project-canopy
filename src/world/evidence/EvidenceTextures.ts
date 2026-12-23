@@ -6,8 +6,7 @@ import { rng } from '../trees/TreeGrower';
  * RGB multiplies the vertex colour (128 = unchanged), A is relief height.
  */
 export type SurfaceId =
-  | 'stone' | 'ledge' | 'furrowed' | 'plated' | 'scaly' | 'smooth' | 'papery' | 'striped' | 'diseased'
-  | 'wood' | 'endgrain' | 'rust' | 'litter' | 'noise';
+  | 'stone' | 'ledge' | 'scaly' | 'smooth' | 'striped' | 'diseased' | 'wood' | 'endgrain' | 'rust' | 'noise';
 
 const SIZE = 256;
 const TAU = Math.PI * 2;
@@ -108,19 +107,6 @@ function plates(nu: number, nv: number, gap: number, seed: number, floor: number
   };
 }
 
-/** Bark in long ridges that wander, fork and rejoin, broken here and there across the grain. */
-function furrows(ridges: number, breaks: number, seed: number, floor: number): Shader {
-  return (u, v, out) => {
-    const w = ridges * u + 1.5 * fbm(u, v, 3, 2, seed, 3) + 0.45 * noise(u, v, 16, 6, seed + 2);
-    const ridge = smooth(0.08, 0.6, Math.abs(Math.sin(w * Math.PI)));
-    const gap = smooth(0.0, 0.1, Math.abs(noise(u + v * 0.13, v, ridges, breaks, seed + 6) - 0.5));
-    const fine = fbm(u, v, 36, 10, seed + 8, 2);
-    const flake = noise(u, v, ridges * 2, 22, seed + 9);
-    const h = ridge * lerp(0.6, 1, gap);
-    grey(out, lerp(floor, 1.0, h) * (0.66 + fine * 0.36 + flake * 0.18 + noise(u, v, 6, 5, seed + 12) * 0.18), h * 0.75 + fine * 0.2 + flake * 0.1, (1 - h) * 0.07);
-  };
-}
-
 const smoothBark: Shader = (u, v, out) => {
   const blotch = fbm(u, v, 4, 5, 11);
   const wrinkle = fbm(u, v, 5, 60, 13, 2);
@@ -129,7 +115,7 @@ const smoothBark: Shader = (u, v, out) => {
   grey(out, shade, 0.5 + (wrinkle - 0.5) * 0.3 + blotch * 0.2, (0.5 - blotch) * 0.08);
 };
 
-const SHADERS: Record<Exclude<SurfaceId, 'ledge' | 'litter'>, Shader> = {
+const SHADERS: Record<Exclude<SurfaceId, 'ledge'>, Shader> = {
   noise: (u, v, out) => {
     out[0] = fbm(u, v, 5, 5, 41, 5);
     out[1] = fbm(u, v, 24, 24, 43, 3);
@@ -147,25 +133,8 @@ const SHADERS: Record<Exclude<SurfaceId, 'ledge' | 'litter'>, Shader> = {
     const mica = grainy > 0.78 ? 0.18 : grainy < 0.24 ? -0.22 : 0;
     grey(out, (0.72 + big * 0.3 + mid * 0.24 + mica) * lerp(0.62, 1, crack), mid * 0.5 + big * 0.35 + grainy * 0.15 - (1 - crack) * 0.3, (big - 0.5) * 0.14);
   },
-  furrowed: furrows(11, 7, 101, 0.36),
-  plated: furrows(7, 9, 131, 0.34),
   scaly: plates(17, 13, 0.16, 151, 0.66),
   smooth: smoothBark,
-  papery: (u, v, out) => {
-    const sheet = fbm(u, v, 3, 9, 171);
-    const lenticel = (() => {
-      cells(u, v + (sheet - 0.5) * 0.02, 5, 26, 173, c);
-      return c[2] > 0.38 ? 1 - smooth(0.1 + c[2] * 0.12, 0.2 + c[2] * 0.16, Math.abs(c[0])) : 0;
-    })();
-    cells(u + (fbm(u, v, 6, 6, 181) - 0.5) * 0.2, v, 2, 5, 177, c);
-    const curl = 1 - smooth(0.0, 0.05, c[1]);
-    const peeled = c[2] > 0.86 ? smooth(0.05, 0.1, c[1]) : 0;
-    const shade = (0.92 + sheet * 0.2) * (1 - lenticel * 0.68) * (1 - curl * 0.55);
-    out[0] = shade * (1 + peeled * 0.06);
-    out[1] = shade * (1 - peeled * 0.12);
-    out[2] = shade * (1 - peeled * 0.3);
-    out[3] = 0.6 - lenticel * 0.25 - curl * 0.5 + sheet * 0.2;
-  },
   striped: (u, v, out) => {
     // Striped maple: green to olive bark with wavering chalk-white lines.
     const w = (fbm(u, v, 3, 3, 191) - 0.5) * 0.1;
@@ -320,24 +289,6 @@ const LOBED: Outline = (t) => 0.34 * Math.sin(Math.PI * Math.pow(t, 0.7)) * (0.6
 const MAPLE: Outline = (t) => (t < 0.12 ? 0.12 : 0.5 * Math.pow(1 - t, 0.7)) * (0.7 + 0.3 * Math.abs(Math.cos(t * Math.PI * 2.5)));
 const NEEDLE: Outline = () => 0.075;
 
-function litterTexels(size: number): Uint8Array<ArrayBuffer> {
-  const data = new Uint8Array(size * size * 4);
-  const rand = rng(907);
-  for (let i = 0; i < size * size; i++) {
-    const s = 34 + hash(i % size, Math.floor(i / size), 5) * 26;
-    data.set([s * 1.15, s * 0.92, s * 0.7, 20], i * 4);
-  }
-  const shapes = [OVAL, OVAL, LOBED, MAPLE];
-  const count = 1500;
-  for (let n = 0; n < count; n++) {
-    const up = n / count;
-    const v = (0.35 + 0.65 * up) * (0.65 + rand() * 0.6) * 128;
-    const hue = rand();
-    paintLeaf(data, size, [0, 0, size, size], true, rand() * size, rand() * size, rand() * TAU, size * (0.045 + rand() * 0.045), shapes[Math.floor(rand() * 4)], [v * (0.98 + hue * 0.1), v * (0.92 + hue * 0.02), v * (0.86 - hue * 0.12)], 40 + up * 170);
-  }
-  return data;
-}
-
 const surfaces = new Map<SurfaceId, THREE.DataTexture>();
 
 function dataTexture(data: Uint8Array<ArrayBuffer>, w: number, h: number): THREE.DataTexture {
@@ -355,8 +306,7 @@ function dataTexture(data: Uint8Array<ArrayBuffer>, w: number, h: number): THREE
 export function surfaceTexture(id: SurfaceId): THREE.DataTexture {
   let t = surfaces.get(id);
   if (!t) {
-    if (id === 'litter') t = dataTexture(litterTexels(512), 512, 512);
-    else t = dataTexture(id === 'ledge' ? ledgeTexels() : shadeTexels(SHADERS[id]), SIZE, SIZE);
+    t = dataTexture(id === 'ledge' ? ledgeTexels() : shadeTexels(SHADERS[id]), SIZE, SIZE);
     surfaces.set(id, t);
   }
   return t;
