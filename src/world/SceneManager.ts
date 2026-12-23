@@ -8,6 +8,7 @@ import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
 import { dayPart } from '../nature/Land';
+import { loadForest } from '../nature/Forest';
 import { FaunaDirector } from './fauna/FaunaDirector';
 import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
@@ -61,6 +62,16 @@ export interface GroundTarget {
   wild: boolean;
   onWater: boolean;
   distance: number;
+}
+
+/** The forest grown offline by art/grow-forest, or null if it cannot be fetched. */
+async function fetchForest(): Promise<ArrayBuffer | null> {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}data/forest.bin`);
+    return r.ok ? await r.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
 }
 
 export class SceneManager {
@@ -126,7 +137,7 @@ export class SceneManager {
   /** How much slower than usual this morning passes. */
   private linger = 1;
 
-  private constructor(container: HTMLElement, sim: WatershedSim) {
+  private constructor(container: HTMLElement, sim: WatershedSim, forest: ArrayBuffer | null) {
     this.sim = sim;
     this.container = container;
     this.renderer = new THREE.WebGPURenderer({ antialias: true });
@@ -147,7 +158,7 @@ export class SceneManager {
     this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
     const evidence = planEvidence(this.terrain.land, (z) => this.terrain.axisX(z));
     this.evidence = new EvidenceField(this.terrain.land, evidence);
-    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence));
+    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land));
     this.evidencePlan = evidence;
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
@@ -194,7 +205,7 @@ export class SceneManager {
   }
 
   static async create(container: HTMLElement, sim: WatershedSim): Promise<SceneManager> {
-    const sm = new SceneManager(container, sim);
+    const sm = new SceneManager(container, sim, await fetchForest());
     await sm.renderer.init();
     const backend = sm.renderer.backend as unknown as { isWebGPUBackend?: boolean };
     sm.backend = backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2';

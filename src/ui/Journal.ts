@@ -352,6 +352,7 @@ export class Journal {
       ['T', 'Wait for evening (at camp)'],
       ['Y', 'Rest five days (at camp)'],
       ['K', 'Pitch your tent, or pack it up'],
+      ['B', 'Core a tree (once you have the borer)'],
       ['Tab', 'Logbook'],
       ['J', 'Stream survey (this book)'],
       ['F', 'Journal: here'],

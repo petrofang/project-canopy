@@ -8,6 +8,7 @@ import type { PlannedTree } from './ForestPlan';
 import type { Land } from './Land';
 import { rnd } from './noise';
 import type { FallCause } from './StandSim';
+import { MAX_SLOPE, slopeAt } from './StandSite';
 import { STAND_SPECIES } from './StandSpecies';
 
 export interface GrownTree extends PlannedTree {
@@ -68,7 +69,13 @@ export function loadForest(buffer: ArrayBuffer, land: Land): Forest {
   const { year, trees, snags, logs } = decodeForest(buffer);
   return {
     year,
-    trees: trees.map(({ species, x, z, ...rest }, i) => ({ id: STAND_SPECIES[species].id, x, y: land.height(x, z) - ROOT_DEPTH, z, seed: i * 7 + 3, ...rest })),
+    trees: trees.map(({ species, x, z, ...rest }, i) => ({ id: STAND_SPECIES[species].id, x, y: land.height(x, z) - ROOT_DEPTH, z, seed: i * 7 + 3, ...rest }))
+      // The land may have been reshaped a little since the forest was grown.
+      .filter((t) => {
+        if (land.waterAt(t.x, t.z) !== null) return false;
+        const habitat = land.habitatAt(t.x, t.z);
+        return habitat !== 'alpine' && (habitat !== 'krummholz' || slopeAt(land, t.x, t.z) <= MAX_SLOPE);
+      }),
     snags: snags.map(({ species, x, z, ...rest }, i) => ({ id: STAND_SPECIES[species].id, x, y: land.height(x, z) - ROOT_DEPTH, z, seed: i * 11 + 5, ...rest })),
     logs: logs.map(({ species, x, z, ...rest }) => ({
       id: STAND_SPECIES[species].id,

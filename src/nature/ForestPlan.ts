@@ -120,11 +120,11 @@ export function planForest(land: Land, clearings: readonly Clearing[] = []): Pla
 }
 
 /** Fast lookup of trees near a point. */
-export class TreeIndex {
-  private readonly cells = new Map<number, PlannedTree[]>();
+export class TreeIndex<T extends { x: number; z: number } = PlannedTree> {
+  private readonly cells = new Map<number, T[]>();
   private readonly size = 16;
 
-  constructor(trees: readonly PlannedTree[]) {
+  constructor(trees: readonly T[]) {
     for (const t of trees) {
       const k = this.key(Math.floor(t.x / this.size), Math.floor(t.z / this.size));
       const c = this.cells.get(k);
@@ -137,8 +137,8 @@ export class TreeIndex {
     return (i + 512) * 1024 + j + 512;
   }
 
-  near(x: number, z: number, radius: number): PlannedTree[] {
-    const out: PlannedTree[] = [];
+  near(x: number, z: number, radius: number): T[] {
+    const out: T[] = [];
     const s = this.size;
     for (let j = Math.floor((z - radius) / s); j <= Math.floor((z + radius) / s); j++) {
       for (let i = Math.floor((x - radius) / s); i <= Math.floor((x + radius) / s); i++) {

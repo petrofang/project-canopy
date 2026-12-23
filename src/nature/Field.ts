@@ -14,7 +14,7 @@ export interface ToolInfo {
 
 export const FIELD_TOOLS: readonly ToolInfo[] = [
   { id: 'loupe', name: 'Hand lens', gives: 'Kneel and look: mosses, lichens and other small lives can now be told apart.' },
-  { id: 'borer', name: 'Increment borer', gives: 'Take a core from any large tree and count back through its years.' },
+  { id: 'borer', name: 'Increment borer', gives: 'Stand by any good-sized tree and press B to draw out a core and count back through its years.' },
   { id: 'binoculars', name: 'Field glasses', gives: 'Study shy animals from four times as far away.' },
   { id: 'ear', name: 'Listening horn', gives: 'Name a singing bird or calling frog by ear, without seeing it.' },
 ];

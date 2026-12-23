@@ -131,6 +131,7 @@ async function main() {
   for (const [id, h] of grown) tallest[id] = Math.max(tallest[id] ?? 0, h);
   check('planted native trees grow from saplings', grown.length >= 4 && grown.every(([, h]) => h > 3), Object.entries(tallest).map(([id, h]) => `${id} ${h.toFixed(1)} m`).join(', '));
   const census = await cdp.eval(`canopy.scene.landscape.forest.census()`);
+  check('the grown forest is loaded, with its history', await cdp.eval(`canopy.scene.landscape.grown.logs.length > 100 && canopy.scene.landscape.forest.trees.length > 15000`));
   check('surrounding forest is zoned into native species', Object.values(census).filter((n) => n > 20).length >= 8, JSON.stringify(census));
   await cdp.eval(`(() => { const t = canopy.scene.trees.individuals.find((t) => t.id === 'sugar_maple') ?? canopy.scene.trees.individuals[0]; canopy.scene.player.teleport(t.x + 3, t.z + 3); canopy.hud.journal('trees'); document.querySelector('[data-tree="sugar_maple"]').click(); })()`);
   await sleep(400);
@@ -175,6 +176,16 @@ async function main() {
   await cdp.press('Tab');
   await sleep(300);
   check('Tab closes the logbook', await cdp.eval(`!canopy.hud.logbook.isOpen`));
+
+  // Core a real tree in the sugarbush and mark the year the loggers came through.
+  await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);
+  await sleep(900);
+  check('B draws a core with a ring for every year of the tree', await cdp.eval(`canopy.hud.core.isOpen && canopy.hud.core.view.core.rings.length === 2026 - bored.birthYear`), await cdp.eval(`document.querySelector('.core-card h2').textContent + ', born ' + bored.birthYear`));
+  await cdp.eval(`canopy.hud.core.view.mark(1948)`);
+  await sleep(300);
+  await cdp.screenshot('story-core');
+  check('marking the release settles when the wood was cut', await cdp.eval(`canopy.hud.expedition.cases.progress('many_trunks').coreRead`));
+  await cdp.press('Escape');
 
   if (process.env.SMOKE_SCREENSHOTS) {
     const shot = async (name, preset, setup) => {

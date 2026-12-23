@@ -1,8 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { instanceColor, texture, uv, vec2, vec3 } from 'three/tsl';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TreeIndex, planForest, type Clearing } from '../nature/ForestPlan';
 import { Horizon } from '../nature/Horizon';
-import { LAND_HALF } from '../nature/Land';
+import type { Forest, GrownTree } from '../nature/Forest';
+import { LAND_HALF, type Land } from '../nature/Land';
 import type { HabitatId, WorldQuery } from '../nature/types';
 import { RENDER_TREES } from './trees/TreeMaterials';
 import { HALF_EXTENT, TERRAIN_HALF, fbm, type TerrainMesh } from './TerrainMesh';
@@ -10,12 +12,12 @@ import { Ponds } from './Ponds';
 import { WildTerrain } from './WildTerrain';
 import { makeInstanced, rnd, tintable } from './FoliageRenderer';
 import { ForestRenderer } from './trees/ForestRenderer';
+import { surfaceTexture } from './evidence/EvidenceTextures';
 import type { ViewDetail } from './ViewDetail';
 
 /** Mature height (m) of each tree species. */
 const TREE_HEIGHT = new Map(RENDER_TREES.map((r) => [r.id, r.form.height]));
 const ROCKS = 700;
-const LOGS = 420;
 /** Chance that a boulder site is used, by habitat. */
 const BOULDERS: Record<HabitatId, number> = {
   stream: 0, alder_bank: 0.1, meadow: 0, old_field: 0.02, hardwood: 0.05, rich_cove: 0.03, hemlock_ravine: 0.22, oak_ridge: 0.2,
@@ -40,6 +42,42 @@ function boulderGeometry(seed: number): THREE.BufferGeometry {
   return g;
 }
 
+/** Bare weathered wood, silvered and checked, over each piece's own tint. */
+function deadwood(repeat: [number, number]): THREE.MeshStandardNodeMaterial {
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 1 });
+  const wood = texture(surfaceTexture('wood'), uv().mul(vec2(...repeat))).rgb;
+  const stain = texture(surfaceTexture('noise'), uv().mul(vec2(1, repeat[1] * 0.3))).r;
+  mat.colorNode = instanceColor.mul(wood.mul(2)).mul(stain.mul(0.8).add(0.6)).mul(vec3(1.12, 1, 0.84));
+  return mat;
+}
+
+/** Broken bole, one unit tall and one in radius at the base, ending in splinters. */
+function snagGeometry(): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(0.5, 1, 1, 14, 6, true).translate(0, 0.5, 0);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const a = Math.atan2(pos.getZ(i), pos.getX(i));
+    const y = pos.getY(i);
+    // Shallow flutes down the trunk, a flared foot, and a jagged rim.
+    const swell = 1 + 0.07 * Math.sin(a * 5) + 0.35 * Math.max(0, 0.12 - y) * 4;
+    pos.setXYZ(i, pos.getX(i) * swell, y > 0.99 ? y - 0.05 + 0.09 * rnd(Math.round(((a + Math.PI) / 6.2832) * 14) % 14) : y, pos.getZ(i) * swell);
+  }
+  g.computeVertexNormals();
+  // Snapped-off limbs.
+  const stubs = Array.from({ length: 9 }, (_, k) => {
+    const y = 0.32 + k * 0.07;
+    const length = 1.6 + rnd(k * 3 + 1) * 3.4;
+    return new THREE.CylinderGeometry(0.04, 0.13, length, 5, 1, true).translate(0, length / 2, 0).rotateZ(-1.35 + rnd(k) * 0.35).scale(1, 0.055, 1).rotateY(k * 2.4).translate(0, y, 0);
+  });
+  return mergeGeometries([g, ...stubs]);
+}
+
+/** Stand-in forest for when the grown one cannot be loaded: right species, no histories. */
+function scattered(land: Land, clearings: readonly Clearing[]): Forest {
+  const trees = planForest(land, clearings).map((t) => ({ ...t, birthYear: 1920, dbhCm: 35 * t.scale, releases: [], sprout: 0, brokenTop: false, sapling: false, lean: null }));
+  return { year: 2025, trees, snags: [], logs: [] };
+}
+
 export class Landscape {
   readonly group = new THREE.Group();
   /** The field station's position, on the ground. Camp.ts builds what stands there. */
@@ -52,21 +90,28 @@ export class Landscape {
   readonly ponds: Ponds;
   readonly horizon: Horizon;
   /** Where forest trees stand, for collisions and animals. */
-  readonly trees: TreeIndex;
+  readonly trees: TreeIndex<GrownTree>;
+  private readonly grown: Forest;
+  private readonly clearings: readonly Clearing[];
 
-  constructor(terrain: TerrainMesh, clearings: readonly Clearing[] = []) {
+  /** @param grown the simulated forest; without it, trees are scattered by habitat instead */
+  constructor(terrain: TerrainMesh, clearings: readonly Clearing[], grown: Forest | null) {
     this.terrain = terrain;
+    this.clearings = clearings;
     const cz = -HALF_EXTENT + 4;
     const cx = terrain.axisX(cz) + 14;
     this.wild = new WildTerrain(terrain.land, TERRAIN_HALF);
     this.ponds = new Ponds(terrain.land);
     this.horizon = new Horizon(terrain.land);
-    const plan = planForest(terrain.land, [{ x: cx, z: cz, radius: 12 }, ...clearings]);
+    const open = [{ x: cx, z: cz, radius: 12 }, ...clearings];
+    this.grown = grown ?? scattered(terrain.land, open);
+    const plan = this.grown.trees.filter((t) => open.every((c) => (c.x - t.x) ** 2 + (c.z - t.z) ** 2 >= c.radius * c.radius));
     this.trees = new TreeIndex(plan);
     this.forest = new ForestRenderer(plan);
     this.group.add(this.wild.group, this.ponds.group, this.forest.group);
     this.camp = new THREE.Vector3(cx, terrain.heightAt(cx, cz), cz);
     this.buildRocks();
+    this.buildSnags();
   }
 
   /** Plant cover the restorable reach can carry; grows as the brook heals. */
@@ -126,30 +171,48 @@ export class Landscape {
       this.group.add(mesh);
     });
 
-    const logs = makeInstanced(...tintable(new THREE.CylinderGeometry(0.2, 0.28, 7, 9).rotateZ(Math.PI / 2), 1), LOGS);
-    let n = 0;
-    for (let i = 0; i < 9000 && n < LOGS; i++) {
-      const wx = (rnd(i * 7.1) - 0.5) * LAND_HALF * 1.9;
-      const wz = (rnd(i * 8.3 + 4) - 0.5) * LAND_HALF * 1.9;
-      const habitat = land.habitatAt(wx, wz);
-      if (Math.hypot(wx - this.camp.x, wz - this.camp.z) < 14) continue;
-      if (!['hardwood', 'rich_cove', 'hemlock_ravine', 'spruce_fir', 'vernal_pool'].includes(habitat) || this.terrain.distanceToStream(wx, wz) < 8) continue;
-      const yaw = rnd(i + 1) * 6.28;
-      const s = 0.6 + rnd(i + 2) * 0.7;
-      // Lie along the ground between the heights of both ends.
-      const dx = Math.cos(yaw) * 3 * s;
-      const dz = -Math.sin(yaw) * 3 * s;
-      const a = land.height(wx - dx, wz - dz);
-      const b = land.height(wx + dx, wz + dz);
-      e.set(0, yaw, Math.atan2(b - a, 6 * s), 'YZX');
-      m.compose(new THREE.Vector3(wx, (a + b) / 2 + 0.1 * s, wz), q.setFromEuler(e), new THREE.Vector3(s, s, s));
-      logs.setMatrixAt(n, m);
-      for (const t of [-0.8, 0, 0.8]) this.litter.push({ x: wx + dx * t, z: wz + dz * t, radius: s });
-      logs.setColorAt(n++, c.setHSL(0.09 + rnd(i + 5) * 0.12, 0.18, 0.2 + rnd(i + 6) * 0.1));
-    }
-    logs.count = n;
+    const fallen = this.grown.logs.filter((l) => {
+      const x = l.x + (Math.cos(l.angle) * l.length) / 2;
+      const z = l.z + (Math.sin(l.angle) * l.length) / 2;
+      return Math.hypot(x - this.camp.x, z - this.camp.z) > 16 && this.clearings.every((k) => Math.hypot(x - k.x, z - k.z) > k.radius + 1.5);
+    });
+    // Unit log along +x from its root end, tapering toward the top.
+    const logs = makeInstanced(new THREE.CylinderGeometry(0.62, 1, 1, 10).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), deadwood([7, 1.5]), Math.max(1, fallen.length));
+    fallen.forEach((l, i) => {
+      const r = l.dbhCm / 200;
+      const rise = l.topY - l.y;
+      e.set(0, -l.angle, Math.atan2(rise, l.length), 'YZX');
+      // Rotting logs settle, flatten and vanish into the moss.
+      m.compose(new THREE.Vector3(l.x, l.y + r * (0.75 - 1.1 * l.decay), l.z), q.setFromEuler(e), new THREE.Vector3(l.length, r * (1 - 0.35 * l.decay), r));
+      logs.setMatrixAt(i, m);
+      logs.setColorAt(i, c.setHSL(0.08 + l.decay * 0.16, 0.14 + l.decay * 0.2, 0.3 - l.decay * 0.13));
+      for (let t = 0.1; t < 1; t += 0.2) this.litter.push({ x: l.x + Math.cos(l.angle) * l.length * t, z: l.z + Math.sin(l.angle) * l.length * t, radius: 0.6 });
+    });
+    logs.count = fallen.length;
     logs.castShadow = true;
     logs.receiveShadow = true;
     this.group.add(logs);
+  }
+
+  /** Standing dead trees: weathered, broken-off boles. */
+  private buildSnags(): void {
+    const snags = this.grown.snags.filter((s) => this.clearings.every((k) => Math.hypot(s.x - k.x, s.z - k.z) > k.radius));
+    const wood = deadwood([2, 7]);
+    wood.side = THREE.DoubleSide;
+    const mesh = makeInstanced(snagGeometry(), wood, Math.max(1, snags.length));
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const c = new THREE.Color();
+    snags.forEach((s, i) => {
+      const height = Math.max(1.5, s.scale * (TREE_HEIGHT.get(s.id) ?? 20) * s.standing);
+      const r = s.dbhCm / 200;
+      e.set((rnd(s.seed) - 0.5) * 0.12, rnd(s.seed + 1) * 6.28, (rnd(s.seed + 2) - 0.5) * 0.12);
+      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(s.x, s.y, s.z), q.setFromEuler(e), new THREE.Vector3(r, height, r)));
+      mesh.setColorAt(i, c.setHSL(0.09, 0.1, 0.42 + rnd(s.seed + 3) * 0.16));
+    });
+    mesh.count = snags.length;
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.group.add(mesh);
   }
 }

@@ -298,3 +298,12 @@ kbd {
 .compass-strip span.place { font-size: 11px; top: 4px; }
 #hud .lb-backdrop { pointer-events: auto; }
 .find-card canvas { width: 104px; height: 104px; }
+
+/* ---------- increment borer ---------- */
+.core-panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(4, 5, 4, 0.55); z-index: 32; pointer-events: auto; }
+.core-card { width: min(940px, 94vw); padding: 20px 26px 16px; background: var(--paper); color: var(--paper-ink); font-family: Georgia, serif; border-left: 12px solid #3d2e22; border-radius: 3px 8px 8px 3px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.core-card h2 { margin: 0 0 4px; font: 400 24px Georgia, serif; }
+.core-card p { margin: 3px 0; line-height: 1.45; font-size: 14px; }
+.core-card .core-host { margin: 12px 0; }
+.core-card .core-help { color: var(--paper-muted); font-size: 13px; }
+.core-card kbd { border-color: rgba(60, 50, 35, 0.4); }

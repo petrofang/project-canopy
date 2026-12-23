@@ -9,7 +9,10 @@ import { Expedition, GLOSSARY } from '../nature/Expedition';
 import { BASE_ELEVATION_M, WORLD_HALF } from '../nature/Land';
 import { HABITAT_LABEL } from '../nature/Logbook';
 import type { Observable } from '../nature/types';
+import { MIN_CORE_CM } from '../nature/FieldCore';
+import type { GrownTree } from '../nature/Forest';
 import { CampSetup } from './CampSetup';
+import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
@@ -69,6 +72,7 @@ export class HudController {
   private readonly study: FieldStudy;
   private readonly logbook: LogbookView;
   private readonly tent: CampSetup;
+  private readonly core: CorePanel;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -160,6 +164,8 @@ export class HudController {
     });
     this.logbook.onClose = () => this.scene.lockPointer();
     this.tent = new CampSetup(root, scene, { toast: (m, k) => this.toast(m, k), fade: (change) => this.pass(change, true), changed: () => this.save() });
+    this.core = new CorePanel(root);
+    this.core.onClose = () => this.scene.lockPointer();
     this.expedition.load(options.field);
     this.applySettings();
     this.bind();
@@ -288,6 +294,7 @@ export class HudController {
       else if (e.code === 'KeyR') this.trySleep();
       else if (e.code === 'KeyY') this.trySleep(5);
       else if (e.code === 'KeyT') this.waitForEvening();
+      else if (e.code === 'KeyB') this.takeCore();
       else if (e.code === 'KeyJ') this.openJournal();
       else if (e.code === 'KeyF') this.openJournal('here');
       else if (e.code === 'KeyM') this.openJournal('map');
@@ -312,7 +319,7 @@ export class HudController {
   }
 
   private get modalOpen(): boolean {
-    return this.journal.isOpen || this.logbook.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
+    return this.core.isOpen || this.journal.isOpen || this.logbook.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
   }
 
   private applySettings(): void {
@@ -536,6 +543,42 @@ export class HudController {
     this.tutorial.notify('journal');
   }
 
+  /** The trunk in front of the player, if it is close and stout enough to bore. */
+  private boreable(): GrownTree | null {
+    const p = this.scene.player.position;
+    const f = this.scene.player.forward();
+    let best: GrownTree | null = null;
+    let bestD = 2.6;
+    for (const t of this.scene.landscape.trees.near(p.x, p.z, 3)) {
+      const d = Math.hypot(t.x - p.x, t.z - p.z);
+      if (t.dbhCm < MIN_CORE_CM || d > bestD || (t.x - p.x) * f.x + (t.z - p.z) * f.z < d * 0.6) continue;
+      best = t;
+      bestD = d;
+    }
+    return best;
+  }
+
+  private takeCore(): void {
+    if (!this.expedition.tools.has('borer')) return;
+    const tree = this.boreable();
+    if (!tree) return this.toast('Stand close to a good-sized trunk to take a core.', 'warning');
+    document.exitPointerLock();
+    this.scene.cues?.borer();
+    this.core.open(tree, this.expedition.logbook.nameOf(tree.id), (score, year) => {
+      if (!score.hit) return;
+      // A core read in the right wood settles when a case's event happened.
+      const here = this.expedition.openCases.filter((c) => {
+        const place = this.scene.terrain.land.places.find((q) => q.id === c.place);
+        return place && Math.hypot(place.x - tree.x, place.z - tree.z) < place.radius + 40;
+      });
+      for (const c of here) {
+        if (this.expedition.cases.progress(c.id).coreRead || !c.core?.releaseYears.some((y) => Math.abs(y - year) <= 2)) continue;
+        this.expedition.readCore(c.id);
+        this.toast(`That jump belongs to <b>${c.title}</b>. The core is pinned in your logbook.`, 'goal');
+      }
+    });
+  }
+
   /** The naturalist's notebook: finds, places, cases and Maren's pages. */
   private openLogbook(page?: LogbookPage): void {
     document.exitPointerLock();
@@ -597,8 +640,12 @@ export class HudController {
       this.target = this.scene.pickGround();
       this.action = this.resolveAction(this.target);
       const a = this.tent.previewing ? null : this.action;
-      this.el.prompt.classList.toggle('hidden', !a);
-      if (a) {
+      const bore = this.expedition.tools.has('borer') && this.boreable();
+      this.el.prompt.classList.toggle('hidden', !a && !bore);
+      if (bore) {
+        this.el.prompt.innerHTML = '<kbd>B</kbd> Take a core from this tree';
+        this.el.prompt.classList.remove('dim');
+      } else if (a) {
         this.el.prompt.innerHTML = a.valid ? `<kbd>E</kbd> ${a.label}` : `<span class="invalid">${a.label}</span>`;
         this.el.prompt.classList.toggle('dim', !a.valid);
       }
@@ -721,6 +768,8 @@ export class HudController {
       hidePause: () => this.showPause(false),
       expedition: this.expedition,
       logbook: this.logbook,
+      core: this.core,
+      takeCore: () => this.takeCore(),
       camp: this.tent,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
