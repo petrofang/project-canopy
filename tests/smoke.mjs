@@ -154,7 +154,7 @@ async function main() {
   // Round the houses: the book's copy to the map and back, then from the map to a place's page and back.
   await cdp.eval(`canopy.hud.expedition.visited.add('farm'); (() => { const l = canopy.scene.terrain.land, p = l.place('farm'); canopy.hud.expedition.logbook.record({ kind: 'place', id: 'farm', x: p.x, z: p.z, day: 1, hour: 9, season: 'spring', habitat: 'old_field', elevationM: 400 }); })(); canopy.hud.logbook.open('places')`);
   await sleep(300);
-  await cdp.eval(`document.querySelector('.lb-places [data-act="map"][data-arg="place:farm"]').click()`);
+  const handsReady = await cdp.eval(`(() => { document.querySelector('.lb-places [data-act="map"][data-arg="place:farm"]').click(); const m = canopy.hud.mapDesk.map; return !m.motion || JSON.stringify(m.motion.grips) === JSON.stringify(m.foldingHands()); })()`);
   await sleep(1200);
   const centred = await cdp.eval(`(() => { const { view } = canopy.hud.mapDesk.map, p = canopy.scene.terrain.land.place('farm'); return canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen && view.x === p.x && view.z === p.z; })()`);
   await cdp.press('KeyM');
@@ -173,7 +173,7 @@ async function main() {
   await cdp.press('Tab');
   const returned = await cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`);
   await cdp.press('KeyM');
-  check('the book and the map lead to each other, and each closes back to where the player came from', centred && back && fromBook && page && returned && (await cdp.eval(`!canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`)), [centred, back, fromBook, page, returned].join());
+  check('the book and the map lead to each other, and each closes back to where the player came from', centred && handsReady && back && fromBook && page && returned && (await cdp.eval(`!canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`)), [centred, handsReady, back, fromBook, page, returned].join());
   await cdp.eval(`canopy.hud.expedition.visited.delete('farm'); canopy.hud.hidePause()`);
 
   await cdp.press('KeyO');
