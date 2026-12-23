@@ -11,6 +11,7 @@ import { FieldStudy } from './FieldStudy';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
+import { Wayfinding } from './map/Wayfinding';
 import { SaveStore } from './SaveStore';
 import { Tutorial } from './Tutorial';
 
@@ -61,6 +62,8 @@ export class HudController {
   private readonly tutorial: Tutorial;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
+  /** The paper map and the trail signs. */
+  readonly wayfinding: Wayfinding;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -118,6 +121,8 @@ export class HudController {
       progress: (e) => this.tutorial.notify(e),
     });
     this.expedition.load(options.field);
+    this.wayfinding = new Wayfinding(root, scene, this.expedition, (m, k) => this.toast(m, k));
+    if (options.field) this.wayfinding.load(SaveStore.read()?.map);
     this.applySettings();
     this.bind();
     this.selectSlot(0);
@@ -223,6 +228,10 @@ export class HudController {
         if (e.code === 'KeyF') this.journal.open('here');
         return;
       }
+      if (this.wayfinding.isOpen) {
+        this.wayfinding.key(e);
+        return;
+      }
       if (this.microscope.isOpen) return;
       if (e.code === 'Enter') this.tutorial.next();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
@@ -240,7 +249,7 @@ export class HudController {
       else if (e.code === 'KeyY') this.trySleep(5);
       else if (e.code === 'KeyT') this.waitForEvening();
       else if (e.code === 'KeyF') this.openJournal('here');
-      else if (e.code === 'KeyM') this.openJournal('map');
+      else if (e.code === 'KeyM') this.wayfinding.open();
       else if (e.code === 'KeyO') this.cycleLens();
     });
     this.el.soil.querySelector('.close')!.addEventListener('click', () => this.closeSoil());
@@ -262,7 +271,7 @@ export class HudController {
   }
 
   private get modalOpen(): boolean {
-    return this.journal.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
+    return this.journal.isOpen || this.wayfinding.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
   }
 
   private applySettings(): void {
@@ -290,6 +299,7 @@ export class HudController {
       try {
         this.sim.load(save.sim);
         this.expedition.load(save.field);
+        this.wayfinding.load(save.map);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.toast(`Loaded day ${this.sim.day}.`, 'info');
@@ -302,6 +312,7 @@ export class HudController {
   newGame(mode: GameMode): void {
     this.sim.reset(mode);
     this.expedition.load(null);
+    this.wayfinding.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
@@ -312,7 +323,7 @@ export class HudController {
 
   save(): boolean {
     const p = this.scene.player;
-    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize() });
+    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize(), map: this.wayfinding.serialize() });
   }
 
   /** Everything near the player that can be looked at closely. */
@@ -549,6 +560,7 @@ export class HudController {
     }
     this.renderCompass();
     this.study.update(dt);
+    this.wayfinding.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -657,6 +669,7 @@ export class HudController {
       closeMicroscope: () => this.microscope.close(),
       hidePause: () => this.showPause(false),
       expedition: this.expedition,
+      wayfinding: this.wayfinding,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
     };

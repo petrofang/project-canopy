@@ -65,6 +65,16 @@ async function main() {
   await cdp.screenshot('fp-journal-map');
   await cdp.eval(`canopy.hud.closeJournal(); canopy.hud.hidePause()`);
 
+  const before = errors.length;
+  await cdp.press('KeyM');
+  await waitFor(() => cdp.eval(`canopy.hud.wayfinding.isOpen && canopy.hud.wayfinding.map.sharp !== null`), 60000, 'paper map');
+  await cdp.screenshot('fp-paper-map');
+  const mapDrawn = await cdp.eval(`(() => { const c = document.querySelector('.paper-map > canvas'); return c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`);
+  await cdp.press('KeyM');
+  await sleep(300);
+  check('M unfolds the paper map and folds it away', mapDrawn && !(await cdp.eval(`canopy.hud.wayfinding.isOpen`)) && errors.length === before);
+  await cdp.eval(`canopy.hud.hidePause()`);
+
   await cdp.press('KeyO');
   await sleep(300);
   check('O toggles the survey lens overlay', await cdp.eval(`canopy.scene.scene.getObjectByName('analysis-overlay').visible`));

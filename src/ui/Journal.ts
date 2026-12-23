@@ -351,7 +351,7 @@ export class Journal {
       ['Y', 'Rest five days (at camp)'],
       ['Tab', 'Field journal'],
       ['F', 'Journal: here'],
-      ['M', 'Journal: map'],
+      ['M', 'Unfold the paper map'],
       ['O', 'Cycle survey lens'],
       ['Ctrl+Z', 'Undo last action'],
       ['Esc', 'Pause'],

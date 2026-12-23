@@ -8,6 +8,8 @@ export interface ExpeditionSave {
   phase: number;
   /** Logbook, cases, tools and places (see nature/Expedition). */
   field?: string;
+  /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
+  map?: string;
 }
 
 export interface Settings {

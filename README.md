@@ -29,7 +29,8 @@ You start at a camp at the head of the valley at dawn. Days pass in real time (a
 | `E` / left click | Use the tool on the ground or water you're looking at |
 | `R` | Sleep until dawn (at camp) |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
-| `F` / `M` | Journal straight to "Here" / "Map" |
+| `F` | Journal straight to "Here" |
+| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
 | `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day |
