@@ -278,7 +278,7 @@ export class SceneManager {
     this.binoculars.onSound = (kind, volume) => this.cues?.play(kind === 'up' ? 'glassesUp' : kind === 'down' ? 'glassesDown' : 'focusWheel', volume);
     this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
     this.flashlight = new Flashlight(this.scene, this.camera, [this.terrain.mesh], [this.foliage['grass']]);
-    this.flashlight.trunks = (x, z, r) => this.landscape.trees.near(x, z, r).map((t) => ({ x: t.x, z: t.z, radius: t.dbhCm / 200 }));
+    this.flashlight.trunks = (x, z, r) => this.landscape.trees.near(x, z, r).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale }));
     this.trailcams = new TrailCams(this);
     this.falls = this.waterfall.base;
     this.wonders = new WonderDirector(this, this.camp.stationLamp);

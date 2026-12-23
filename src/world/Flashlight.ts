@@ -9,6 +9,8 @@ const BRIGHTNESS = { white: 20, red: 15 };
 /** With the beam on something nearer than this (m), the eye narrows and it all looks less bright. */
 const DAZZLE = 7;
 const SHADOW_SIZE = 512;
+/** Nearest thing (m) that throws a shadow. */
+const NEAREST = 0.06;
 /** The beam's shadows are redrawn every nth frame. */
 const SHADOW_INTERVAL = 2;
 /** Frames over which the shaders are built behind the title screen. */
@@ -148,9 +150,11 @@ export class Flashlight {
     // Never switched off: three.js would rebuild every material.
     this.light.castShadow = true;
     shadow.mapSize.set(SHADOW_SIZE, SHADOW_SIZE);
-    shadow.camera.near = 0.3;
+    // Close to the lens: a trunk cut through by this plane would let the light past in a dead straight slice.
+    shadow.camera.near = NEAREST;
     shadow.camera.layers.set(TORCH_LAYER);
-    shadow.bias = -0.0004;
+    // The same few centimetres as ever, in a depth that is spread out from the nearest thing it holds.
+    shadow.bias = -0.0013 * NEAREST;
     shadow.normalBias = 0.035;
     // The lens is as wide as a coin, not a point: edges are soft.
     shadow.radius = 2.6;
