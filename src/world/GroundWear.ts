@@ -10,7 +10,7 @@ import type { FloatNode } from './Textures';
 /** Wear at a point, 0 untouched – 1 bare earth. */
 export type Tread = (x: number, z: number) => number;
 
-const SIZE = 256;
+const SIZE = 384;
 const CELL = 0.4;
 const SPAN = SIZE * CELL;
 /** Moves shorter than this (m) wait. */

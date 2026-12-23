@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { TreeIndex, planForest, type Clearing } from '../nature/ForestPlan';
 import { Horizon } from '../nature/Horizon';
 import type { Forest, GrownTree } from '../nature/Forest';
+import type { TrailNetwork } from '../nature/Trails';
 import { LAND_HALF, type Land } from '../nature/Land';
 import type { HabitatId, WorldQuery } from '../nature/types';
 import { RENDER_TREES } from './trees/TreeMaterials';
@@ -95,11 +96,16 @@ export class Landscape {
   readonly horizon: Horizon;
   /** Where forest trees stand, for collisions and animals. */
   readonly trees: TreeIndex<GrownTree>;
+  /** The footpaths, which thread between the big trees; whatever still stood in them has been cleared. */
+  readonly trails: TrailNetwork;
   private readonly grown: Forest;
   private readonly clearings: readonly Clearing[];
 
-  /** @param grown the simulated forest; without it, trees are scattered by habitat instead */
-  constructor(terrain: TerrainMesh, clearings: readonly Clearing[], grown: Forest | null) {
+  /**
+   * @param grown the simulated forest; without it, trees are scattered by habitat instead
+   * @param layTrails plans the footpaths among the trees
+   */
+  constructor(terrain: TerrainMesh, clearings: readonly Clearing[], grown: Forest | null, layTrails: (trees: TreeIndex<GrownTree>, station: { x: number; z: number }) => TrailNetwork) {
     this.terrain = terrain;
     this.clearings = clearings;
     const cz = -HALF_EXTENT + 4;
@@ -109,11 +115,13 @@ export class Landscape {
     const open = [{ x: cx, z: cz, radius: 12 }, ...clearings];
     this.grown = grown ?? scattered(terrain.land, open);
     const plan = this.grown.trees.filter((t) => open.every((c) => (c.x - t.x) ** 2 + (c.z - t.z) ** 2 >= c.radius * c.radius));
-    this.trees = new TreeIndex(plan);
-    const cover = new GroundCover(terrain.land, new CanopyMap(plan, LAND_HALF));
+    this.trails = layTrails(new TreeIndex(plan), { x: cx, z: cz });
+    const standing = plan.filter((t) => !this.trails.blocks(t.x, t.z, 0.34 * t.scale));
+    this.trees = new TreeIndex(standing);
+    const cover = new GroundCover(terrain.land, new CanopyMap(standing, LAND_HALF));
     terrain.setCover(cover);
     this.wild = new WildTerrain(terrain.land, TERRAIN_HALF, cover);
-    this.forest = new ForestRenderer(plan);
+    this.forest = new ForestRenderer(standing);
     this.group.add(this.wild.group, this.ponds.group, this.forest.group);
     this.camp = new THREE.Vector3(cx, terrain.heightAt(cx, cz), cz);
     this.buildRocks();
@@ -164,6 +172,7 @@ export class Landscape {
       const k = i % 3;
       if (counts[k] >= ROCKS) continue;
       const s = nearBank ? 0.35 + rnd(i + 2) ** 2 * 1.4 : 0.35 + rnd(i + 2) ** 4 * 3.2;
+      if (this.trails.blocks(wx, wz, s * 0.6)) continue;
       // Seat each boulder into the slope: tilt toward the surface normal and bury its lower half.
       this.terrain.normalAt(wx, wz, nrm);
       q.setFromUnitVectors(up, nrm).multiply(q2.setFromEuler(e.set((rnd(i + 3) - 0.5) * 0.4, rnd(i + 4) * 6.28, (rnd(i + 5) - 0.5) * 0.4)));
@@ -220,7 +229,7 @@ export class Landscape {
 
   /** Standing dead trees: weathered, broken-off boles. */
   private buildSnags(): void {
-    const snags = this.grown.snags.filter((s) => this.clearings.every((k) => Math.hypot(s.x - k.x, s.z - k.z) > k.radius));
+    const snags = this.grown.snags.filter((s) => this.clearings.every((k) => Math.hypot(s.x - k.x, s.z - k.z) > k.radius) && !this.trails.blocks(s.x, s.z, 0.3));
     const mesh = makeInstanced(snagGeometry(), snagMaterial(), Math.max(1, snags.length));
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();

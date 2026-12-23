@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { PlannedTree } from '../../nature/ForestPlan';
 import type { Horizon } from '../../nature/Horizon';
+import { crownProfile, type CrownProfile } from '../../nature/Sightline';
 import { makeInstanced, rnd } from '../FoliageRenderer';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from '../ViewDetail';
 import { TreeGrowth, type TreeEnv, type TreeForm } from './TreeGrower';
@@ -64,6 +65,8 @@ export class ForestRenderer {
   farDistance = 330;
   /** Shrinks every detail distance, for example under a closed canopy where little is visible far off. */
   detailScale = 1;
+  /** Where each species carries its leaves, for judging what they hide. */
+  readonly crowns = new Map<string, CrownProfile>();
   private readonly variants: VariantMeshes[] = [];
   private readonly cells: Cell[] = [];
 
@@ -125,6 +128,7 @@ export class ForestRenderer {
     // Grown in stages so limbs develop and self-prune as the crown rises, like a real stand tree.
     for (const s of [0.25, 0.5, 0.75]) g.growTo(s, FOREST_ENV);
     const sk = g.growTo(0.9 + (seed % 3) * 0.05, FOREST_ENV);
+    if (!this.crowns.has(look.record.id)) this.crowns.set(look.record.id, crownProfile(sk.leaves, sk.height));
     const midBark = barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkId, seed);
     const midLeaves = leafGeometry(sk, seed, MID_STRIDE);
     const tiers = [

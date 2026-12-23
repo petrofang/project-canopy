@@ -29,6 +29,7 @@ export class WildTerrain {
   private readonly land: Land;
   private readonly cover: GroundCover;
   private readonly chunks: Chunk[] = [];
+  private job: { chunk: Chunk; level: number; work: Generator<undefined, THREE.BufferGeometry> } | null = null;
 
   constructor(land: Land, innerHalf: number, cover: GroundCover) {
     this.land = land;
@@ -51,21 +52,32 @@ export class WildTerrain {
   }
 
   /** Raises or lowers chunk detail around the viewer, building at most a little new ground per call. */
-  update(viewer: THREE.Vector3, budgetMs = 7): void {
+  update(viewer: THREE.Vector3, budgetMs = 7, far: THREE.Vector3 | null = null): void {
     const start = performance.now();
     const wanted: Array<[Chunk, number, number]> = [];
     for (const c of this.chunks) {
       const dx = Math.max(c.x - viewer.x, 0, viewer.x - c.x - CHUNK);
       const dz = Math.max(c.z - viewer.z, 0, viewer.z - c.z - CHUNK);
-      const d = Math.hypot(dx, dz);
+      let d = Math.hypot(dx, dz);
+      // Ground seen through glasses, where feet would show if they did not meet it.
+      if (far) d = Math.min(d, Math.hypot(Math.max(c.x - far.x, 0, far.x - c.x - CHUNK), Math.max(c.z - far.z, 0, far.z - c.z - CHUNK)));
       const level = LEVELS.findIndex((l) => d < l.reach + (l === LEVELS[c.level] ? 15 : 0));
       if (level !== c.level) wanted.push([c, level, d]);
     }
     wanted.sort((a, b) => a[2] - b[2]);
     for (const [c, level] of wanted) {
       if (!c.levels[level]) {
-        if (performance.now() - start > budgetMs) return;
-        c.levels[level] = this.build(c.x, c.z, LEVELS[level].step);
+        // Fine ground takes many milliseconds to shape, so it is worked at a little each frame.
+        if (this.job?.chunk !== c || this.job.level !== level) this.job = { chunk: c, level, work: this.shape(c.x, c.z, LEVELS[level].step) };
+        for (;;) {
+          const { done, value } = this.job.work.next();
+          if (done) {
+            c.levels[level] = value;
+            this.job = null;
+            break;
+          }
+          if (performance.now() - start > budgetMs) return;
+        }
       }
       c.level = level;
       c.mesh.geometry = c.levels[level]!;
@@ -78,11 +90,23 @@ export class WildTerrain {
   }
 
   private build(x0: number, z0: number, step: number): THREE.BufferGeometry {
+    const work = this.shape(x0, z0, step);
+    for (;;) {
+      const { done, value } = work.next();
+      if (done) return value;
+    }
+  }
+
+  /** Shapes one chunk, pausing after each row. */
+  private *shape(x0: number, z0: number, step: number): Generator<undefined, THREE.BufferGeometry> {
     const n = CHUNK / step;
     const r = n + 3;
     // One extra row on each side gives seamless normals across chunk edges.
     const h = new Float32Array(r * r);
-    for (let j = 0; j < r; j++) for (let i = 0; i < r; i++) h[j * r + i] = this.land.height(x0 + (i - 1) * step, z0 + (j - 1) * step);
+    for (let j = 0; j < r; j++) {
+      for (let i = 0; i < r; i++) h[j * r + i] = this.land.height(x0 + (i - 1) * step, z0 + (j - 1) * step);
+      yield;
+    }
     const side = n + 1;
     const count = side * side + side * 4;
     const pos = new Float32Array(count * 3);
@@ -103,6 +127,7 @@ export class WildTerrain {
         nrm.set([nx / len, ny, nz / len], k * 3);
         ground.write(k, this.cover.at(x, z, h[g], ny, p));
       }
+      yield;
     }
     const index: number[] = [];
     for (let j = 0; j < n; j++) {

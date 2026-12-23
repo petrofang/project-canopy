@@ -10,26 +10,34 @@ import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
 import { dayPart } from '../nature/Land';
 import { loadForest } from '../nature/Forest';
 import { IRON_STRENGTH } from '../nature/Wayfinding';
-import { FaunaDirector } from './fauna/FaunaDirector';
+import { FaunaDirector, type FaunaContext } from './fauna/FaunaDirector';
+import { Passage } from './fauna/Passage';
 import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
+import { Binoculars, LENS_FOV, lensTurn } from './Binoculars';
 import { Compass } from './Compass';
 import { Flashlight } from './Flashlight';
 import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
 import { Player } from './Player';
+import { Sight } from './Sight';
 import { Soundscape } from './Soundscape';
+import { TrailCams } from './TrailCams';
 import { HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
 import { WaterSystem } from './WaterSystem';
 import { Waterfall } from './Waterfall';
 import { SHADOW_LAYER, ViewDetail } from './ViewDetail';
 import { WildlifeRenderer } from './WildlifeRenderer';
+import { TrailField, layTrails } from './trails/TrailField';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH, dayOfSeason } from '../sim/Seasons';
 import { lingering, siteReport, type SiteConditions, type SiteReport } from '../nature/Campsite';
+import { SkyHold } from '../sky/SkyHold';
+import { MAGNIFICATION, STAR_GAIN } from '../nature/Optics';
 import { leafCover, snowAt, snowLine, vernalFillAt } from '../nature/Land';
 import type { PlacedEvidence } from '../nature/EvidencePlan';
+import type { TrailEnd } from '../nature/TrackPlan';
 import { Ambience } from '../sound/Ambience';
 import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
@@ -38,6 +46,8 @@ import { wildTile } from '../nature/WildTile';
 import { easeCovers, groundWetness, leafShade, snowLineUniform } from './GroundMaterial';
 import { groundWear } from './GroundWear';
 import { beginTextures } from './Textures';
+import { attachTracks, trackContext } from './tracks/attach';
+import type { TrackField } from './tracks/TrackField';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
@@ -92,14 +102,27 @@ export class SceneManager {
   readonly camp: Camp;
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
+  readonly evidencePlan: readonly PlacedEvidence[];
+  /** The old footpaths, with their signs, blazes, cairns and bridges. */
+  readonly trails: TrailField;
   readonly fauna: FaunaDirector;
+  /** Loons and coyotes from beyond the valley. */
+  readonly passage: Passage;
   /** Wildflowers, ferns, shrubs, mosses, lichens and fungi. */
   readonly understory: UnderstoryRenderer;
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
   readonly compass: Compass;
+  /** The field glasses: whether they are up, how far they magnify and where they are focused. */
+  readonly binoculars: Binoculars;
+  /** What stands between the eye and a thing. */
+  readonly sight: Sight;
   readonly flashlight: Flashlight;
+  readonly trailcams: TrailCams;
+  /** Prints and other animal sign; null if their images could not be loaded. */
+  tracks: TrackField | null = null;
+  private maker: TrailEnd | null = null;
   readonly sound = new Soundscape();
   readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
@@ -139,8 +162,12 @@ export class SceneManager {
   private canopyTarget = 0;
   private readonly view = new ViewDetail();
   private targetFov = BASE_FOV;
+  /** The sharpness that belongs to the view not in use: through the glasses, or without them. */
+  private otherSharpness = 1;
+  private readonly farView = { distance: 60 };
+  private readonly skyHold = new SkyHold();
+  private readonly starGaze = { gain: STAR_GAIN, dir: new THREE.Vector3() };
   private readonly falls: THREE.Vector3;
-  private readonly evidencePlan: readonly PlacedEvidence[];
   /** How much slower than usual this morning passes. */
   private linger = 1;
 
@@ -164,25 +191,27 @@ export class SceneManager {
     this.trees = new TreeRenderer(sim, this.terrain);
     this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
     const evidence = planEvidence(this.terrain.land, (z) => this.terrain.axisX(z));
-    this.evidence = new EvidenceField(this.terrain.land, evidence);
-    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land));
     this.evidencePlan = evidence;
+    this.evidence = new EvidenceField(this.terrain.land, evidence);
     this.evidence.coverAt = (x, z, out, corners) => this.terrain.coverAt(x, z, out) ?? this.landscape.wild.coverAt(x, z, out, corners);
+    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
       this.camp.setConditions(this.siteConditions());
-      this.foliage.setBareGround(this.camp.bareGround);
-      this.understory.setBareGround(this.camp.bareGround);
-      groundWear.setCircles('camp', this.camp.bareGround);
+      this.clearGround();
     };
     this.foliage.setBareGround(this.camp.bareGround);
     groundWear.setCircles('camp', this.camp.bareGround);
     this.scene.add(this.camp.group);
+    this.trails = new TrailField({ terrain: this.terrain, network: this.landscape.trails, station: this.landscape.camp, trees: this.landscape.trees, forest: this.landscape.forest });
+    groundWear.set('trails', (x, z) => this.trails.wearAt(x, z));
     this.waterfall = new Waterfall(this.terrain);
     this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
+    this.passage = new Passage(FAUNA_RECORDS, this.landscape.query);
     this.understory = new UnderstoryRenderer(FLORA_RECORDS, this.landscape.query);
+    this.foliage.tread = this.understory.tread = (x, z) => this.trails.treadAt(x, z);
     this.understory.setBareGround(this.camp.bareGround);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.understory.group);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.passage.group, this.understory.group, this.trails.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -197,21 +226,29 @@ export class SceneManager {
     this.highlight = this.terrain.createHighlight(0xe8d6a8, 0.16);
     this.scene.add(this.highlight);
 
-    this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
+    this.player = new Player(this.camera, this.trails.footing(), this.renderer.domElement);
     this.sound.onStart = (ctx, output) => {
       this.voices = new CallSynth(ctx, output);
       this.ambience = new Ambience(ctx, output);
       this.cues = new Cues(ctx, output);
     };
-    this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
-    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
-    this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
+    this.fauna.onCall = this.passage.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
+    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z), ...this.trails.obstacles(x, z)];
+    this.player.onStep = (surface, intensity) => {
+      this.sound.footstep(surface, intensity);
+      this.tracks?.step(this.player.position.x, this.player.position.z, this.player.yaw);
+    };
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
     this.compass = new Compass(this.camera);
+    this.sight = new Sight(this.terrain, this.landscape, this.trees, this.understory);
+    this.binoculars = new Binoculars(this.camera, this.renderer, container, this.sight);
+    this.binoculars.living = () => [...this.fauna.observables(), ...this.passage.observables(), ...this.wildlife.observables()];
+    this.binoculars.onSound = (kind, volume) => this.cues?.play(kind === 'up' ? 'glassesUp' : kind === 'down' ? 'glassesDown' : 'focusWheel', volume);
     this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
     this.flashlight = new Flashlight(this.scene, this.camera, [this.terrain.mesh], [this.foliage['grass']]);
+    this.trailcams = new TrailCams(this);
     this.falls = this.waterfall.base;
 
     window.addEventListener('resize', () => this.resize());
@@ -231,12 +268,16 @@ export class SceneManager {
     sm.landscape.wild.update(sm.camera.position, Infinity);
     groundWear.update(sm.camera.position.x, sm.camera.position.z);
     while (sm.evidence.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
+    while (sm.trails.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
     sm.fauna.prewarm(sm.season);
+    sm.passage.prewarm(sm.season);
+    sm.tracks = await attachTracks(sm);
     const conceal = sm.camp.reveal();
-    sm.compass.root.visible = true;
+    const putAway = sm.trailcams.reveal();
+    sm.compass.root.visible = sm.binoculars.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
     await textures.ready;
@@ -245,9 +286,20 @@ export class SceneManager {
     sm.landscape.forest.applySeason();
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     conceal();
-    sm.compass.root.visible = false;
+    putAway();
+    sm.compass.root.visible = sm.binoculars.root.visible = false;
+    // One frame through the glasses, unseen, so that raising them later costs nothing.
+    sm.binoculars.lens.render(sm.scene, sm.camera, 0.2);
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
+  }
+
+  /** Keeps plants out of the camps and from in front of the trail cameras. */
+  clearGround(): void {
+    const bare = [...this.camp.bareGround, ...this.trailcams.cleared];
+    this.foliage.setBareGround(bare);
+    this.understory.setBareGround(bare);
+    groundWear.setCircles('camp', this.camp.bareGround);
   }
 
   /** Narrows the view to look closely (vertical degrees), or null to return to the naked eye. */
@@ -291,7 +343,7 @@ export class SceneManager {
   setQuality(level: Quality): void {
     const q = QUALITY[level];
     this.maxPixelRatio = Math.min(window.devicePixelRatio, q.pixelRatio);
-    this.sharpness = 1;
+    this.sharpness = this.otherSharpness = 1;
     this.renderer.setPixelRatio(this.maxPixelRatio);
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
     const shadow = this.atmosphere.sun.shadow;
@@ -477,9 +529,26 @@ export class SceneManager {
     this.camp.setConditions(this.siteConditions());
   }
 
+  /** Lets a fresh trail end at the animal that made it, put there while nobody is looking. */
+  private meetMaker(): void {
+    const { x, z } = this.player.position;
+    this.maker ??= this.tracks?.makerAhead(x, z) ?? null;
+    if (!this.maker) return;
+    const { id, x: mx, z: mz } = this.maker;
+    const away = Math.hypot(mx - x, mz - z);
+    if (away > 80 || away < 12) this.maker = null;
+    const y = this.terrain.heightAt(mx, mz) + 0.4;
+    const ahead = this.camera.getWorldDirection(new THREE.Vector3());
+    const e = this.camera.position;
+    const inView = (mx - e.x) * ahead.x + (y - e.y) * ahead.y + (mz - e.z) * ahead.z > away * 0.45;
+    if (!this.maker || (inView && !this.sight.blocked(e, { x: mx, y, z: mz, radius: 0.4 }))) return;
+    this.fauna.force(id, mx, mz);
+    this.maker = null;
+  }
+
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.passage.observables(), ...this.understory.observables(), ...(this.tracks?.observables(x, z) ?? [])];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -535,15 +604,51 @@ export class SceneManager {
   private updateCompass(dt: number): void {
     const { night, daylight, canopy } = this.atmosphere;
     this.compass.tick(dt, this.player, { night, daylight, canopy, haze: (this.scene.fog as THREE.FogExp2).color });
-    this.held.stowed = this.compass.raised;
+    this.held.stowed = Math.max(this.compass.raised, this.binoculars.busy);
     // Nothing between the eye and a lens.
     if (this.camera.fov < BASE_FOV - 10) this.compass.root.visible = false;
+  }
+
+  /** Passes the view to the glasses, or back to the bare eye. It happens in the dark behind the eyecups, so nothing shows. */
+  private changeView(): void {
+    const glass = this.binoculars.raised;
+    this.camera.fov = glass ? LENS_FOV : BASE_FOV;
+    this.camera.aspect = glass ? 1 : this.container.clientWidth / this.container.clientHeight;
+    this.camera.updateProjectionMatrix();
+    this.player.lookScale = glass ? lensTurn(BASE_FOV) : 1;
+    this.view.zoom = this.fauna.zoom = glass ? MAGNIFICATION : 1;
+    if (!glass) this.view.glass = this.atmosphere.nightSky.glasses = null;
+    // The round field is a third of the screen, so it can be drawn sharper than the whole; each keeps its own measure.
+    [this.sharpness, this.otherSharpness] = [this.otherSharpness, this.sharpness];
+    this.steadySeconds = 0;
+    this.renderer.setPixelRatio(this.maxPixelRatio * (glass ? 1 : this.sharpness));
+    this.view.invalidate();
+  }
+
+  private updateGlasses(dt: number): void {
+    const { atmosphere: a, binoculars: b } = this;
+    const light = Math.min(1, a.daylight + 0.3 * a.nightSky.ephemeris.moonlight);
+    if (b.tick(dt, this.player, { light, haze: (this.scene.fog as THREE.FogExp2).color })) this.changeView();
+    if (!b.raised) return this.skyHold.letGo();
+    const fov = LENS_FOV / b.closer;
+    if (Math.abs(this.camera.fov - fov) > 0.002) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+      this.player.lookScale = lensTurn(BASE_FOV) / b.closer;
+      this.view.zoom = this.fauna.zoom = MAGNIFICATION * b.closer;
+    }
+    this.farView.distance = THREE.MathUtils.clamp(b.focusDistance, 25, 260);
+    this.view.glass = this.farView;
+    this.camera.getWorldDirection(this.starGaze.dir);
+    if (b.skyward) this.skyHold.follow(a.nightSky.ephemeris.rotation, this.starGaze.dir, this.player);
+    else this.skyHold.letGo();
+    a.nightSky.glasses = this.starGaze;
   }
 
   private resize(): void {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
-    this.camera.aspect = w / h;
+    this.camera.aspect = this.binoculars.raised ? 1 : w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
@@ -574,13 +679,19 @@ export class SceneManager {
     }
     if (Math.abs(next - this.sharpness) < 0.01) return;
     this.sharpness = next;
-    this.renderer.setPixelRatio(this.maxPixelRatio * next);
+    if (!this.binoculars.raised) this.renderer.setPixelRatio(this.maxPixelRatio * next);
   }
 
   private frame(): void {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
+    if (this.trailcams.expose()) {
+      // Pictures from the trail cameras are made in place of the view, which says nothing about its speed.
+      this.frames = 0;
+      this.fpsSince = now;
+      return;
+    }
     this.elapsed += dt;
     this.frames++;
     // Wall-clock time: `dt` is capped, which would hide any frame rate below 20.
@@ -595,15 +706,17 @@ export class SceneManager {
     windStrength.value += ((storm ? 2.6 : 1) - windStrength.value) * (1 - Math.exp(-dt * 0.6));
 
     const before = this.atmosphere.phase;
-    if (Math.abs(this.camera.fov - this.targetFov) > 0.05) {
+    if (!this.binoculars.raised && Math.abs(this.camera.fov - this.targetFov) > 0.05) {
       this.camera.fov += (this.targetFov - this.camera.fov) * (1 - Math.exp(-dt * 7));
       this.camera.updateProjectionMatrix();
       // Mouse movement feels the same through a lens as without one.
       this.player.lookScale = this.camera.fov / BASE_FOV;
       this.view.zoom = Math.min(5, BASE_FOV / this.camera.fov);
     }
-    this.held.root.visible = this.flashlight.body.visible = this.camera.fov > BASE_FOV - 6;
+    this.held.root.visible = this.camera.fov > BASE_FOV - 6 && !this.binoculars.raised;
+    this.flashlight.body.visible = this.held.root.visible && this.binoculars.busy < 0.6;
     this.player.update(dt);
+    this.updateGlasses(dt);
     this.canopyTimer -= dt;
     if (this.canopyTimer <= 0) {
       this.canopyTimer = 0.4;
@@ -614,7 +727,7 @@ export class SceneManager {
     if (this.atmosphere.phase < DAWN || this.atmosphere.phase > this.atmosphere.phaseAt('wake') + MORNING_LASTS) this.linger = 1;
     this.atmosphere.cycleSeconds = DAY_SECONDS * this.linger;
     this.atmosphere.yearDay = this.yearDay;
-    this.atmosphere.update(dt, this.camera.position);
+    this.atmosphere.update(dt, this.camera.position, this.view.glass ? this.view.centre : this.camera.position);
     // Real-time days: each dawn the watershed advances one simulated day.
     if (this.atmosphere.preset === 'cycle' && before < DAWN && this.atmosphere.phase >= DAWN && this.sim.status === 'playing') {
       this.sim.advanceDay(1);
@@ -642,12 +755,13 @@ export class SceneManager {
     this.applyYear(dt);
     if (viewChanged) this.landscape.updateLod(this.view);
     this.understory.update(this.view, viewChanged, this.season, dayOfSeason(this.sim.day));
-    this.landscape.wild.update(this.camera.position);
+    this.landscape.wild.update(this.camera.position, 5, this.view.glass ? this.view.centre : null);
     groundWear.update(this.camera.position.x, this.camera.position.z);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
+    if (this.frameCount % 3 === 1) this.trails.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     const ahead = this.player.forward();
-    this.fauna.update(dt, {
+    const around: FaunaContext = {
       x: this.player.position.x,
       y: this.player.position.y,
       z: this.player.position.z,
@@ -660,7 +774,11 @@ export class SceneManager {
       storm: storm ? 1 : 0,
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
-    });
+    };
+    this.fauna.update(dt, around);
+    this.passage.update(dt, around, this.weatherNow);
+    this.tracks?.update(dt, trackContext(this));
+    if (this.frameCount % 20 === 7) this.meetMaker();
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
     this.updateCompass(dt);
@@ -687,11 +805,13 @@ export class SceneManager {
     });
     this.updateVoices(dt, reach.dist, storm);
 
-    this.landscape.forest.detailScale = 1 - 0.3 * this.atmosphere.canopy;
+    // Eight times nearer would put every leaf on trees 400 m off; half that is as much as shows.
+    this.landscape.forest.detailScale = (1 - 0.3 * this.atmosphere.canopy) * (this.binoculars.raised ? 0.55 : 1);
     this.onFrame?.(dt);
     const shadow = this.atmosphere.sun.shadow;
     shadow.autoUpdate = false;
     if (this.frameCount++ % SHADOW_INTERVAL === 0) shadow.needsUpdate = true;
-    this.renderer.render(this.scene, this.camera);
+    if (this.binoculars.raised) this.binoculars.lens.render(this.scene, this.camera, this.sharpness);
+    else this.renderer.render(this.scene, this.camera);
   }
 }

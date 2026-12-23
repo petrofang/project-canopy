@@ -3,7 +3,8 @@ import {
   Fn, If, attribute, cameraViewMatrix, clamp, dFdx, dFdy, dot, float, fract, interleavedGradientNoise, mat3, mix, normalWorldGeometry, normalize, positionView,
   positionWorld, screenCoordinate, select, smoothstep, step, texture, uniform, uniformArray, vec2, vec3, vec4,
 } from 'three/tsl';
-import { COVERS, COVER_COUNT, type CoverId, type GroundPoint } from '../nature/GroundCover';
+import { COVERS, COVER_COUNT, GroundCover, groundPoint, type CoverId, type GroundPoint } from '../nature/GroundCover';
+import type { Land } from '../nature/Land';
 import type { Season } from '../sim/Types';
 import { groundWear } from './GroundWear';
 import { MatteMaterial } from './MatteMaterial';
@@ -54,6 +55,23 @@ export function coverColor(id: CoverId, season: Season, out: THREE.Color): THREE
   const [r, g, b] = SEASON_TINT[season][id] ?? [1, 1, 1];
   out.set(GROUND_MEAN[id]);
   return out.setRGB(out.r * r, out.g * g, out.b * b);
+}
+
+const covers = new WeakMap<Land, GroundCover>();
+const scratch = { point: groundPoint(), color: new THREE.Color() };
+
+/** Average summer colour (linear) of wild ground at a point, for things that must match it. */
+export function wildGround(land: Land, x: number, z: number, flat: number, out: THREE.Color): THREE.Color {
+  let cover = covers.get(land);
+  if (!cover) covers.set(land, (cover = new GroundCover(land)));
+  const { weights, tint } = cover.at(x, z, land.height(x, z), flat, scratch.point);
+  let total = 0;
+  out.setRGB(0, 0, 0);
+  COVERS.forEach((id, i) => {
+    total += weights[i];
+    out.add(coverColor(id, 'summer', scratch.color).multiplyScalar(weights[i]));
+  });
+  return out.multiplyScalar(tint[0] / total);
 }
 
 /** Amount of snow lying on a surface: above the snow line, on ground flat enough to hold it. */

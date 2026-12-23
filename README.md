@@ -29,10 +29,13 @@ You start at the field station at the head of the valley at dawn. Days pass in r
 | `E` / left click | Use the tool on the ground or water you're looking at |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
 | Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
+| `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
 | `R` | Sleep until dawn (at the station or your tent) |
+| `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
-| `F` / `M` | Journal straight to "Here" / "Map" |
+| `F` | Journal straight to "Here" |
+| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
 | `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen) |
@@ -51,6 +54,9 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 - **Seasons in the canopy:** spring flush, summer green, autumn colour leaf by leaf (maple red, birch and chestnut gold, red oak russet), then leaf fall. Beech and oaks keep some brown leaves through winter, and evergreens stay green.
 - **Life responds visibly:** herb colonies spread from where you plant, and the water clears from brown to teal. Dragonflies dip to lay eggs, trout rise, butterflies drift over their host plants, and fireflies come out over restored banks.
 - **Soundscape:** fully procedural WebAudio. Wind, the stream and the falls change with where you stand, and the campfire crackles. Birdsong thickens as the watershed heals, with a dawn chorus. Frogs call on spring nights; crickets sing after dark.
+
+- **Trail camera:** solve the wood by the wolf tree and Maren's old camera is yours. It faces back past you at the height you look at, and goes on taking pictures while you are elsewhere or asleep. What it catches depends on the season, the hour, the animal's habits and above all where you aimed it. Each picture is a real rendering of that spot at that hour with that animal in it, by infrared after dark. Name what you see and it goes into the logbook; enough of them and the album draws the hours each animal keeps. `node tests/trailcam-shots.mjs <dir>` makes sample pictures and `node tests/trailcam-play.mjs <dir>` plays it through (both need a build).
+- **Tracks and sign:** animals write each day's errands on the ground: a deer from bed to food to water, a fox that crossed a hare, an owl that heard a vole. Trails lie in snow, mud and bare soil, with each animal's own feet and gait, and soften until new snow wipes them out. Crouch over a print and hold `V` to measure it and work out who made it. Sizes, gaits and sources are in `src/data/tracks.json`, which says which numbers still need checking. `node tests/tracks-tour.mjs <dir> fox_round:day=52,hour=9` photographs any story; `node art/generate.mjs tracks` then `python art/encode.py tracks tracks_slope` repaints the prints.
 
 ### Performance
 
