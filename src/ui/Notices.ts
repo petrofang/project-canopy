@@ -126,7 +126,10 @@ export class NoticeQueue {
   }
 
   private stay(n: Notice): number {
-    return n.page ? readingTime(this.textOf(n), 32) + 3 : readingTime(this.textOf(n));
+    if (!n.page) return readingTime(this.textOf(n));
+    // A find can be read again in the logbook, so its card is only a glimpse, and shorter still with a new tool waiting.
+    if (n.priority === 'answer') return Math.min(this.waiting.some((w) => w.priority === 'gift') ? 3.5 : 9, readingTime(this.textOf(n)));
+    return readingTime(this.textOf(n), 24);
   }
 
   textOf(n: Notice): string {

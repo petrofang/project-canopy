@@ -219,7 +219,7 @@ async function main() {
     if (reach) await js(standBeside(10, 1, 0.3));
     else await js(`(() => { const s = canopy.scene, z = -245, x = s.terrain.axisX(z); play.aim = null; s.player.teleport(x + 3.6, z); s.player.lookAt(x + 0.4, s.terrain.waterLevelAt(z), z); })()`);
     await js(`play.aim = null`);
-    await cdp.press('Digit2');
+    await take('net');
     await sleep(500);
     note.push(`prompt "${await js(`canopy.hud.action()`)}"`);
     await cdp.press('KeyE');
@@ -228,6 +228,136 @@ async function main() {
     await js(`canopy.hud.closeMicroscope(); canopy.hud.hidePause()`);
     if (await js(`play.found('${id}')`)) return true;
     return reach ? net(id, tag, note, false) : false;
+  };
+
+  /** Takes a tool up by the key it is on. */
+  const take = async (tool) => {
+    const slot = await js(`canopy.hud.toolbar.carried.indexOf('${tool}')`);
+    if (slot < 0) return false;
+    if ((await js(`canopy.hud.toolbar.selected`)) !== tool) await cdp.press(`Digit${(slot + 1) % 10}`);
+    await sleep(250);
+    return (await js(`canopy.hud.toolbar.selected`)) === tool;
+  };
+  const glassesDown = () => js(`canopy.hud.glasses.raise(false)`);
+
+  /** Leaves the trail camera by the dam or the browsed saplings, sleeps, and names what it caught. */
+  const watchByNight = async (task, centre) => {
+    const kinds = task.ids[0] === 'american_beaver' ? ['dam', 'crossing'] : null;
+    const tree = await js(`(() => { const s = canopy.scene, spots = canopy.hud.trailcam.world.spots.filter((k) => Math.hypot(k.x - ${centre.x}, k.z - ${centre.z}) < ${centre.radius + 30} && ${kinds ? `${JSON.stringify(kinds)}.includes(k.kind)` : 'true'}); let best = null, off = 1e9; for (const k of spots) for (const t of s.landscape.trees.near(k.x, k.z, 12)) { const d = Math.hypot(t.x - k.x, t.z - k.z); if (t.dbhCm > 12 && t.dbhCm < 60 && Math.abs(d - 6) < off && s.landscape.litter.every((l) => Math.hypot(l.x - (t.x + k.x) / 2, l.z - (t.z + k.z) / 2) > 2.5)) { off = Math.abs(d - 6); best = { x: t.x, z: t.z, kx: k.x, kz: k.z, r: t.dbhCm / 200 }; } } return best; })()`);
+    if (!tree || !(await take('camera'))) return false;
+    const d = Math.hypot(tree.kx - tree.x, tree.kz - tree.z);
+    const back = tree.r + 0.95;
+    const stand = () => js(`(() => { const s = canopy.scene; play.aim = null; s.player.teleport(${tree.x + ((tree.kx - tree.x) / d) * back}, ${tree.z + ((tree.kz - tree.z) / d) * back}); s.player.lookAt(${tree.x}, s.terrain.heightAt(${tree.x}, ${tree.z}) + 0.95, ${tree.z}); })()`);
+    await stand();
+    await sleep(1800);
+    await cdp.press('KeyE');
+    await sleep(700);
+    if (!(await js(`canopy.hud.trailcam.book.hanging.length`))) return false;
+    for (let night = 0; night < 3; night++) {
+      await js(`(() => { const c = canopy.scene.landscape.camp; canopy.scene.player.teleport(c.x + 1.5, c.z + 2.5); })()`);
+      const day = await js(`canopy.scene.day`);
+      await cdp.press('KeyY');
+      await waitFor(() => js(`canopy.scene.day >= ${day + 5} && !document.querySelector('.fade').classList.contains('on')`), 20000, 'the nights').catch(() => false);
+      await sleep(1500);
+      await stand();
+      await sleep(1500);
+      await cdp.press('KeyE');
+      await sleep(1500);
+      // Name every picture, as the album asks.
+      await js(`(() => { const t = canopy.hud.trailcam; for (const p of t.book.album) if (!p.named && p.frame.species) t.answer(p, p.frame.species); })()`);
+      if (await js(`canopy.hud.trailcam.isOpen`)) await cdp.press('KeyH');
+      await js(`canopy.hud.hidePause()`);
+      if (await js(`canopy.hud.expedition.logbook.isFound('${task.ids[0]}')`)) break;
+    }
+    await stand();
+    await sleep(1200);
+    await cdp.press('KeyH');
+    await sleep(700);
+    if (await js(`canopy.hud.trailcam.isOpen`)) await cdp.press('KeyH');
+    await js(`canopy.hud.hidePause()`);
+    return true;
+  };
+
+  /** Does one measurement of a site survey with the tool it asks for, as the line in the margin tells the player to. */
+  const measure = async (c, task, light) => {
+    const state = () => js(`(() => { const s = canopy.hud.expedition.survey('${c.id}').find((s) => s.task.id === '${task.id}'); return { done: s.done, count: s.count }; })()`);
+    if ((await state()).done) return true;
+    const centre = (await place(task.at ?? c.place)) ?? (await place('reach'));
+    if (task.tool && task.act !== 'camera' && !(await take(task.tool))) return false;
+    if (task.tool === 'binoculars') await glassesDown();
+    const ids = JSON.stringify(task.ids ?? []);
+    const note = [];
+    if (task.act === 'camera') {
+      await watchByNight(task, centre);
+    } else if (['look', 'ruler', 'height'].includes(task.act)) {
+      for (const id of task.ids) {
+        const spots = EVIDENCE.has(id) ? await js(`play.piece('${id}', '${task.at ?? c.place}').map((e) => ({ x: e.plan.x, z: e.plan.z }))`) : [{ x: centre.x, z: centre.z, living: true }];
+        for (const spot of spots.slice(0, 5)) {
+          const before = await state();
+          if (before.done) return true;
+          let at = spot;
+          if (spot.living) {
+            const met = await js(`play.survey(['${id}'], ${centre.x}, ${centre.z}, ${Math.min(centre.radius, 40)})`);
+            if (!met.found[id]) continue;
+            at = met.found[id];
+          }
+          const back = task.far ? task.far + 5 : task.act === 'height' ? 11 : task.act === 'ruler' ? 2.6 : spot.living ? 1.3 : Math.min(3.4, task.near ?? 9);
+          for (let side = 0; side < 6; side++) {
+            const a = side * 1.05;
+            await js(`canopy.scene.player.crouching = ${!!spot.living}; canopy.scene.player.teleport(${at.x} + Math.cos(${a}) * ${back + (id === 'glacial_erratic' ? 3 : 0)}, ${at.z} + Math.sin(${a}) * ${back + (id === 'glacial_erratic' ? 3 : 0)})`);
+            await js(spot.living ? `play.aim = () => (${JSON.stringify({ x: at.x, y: at.y, z: at.z })})` : `play.aim = () => canopy.scene.evidence.observables(${at.x}, ${at.z}, 3).find((o) => o.id === '${id}')`);
+            await waitFor(() => js(`canopy.hud.subject()?.id === '${id}'`), 3000, 'aim').catch(() => false);
+            if (task.means === 'glasses') {
+              await cdp.press('KeyG');
+              await waitFor(() => js(`canopy.scene.binoculars.raised`), 20000, 'the glasses').catch(() => false);
+            }
+            if (task.act === 'look') {
+              await cdp.keyDown('KeyV');
+              await waitFor(async () => (await state()).count > before.count, 9000, 'a look').catch(() => false);
+              await cdp.keyUp('KeyV');
+            } else {
+              await cdp.press('KeyE');
+              await sleep(500);
+            }
+            if (task.means === 'glasses') await glassesDown();
+            if ((await state()).count > before.count) break;
+          }
+          await js(`play.aim = null; canopy.scene.player.crouching = false`);
+        }
+      }
+    } else if (task.act === 'bearing') {
+      await js(`(() => { const s = canopy.scene, q = s.evidence.pieces.find((q) => q.plan.place === '${task.at ?? c.place}' && ['aligned_deadfalls', 'flag_trees'].includes(q.plan.id)).plan; play.aim = null; s.player.teleport(q.x + 3, q.z + 3, (-${task.aim} * Math.PI) / 180, -0.1); })()`);
+      await cdp.press('KeyN');
+      await waitFor(() => js(`canopy.scene.compass.raised === 1 && canopy.scene.compass.steady`), 60000, 'the needle').catch(() => false);
+      await cdp.press('KeyE');
+      await waitFor(async () => (await state()).done, 40000, 'the bearing').catch(() => false);
+      await shoot(`${c.tag}-bearing`);
+      await cdp.press('KeyN');
+    } else if (task.act === 'listen') {
+      await js(`(() => { const s = canopy.scene; s.setTimeOfDay('night'); play.aim = null; s.player.teleport(${centre.x} + Math.min(24, ${centre.radius} * 0.9), ${centre.z} + 8); })()`);
+      await waitFor(async () => (await state()).done, 150000, 'the evening').catch(() => false);
+      await js(`canopy.scene.setTimeOfDay('${light}')`);
+    } else {
+      // The ground, the water or a trunk: walk about until the tool has something to work on.
+      if (task.act === 'riffle') await js(`canopy.hud.toolbar.choose('cobble:')`);
+      if (task.act === 'plant') await js(`canopy.hud.toolbar.choose('seed:${task.ids[0]}')`);
+      for (let i = 0; i < 44 && !(await state()).done; i++) {
+        const ready = await js(`(() => { const s = canopy.scene, land = s.terrain.land, act = '${task.act}', i = ${i}, r = Math.sqrt((i + 0.5) / 44) * (${centre.radius} + ${task.margin ?? 0}), x = ${centre.x} + Math.cos(i * 2.4) * r, z = ${centre.z} + Math.sin(i * 2.4) * r; play.aim = null;
+          if (act === 'bore' || act === 'girth') { const q = s.landscape.trees.near(x, z, 14).filter((q) => q.dbhCm > 18)[0]; if (!q) return false; s.player.teleport(q.x + 1.6, q.z); s.player.lookAt(q.x, q.y + 1.6, q.z); }
+          else if (act === 'riffle' || act === 'plant' || (act === 'net' && '${task.at ?? c.place}' === 'reach')) { const t = canopy.sim.streamPath[3 + i % 12], [cx, cz] = s.water.nearestChannelPoint((t.x + 0.5) * 12 - 96, (t.z + 0.5) * 12 - 96), side = i % 2 ? 1 : -1, off = act === 'plant' ? 4.4 : 0.2; s.player.teleport(cx + side * (act === 'plant' ? 7 : 3.6), cz); const ax = cx + side * off; s.player.lookAt(ax, act === 'plant' ? land.height(ax, cz) : s.terrain.waterLevelAt(cz), cz); }
+          else if (act === 'net') { let ok = false, px = 0, pz = 0; for (let k = 0; k < 260 && !ok; k++) { const b = k * 2.4 + i, d = Math.sqrt(k / 260) * ${centre.radius}; px = ${centre.x} + Math.cos(b) * d; pz = ${centre.z} + Math.sin(b) * d; ok = land.waterAt(px, pz) !== null && land.waterAt(px + 2.4, pz) === null; } if (!ok) return false; s.player.teleport(px + 2.4, pz); s.player.lookAt(px, land.waterAt(px, pz), pz); }
+          else { if (land.waterAt(x, z) !== null) return false; const h = ${JSON.stringify(task.habitats ?? null)}; if (h && !h.includes(land.habitatAt(x, z))) return false; s.player.teleport(x, z); s.player.lookAt(x - 1.6, land.height(x - 1.6, z), z); }
+          return true; })()`);
+        if (!ready) continue;
+        await sleep(450);
+        await cdp.press('KeyE');
+        await sleep(500);
+        if (await js(`canopy.hud.core.isOpen`)) await cdp.press('Escape');
+        await js(`canopy.hud.closeMicroscope(); canopy.hud.hidePause()`);
+        note.push(i);
+      }
+    }
+    return (await state()).done;
   };
 
   /** Bores real trees at a place until one shows the year the case turns on. */
@@ -239,9 +369,10 @@ async function main() {
     await js(`canopy.scene.player.teleport(${t.x + 5}, ${t.z + 1})`);
     await walkTo(t.x, t.z, 1.5, 12);
     await js(`play.aim = () => ({ x: ${t.x}, y: ${t.y + 1.5}, z: ${t.z} })`);
+    await take('borer');
     await sleep(400);
     row.corePrompt = await js(`document.querySelector('.prompt').textContent.trim()`);
-    await cdp.press('KeyB');
+    await cdp.press('KeyE');
     await sleep(900);
     await shoot(`${row.tag}-core`);
     await js(`canopy.hud.core.view.mark(${t.year})`);
@@ -252,7 +383,7 @@ async function main() {
   };
 
   /** Writes a case off as solved, so the ones after it open as they should. */
-  const settle = (c) => js(`(() => { const e = canopy.hud.expedition; for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } e.solve('${c.id}', '${c.hypotheses.find((h) => h.correct).id}', ${JSON.stringify(c.clues)}); return !!e.cases.state('${c.id}').solved; })()`);
+  const settle = (c) => js(`(() => { const e = canopy.hud.expedition; for (const { task } of e.survey('${c.id}')) if (task.act === 'core') e.readCore('${c.id}'); else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) { const q = canopy.scene.terrain.land.places.find((q) => q.id === (task.at ?? '${c.place}')) ?? { x: 0, z: 0 }; const at = { day: canopy.scene.day, season: 'spring', hour: 21, habitat: task.habitats?.[0] ?? 'hardwood', elevationM: 400, x: q.x + i * 6, z: q.z }; if (task.act === 'camera') e.observe({ ...at, kind: 'fauna', id: task.ids[0], means: 'camera', state: 'walking' }); else if (task.act === 'listen') for (let k = 0; k < 30; k++) e.pass(1, at); else e.measure({ ...at, act: task.act, value: task.aim ?? task.min ?? 9, id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means }); } for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } e.solve('${c.id}', '${c.hypotheses.find((h) => h.correct).id}', ${JSON.stringify(c.clues)}); return !!e.cases.state('${c.id}').solved; })()`);
 
   let n = 0;
   const tried = new Set();
@@ -355,7 +486,25 @@ async function main() {
       if (await js(`canopy.hud.expedition.tools.has('borer')`)) check('a real tree here holds the date', await core(c, centre, row), row.core);
     }
 
+    // The site survey, with whatever tools have been earned by now.
+    row.survey = {};
+    for (const task of c.survey ?? []) {
+      if (!task.act || task.act === 'core') continue;
+      if (task.tool && !(await js(`canopy.hud.expedition.tools.has('${task.tool}')`))) {
+        row.survey[task.id] = `no ${task.tool} yet`;
+        continue;
+      }
+      const done = await measure({ ...c, tag }, task, want.light);
+      await glassesDown();
+      const finding = await js(`canopy.hud.expedition.survey('${c.id}').find((s) => s.task.id === '${task.id}').finding`);
+      row.survey[task.id] = done ? (finding ?? 'done') : 'NOT DONE';
+      // A photograph of a shy animal is a matter of nights, not of skill.
+      if (task.id === 'reach' && task.act === 'camera') continue;
+      check(`the survey can be done: ${task.text}`, done, finding ?? '');
+    }
+
     const right = c.hypotheses.find((h) => h.correct);
+    // The wrong idea a player would be likeliest to hold: one the clues in hand can answer.
     const wrong = c.hypotheses.find((h) => !h.correct);
     const before = await js(`({ tools: canopy.hud.expedition.tools.size, revealed: [...canopy.hud.expedition.revealed] })`);
     await cdp.press('Tab');

@@ -110,6 +110,17 @@ describe('the notice queue', () => {
     expect(run(q, 20)).toEqual(['Too far off.', 'New: wild ginger.']);
   });
 
+  it('cuts a find short when a tool has been earned, but gives it time to be seen', () => {
+    const q = new NoticeQueue();
+    q.say(`New: ${'word '.repeat(50)}`, 'answer', { page: 'find-card' });
+    run(q, 2);
+    q.say('Now in your pack: hand lens.', 'gift', { page: 'tool-card' });
+    run(q, 1);
+    expect(text(q)).toContain('New:');
+    run(q, 2);
+    expect(text(q)).toBe('Now in your pack: hand lens.');
+  });
+
   it('drops what has stopped being true by the time its turn comes', () => {
     const q = new NoticeQueue();
     let sealed = true;

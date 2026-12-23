@@ -6,6 +6,7 @@
 .hud-margin:has(.tutorial:not(.hidden, .slim, .aside), .lead-question:not(.slim))::before { opacity: 1; }
 .gazing .hud-margin::before { opacity: 0; }
 .hud-margin .status { font: italic 14px Georgia, 'Times New Roman', serif; letter-spacing: 0; color: rgba(243, 236, 219, 0.88); transition: opacity 1.4s; }
+.hud-margin .status { white-space: nowrap; }
 .hud-margin .status b { font-weight: 400; }
 
 .hud-margin .lead-question { font-size: 15px; line-height: 1.4; transition: opacity 1.4s; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.6); }
