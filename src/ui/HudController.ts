@@ -196,6 +196,7 @@ export class HudController {
       this.calm.reach();
       const kind = this.handKind();
       if (this.pack?.isTray) this.pack.close();
+      if (!this.toolbar.selected) this.scene.held.set(null);
       if (this.toolbar.selected === 'kit' && kind) this.scene.held.set(kind);
       this.pickTimer = 0;
     };
