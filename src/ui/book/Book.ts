@@ -9,7 +9,7 @@ import { Desk, type BookContext, type BookItem, type Outcome, type Section, type
 import { esc, go } from './html';
 import { Mysteries } from './Mysteries';
 import { Nature } from './Nature';
-import { Newness } from './Newness';
+import { Depth, Newness } from './Newness';
 import { OwnBook } from './OwnBook';
 import { Places } from './Places';
 import { paintLeaf, paintSpecimen } from './pressed';
@@ -35,6 +35,10 @@ interface Stop {
   /** What had the focus when the page was left. */
   focus: string | null;
 }
+
+/** The page of a section that another of its pages is a part of. */
+const PART_OF: Partial<Record<string, Route>> = { kinds: 'nature', entry: 'nature', tree: 'nature', card: 'album', hours: 'album', case: 'mysteries', core: 'mysteries', place: 'places', craft: 'skills', trip: 'trips' };
+const leafOf = (page: string): Route => PART_OF[page] ?? page;
 
 const SKETCH_CACHE = 150;
 /** Pages remembered on the way back. */
@@ -246,6 +250,7 @@ export class Book {
   /** What is on the page now has been seen. */
   private sight(): void {
     this.newness.see([...this.body.querySelectorAll<HTMLElement>('[data-item]')].map((el) => el.dataset.item!));
+    this.newness.see([...this.body.querySelectorAll<HTMLElement>('[data-told]')].map((el) => el.dataset.told!), Depth.List);
   }
 
   /** Puts the focus at the head of a page just turned to, and says where it is. */
@@ -272,6 +277,7 @@ export class Book {
     const flow = this.body.querySelector<HTMLElement>('.bk-flow');
     if (flow) this.flow(flow);
     this.at.sheet = Math.max(0, Math.min(this.sheets - 1, this.at.sheet));
+    if (pageOf(this.at.route) !== 'search') this.newness.see(this.section.items().map((i) => i.key), Depth.Section);
     this.renderTabs();
     this.renderHead(spread);
     this.paintSketches();
@@ -303,7 +309,7 @@ export class Book {
   private renderTabs(): void {
     const here = sectionOf(this.at.route);
     this.tabs.innerHTML = this.sections.filter((s) => s.present?.() ?? true).map((s, i) => {
-      const fresh = s.items().filter((x) => this.newness.isNew(x.key)).length;
+      const fresh = s.items().filter((x) => this.newness.isNew(x.key, Depth.Section)).length;
       return `<button type="button" data-act="tab" data-arg="${s.id}" class="${s.id === here ? 'active' : ''} ${s.id}" ${s.id === here ? 'aria-current="page"' : ''} title="${i + 1}"${fresh ? ` aria-label="${s.label}, ${fresh} new"` : ''}>${s.label}${fresh ? '<i class="bk-new"></i>' : ''}</button>`;
     }).join('');
     this.root.querySelector('.bk-last')!.textContent = String(this.tabs.childElementCount);
@@ -321,8 +327,10 @@ export class Book {
     const trail = deep ? `<span class="bk-crumbs">${[go(root, section.label), ...crumbs.map(([label, to]) => (to ? go(to, esc(label)) : `<b aria-current="page">${esc(label)}</b>`))].join('<i>›</i>')}</span>` : '';
     const page = pageOf(this.at.route);
     // The page of the section this one is nearest to.
-    const nearest = leaves.find((l) => l.route === page) ?? leaves.find((l) => ({ kinds: 'nature', entry: 'nature', tree: 'nature', card: 'album', hours: 'album', case: 'mysteries', core: 'mysteries', place: 'places', craft: 'skills', trip: 'trips' } as Record<string, string>)[page] === l.route);
-    const inside = leaves.length > 1 ? `<nav class="bk-leaves" aria-label="In ${section.label}">${leaves.map((l) => go(l.route, esc(l.label), l === nearest ? 'active' : '', l === nearest ? 'aria-current="true"' : '')).join('')}</nav>` : '';
+    const nearest = leaves.find((l) => l.route === leafOf(page));
+    const news = section.items();
+    const fresh = (leaf: Route) => this.desk.dotFor(news.filter((i) => leafOf(pageOf(i.route)) === leaf).map((i) => i.key));
+    const inside = leaves.length > 1 ? `<nav class="bk-leaves" aria-label="In ${section.label}">${leaves.map((l) => go(l.route, `${esc(l.label)}${l === nearest ? '' : fresh(l.route)}`, l === nearest ? 'active' : '', l === nearest ? 'aria-current="true"' : '')).join('')}</nav>` : '';
     const list = this.sheets < 2 && !!section.beside?.(this.at.route, 1);
     const listBack = this.sheets < 2 && !!section.beside?.(this.at.route, -1);
     const said = this.sheets > 1 ? `${this.at.sheet + 1} of ${this.sheets}` : (spread.turner ?? '');
@@ -351,12 +359,18 @@ export class Book {
     );
   }
 
-  /** Draws the visible sketches a few per frame, so a full spread never stalls the page turn. */
+  /**
+   * Draws the visible sketches a few per frame, so a full spread never stalls the page turn. Until its turn comes each
+   * shows the lines it is set out on (book.css). Where frames are slow each does more, so the wait stays short.
+   */
   private paintSketches(): void {
     cancelAnimationFrame(this.sketching);
     const queue = [...this.body.querySelectorAll<HTMLCanvasElement>('canvas[data-sketch]')];
+    let last = performance.now();
     const step = () => {
-      const until = performance.now() + 14;
+      const now = performance.now();
+      const until = now + Math.max(24, Math.min(120, (now - last) * 0.6));
+      last = now;
       while (queue.length && performance.now() < until) this.paintSketch(queue.shift()!);
       if (queue.length) this.sketching = requestAnimationFrame(step);
     };
@@ -387,6 +401,7 @@ export class Book {
     this.sketches.set(key, art);
     if (this.sketches.size > SKETCH_CACHE) this.sketches.delete(this.sketches.keys().next().value!);
     canvas.getContext('2d')!.drawImage(art, 0, 0);
+    canvas.dataset.drawn = '';
   }
 
   /* ---------------------------------------------------------------- finding things */

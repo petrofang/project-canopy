@@ -52,3 +52,9 @@ export const trip = `(id, day) => {
   }
   return e.trips.status(id);
 }`;
+
+/** Leafs through a book as its owner would have by now, so that only what comes afterwards is new. */
+export const leafThrough = `(book) => {
+  for (const page of ['mysteries', 'letters', 'nature', 'year', 'places', 'skills', 'trips', 'own', ...['compass', 'map', 'sky', 'weather', 'tracks', 'camera'].map((g) => 'lessons:' + g), 'today']) book.open(page);
+  book.close();
+}`;

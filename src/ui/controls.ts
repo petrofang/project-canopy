@@ -20,7 +20,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'Looking',
     list: [
       { keys: 'V, right mouse', does: 'Hold to look closely, and write down what you see', words: 'study identify record observe' },
-      { keys: 'G', does: 'Field glasses up or down; hold for a quick look. The wheel focuses', words: 'binoculars' },
+      { keys: 'G', does: 'Field glasses up or down; hold for a quick look. Scroll to focus', words: 'binoculars' },
       { keys: 'L', does: 'Flashlight: white, red, off', words: 'torch light night dark' },
       { keys: 'O', does: 'Paint the brook’s readings on the land, one after another', words: 'survey lens temperature oxygen turbidity ph moisture' },
     ],
@@ -61,7 +61,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'With the compass up',
     list: [
       { keys: 'N', does: 'Raise or lower it; hold, or hold right mouse, to look closer', words: 'compass north direction' },
-      { keys: 'Wheel, [ ]', does: 'Turn the ring' },
+      { keys: 'Scroll, [ ]', does: 'Turn the ring' },
       { keys: 'E', does: 'Take a bearing on what is ahead' },
       { keys: 'X', does: 'Hold to turn the declination screw, once you know what it is for' },
     ],

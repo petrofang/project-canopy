@@ -81,8 +81,15 @@ export async function checks(cdp, check, sleep) {
   const gloss = await js(`document.querySelector('.bk-gloss')?.textContent`);
   await press('Escape');
   check('a word opens its meaning in place, and Esc puts it away', !!gloss && (await js(`viewer.book.isOpen && !document.querySelector('.bk-gloss')`)), gloss?.slice(0, 60));
-  await js(`viewer.book.close(); viewer.met.signs.push('sound'); viewer.book.open('skills')`);
-  const marked = await js(`/new/.test(document.querySelector('.lb-tabs .skills').getAttribute('aria-label') ?? '')`);
+  await js(`viewer.book.close(); viewer.met.signs.push('sound'); viewer.book.open('today')`);
+  const tab = (id) => js(`/new/.test(document.querySelector('.lb-tabs .${id}').getAttribute('aria-label') ?? '')`);
+  const marked = await tab('skills');
+  await js(`viewer.book.open('skills')`);
+  const led = await js(`[...document.querySelectorAll('.bk-new')].map((d) => d.closest('[data-go]')?.dataset.go).join()`);
+  await js(`viewer.book.open('today')`);
+  check('a tab loses its mark once opened, and the list goes on pointing the way', !(await tab('skills')) && /lessons:weather/.test(led), led);
+  await js(`canopy.hud.expedition.observe({ kind: 'flora', id: 'sugar_maple', day: 47, season: 'winter', hour: 11, habitat: 'hardwood', elevationM: 400, x: 12, z: 12 }); viewer.book.open('today')`);
+  check('what the player writes down is not marked as news to them', !(await tab('nature')));
   await js(`viewer.book.open('lessons:weather/sound'); viewer.book.open('today')`);
   const still = await js(`(() => { const n = document.querySelector('.bk-also'); return !!n && /falls sound/.test(n.textContent); })()`);
   check('something new is marked until it has been looked at', marked && !still);

@@ -57,9 +57,10 @@
 .lb-tabs button.active { background: #ece3cb; color: var(--ink); box-shadow: none; padding-bottom: 0.5em; }
 .lb-tabs button.own { margin-left: 1.1em; font-style: italic; }
 .lb-tabs :focus-visible, .bk-top :focus-visible { outline-color: #ecd09a; }
+/* The ovals and the ground line a drawing is set out on, for the moment before it is there. */
+.lb-spread canvas[data-sketch]:not([data-drawn]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 140' fill='none' stroke='%234a4336' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath opacity='.3' d='M58 72c2-30 80-38 86 0 1 34-84 36-86 0zM62 66c8-26 72-30 79 4 2 30-74 34-79-4zM40 112q60-5 122 1M52 116q50-4 98 0'/%3E%3Cpath opacity='.16' d='M100 22v96M36 71h130'/%3E%3C/svg%3E") center / 78% 78% no-repeat; }
 .bk-new { display: inline-block; width: 0.42em; height: 0.42em; margin-left: 0.38em; border-radius: 50%; background: #b4582c; vertical-align: 0.42em; }
 .lb-tabs .bk-new { background: #e0995a; }
-.lb-tabs .active .bk-new { background: #b4582c; }
 .lb-search { margin-left: auto; margin-bottom: 0.32em; display: flex; align-items: center; gap: 0.35em; color: #d9cbac; }
 .lb-search input { width: 15.5em; padding: 0.2em 0.7em; border: 1px solid rgba(236, 227, 203, 0.35); border-radius: 0.3em; background: rgba(20, 12, 6, 0.28); color: #f5eedc; }
 .lb-search input::placeholder { color: rgba(236, 227, 203, 0.72); font-style: italic; }
@@ -152,7 +153,6 @@
 .bk-diary li span { display: inline-block; min-width: 4em; font-size: 0.88em; color: var(--soft); }
 .bk-diary li.warning { color: #7f3426; }
 .bk-diary li.spawn { color: #3d5a2c; }
-.bk-thumb .bk-new, .bk-kind .bk-new, .lb-card .bk-new { position: absolute; top: 0.45em; right: 0.45em; margin: 0; }
 .bk-more { line-height: 1.55; }
 .bk-more span { font-size: 0.86em; color: var(--soft); }
 

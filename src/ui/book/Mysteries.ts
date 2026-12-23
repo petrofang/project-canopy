@@ -63,7 +63,10 @@ export class Mysteries implements Section {
   items(): BookItem[] {
     const { expedition } = this.desk.ctx;
     return [
-      ...expedition.openCases.map((c) => ({ key: `c:${c.id}:${expedition.cases.progress(c.id).status}`, label: c.title, route: `case:${c.id}` })),
+      ...expedition.openCases.flatMap((c) => {
+        const { status } = expedition.cases.progress(c.id);
+        return status === 'solved' ? [] : [{ key: `c:${c.id}:${status}`, label: c.title, route: `case:${c.id}` }];
+      }),
       ...expedition.sealedCases.map((c) => ({ key: `c:${c.id}:sealed`, label: c.title, route: 'mysteries' })),
       ...this.letters.map((l) => ({ key: `m:${l.id}`, label: `Maren on “${l.title}”`, route: `letters:${l.id}` })),
     ];
@@ -106,7 +109,7 @@ export class Mysteries implements Section {
       const n = p.found.filter((k) => k !== CORE_CLUE).length;
       const mark = p.status === 'ready' ? 'Ready to answer' : n ? `${n} of ${c.clues.length} clues` : 'Not begun';
       return `<li ${this.desk.item(`c:${c.id}:${p.status}`)}><button type="button" class="lb-case ${p.status}" data-act="case" data-arg="${esc(c.id)}">
-        <b>${esc(c.title)}${this.desk.dot(`c:${c.id}:${p.status}`)}</b><span class="lb-stamp">${mark}</span><i>${esc(c.question)}</i><span class="lb-quiet">${esc(this.place(c))}</span></button></li>`;
+        <b>${esc(c.title)}${p.status === 'solved' ? '' : this.desk.dot(`c:${c.id}:${p.status}`)}</b><span class="lb-stamp">${mark}</span><i>${esc(c.question)}</i><span class="lb-quiet">${esc(this.place(c))}</span></button></li>`;
     };
     const told = (c: StoryCase) => {
       const answer = c.hypotheses.find((h) => h.id === cases.state(c.id).solved?.hypothesis)?.text ?? '';
@@ -227,7 +230,7 @@ export class Mysteries implements Section {
     const { tool, reveals, page } = c.reward;
     const left = [
       tool ? `her ${esc(toolRecord(tool)?.name.toLowerCase() ?? tool)}` : '',
-      ...(reveals ?? []).map((id) => `the way to ${go(`place:${id}`, esc(logbook.entry(id, 'place')?.name.replace(/^The /, 'the ') ?? id), 'bk-link')}`),
+      ...(reveals ?? []).map((id) => `the way to ${go(`place:${id}`, esc(logbook.entry(id, 'place')?.name.replace(/^The /, 'the ') ?? id), 'bk-link')}${this.desk.told(`p:${id}`)}`),
     ].filter(Boolean);
     const reward = left.length ? `<p class="bk-reward">It brought you ${left.length > 1 ? `${left.slice(0, -1).join(', ')} and ${left[left.length - 1]}` : left[0]}.</p>` : '';
     return {

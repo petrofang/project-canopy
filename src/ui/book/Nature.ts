@@ -74,15 +74,7 @@ export class Nature implements Section {
   }
 
   items(): BookItem[] {
-    const { logbook, sightings } = this.desk.ctx.expedition;
-    return [
-      ...logbook.entries.flatMap((e) => {
-        const level = logbook.level(e);
-        return e.kind === 'place' || level === 'unknown' ? [] : [{ key: `e:${e.key}:${level}`, label: e.name, route: `entry:${e.key}` }];
-      }),
-      ...sightings.list().map((s) => ({ key: `n:${s.id}`, label: 'an animal to name', route: `naming:${s.id}` })),
-      ...this.witnessed.map((w) => ({ key: `y:${w.id}`, label: w.name, route: `year:${w.id}` })),
-    ];
+    return this.witnessed.map((w) => ({ key: `y:${w.id}`, label: w.name, route: `year:${w.id}` }));
   }
 
   findables(): Findable[] {
@@ -142,12 +134,11 @@ export class Nature implements Section {
     // Each kind is stood for by the last of it to be written down.
     const latest = new Map<EntryGroup, CatalogueEntry>();
     for (const { entry } of logbook.recent(Infinity)) if (!latest.has(entry.group)) latest.set(entry.group, entry);
-    const fresh = new Set(this.items().flatMap((i) => (i.key.startsWith('e:') && this.desk.newness.isNew(i.key) ? [logbook.entry(i.route.slice(6))!.group] : [])));
     const tile = (id: EntryGroup) => {
       const g = p.groups.find((x) => x.id === id);
       if (!g) return '';
       const e = latest.get(id) ?? logbook.entries.find((x) => x.group === id)!;
-      return go(`kinds:${id}`, `<canvas data-sketch="${esc(e.key)}"${g.found ? '' : ' data-faint="1"'} aria-hidden="true"></canvas><b>${esc(g.label)}${fresh.has(id) ? '<i class="bk-new" role="img" aria-label="new"></i>' : ''}</b><span>${g.found ? `${g.found} of ${g.total}` : `none yet, of ${g.total}`}</span>`, `bk-kind${g.found ? '' : ' none'}`);
+      return go(`kinds:${id}`, `<canvas data-sketch="${esc(e.key)}"${g.found ? '' : ' data-faint="1"'} aria-hidden="true"></canvas><b>${esc(g.label)}</b><span>${g.found ? `${g.found} of ${g.total}` : `none yet, of ${g.total}`}</span>`, `bk-kind${g.found ? '' : ' none'}`);
     };
     return {
       left: `<header class="lb-head"><h2 tabindex="-1">What grows, and what is written in the land</h2></header><div class="bk-kinds">${LEFT.map(tile).join('')}</div>`,
@@ -205,8 +196,7 @@ export class Nature implements Section {
       const named = this.desk.named(e);
       return `<button type="button" class="lb-card unknown" data-go="entry:${esc(e.key)}" title="${esc(hint)}"><canvas data-sketch="${esc(e.key)}" data-faint="1" aria-hidden="true"></canvas><b>${named ? esc(e.name) : 'Not yet found'}</b><span>${named ? 'in your planting kit' : esc(hint.split(/(?<=\.) /)[0])}</span></button>`;
     }
-    const key = `e:${e.key}:${level}`;
-    return `<button type="button" class="lb-card ${level}" ${this.desk.item(key)} data-go="entry:${esc(e.key)}"><canvas data-sketch="${esc(e.key)}" aria-hidden="true"></canvas><b>${esc(e.name)}${this.desk.dot(key)}</b><span>${pips(level)}<i>${esc(e.latin ?? e.subgroup ?? '')}</i></span></button>`;
+    return `<button type="button" class="lb-card ${level}" data-go="entry:${esc(e.key)}"><canvas data-sketch="${esc(e.key)}" aria-hidden="true"></canvas><b>${esc(e.name)}</b><span>${pips(level)}<i>${esc(e.latin ?? e.subgroup ?? '')}</i></span></button>`;
   }
 
   /* ---------- the year ---------- */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Expedition, GLOSSARY } from '../src/nature/Expedition';
 import { Land } from '../src/nature/Land';
 import { gatherLessons, lessonsAbout } from '../src/ui/book/lessons';
-import { Newness } from '../src/ui/book/Newness';
+import { Depth, Newness } from '../src/ui/book/Newness';
 import { argOf, readRoute, sectionOf } from '../src/ui/book/route';
 import { find } from '../src/ui/book/search';
 import { Words } from '../src/ui/book/Words';
@@ -69,6 +69,18 @@ describe('what is new', () => {
     const again = new Newness();
     again.load(n.serialize());
     expect([again.isNew('b'), again.isNew('c')]).toEqual([false, true]);
+  });
+  it('lets a mark go a step at a time: the tab, then the list, then the thing itself', () => {
+    const n = new Newness();
+    const marks = () => [n.isNew('a', Depth.Section), n.isNew('a', Depth.List), n.isNew('a')];
+    n.see(['a'], Depth.Section);
+    expect(marks()).toEqual([false, true, true]);
+    n.see(['a'], Depth.List);
+    n.see(['a'], Depth.Section);
+    expect(marks()).toEqual([false, false, true]);
+    const again = new Newness();
+    again.load(JSON.parse(JSON.stringify(n.serialize())));
+    expect([again.isNew('a', Depth.List), again.isNew('a')]).toEqual([false, true]);
   });
 });
 

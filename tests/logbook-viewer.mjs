@@ -5,7 +5,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
-import { live, solve, trip } from './fill.mjs';
+import { leafThrough, live, solve, trip } from './fill.mjs';
 
 const [only, ...names] = process.argv.slice(2);
 const shots = resolve(process.env.SMOKE_SCREENSHOTS ?? 'dist/logbook-shots');
@@ -64,7 +64,7 @@ async function main() {
     const fill = {
       empty: `viewer.begin('naturalist')`,
       early: `(() => { viewer.begin('naturalist'); (${live})(0.12, 3); (${solve})('bare_banks', 1, true); const e = canopy.hud.expedition; viewer.at.day = 3; const p = canopy.scene.terrain.land.place('blowdown'); e.arrive('blowdown', { day: 3, season: 'spring', hour: 10, habitat: 'hardwood', elevationM: 400, x: p.x, z: p.z }); e.observe({ kind: 'evidence', id: 'snapped_trunk', day: 3, season: 'spring', hour: 10, habitat: 'hardwood', elevationM: 400, x: p.x, z: p.z }); for (const [id, n] of [['hermit_thrush', 2], ['raccoon', 1]]) for (let i = 0; i < n; i++) { const g = e.guide.sheet(id); e.sightings.note?.({ kind: 'fauna', id, day: 3, season: 'spring', hour: 6 + i, habitat: 'hardwood', elevationM: 400, x: 20, z: 30 }, g.marks.slice(0, 2 + i).map((m) => m.id)); } viewer.met.signs.length = 0; viewer.met.signs.push('barometer'); })()`,
-      full: `(() => { viewer.begin('naturalist'); viewer.at.day = 47; viewer.at.hour = 18.4; (${live})(0.8, 47); for (const id of ['bare_banks', 'tumbled_slope', 'house_field', 'travelling_stone', 'pine_wood', 'many_trunks', 'spring_garden', 'vanishing_pool', 'beech_climber', 'ridge_fire']) (${solve})(id, 30, id === 'house_field'); (${trip})('dawn_count', 0); (${trip})('one_tree', 0); canopy.hud.expedition.trips.take('frog_night', 24); viewer.learn(); })()`,
+      full: `(() => { viewer.begin('naturalist'); viewer.at.day = 47; viewer.at.hour = 18.4; (${live})(0.8, 47); for (const id of ['bare_banks', 'tumbled_slope', 'house_field', 'travelling_stone', 'pine_wood', 'many_trunks', 'spring_garden', 'vanishing_pool', 'beech_climber', 'ridge_fire']) (${solve})(id, 30, id === 'house_field'); (${trip})('dawn_count', 0); (${trip})('one_tree', 0); canopy.hud.expedition.trips.take('frog_night', 24); viewer.learn(); viewer.met.signs.length -= 2; (${leafThrough})(viewer.book); viewer.met.signs.push('smoke', 'crickets'); })()`,
       challenge: `(() => { viewer.begin('expedition'); canopy.sim.advanceDay(9); viewer.at.day = canopy.sim.day; })()`,
     };
     const pages = { empty: EMPTY, early: EARLY, full: FULL, challenge: { today: 'today', brook: 'brook', here: 'here' } };

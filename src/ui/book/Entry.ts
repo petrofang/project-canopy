@@ -67,7 +67,7 @@ export function entryPage(desk: Desk, e: CatalogueEntry, crumbs: Trail, history:
   return {
     crumbs,
     left: `<canvas class="lb-plate" data-sketch="${esc(e.key)}"></canvas>
-      <h2 class="lb-name" tabindex="-1" ${desk.item(`e:${e.key}:${level}`)}>${esc(e.name)} ${e.latin ? `<i>${esc(e.latin)}</i>` : ''}</h2>${faces(e, 'entry')}
+      <h2 class="lb-name" tabindex="-1">${esc(e.name)} ${e.latin ? `<i>${esc(e.latin)}</i>` : ''}</h2>${faces(e, 'entry')}
       <p>${desk.words.text(e.fieldMarks)}</p>${caution}${e.indicates ? `<h3>${means}</h3><p>${desk.words.text(e.indicates)}</p>` : ''}${prints}`,
     right: `<header class="lb-head"><ol class="lb-ladder">${ladder}</ol><span class="lb-quiet">${plural(d.count, 'record')}, ${plural(d.days, 'day')}</span></header>
       <div class="lb-charts"><figure>${seasonWheel(d, e.seasons)}<figcaption>Seasons</figcaption></figure><figure>${hourDial(d, e.active)}<figcaption>Hours</figcaption></figure>${e.kind === 'sky' ? '' : `<figure>${elevationBar(d, desk.ctx.elevationRange)}<figcaption>Height</figcaption></figure><figure><div class="bk-sheet"></div><figcaption>Where</figcaption></figure>`}</div>

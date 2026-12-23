@@ -61,14 +61,14 @@ export class Skills implements Section {
   }
 
   private tripKey(t: Trip): string {
-    return `t:${t.id}:${this.desk.ctx.expedition.trips.status(t.id) === 'done' ? 'done' : 'offered'}`;
+    return `t:${t.id}`;
   }
 
   items(): BookItem[] {
     const { crafts, offeredTrips } = this.desk.ctx.expedition;
     return [
       ...CRAFTS.flatMap((c) => (crafts.level(c.id) ? [{ key: `k:${c.id}:${crafts.level(c.id)}`, label: c.steps[crafts.level(c.id) - 1].title, route: `craft:${c.id}` }] : [])),
-      ...offeredTrips.map((t) => ({ key: this.tripKey(t), label: t.title, route: `trip:${t.id}` })),
+      ...offeredTrips.filter((t) => this.desk.ctx.expedition.trips.status(t.id) !== 'done').map((t) => ({ key: this.tripKey(t), label: t.title, route: `trip:${t.id}` })),
       ...this.lessons.map((l) => ({ key: `l:${l.key}`, label: l.title, route: lessonRoute(l.key) })),
     ];
   }
@@ -104,7 +104,7 @@ export class Skills implements Section {
   }
 
   private groupIsNew(list: readonly LessonPage[]): string {
-    return list.some((l) => this.desk.newness.isNew(`l:${l.key}`)) ? '<i class="bk-new" role="img" aria-label="new"></i>' : '';
+    return this.desk.dotFor(list.map((l) => `l:${l.key}`));
   }
 
   /* ---------- the head of the section ---------- */
@@ -115,7 +115,7 @@ export class Skills implements Section {
       const n = crafts.level(c.id);
       const next = crafts.next(c.id);
       const best = n ? c.steps[n - 1] : null;
-      return `<li>${go(`craft:${c.id}`, `<b>${esc(c.name)}${n ? this.desk.dot(`k:${c.id}:${n}`) : ''}</b><span class="pp-notches" role="img" aria-label="${words(n)} of ${words(c.steps.length)} steps">${c.steps.map((_, i) => `<i class="${i < n ? 'cut' : ''}"></i>`).join('')}</span>
+      return `<li ${n ? this.desk.item(`k:${c.id}:${n}`) : ''}>${go(`craft:${c.id}`, `<b>${esc(c.name)}${n ? this.desk.dot(`k:${c.id}:${n}`) : ''}</b><span class="pp-notches" role="img" aria-label="${words(n)} of ${words(c.steps.length)} steps">${c.steps.map((_, i) => `<i class="${i < n ? 'cut' : ''}"></i>`).join('')}</span>
         <span>${best ? `${esc(best.title)}${next ? `<em>. Next, ${esc(lower(next.title))}</em>` : ''}` : esc(c.about)}</span>`)}</li>`;
     }).join('');
     const all = this.lessons;
@@ -174,7 +174,7 @@ export class Skills implements Section {
     const begun = steps ? `${capital(words(steps))} of ${words(t.steps.length)} done` : 'Begun';
     const note = trips.hand === t.id ? 'In hand' : status === 'done' ? 'Done' : status === 'under_way' ? begun : this.season(t);
     const key = this.tripKey(t);
-    return `<li class="${status}" ${this.desk.item(key)}>${go(`trip:${t.id}`, `<b>${esc(t.title)}${this.desk.dot(key)}</b><span class="lb-lead"></span><span class="lb-count">${note}</span>`)}</li>`;
+    return `<li class="${status}" ${this.desk.item(key)}>${go(`trip:${t.id}`, `<b>${esc(t.title)}${status === 'done' ? '' : this.desk.dot(key)}</b><span class="lb-lead"></span><span class="lb-count">${note}</span>`)}</li>`;
   }
 
   private tripsPage(): Spread {

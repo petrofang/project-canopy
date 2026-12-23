@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, launch, sleep, waitFor } from './browser.mjs';
-import { live, solve, trip } from './fill.mjs';
+import { leafThrough, live, solve, trip } from './fill.mjs';
 
 const out = process.argv[2] ?? 'dist/book-tour';
 mkdirSync(out, { recursive: true });
@@ -98,11 +98,16 @@ async function main() {
   const mean = (list) => (list.reduce((a, b) => a + b, 0) / list.length).toFixed(1);
   console.log(`    ${rows.length} questions. Before: ${both.length} answered, ${mean(both.map((r) => r.before))} steps on average. Now: ${rows.filter((r) => r.answered).length} answered, ${mean(rows.map((r) => r.after))}.`);
 
+  // A book in use: leafed through already, with one thing come since.
+  await js(`(${leafThrough})(canopy.hud.logbook); canopy.hud.hidePause(); canopy.hud.noticeSign('smoke')`);
+  const drawn = () => waitFor(() => js(`![...document.querySelectorAll('.lb-spread canvas[data-sketch]:not([data-drawn])')].some((c) => c.clientWidth)`), 10000, 'the drawings');
   for (const [w, h] of [[1920, 1080], [1280, 720]]) {
     await size(w, h);
     for (const [name, route] of [['today', 'today'], ['nature', 'nature'], ['reach', 'place:reach'], ['brook', 'brook']]) {
       await js(`canopy.hud.logbook.open('${route}')`);
-      await sleep(900);
+      if (name === 'nature') await shot(`game-nature-at-once-${h}`);
+      await drawn();
+      await sleep(400);
       await shot(`game-${name}-${h}`);
     }
     await js(`document.querySelector('.bk-help').click()`);
