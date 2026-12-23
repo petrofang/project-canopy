@@ -387,9 +387,8 @@ export class HudController {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyV') this.study.looking = false;
-      if (e.code === 'KeyE') this.letGo();
+      if (!this.wayfinding.keyUp(e) && e.code === 'KeyE') this.letGo();
       this.tent.keyUp(e.code);
-      this.wayfinding.keyUp(e);
       this.glasses.keyUp(e);
     });
     window.addEventListener('blur', () => (this.study.looking = false));
@@ -951,6 +950,7 @@ export class HudController {
     this.notices.update(attention);
     this.tent.update(dt);
     this.mapDesk.update(dt);
+    if (attention === 'covered' || this.sleeping || this.tent.previewing) this.wayfinding.still();
     this.wayfinding.update(dt);
     this.trailcam.update(dt);
     this.glasses.update();
