@@ -115,7 +115,8 @@ export class Roll {
   /** Draws everything afresh where it lies, as when the ground in front of the player has changed. */
   redraw(): void {
     if (!this.layout) return;
-    this.body.innerHTML = this.layout.html();
+    // They are unpacked already, and must not blink.
+    this.body.innerHTML = this.layout.html().replaceAll('decoding="async"', 'decoding="sync"');
     this.measure();
     if (this.at) this.mark(this.at);
   }

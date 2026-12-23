@@ -2,6 +2,7 @@ import type { Expedition } from '../../nature/Expedition';
 import { identifyRange, type FieldTool, type FocusTarget } from '../../nature/Field';
 import type { GrownTree } from '../../nature/Forest';
 import type { TorchMode } from '../../nature/NightSight';
+import { TOOLS } from '../../nature/Toolkit';
 import { SIGN_STATES } from '../../nature/TrackReading';
 import type { GroundTarget, SceneManager } from '../../world/SceneManager';
 import { MARKS, TALL_EVIDENCE } from '../FieldTools';
@@ -10,7 +11,7 @@ import { ALWAYS, carriedByKey, carriedItem, isAlways, loopKey, type AlwaysId } f
 import { Tact, offerFor, type Offer, type Sight } from './offers';
 import { picture } from './pictures';
 import { Roll, rollEm, type Layout } from './Roll';
-import { TRAY, fit, purpose, worth } from './tray';
+import { KIT_OPTIONS, TRAY, fit, purpose, worth } from './tray';
 
 /** Loops sewn into the canvas, one for each tool there is to earn. */
 const LOOPS = 10;
@@ -61,6 +62,8 @@ export class Pack {
   private readonly fresh = new Set<string>();
   /** Not yet seen in the pack since it was earned. */
   private readonly unseen = new Set<string>();
+  /** Kept so that the browser does not forget them. */
+  private readonly shelf: HTMLImageElement[] = [];
   private offer: Offer | null = null;
   private timer = 0;
   private plotKey = '';
@@ -73,12 +76,26 @@ export class Pack {
     this.chip = document.createElement('div');
     this.chip.className = 'pk-offer';
     root.append(this.chip, this.corner);
+    this.unwrap();
     roll.onToggle = (open) => {
       hooks.rustle();
       if (open) hooks.toolbar.tuck();
       else if (hooks.toolbar.selected === 'kit') hooks.toolbar.reveal('strip');
       root.classList.toggle('pack-dark', hooks.scene.atmosphere.night > DARK);
     };
+  }
+
+  /** Fetches and unpacks every picture while nobody is waiting for one, so that the first look is as quick as the rest. */
+  private unwrap(): void {
+    const shelf = document.createElement('div');
+    const em = rollEm();
+    shelf.innerHTML = [
+      ...[...ALWAYS, ...TOOLS].map((c) => picture(c.id, { size: Math.round(em * 5.3) })),
+      ...(['white', 'red'] as const).map((state) => picture('flashlight', { size: Math.round(em * 5.3), state })),
+      ...KIT_OPTIONS.map((o) => picture(o.id, { size: Math.round(em * 4.2) })),
+    ].join('');
+    this.shelf.push(...shelf.querySelectorAll('img'));
+    for (const img of this.shelf) void img.decode().catch(() => undefined);
   }
 
   get isOpen(): boolean {
@@ -163,7 +180,7 @@ export class Pack {
 
   private packHtml(offered: string | undefined): string {
     const tools = this.hooks.toolbar.carried;
-    const size = Math.round(rollEm() * 4.6);
+    const size = Math.round(rollEm() * 5.3);
     const torch = this.hooks.scene.flashlight.mode;
     const cell = (id: string) => {
       const c = carriedItem(id, tools)!;

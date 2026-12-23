@@ -44,12 +44,14 @@
 .pk-pocket { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; background: linear-gradient(rgba(20, 12, 4, 0.26), rgba(20, 12, 4, 0.12)); outline: 1.5px dashed rgba(217, 199, 150, 0.5); outline-offset: -0.12em; }
 .pk-loops { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pk-cell { position: relative; height: 7.35em; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: 0.35em; }
-.pk-pic { position: absolute; left: 50%; top: 0.35em; width: 4.7em; height: 4.7em; margin-left: -2.35em; filter: drop-shadow(0.12em 0.2em 0.16em rgba(0, 0, 0, 0.55)); transition: transform 0.12s; }
+/* A little light behind each, so that dark leaves and dark leather stand out from the cloth. */
+.pk-cell:not(.empty) { background: radial-gradient(circle at 50% 38%, rgba(255, 240, 200, 0.2), transparent 60%); }
+.pk-pic { position: absolute; left: 50%; top: 0.15em; width: 5.3em; height: 5.3em; margin-left: -2.65em; filter: drop-shadow(0.12em 0.2em 0.16em rgba(0, 0, 0, 0.55)); transition: transform 0.12s; }
 .pk-pic > *, .pk-pic > .pack-picture { width: 100% !important; height: 100% !important; display: block; }
-.pk-strap { position: absolute; left: 50%; top: 3.5em; width: 5.4em; height: 0.62em; margin-left: -2.7em; border-radius: 0.12em;
+.pk-strap { position: absolute; left: 50%; top: 4.62em; width: 5.2em; height: 0.55em; margin-left: -2.6em; border-radius: 0.12em;
   background: radial-gradient(circle at 0.36em 50%, #f0d695 0 0.1em, #7d5b26 0.17em, transparent 0.2em), radial-gradient(circle at calc(100% - 0.36em) 50%, #f0d695 0 0.1em, #7d5b26 0.17em, transparent 0.2em), linear-gradient(rgba(255, 225, 170, 0.28), transparent 40%, rgba(0, 0, 0, 0.42)), var(--pk-leather, none), #5e3a22;
   box-shadow: 0 0.14em 0.22em rgba(0, 0, 0, 0.55); }
-.pk-cell.empty .pk-strap { top: 3em; opacity: 0.82; box-shadow: 0 0.3em 0.35em rgba(0, 0, 0, 0.45); }
+.pk-cell.empty .pk-strap { top: 3.4em; opacity: 0.82; box-shadow: 0 0.3em 0.35em rgba(0, 0, 0, 0.45); }
 .pk-cell.empty::before { content: ''; position: absolute; left: 50%; top: 0.9em; width: 3.9em; height: 4.4em; margin-left: -1.95em; border-radius: 0.5em; background: radial-gradient(closest-side, rgba(20, 12, 4, 0.2), transparent); }
 .pk-cell b { position: relative; z-index: 1; max-width: 100%; padding: 0.02em 0.4em 0.06em; font: 400 0.88em/1.42 var(--hand); color: #2b2218; text-align: center; white-space: nowrap; border-radius: 0.12em;
   background: var(--pk-linen, none), #ded0ac; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); transform: rotate(-0.7deg); }
@@ -137,4 +139,3 @@
   .pk-roll, .pk-roll *, .pk-roll .pk-sheet, .pk-roll.open .pk-sheet, .pk-corner, .pk-offer { transition: none !important; animation: none !important; }
   .pk-bolt { display: none; }
 }
-.pack-picture:empty { border-radius: 28%; background: linear-gradient(140deg, #c9ad7a, #6b4c2c); }
