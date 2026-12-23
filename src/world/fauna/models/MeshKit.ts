@@ -38,7 +38,7 @@ export interface Paint {
   /** Marking colour, shown where `d` > 0. `d` is a signed distance, so edges stay sharp on coarse meshes. */
   m?: Rgb;
   d?: number;
-  /** 0 matt fur – 1 wet eye. */
+  /** 0 matt – 1 wet eye. Negative values are fur: matt, with that much soft sheen on guard hairs at grazing light. */
   gloss?: number;
   /** Fine hair or feather texture. */
   grain?: number;
@@ -58,6 +58,16 @@ export interface SurfacePoint {
   x: number;
   y: number;
   z: number;
+}
+
+/** What blending one part into its neighbours changes about a vertex. */
+export interface Adjusted {
+  p?: V3;
+  paint?: Paint;
+  w?: Weights;
+  /** Shading normal and how far (0 – 1) it replaces the mesh normal. */
+  n?: V3;
+  nw?: number;
 }
 
 export type PaintFn = (p: SurfacePoint) => Paint;
@@ -323,20 +333,33 @@ export class MeshKit {
 
   /** Smooth normals over one part, welding coincident vertices along texture seams. */
   private smooth(fromVertex: number, fromIndex: number): void {
-    const acc = new Map<string, V3>();
-    const key = (i: number) => this.p(i).map((c) => Math.round(c * 1e6)).join();
+    const count = this.vertexCount - fromVertex;
+    const ids = new Map<string, number>();
+    const weld = new Int32Array(count);
+    for (let v = 0; v < count; v++) {
+      const o = (fromVertex + v) * 3;
+      const key = `${Math.round(this.pos[o] * 1e6)},${Math.round(this.pos[o + 1] * 1e6)},${Math.round(this.pos[o + 2] * 1e6)}`;
+      let id = ids.get(key);
+      if (id === undefined) ids.set(key, (id = v));
+      weld[v] = id;
+    }
+    const acc = new Float64Array(count * 3);
     for (let i = fromIndex; i < this.idx.length; i += 3) {
-      const [a, b, c] = [this.idx[i], this.idx[i + 1], this.idx[i + 2]];
+      const a = this.idx[i];
+      const b = this.idx[i + 1];
+      const c = this.idx[i + 2];
       const n = cross(sub(this.p(b), this.p(a)), sub(this.p(c), this.p(a)));
       for (const v of [a, b, c]) {
-        const k = key(v);
-        const s = acc.get(k) ?? [0, 0, 0];
-        acc.set(k, [s[0] + n[0], s[1] + n[1], s[2] + n[2]]);
+        const o = weld[v - fromVertex] * 3;
+        acc[o] += n[0];
+        acc[o + 1] += n[1];
+        acc[o + 2] += n[2];
       }
     }
-    for (let v = fromVertex; v < this.vertexCount; v++) {
-      const n = unit(acc.get(key(v)) ?? [0, 1, 0]);
-      for (let k = 0; k < 3; k++) this.nor[v * 3 + k] = n[k];
+    for (let v = 0; v < count; v++) {
+      const o = weld[v] * 3;
+      const n = unit([acc[o], acc[o + 1], acc[o + 2]]);
+      for (let k = 0; k < 3; k++) this.nor[(fromVertex + v) * 3 + k] = n[k];
     }
   }
 
@@ -352,9 +375,9 @@ export class MeshKit {
 
   /**
    * Skins a loft with quads. `rings` is the number of rings per station interval (one number, or one per
-   * interval); `displace` adds relief along the surface normal.
+   * interval); `adjust` may move, repaint, reweight or relight each vertex, to blend parts together.
    */
-  loft(loft: Loft, seg: number, rings: number | readonly number[], paint: PaintFn, displace?: (p: SurfacePoint) => number): Loft {
+  loft(loft: Loft, seg: number, rings: number | readonly number[], paint: PaintFn, adjust?: (p: SurfacePoint) => Adjusted): Loft {
     const v0 = this.vertexCount;
     const i0 = this.idx.length;
     const ts: number[] = [];
@@ -371,6 +394,7 @@ export class MeshKit {
     const around = Math.max(1, Math.round(girth / this.tile));
     let u = 0;
     let prev: V3 | null = null;
+    const lit: Array<[number, V3, number]> = [];
     const point = (t: number, a: number, q: V3): SurfacePoint => {
       const wrapped = a > Math.PI ? a - Math.PI * 2 : a;
       return { t, s: Math.abs(wrapped) / Math.PI, side: Math.abs(Math.sin(a)) < 1e-6 ? 0 : Math.sign(wrapped), x: q[0], y: q[1], z: q[2] };
@@ -387,10 +411,11 @@ export class MeshKit {
       for (let k = 0; k <= seg; k++) {
         const a = Math.PI + (k / seg) * Math.PI * 2;
         const ang = a % (Math.PI * 2);
-        let q = loft.at(t, ang);
+        const q = loft.at(t, ang);
         const sp = point(t, ang, q);
-        if (displace) q = loft.at(t, ang, displace(sp));
-        this.vertex(q, u, (k / seg) * around, paint(sp), loft.weights(t));
+        const fix = adjust?.(sp);
+        const v = this.vertex(fix?.p ?? q, u, (k / seg) * around, fix?.paint ?? paint(sp), fix?.w ?? loft.weights(t));
+        if (fix?.n) lit.push([v, fix.n, fix.nw ?? 1]);
       }
     });
     const row = seg + 1;
@@ -412,6 +437,10 @@ export class MeshKit {
       }
     }
     this.finishSolid(v0, i0);
+    for (const [v, n, w] of lit) {
+      const m = unit([0, 1, 2].map((k) => this.nor[v * 3 + k] * (1 - w) + n[k] * w) as V3);
+      for (let k = 0; k < 3; k++) this.nor[v * 3 + k] = m[k];
+    }
     return loft;
   }
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, clamp, float, fwidth, max, mix, normalView, positionViewDirection, smoothstep, texture, uv, vec3 } from 'three/tsl';
+import { attribute, clamp, float, fwidth, max, mix, normalView, normalWorld, positionViewDirection, smoothstep, texture, uv, vec3 } from 'three/tsl';
 
 const SIZE = 256;
 
@@ -101,8 +101,19 @@ export function animalMaterials(): AnimalMaterials {
   const n = paintNodes(tex);
   // Hair and feather tips catch light at grazing angles, which keeps silhouettes soft.
   const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(3);
-  body.colorNode = n.color.mul(rim.mul(float(1).sub(n.gloss)).mul(0.45).add(1));
-  body.roughnessNode = float(0.96).sub(n.gloss.mul(0.88));
+  const gloss = n.gloss.max(0);
+  const sheen = n.gloss.negate().max(0);
+  // Fur (negative gloss) scatters light back from its guard hairs, so even black coats keep their form in shade.
+  const facing = normalView.dot(positionViewDirection).abs();
+  const halo = float(1).sub(facing).pow(1.6).mul(sheen);
+  // Guard hairs lying along the back mirror the sky.
+  const sky = normalWorld.y.mul(0.5).add(0.5).pow(2).mul(sheen);
+  body.colorNode = n.color.mul(rim.mul(float(1).sub(gloss)).mul(0.45).add(1)).add(mix(n.color, vec3(0.17, 0.145, 0.12), 0.6).mul(halo)).add(vec3(0.018, 0.015, 0.012).mul(sky));
+  // Dark pelts would sink into flat silhouettes under trees. Raising only the indirect light they return, most
+  // along the back, models them in shade, leaves sunlit coats alone and still goes dark at night.
+  const dark = smoothstep(0.03, 0.22, n.color.dot(vec3(0.3, 0.55, 0.15))).oneMinus();
+  body.aoNode = sky.mul(2).add(halo.mul(1.1)).add(sheen.mul(0.35)).mul(dark).add(1);
+  body.roughnessNode = float(0.96).sub(gloss.mul(0.88)).sub(sheen.mul(0.22));
 
   const glass = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false });
   const g = paintNodes(tex);

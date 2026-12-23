@@ -1,7 +1,11 @@
-import { clamp01, Loft, MeshKit, mixRgb, ramp, rgb, type BuiltModel, type Paint, type PaintFn, type Rgb, type Station, type TubePoint, type V3, type Weights } from './MeshKit';
+import { Flesh, loftField, mixPaint, type Mound, type Part } from './flesh';
+import { clamp01, Loft, MeshKit, mixRgb, ramp, rgb, tubeStations, type Adjusted, type BuiltModel, type Paint, type PaintFn, type Rgb, type Station, type SurfacePoint, type TubePoint, type V3, type Weights } from './MeshKit';
 import { gait, glance, pulse, type AnimalModel, type Animator } from './Rig';
 
 export const EYE: Paint = { c: rgb(0x0d0906), gloss: 0.92 };
+
+/** Matt coat with a soft sheen along the guard hairs. */
+export const fur = (c: Rgb, extra: Omit<Paint, 'c'> = {}): Paint => ({ c, grain: 0.24, gloss: -0.6, ...extra });
 
 export interface LegSpec {
   x: number;
@@ -9,10 +13,11 @@ export interface LegSpec {
   pts: ReadonlyArray<readonly [number, number, number, number, number?]>;
   /** Points at which the second and third bone take over (stifle and hock, or elbow and wrist). */
   joints: [number, number];
-  /** Foot pad ellipsoid radii and its forward offset; omitted for hooves. */
-  paw?: { r: V3; z: number; y?: number };
+  /** Sole reaching forward from the ankle: length, half width, height, heel behind the ankle. Hoofed legs have none. */
+  foot?: { len: number; w: number; h: number; heel?: number };
+  /** Width of the fillet that melts the limb into the trunk. */
+  blend: number;
   paint: PaintFn;
-  pawPaint?: PaintFn;
 }
 
 export interface EarSpec {
@@ -30,6 +35,8 @@ export interface EarSpec {
   outer: Rgb;
   inner: Rgb;
   tip?: Rgb;
+  /** Depth of the cup relative to the width. */
+  cup?: number;
 }
 
 export interface QuadSpec {
@@ -44,11 +51,13 @@ export interface QuadSpec {
   legSeg?: number;
   rings?: number | readonly number[];
   paint: PaintFn;
+  /** Muscles, ruffs and cheeks melted into the trunk. */
+  mounds?: readonly Mound[];
   fore: LegSpec;
   hind: LegSpec;
-  tail: { pts: readonly TubePoint[]; seg?: number; paint: PaintFn } | null;
+  tail: { pts: readonly TubePoint[]; seg?: number; rings?: number; blend?: number; paint: PaintFn };
   ear: EarSpec;
-  eye: { at: [number, number]; r: number; ring?: Rgb };
+  eye: { at: [number, number]; r: number; ring?: Rgb; lift?: number };
   tile: number;
   extra?: (k: MeshKit, body: Loft) => void;
 }
@@ -66,22 +75,64 @@ function ear(k: MeshKit, e: EarSpec, s: number, bone: string): void {
   const front: V3 = [s * co * st, sb * co * ct - so * st, cb * ct];
   const paint =
     (c: Rgb) =>
-    (u: number): Paint => ({ c: e.tip ? mixRgb(c, e.tip, ramp(0.45, 0.68, u)) : c, grain: 0.35 });
+    (u: number, v: number): Paint =>
+      fur(mixRgb(e.tip ? mixRgb(c, e.tip, ramp(0.45, 0.68, u)) : c, e.outer, c === e.inner ? ramp(0.7, 1, Math.abs(v * 2 - 1)) * 0.7 : 0));
   k.sheet(
-    3,
-    2,
+    4,
+    4,
     (u, v) => {
-      const half = e.w * (e.round > 0.5 ? Math.sqrt(Math.max(0, 1 - (u * 0.97) ** 2.6)) : (1 - u) ** 0.75 * (0.8 + 0.7 * u)) * (0.75 + 0.25 * Math.min(1, u * 4));
+      const taper = e.round > 0.5 ? Math.sqrt(Math.max(0, 1 - (u * 0.985) ** 2.8)) : (1 - u) ** 0.62 * (0.82 + 0.62 * u);
+      const half = e.w * taper * (0.62 + 0.38 * Math.min(1, u * 3));
       const c = v * 2 - 1;
-      // Cupped forward along the midline.
-      const cup = -(1 - c * c) * e.w * 0.8 * (1 - u * 0.7);
-      return [0, 1, 2].map((i) => [x * s, y, z][i] + up[i] * e.h * u + side[i] * c * half + front[i] * cup) as V3;
+      // Rolled into a funnel at the base, opening towards the tip.
+      const cup = -(1 - c * c) * e.w * (e.cup ?? 0.85) * (1 - u * 0.75);
+      return [0, 1, 2].map((i) => [x * s, y, z][i] + up[i] * e.h * (u * 1.25 - 0.25) + side[i] * c * half + front[i] * cup) as V3;
     },
     bone,
     front,
     paint(e.inner),
     paint(e.outer),
   );
+}
+
+/** Shrinks a ring towards its centre and the midline. */
+const core = (s: Station): Station => {
+  const cz = (s[0] + s[2]) / 2;
+  const cy = (s[1] + s[3]) / 2;
+  return [cz + (s[0] - cz) * 0.3, cy + (s[1] - cy) * 0.3, cz + (s[2] - cz) * 0.3, cy + (s[3] - cy) * 0.3, s[4] * 0.3, (s[5] ?? 0) * 0.6];
+};
+
+/** Ankle-to-toe rings that turn a leg into a flat foot without a seam. */
+function footStations(leg: LegSpec, s: number): Station[] {
+  if (!leg.foot) return [];
+  const p = leg.pts[leg.pts.length - 1];
+  const [z, y, r, w] = p;
+  const x = s * (p[4] ?? leg.x);
+  const { len, w: fw, h, heel = 0 } = leg.foot;
+  return [
+    [z + r * 1.15, Math.max(h, y * 0.7), z - r - heel, y * 0.35, (w + fw) / 2, x],
+    [z + r + (len - r) * 0.42, h, z - r * 0.6 - heel * 0.7, 0.0, fw * 0.96, x],
+    [z + r + (len - r) * 0.78, h * 0.78, z + len * 0.55, 0, fw, x],
+    [z + len, h * 0.46, z + len * 0.95, h * 0.1, fw * 0.62, x],
+  ];
+}
+
+const SIDES = [['L', 1], ['R', -1]] as const;
+
+const blendWeights = (a: Weights, b: Weights, t: number): Weights => {
+  const out = new Map<string, number>();
+  for (const [w, k] of [[a, 1 - t], [b, t]] as const) for (const [n, v] of w) if (v * k > 0.003) out.set(n, (out.get(n) ?? 0) + v * k);
+  return [...out].sort((p, q) => q[1] - p[1]).slice(0, 4);
+};
+
+interface Limb extends Part {
+  loft: Loft;
+  paint: PaintFn;
+  /** Bone names on the left and right. */
+  names: { L: string; R: string };
+  /** Station by which the limb moves entirely on its own bones. */
+  free: number;
+  width: number;
 }
 
 export function buildQuad(q: QuadSpec, lengthCm: number): BuiltModel {
@@ -96,23 +147,19 @@ export function buildQuad(q: QuadSpec, lengthCm: number): BuiltModel {
   k.bone('chest', 'hips', 0, cy, cz);
   k.bone('neck', 'chest', 0, ny, nz);
   k.bone('head', 'neck', 0, hy, hz);
-  for (const [n, s] of [['L', 1], ['R', -1]] as const) k.bone(`ear${n}`, 'head', s * q.ear.at[0], q.ear.at[1], q.ear.at[2]);
-  const tailPts = q.tail?.pts ?? [];
-  const tailBones: string[] = [];
-  if (q.tail) {
-    const n = tailPts.length;
-    for (let i = 0; i < 3; i++) {
-      const p = tailPts[Math.min(n - 1, Math.round((i * (n - 1)) / 3))];
-      k.bone(`tail${i + 1}`, i ? `tail${i}` : 'hips', 0, p[1], p[2]);
-    }
-    tailPts.forEach((_, i) => tailBones.push(`tail${Math.min(3, 1 + Math.floor((i * 3) / (n - 1) + 0.01))}`));
+  for (const [n, s] of SIDES) k.bone(`ear${n}`, 'head', s * q.ear.at[0], q.ear.at[1], q.ear.at[2]);
+  const tailPts = q.tail.pts;
+  for (let i = 0; i < 3; i++) {
+    const p = tailPts[Math.min(tailPts.length - 1, Math.round((i * (tailPts.length - 1)) / 3))];
+    k.bone(`tail${i + 1}`, i ? `tail${i}` : 'hips', 0, p[1], p[2]);
   }
+  const tailBones = tailPts.map((_, i) => `tail${Math.min(3, 1 + Math.floor((i * 3) / (tailPts.length - 1) + 0.01))}`);
   const legs = [
     ['f', q.fore, 'chest'],
     ['h', q.hind, 'hips'],
   ] as const;
   for (const [f, leg, parent] of legs) {
-    for (const [n, s] of [['L', 1], ['R', -1]] as const) {
+    for (const [n, s] of SIDES) {
       [0, ...leg.joints].forEach((pi, i) => {
         const p = leg.pts[pi];
         k.bone(`${f}${n}${i + 1}`, i ? `${f}${n}${i}` : parent, s * (p[4] ?? leg.x), p[1], p[0]);
@@ -123,38 +170,89 @@ export function buildQuad(q: QuadSpec, lengthCm: number): BuiltModel {
   // Joints bend over several rings, so a lowered neck curves instead of folding.
   const names = q.st.map((_, i): string | Weights => {
     if (i === q.chest - 1) return [['hips', 0.75], ['chest', 0.25]];
-    if (i === q.neck - 1) return [['chest', 0.72], ['neck', 0.28]];
-    if (i === q.neck) return [['chest', 0.35], ['neck', 0.65]];
+    if (i === q.chest) return [['hips', 0.3], ['chest', 0.7]];
+    if (i === q.neck - 1) return [['chest', 0.78], ['neck', 0.22]];
+    if (i === q.neck) return [['chest', 0.4], ['neck', 0.6]];
     if (i === q.head - 1) return [['neck', 0.8], ['head', 0.2]];
     return i < q.chest ? 'hips' : i < q.neck ? 'chest' : i < q.head ? 'neck' : 'head';
   });
-  const body = k.loft(new Loft(q.st, names), q.seg ?? 14, q.rings ?? 1, q.paint);
 
-  for (const [f, leg] of legs) {
-    for (const [n, s] of [['L', 1], ['R', -1]] as const) {
-      const bones = leg.pts.map((_, i) => `${f}${n}${i < leg.joints[0] ? 1 : i < leg.joints[1] ? 2 : 3}`);
-      const limb = leg.pts.map((p) => [s * (p[4] ?? leg.x), p[1], p[0], p[2], p[3]] as const);
-      // The haunch or shoulder rounds off inside the trunk instead of ending in a visible rim.
-      const [a, b] = limb;
-      const run = (a[3] * 0.5) / Math.hypot(a[1] - b[1], a[2] - b[2]);
-      const cap = [a[0] * 0.45, a[1] + (a[1] - b[1]) * run, a[2] + (a[2] - b[2]) * run, a[3] * 0.5, a[4] * 0.3] as const;
-      k.tube([cap, ...limb], [bones[0], ...bones], q.legSeg ?? 7, 1, (p) => leg.paint({ ...p, t: Math.max(0, p.t - 1) }));
-      if (leg.paw) {
-        const p = leg.pts[leg.pts.length - 1];
-        const { r, z, y = r[1] * 0.9 } = leg.paw;
-        k.blob([s * (p[4] ?? leg.x), y, p[0] + z], r, `${f}${n}3`, 6, 4, leg.pawPaint ?? leg.paint);
-      }
+  // The trunk, legs and tail are separate tubes whose skins are all pulled onto one shared, filleted surface.
+  const trunk = new Loft(q.st, names);
+  const limb = (f: string, leg: LegSpec, n: 'L' | 'R', s: number, tuck = false): Loft => {
+    const st = [...tubeStations(leg.pts.map((p) => [s * (p[4] ?? leg.x), p[1], p[0], p[2], p[3]] as const)), ...footStations(leg, s)];
+    // The drawn limb starts from a small core buried in the trunk, whose own skin carries the haunch.
+    if (tuck) st[0] = core(st[0]);
+    return new Loft(st, st.map((_, i) => `${f}${n}${i < leg.joints[0] ? 1 : i < leg.joints[1] ? 2 : 3}`));
+  };
+  const limbs: Limb[] = legs.map(([f, leg]) => {
+    const loft = limb(f, leg, 'L', 1);
+    return { loft, field: loftField(loft), k: leg.blend, paint: leg.paint, names: { L: `${f}L1`, R: `${f}R1` }, free: leg.joints[0], width: leg.pts[0][3] };
+  });
+  const tail = new Loft(tubeStations(tailPts), tailBones);
+  limbs.push({ loft: tail, field: loftField(tail), k: q.tail.blend ?? tailPts[0][3] * 0.8, paint: q.tail.paint, names: { L: 'tail1', R: 'tail1' }, free: 1.2, width: 0 });
+  const flesh = new Flesh(loftField(trunk), limbs, q.mounds ?? []);
+  const e = q.fore.blend * 0.06;
+
+  const spot = (p: V3, t: number, a: number): SurfacePoint => ({ t, s: Math.abs(a) / Math.PI, side: Math.sign(p[0]) * (Math.sign(a) || 1), x: p[0], y: p[1], z: p[2] });
+  /** Coat and bones at a point of the shared skin where a limb meets the trunk; the same from either side. */
+  const join = (l: Limb, p: V3, home: Weights, own: Weights, coat: Paint): Pick<Adjusted, 'paint' | 'w'> => {
+    const on = l.field(p);
+    const body = flesh.trunk(p);
+    const reach = ramp(l.k * 0.85, l.k * 0.02, on.d);
+    const apart = l.width ? ramp(0, l.width * 0.6, Math.abs(p[0])) : 1;
+    const free = 0.1 + 0.9 * ramp(0, l.free, on.t);
+    return { w: blendWeights(home, own, reach * free * apart), paint: mixPaint(coat, l.paint(spot(p, on.t, on.a)), ramp(l.k * 0.05, l.k * 0.5, body.d) * reach) };
+  };
+
+  k.loft(trunk, q.seg ?? 16, q.rings ?? 2, q.paint, (sp): Adjusted => {
+    const p: V3 = [sp.x, sp.y, sp.z];
+    const near = limbs.filter((l) => l.field(p, l.k * 1.3).d < l.k * 1.3);
+    if (!near.length && !q.mounds?.length) return {};
+    const fit = flesh.settle(p, flesh.trunk(p).d, e);
+    let w = trunk.weights(sp.t);
+    let coat = q.paint({ ...sp, x: fit.p[0], y: fit.p[1], z: fit.p[2] });
+    for (const l of near) {
+      const j = join(l, fit.p, w, [[l.names[sp.x >= 0 ? 'L' : 'R'], 1]], coat);
+      w = j.w!;
+      coat = j.paint!;
     }
-  }
-  if (q.tail) k.tube(tailPts, tailBones, q.tail.seg ?? 7, 1, q.tail.paint);
+    return { p: fit.p, n: fit.n, nw: near.length || fit.moved > e ? 1 : 0, w, paint: coat };
+  });
+
+  const weld = (l: Limb, loft: Loft, n: 'L' | 'R') => (sp: SurfacePoint): Adjusted => {
+    const p: V3 = [sp.x, sp.y, sp.z];
+    const body = flesh.trunk(p);
+    const free = 0.1 + 0.9 * ramp(0, l.free, sp.t);
+    const own = sp.t < l.free ? ([[l.names[n], 1]] as Weights) : loft.weights(sp.t);
+    const w = blendWeights(trunk.weights(body.t), own, free);
+    // Deep inside the trunk nothing shows, but its coat is carried in so no stray colour bleeds through the join.
+    if (body.d < -l.k * 0.8) return { w, paint: q.paint(spot(p, body.t, body.a)) };
+    if (body.d > l.k * 1.3) return { w: sp.t < l.free ? w : undefined };
+    const fit = flesh.settle(p, l.field(p).d, e);
+    const at = flesh.trunk(fit.p);
+    // Where the trunk already covers this spot, lie a hair beneath it.
+    const sink = l.k * 0.05 * ramp(l.k * 0.35, 0, at.d);
+    const under = fit.p.map((c, i) => c - fit.n[i] * sink) as V3;
+    return { p: under, n: fit.n, nw: ramp(l.k * 1.3, l.k * 0.6, body.d), w, paint: join(l, fit.p, w, own, q.paint(spot(fit.p, at.t, at.a))).paint };
+  };
+  legs.forEach(([f, leg], i) => {
+    for (const [n, s] of SIDES) {
+      const loft = limb(f, leg, n, s, true);
+      k.loft(loft, q.legSeg ?? 8, 1, leg.paint, weld(limbs[i], loft, n));
+    }
+  });
+  k.loft(tail, q.tail.seg ?? 8, q.tail.rings ?? 1, q.tail.paint, weld(limbs[2], tail, 'L'));
+
   ear(k, q.ear, 1, 'earL');
   ear(k, q.ear, -1, 'earR');
-  const e = body.find(q.eye.at[0], q.eye.at[1], q.head);
+  const at = trunk.find(q.eye.at[0], q.eye.at[1], q.head);
+  const lift = q.eye.lift ?? 0;
   for (const s of [1, -1]) {
-    if (q.eye.ring) k.patch(body, e.t, s * e.a, q.eye.r * 1.32, { c: q.eye.ring }, { n: 8, lift: q.eye.r * 0.08, stretch: 1.2 });
-    k.patch(body, e.t, s * e.a, q.eye.r, EYE, { n: 8, lift: q.eye.r * 0.2, dome: 0.4, stretch: 1.15 });
+    if (q.eye.ring) k.patch(trunk, at.t, s * at.a, q.eye.r * 1.35, fur(q.eye.ring), { n: 8, lift: lift + q.eye.r * 0.1, stretch: 1.25 });
+    k.patch(trunk, at.t, s * at.a, q.eye.r, EYE, { n: 8, lift: lift + q.eye.r * 0.22, dome: 0.4, stretch: 1.2 });
   }
-  q.extra?.(k, body);
+  q.extra?.(k, trunk);
   return k.build();
 }
 

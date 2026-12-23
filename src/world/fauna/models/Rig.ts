@@ -29,7 +29,7 @@ export interface AnimalModel {
   /** How fast poses blend (1/s). */
   blend?: number;
   /** Seasonal coat or antlers, for species whose looks change through the year. */
-  variant?: (season: Season) => string;
+  variant?: (season: Season, seed: number) => string;
   /** Position (body lengths) of a light organ. */
   lantern?: [number, number, number];
 }
