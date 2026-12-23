@@ -61,7 +61,8 @@ interface Session {
   asked: string | null;
   /** Mark just written, to be seen being written once. */
   fresh: string | null;
-  told: string;
+  /** How plainly that mark shows. */
+  clear: number;
 }
 
 export class IdentifyPanel {
@@ -126,6 +127,11 @@ export class IdentifyPanel {
     return unknown ? 0 : null;
   }
 
+  /** The field glasses, where the scene has them. */
+  private get glasses(): { raised: boolean; sharpAt(distance: number): number } | undefined {
+    return (this.scene as { binoculars?: { raised: boolean; sharpAt(distance: number): number } }).binoculars;
+  }
+
   private resolve(id: string): string {
     return this.expedition.logbook.entry(id, 'fauna')?.id ?? id;
   }
@@ -134,7 +140,7 @@ export class IdentifyPanel {
 
   private begin(id: string, s: Observable): void {
     const known = this.expedition.sightings.get(id);
-    this.session = { id, individual: s.individual, before: new Set(known?.marks), noting: null, progress: 0, idle: 0, asking: false, hold: 0, options: [], at: -1, lost: 0, stay: STAY_BRIEF, asked: null, fresh: null, told: '' };
+    this.session = { id, individual: s.individual, before: new Set(known?.marks), noting: null, progress: 0, idle: 0, asking: false, hold: 0, options: [], at: -1, lost: 0, stay: STAY_BRIEF, asked: null, fresh: null, clear: 1 };
     this.timer = 0;
     this.render();
   }
@@ -178,11 +184,12 @@ export class IdentifyPanel {
         const open = sheet.marks.filter((m) => clear(m) > 0);
         q.noting = open.find((m) => canonPart(m.part) === 'size' && noted.length === 0) ?? open[0] ?? null;
       }
-      if (q.noting) q.told = String(clear(q.noting));
+      if (q.noting) q.clear = clear(q.noting);
     }
     if (q.noting) {
       q.idle = 0;
-      q.progress += dt / secondsToNote(Number(q.told));
+      // A blur teaches nothing.
+      q.progress += (dt * (t.byEar ? 1 : (this.glasses?.sharpAt(t.distance) ?? 1))) / secondsToNote(q.clear);
       if (q.progress >= 1) this.write(q, q.noting, s, t);
     } else q.idle += dt;
     const marks = sightings.get(q.id)?.marks.length ?? 0;
@@ -221,7 +228,7 @@ export class IdentifyPanel {
     return {
       kind: 'fauna', id, day: scene.day, season: scene.season, hour: scene.hour, habitat: land.habitatAt(s.x, s.z), elevationM: land.elevationM(s.x, s.z), x: s.x, z: s.z,
       state: t.byEar ? 'heard' : s.state,
-      means: t.byEar ? 'ear' : scene.camera.fov < 20 ? 'glasses' : t.distance < 2.2 && s.radius < 0.12 && this.expedition.tools.has('loupe') ? 'lens' : 'eye',
+      means: t.byEar ? 'ear' : (this.glasses?.raised ?? scene.camera.fov < 20) ? 'glasses' : t.distance < 2.2 && s.radius < 0.12 && this.expedition.tools.has('loupe') ? 'lens' : 'eye',
       distanceM: Math.round(t.distance * 10) / 10,
       ...(s.awareness !== undefined && s.awareness < 0.25 ? { unaware: true } : {}),
       ...(s.individual !== undefined ? { individual: s.individual } : {}),
@@ -304,7 +311,7 @@ export class IdentifyPanel {
 
   /** Once the glasses are lowered the wheel runs down the list; until then it belongs to them. */
   private wheel = (e: WheelEvent): void => {
-    if (!this.answering || this.looking || !e.deltaY) return;
+    if (!this.answering || this.looking || this.glasses?.raised || !e.deltaY) return;
     e.stopImmediatePropagation();
     const q = this.session!;
     const n = q.options.length + 1;
