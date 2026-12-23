@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pickSubject, sightRange, type Eye, type FieldTool } from '../src/nature/Field';
-import { ADAPT_SECONDS, BEAM_ANGLE, BEAM_REACH, NightVision, beamStrength, nextMode, type Beam } from '../src/nature/NightSight';
+import { ADAPT_SECONDS, BEAM_ANGLE, BEAM_REACH, NightVision, beamStrength, clearHold, nextMode, type Beam } from '../src/nature/NightSight';
 import type { Observable } from '../src/nature/types';
 
 describe('the switch', () => {
@@ -8,6 +8,28 @@ describe('the switch', () => {
     expect(nextMode('off')).toBe('white');
     expect(nextMode('white')).toBe('red');
     expect(nextMode('red')).toBe('off');
+  });
+});
+
+describe('the hand', () => {
+  const held = () => ({ right: -0.27, ahead: 0.5 });
+  /** Where the shadow of a trunk's near edge falls on the ground at some distance, and where the eye sees past it. */
+  const gap = (t: { right: number; ahead: number; radius: number }, h: { right: number; ahead: number }, at: number) => {
+    const edge = t.right + t.radius;
+    return h.right + ((edge - h.right) * (at - h.ahead)) / (t.ahead - h.ahead) - (edge * at) / t.ahead;
+  };
+
+  it('moves so that no trunk throws its shadow over ground the eye can see', () => {
+    const trunk = { right: -0.62, ahead: 1.2, radius: 0.08 };
+    expect(gap(trunk, held(), 6)).toBeGreaterThan(0.3);
+    expect(gap(trunk, clearHold([trunk], held()), 6)).toBeLessThan(0.01);
+  });
+
+  it('stays put in the open and for trunks on the other side, and never goes into the wood', () => {
+    expect(clearHold([], held())).toEqual(held());
+    expect(clearHold([{ right: 0.7, ahead: 1, radius: 0.2 }], held())).toEqual(held());
+    const wide = clearHold([{ right: -0.2, ahead: 0.75, radius: 0.35 }], held());
+    expect(Math.hypot(wide.right + 0.2, wide.ahead - 0.75)).toBeGreaterThan(0.35);
   });
 });
 

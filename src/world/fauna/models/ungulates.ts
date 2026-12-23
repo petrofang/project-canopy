@@ -31,9 +31,9 @@ export function deer(look: { grey: boolean; buck: boolean }): QuadSpec {
     [0.28, 0.957, 0.27, 0.482, 0.15],
     [0.4, 0.985, 0.44, 0.54, 0.12],
     // A slim neck, about a third as long as the trunk and little more than a hand deep behind the jaw.
-    [0.468, 1.022, 0.54, 0.715, 0.08 * thick],
-    [0.532, 1.094, 0.618, 0.886, 0.058 * thick],
-    [0.592, 1.182, 0.666, 1.03, 0.046 * thick],
+    [0.468, 1.02, 0.535, 0.745, 0.078 * thick],
+    [0.534, 1.09, 0.606, 0.908, 0.055 * thick],
+    [0.594, 1.178, 0.654, 1.044, 0.043 * thick],
     ...[
       [0.678, 1.33, 0.755, 1.138, 0.051],
       [0.752, 1.355, 0.815, 1.132, 0.0615],

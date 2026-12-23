@@ -90,13 +90,16 @@ const snapped_trunk: Builder = (s) => {
 
 const decayed_stump: Builder = (s) => {
   const g = s.ground(0, 0);
-  const top = (a: number) => 0.42 + 0.1 * Math.sin(a + 0.6) + 0.06 * Math.sin(a * 3 + 1) + 0.035 * Math.sin(a * 8) + 0.02 * Math.sin(a * 17);
+  // The first trees taken were the great ones; their stumps are a yard across still.
+  const K = 1.35;
+  const top = (a: number) => 0.46 + 0.12 * Math.sin(a + 0.6) + 0.06 * Math.sin(a * 3 + 1) + 0.035 * Math.sin(a * 8) + 0.02 * Math.sin(a * 17);
   // Shell of crumbling wood round a punky hollow, slumping into its own debris.
   s.lattice('wood', 9, 34, true, (i, j) => {
     const a = (j / 34) * TAU;
     const rough = 1 + 0.07 * Math.sin(a * 7 + i) + 0.05 * Math.sin(a * 13 - i * 2) + 0.08 * Math.sin(a * 3);
     const T = top(a);
-    const [r, h] = ([[0.72, -0.12], [0.58, 0.05], [0.49, 0.4 * T], [0.45, 0.8 * T], [0.42, T], [0.32, T * 0.96], [0.27, T * 0.6], [0.22, 0.2], [0.11, 0.15], [0, 0.17]] as const)[i];
+    const [r0, h] = ([[0.72, -0.12], [0.58, 0.05], [0.49, 0.4 * T], [0.45, 0.8 * T], [0.42, T], [0.32, T * 0.96], [0.27, T * 0.6], [0.22, 0.2], [0.11, 0.15], [0, 0.17]] as const)[i];
+    const r = r0 * K;
     const inner = i >= 5;
     return {
       p: [Math.cos(a) * r * rough, g + h, Math.sin(a) * r * rough], uv: [(j / 34) * 4, h * 0.7 + (inner ? 0.4 : 0)],
@@ -105,14 +108,14 @@ const decayed_stump: Builder = (s) => {
   });
   for (let i = 0; i < 26; i++) {
     const a = s.rand() * TAU;
-    const r = s.range(0.55, 0.9);
+    const r = s.range(0.55, 0.9) * K;
     const L = s.range(0.05, 0.13);
     s.stone(s.on(Math.cos(a) * r, Math.sin(a) * r, 0.05), [L * 1.4, L * 0.7, L], { detail: 1, cuts: 1, round: 0.1, layer: 'wood', rotation: [s.jit(0.5), s.jit(3), s.jit(0.5)], paint: () => ({ color: tint('#80583c', s.range(0.7, 1.05)), aux: [0.2, 0, 0, 0.5] }) });
   }
-  s.disc(0, 0, 1.1, 4, 22, (r) => 0.2 * (1 - smooth(0.35, 0.95, r)) - 0.01, (r) => ({ color: mixC(tint('#6b4326'), tint(LITTER), smooth(0.4, 0.8, r)), aux: [0.62 * (1 - smooth(0.5, 0.95, r)), 1 - smooth(0.6, 1, r), 0.35 * (1 - r), 0.1] }));
-  seedling(s, TREES.hemlock, [-0.33, g + top(2.9) - 0.04, 0.08], 0.42, 9);
+  s.disc(0, 0, 1.1 * K, 4, 22, (r) => 0.2 * (1 - smooth(0.35, 0.95, r)) - 0.01, (r) => ({ color: mixC(tint('#6b4326'), tint(LITTER), smooth(0.4, 0.8, r)), aux: [0.62 * (1 - smooth(0.5, 0.95, r)), 1 - smooth(0.6, 1, r), 0.35 * (1 - r), 0.1] }));
+  seedling(s, TREES.hemlock, [-0.33 * K, g + top(2.9) - 0.04, 0.08], 0.5, 9);
   seedling(s, TREES.hemlock, [0.05, g + 0.16, -0.05], 0.3, 6);
-  return { x: 0, y: g + 0.35, z: 0, radius: 0.65 };
+  return { x: 0, y: g + 0.4, z: 0, radius: 0.8 };
 };
 
 const nurse_log: Builder = (s) => {
@@ -257,12 +260,6 @@ const charcoal_soil: Builder = (s) => {
     const L = s.range(0.08, 0.2);
     const [wx, wz] = at(x, -0.32 * (d / 1.1) - 0.02);
     s.stone(s.on(wx, wz, Math.max(0.05, h - d)), [L * 1.3, L, L], { cuts: 3, paint: rock(s, 0, 0, 0.95) });
-  }
-  // Metre stick stood against the face, painted every ten centimetres.
-  for (let i = 0; i < 10; i++) {
-    const [x0, z0] = at(0.62, -0.43 + 0.029 * i);
-    const [x1, z1] = at(0.62, -0.43 + 0.029 * (i + 1));
-    s.board(s.on(x0, z0, i * 0.1), s.on(x1, z1, (i + 1) * 0.1), 0.045, 0.012, [bx, 0, bz], { color: tint(i % 2 ? '#e2ddd0' : '#a3301f') }, 'smooth');
   }
   s.patch(4, 14, (u, v) => {
     const x = (u * 2 - 1) * HALF;

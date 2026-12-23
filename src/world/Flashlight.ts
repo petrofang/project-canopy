@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { If, diffuseColor, float, lightPosition, lightViewPosition, normalView, positionView, positionViewDirection, positionWorld, renderGroup, texture, uniform, vec2 } from 'three/tsl';
-import { BEAM_ANGLE, BEAM_REACH, NightVision, beamProfile, beamStrength, nextMode, type Beam, type TorchMode } from '../nature/NightSight';
+import { BEAM_ANGLE, BEAM_REACH, NightVision, beamProfile, beamStrength, clearHold, nextMode, type Beam, type Hold, type TorchMode } from '../nature/NightSight';
 import { TORCH_LAYER, TorchShadows } from './TorchShadows';
 
 const WHITE = new THREE.Color(1, 0.9, 0.74);
@@ -128,6 +128,10 @@ export class Flashlight {
   private iris = 1;
   private time = 0;
   private night = 0;
+  /** Standing trunks near a point, so that the hand can keep the beam clear of them. */
+  trunks: ((x: number, z: number, radius: number) => ReadonlyArray<{ x: number; z: number; radius: number }>) | null = null;
+  /** How the light is held just now, easing toward where it should be. */
+  private readonly hold: Hold = { right: HAND.x, ahead: -HAND.z };
   /** Whether shadows follow the beam (they can be paused to measure what they cost). */
   timeShadows = true;
 
@@ -148,7 +152,8 @@ export class Flashlight {
     shadow.camera.layers.set(TORCH_LAYER);
     shadow.bias = -0.0004;
     shadow.normalBias = 0.035;
-    shadow.radius = 1.6;
+    // The lens is as wide as a coin, not a point: edges are soft.
+    shadow.radius = 2.6;
     shadow.autoUpdate = false;
     scene.add(this.light, this.light.target, this.shadows.group);
     this.buildBody();
@@ -248,6 +253,17 @@ export class Flashlight {
       0,
     );
     const hand = HAND.clone();
+    const want: Hold = { right: HAND.x, ahead: -HAND.z };
+    if (this.on && this.trunks) {
+      const flat = Math.hypot(view.x, view.z) || 1;
+      const [fx, fz] = [view.x / flat, view.z / flat];
+      clearHold(this.trunks(eye.x, eye.z, 3).map((q) => ({ right: (q.z - eye.z) * fx - (q.x - eye.x) * fz, ahead: (q.x - eye.x) * fx + (q.z - eye.z) * fz, radius: q.radius })), want);
+    }
+    const ease = 1 - Math.exp(-dt * 7);
+    this.hold.right += (want.right - this.hold.right) * ease;
+    this.hold.ahead += (want.ahead - this.hold.ahead) * ease;
+    hand.x = this.hold.right;
+    hand.z = -this.hold.ahead;
     hand.x += Math.cos(t * 4.5 + 1) * 0.012 * walk;
     hand.y += Math.sin(t * 9 + 1) * 0.012 * walk - (1 - this.raised) * 0.4;
     this.body.position.copy(hand);
