@@ -5,6 +5,9 @@ import { Atmosphere, type TimePreset } from './Atmosphere';
 import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
+import { FAUNA_RECORDS } from '../nature/Expedition';
+import { dayPart } from '../nature/Land';
+import { FaunaDirector } from './fauna/FaunaDirector';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
 import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
@@ -63,6 +66,7 @@ export class SceneManager {
   readonly landscape: Landscape;
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
+  readonly fauna: FaunaDirector;
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
@@ -122,7 +126,8 @@ export class SceneManager {
     this.evidence = new EvidenceField(this.terrain.land, evidence);
     this.landscape = new Landscape(this.terrain, evidenceClearings(evidence));
     this.waterfall = new Waterfall(this.terrain);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group);
+    this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -324,7 +329,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z)];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables()];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -448,6 +453,21 @@ export class SceneManager {
     this.landscape.wild.update(this.camera.position);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
+    const ahead = this.player.forward();
+    this.fauna.update(dt, {
+      x: this.player.position.x,
+      y: this.player.position.y,
+      z: this.player.position.z,
+      forwardX: ahead.x,
+      forwardZ: ahead.z,
+      speed: this.player.speed,
+      crouching: this.player.crouching,
+      season: this.season,
+      dayPart: dayPart(this.hour),
+      storm: storm ? 1 : 0,
+      // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
+      health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
+    });
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
 

@@ -3,7 +3,8 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TreeIndex, planForest, type Clearing } from '../nature/ForestPlan';
 import { Horizon } from '../nature/Horizon';
 import { LAND_HALF } from '../nature/Land';
-import type { HabitatId } from '../nature/types';
+import type { HabitatId, WorldQuery } from '../nature/types';
+import { RENDER_TREES } from './trees/TreeMaterials';
 import { HALF_EXTENT, TERRAIN_HALF, fbm, type TerrainMesh } from './TerrainMesh';
 import { Ponds } from './Ponds';
 import { WildTerrain } from './WildTerrain';
@@ -11,6 +12,8 @@ import { makeInstanced, rnd, tintable } from './FoliageRenderer';
 import { ForestRenderer } from './trees/ForestRenderer';
 import type { ViewDetail } from './ViewDetail';
 
+/** Mature height (m) of each tree species. */
+const TREE_HEIGHT = new Map(RENDER_TREES.map((r) => [r.id, r.form.height]));
 const ROCKS = 700;
 const LOGS = 420;
 /** Chance that a boulder site is used, by habitat. */
@@ -69,6 +72,14 @@ export class Landscape {
     this.fireLight = new THREE.PointLight(0xff8a3c, 0, 18, 1.8);
     this.buildCamp();
   }
+
+  /** The world as animals and wild plants need to know it. */
+  readonly query: WorldQuery = {
+    heightAt: (x, z) => this.terrain.heightAt(x, z),
+    waterAt: (x, z) => this.terrain.waterSurfaceAt(x, z),
+    habitatAt: (x, z) => this.terrain.land.habitatAt(x, z),
+    treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => ({ x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (TREE_HEIGHT.get(t.id) ?? 20) })),
+  };
 
   /** Picks which forest trees to draw, and how detailed, for the current view. */
   updateLod(view: ViewDetail): void {

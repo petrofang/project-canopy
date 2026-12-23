@@ -86,6 +86,8 @@ export class Land {
   private readonly axisX: (z: number) => number;
   private readonly streamDistance: (x: number, z: number) => number;
   private readonly fallsX: number;
+  /** Small basins on sloping ground, eased level so their pools lie in a bowl rather than a pit. */
+  private readonly basins: Array<{ x: number; z: number; level: number; inner: number; outer: number }> = [];
 
   /**
    * @param axisX stream x at a given z
@@ -95,8 +97,12 @@ export class Land {
     this.axisX = axisX;
     this.streamDistance = streamDistance;
     this.fallsX = axisX(FALL_Z);
-    const vernalLevel = this.hills(VERNAL.x, VERNAL.z) - 0.35;
     const tarn = { x: SUMMIT.x + 62, z: SUMMIT.z + 58 };
+    this.basins.push(
+      { ...VERNAL, level: this.hills(VERNAL.x, VERNAL.z), inner: 17, outer: 52 },
+      { ...tarn, level: this.hills(tarn.x, tarn.z), inner: 22, outer: 60 },
+    );
+    const vernalLevel = this.hills(VERNAL.x, VERNAL.z) - 0.3;
     this.waters = [
       { id: 'beaver_pond', x: axisX(DAM_Z - 34), z: DAM_Z - 36, rx: 40, rz: 37, level: POND_LEVEL, depth: 1.5 },
       { id: 'bog_pool', x: BOG.x, z: BOG.z, rx: 24, rz: 19, level: BOG.level - 0.12, depth: 2 },
@@ -179,6 +185,10 @@ export class Land {
 
     h = this.level(h, x, z, FARM.x, FARM.z, FARM.level + (x - FARM.x) * 0.03 - (z - FARM.z) * 0.02, 85, 190);
     h = this.level(h, x, z, BOG.x, BOG.z, BOG.level, 78, 185);
+    for (const b of this.basins) {
+      const d = Math.hypot(x - b.x, z - b.z);
+      if (d < b.outer) h = lerp(b.level, h, smoothstep(b.inner, b.outer, d));
+    }
     return h + this.tipUps(x, z);
   }
 
