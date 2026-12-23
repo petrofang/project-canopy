@@ -991,6 +991,11 @@ export class HudController {
     }
   }
 
+  /** Says plainly that a save was lost, rather than opening an empty logbook without a word. */
+  warnDamagedSave(copied: boolean): void {
+    this.toast(`Your saved logbook could not be read, so this is a fresh one.${copied ? ' The damaged file is kept in this browser as <b>canopy.save.damaged</b>.' : ''}`, 'warning');
+  }
+
   private toast(message: string, kind: string, options: NoticeOptions = {}): void {
     this.notices.say(message, PRIORITY[kind] ?? 'note', { kind, ...options });
   }

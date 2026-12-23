@@ -49,12 +49,16 @@ async function main() {
   await cdp.press('Tab');
   await see('cut_stump');
   await see('logging_road');
+  await js(`(() => { const s = canopy.scene, p = s.player.position; canopy.hud.expedition.observe({ kind: 'fauna', id: 'midge_larva', day: s.day, season: s.season, hour: s.hour, habitat: 'stream', elevationM: 200, x: p.x, z: p.z }); })()`);
+  await js(`(() => { const s = canopy.scene, r = s.terrain.land.place('reach'); canopy.hud.expedition.measure({ act: 'net', value: 25, x: r.x, z: r.z, day: s.day, season: s.season, hour: s.hour, place: 'reach', habitat: 'meadow' }); })()`);
   await cdp.press('Tab');
   await sleep(300);
   await press('tab', 'cases');
   await press('case', 'bare_banks');
   await press('pin', 'cut_stump');
   await press('pin', 'logging_road');
+  await press('pin', 'midge_larva');
+  const known = await js(`JSON.stringify([...canopy.hud.expedition.revealed, ...canopy.hud.expedition.tools])`);
   const reasons = new Set();
   for (const idea of ['wind', 'beaver', 'never', 'wind']) {
     await press('idea', idea);
@@ -62,7 +66,7 @@ async function main() {
     await sleep(150);
     reasons.add(await js(`document.querySelector('.lb-verdict')?.textContent`));
   }
-  check('every wrong idea gets its own reason, and none unlocks anything', reasons.size === 3 && (await js(`!canopy.hud.expedition.cases.state('bare_banks').solved && canopy.hud.expedition.revealed.size === 1`)));
+  check('every wrong idea gets its own reason, and none unlocks anything', reasons.size === 3 && (await js(`!canopy.hud.expedition.cases.state('bare_banks').solved && JSON.stringify([...canopy.hud.expedition.revealed, ...canopy.hud.expedition.tools])`)) === known, `${reasons.size} reasons; known ${known}`);
   await cdp.press('Tab');
   await js(`canopy.hud.hidePause()`);
 
@@ -78,8 +82,8 @@ async function main() {
   console.log('Wandering off');
   await goTo('summit');
   check('a place nobody has mentioned announces itself', await says(/Bald Summit/));
-  await sleep(1500);
-  check('and its question comes to hand', /shape of the wind/i.test(await js(`document.querySelector('.lead-question').textContent`)));
+  const sealed = await waitFor(() => js(`/cannot read yet.*shape of the wind/is.test(document.querySelector('.notice-page.on')?.textContent ?? '')`), 40000, 'the sealed story').then(() => true, () => false);
+  check('and says its story has to wait for a tool', sealed);
   await shoot('summit');
   await js(`canopy.scene.player.teleport(755, 755, -2.4, 0)`);
   await cdp.keyDown('KeyW');
@@ -112,8 +116,9 @@ async function main() {
   check('a save from before tents and compasses opens', (await js(`canopy.scene.day`)) === kept && (await js(`canopy.hud.expedition.logbook.isFound('cut_stump') && canopy.hud.expedition.tools.has('binoculars')`)));
   check('and is not put through the opening lessons again', await js(`document.querySelector('.tutorial').classList.contains('hidden')`));
   for (const [name, broken] of [['a save cut short', `(() => { const s = JSON.parse(localStorage.getItem('canopy.save.v3')); s.field = s.field.slice(0, 40); return JSON.stringify(s); })()`], ['a save that is not a save', `'{"sim":7}'`]]) {
-    await js(`(() => { const bad = ${broken}; localStorage.setItem('canopy.save.v3', bad); })()`);
+    await js(`(() => { const bad = ${broken}; localStorage.setItem('canopy.save.v3', bad); sessionStorage.setItem('bad', bad); })()`);
     await reload('continue');
+    check(`${name} is owned up to, and a copy is kept`, (await says(/could not be read/)) && (await js(`localStorage.getItem('canopy.save.damaged') === sessionStorage.getItem('bad')`)));
     check(`${name} still lets the player in`, await js(`canopy.scene.fps > 0 && canopy.hud.expedition.revealed.has('reach')`));
   }
   const real = errors.filter((e) => !/Discarding unreadable save/.test(e));
