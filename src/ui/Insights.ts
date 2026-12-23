@@ -89,7 +89,7 @@ export class Insights {
   update(dt: number, looking: boolean, target: FocusTarget | null, settled = false): void {
     this.clock += dt;
     this.scene.footfall = this.has('soft_step') ? SOFT : 1;
-    const idle = looking && (settled || !target || (!!target.obstacle && target.obstacle !== 'needs_loupe'));
+    const idle = looking && !this.scene.binoculars.raised && (settled || !target || (!!target.obstacle && target.obstacle !== 'needs_loupe'));
     const before = this.held;
     this.held = idle ? this.held + dt : 0;
     if (idle) {

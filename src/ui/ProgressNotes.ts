@@ -111,6 +111,8 @@ export class ProgressNotes {
   /** Call about once a second. */
   update(dt: number): void {
     this.render();
+    // Nothing is said while the player is looking through the glasses; it keeps.
+    if (this.scene.binoculars.raised) return;
     const tool = this.toolTimer > 6 ? undefined : this.earned.shift();
     if (tool) this.present(tool);
     if (this.toolTimer > 0) {

@@ -61,6 +61,24 @@ export const CUES = {
     s.add({ d: 0.025, f: 1500, a: 0.36, noise: 0.5, q: 4, attack: 0.001, decay: 0.006 }, 0.085);
     s.add({ d: 0.09, f: 2380, a: 0.12, attack: 0.001, decay: 0.02 }, 0.085);
   },
+
+  /** Field glasses lifted from the chest: the strap slides, then rubber cups settle against the brow. */
+  glassesUp(s: Take): void {
+    s.add({ d: 0.2, f: [900, 1700, 1200], a: 0.11, amp: [0.2, 1, 0.3], noise: 1, q: 0.8, am: [31, 0.3], attack: 0.05, release: 0.08 });
+    s.add({ d: 0.03, f: s.n(1900, 2300), a: 0.07, noise: 0.5, q: 5, attack: 0.001, decay: 0.006, pan: 0.2 }, 0.1);
+    s.add({ d: 0.07, f: [240, 170], a: 0.2, noise: 0.8, q: 1.1, attack: 0.006, decay: 0.022 }, 0.31);
+  },
+
+  /** Let down again to hang against a jacket. */
+  glassesDown(s: Take): void {
+    s.add({ d: 0.17, f: [1500, 900], a: 0.09, amp: [0.3, 1, 0.2], noise: 1, q: 0.8, am: [27, 0.3], attack: 0.03, release: 0.08 });
+    s.add({ d: 0.08, f: [210, 130], a: 0.22, noise: 0.75, q: 1, attack: 0.004, decay: 0.024 }, 0.24);
+  },
+
+  /** The focus wheel: old grease and fine threads. */
+  focusWheel(s: Take): void {
+    s.add({ d: 0.09, f: [s.n(620, 700), s.n(760, 860)], a: 0.1, amp: [0.3, 1, 0.4], noise: 0.9, q: 2.2, am: [s.n(85, 110), 0.7], attack: 0.015, release: 0.04 });
+  },
 };
 export type CueName = keyof typeof CUES;
 

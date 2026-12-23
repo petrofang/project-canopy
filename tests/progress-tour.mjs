@@ -41,7 +41,7 @@ const solve = `(id, day = 3, wrongFirst = false) => {
     const q = land.places.find((o) => o.id === (task.at ?? c.place)) ?? p;
     if (task.act === 'core') e.readCore(id);
     else if (task.act === 'listen') for (let i = 0; i < 30; i++) e.pass(1, { ...at(q, 21), season: 'spring' });
-    else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) e.measure({ ...at(q), x: q.x + i * 6, act: task.act, value: task.aim ?? { net: q.id === 'reach' ? 19.4 : 9.1, corer: task.id === 'poor' ? 4.9 : 6.7, bore: 1894 + i * 9, girth: 31 + i * 40, height: 11 + i * 2, slope: 31, ruler: 11 }[task.act], id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, habitat: task.habitats?.[0] ?? at(q).habitat });
+    else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) e.measure({ ...at(q), x: q.x + i * 6, act: task.act, value: task.aim ?? { net: q.id === 'reach' ? 19.4 : 9.1, corer: task.id === 'poor' ? 4.9 : 6.7, bore: 1894 + i * 9, girth: 31 + i * 40, height: 11 + i * 2, slope: 31, ruler: 11 }[task.act], id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means, habitat: task.habitats?.[0] ?? at(q).habitat });
   }
   if (wrongFirst) e.solve(id, c.hypotheses.find((h) => !h.correct && c.clues.some((k) => h.contradictedBy.includes(k))).id, c.clues);
   return e.solve(id, c.hypotheses.find((h) => h.correct).id, [...c.clues, 'core']).outcome;
@@ -81,6 +81,11 @@ async function main() {
   check('a new story begins with two tools', (await toolbar()) === '1binoculars 2net', await toolbar());
   await sleep(1500);
   await shot('start-720');
+
+  // The glasses are a tool like any other: their key raises them, the same key or another tool lets them down.
+  const key = (code) => cdp.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}' })); window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}' })); canopy.hud.glasses.up`);
+  const ups = [await key('Digit1'), await key('Digit1'), await key('Digit1'), await key('Digit2'), await key('KeyG'), await key('Digit2')];
+  check('key 1 raises and lowers the glasses, and another tool puts them away', ups.join() === 'true,false,true,false,true,false', ups.join());
 
   // The first survey, by hand: the net in the brook, with the real key.
   await cdp.eval(`(() => { const s = canopy.scene, p = s.terrain.land.place('reach'); s.setTimeOfDay('noon'); for (const i of [6, 7, 8, 9]) { const t = canopy.sim.streamPath[i]; const [x, z] = s.water.nearestChannelPoint((t.x + 0.5) * 12 - 96, (t.z + 0.5) * 12 - 96); s.player.teleport(x + 3.4, z); s.player.lookAt(x, s.terrain.waterLevelAt(z), z); s.player.update(0); if (s.pickGround()?.onWater) break; } })()`);
@@ -168,6 +173,7 @@ async function main() {
   for (const id of ['ridge_fire', 'vanishing_pool', 'beech_climber', 'lost_lake', 'never_cut', 'closing_pond', 'rockfall', 'broken_tops', 'leaning_trees', 'why_the_stream_died']) check(id, (await cdp.eval(`(${solve})('${id}', 40, ${id === 'rockfall'})`)) === 'solved');
   for (const id of ['one_tree', 'big_night', 'winter_count', 'star_walk', 'stone_by_stone']) check(`trip ${id}`, (await cdp.eval(`(${trip})('${id}', 0)`)) === 'done');
   await cdp.eval(`(() => { const e = canopy.hud.expedition, land = canopy.scene.terrain.land; for (const l of ['polaris', 'noon_sun', 'watch', 'pacing']) e.learn('lesson:' + l); for (const p of land.places) e.arrive(p.id, { day: 50, season: 'winter', hour: 12, habitat: land.habitatAt(p.x, p.z), elevationM: 400, x: p.x, z: p.z }); })()`);
+  await cdp.eval(`(() => { const e = canopy.hud.expedition; ['waxing crescent', 'full', 'last quarter'].forEach((state, i) => e.observe({ kind: 'sky', id: 'moon', state, day: 2 + i * 7, season: 'spring', hour: 21, habitat: 'meadow', elevationM: 300, x: 0, z: 0 })); })()`);
   await cdp.eval(`canopy.hud.toolbar.sync()`);
   check('the bar is full but for what does not exist yet', (await toolbar()).split(' ').length >= 9, await toolbar());
   await sleep(1200);
@@ -175,7 +181,13 @@ async function main() {
   await cdp.eval(`canopy.hud.toolbar.select('kit')`);
   await sleep(900);
   await shot('kit-720');
-  await cdp.eval(`document.querySelectorAll('.tool-card, .craft-card, .way-lesson, .find-card').forEach((c) => c.classList.add('hidden')); canopy.hud.expedition.onEvent = null; canopy.hud.toolbar.select('binoculars')`);
+  await cdp.eval(`document.querySelectorAll('.tool-card, .craft-card, .way-lesson, .find-card').forEach((c) => c.classList.add('hidden')); canopy.hud.expedition.onEvent = null; canopy.hud.toolbar.select(null)`);
+  // Through the glasses, whatever is said stands beside the round field.
+  await cdp.eval(`(() => { const s = canopy.scene, p = s.terrain.land.place('farm'); s.setTimeOfDay('noon'); s.player.teleport(p.x + 20, p.z + 30); s.player.yaw = 1.5; s.player.pitch = 0; canopy.hud.toolbar.select('binoculars'); })()`);
+  await waitFor(() => cdp.eval(`canopy.scene.binoculars.raised`), 60000, 'the glasses');
+  await sleep(2500);
+  for (const [w, h] of [[1920, 1080], [1280, 720]]) { await size(w, h); await sleep(1200); await shot(`glasses-${h}`); }
+  await cdp.eval(`canopy.hud.toolbar.select(null)`);
   // Look into water, at the ground and at the sky with everything learned.
   const learned = await cdp.eval(`canopy.hud.expedition.crafts.stepsEarned`);
   const say = async (name, setup) => {

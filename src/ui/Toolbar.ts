@@ -20,6 +20,8 @@ export interface Tool {
   /** Taken up, and put down. */
   select?(): void;
   deselect?(): void;
+  /** Its key pressed while it is already in hand. */
+  again?(): void;
   /** Left mouse or E, pressed and let go. */
   use?(): void;
   release?(): void;
@@ -44,7 +46,7 @@ const GLYPHS: Record<FieldTool, string> = {
 };
 
 /**
- * The tools in the player's hands. It starts nearly empty and grows by one slot at a time, in the order they are
+ * The tools in the player's hands, which are empty to begin with. It starts nearly empty and grows by one slot at a time, in the order they are
  * earned, on keys 1 – 9 and then 0. Nothing is shown of what is not yet carried.
  */
 export class Toolbar {
@@ -105,7 +107,8 @@ export class Toolbar {
     const digit = /^Digit(\d)$/.exec(code);
     if (!digit) return false;
     const tool = this.carried[(Number(digit[1]) + 9) % 10];
-    if (tool) this.select(tool);
+    if (tool && tool === this.current) this.tool!.again?.();
+    else if (tool) this.select(tool);
     return !!tool;
   }
 
@@ -143,7 +146,6 @@ export class Toolbar {
   sync(): void {
     const { carried } = this;
     if (this.current && !carried.includes(this.current)) this.select(null);
-    if (!this.current && carried.length) this.select(carried[0]);
     this.render();
   }
 

@@ -10,7 +10,7 @@ import { createValley } from '../src/nature/StreamLine';
 import { suggest, type Now } from '../src/nature/Suggest';
 import { TRIPS, suits } from '../src/nature/Trips';
 import type { Act } from '../src/nature/Survey';
-import type { HabitatId, Observation } from '../src/nature/types';
+import type { HabitatId, Means, Observation } from '../src/nature/types';
 import { dayOfSeason, seasonOf } from '../src/sim/Seasons';
 
 const { land } = createValley();
@@ -71,10 +71,10 @@ class Walker {
     });
   }
 
-  see(x: CatalogueEntry, where = { x: this.x + rand() * 8 - 4, z: this.z + rand() * 8 - 4 }, distanceM = 2): void {
+  see(x: CatalogueEntry, where = { x: this.x + rand() * 8 - 4, z: this.z + rand() * 8 - 4 }, distanceM = 2, means?: Means): void {
     const bloom = x.subject.kind === 'flora' && x.subject.record.bloom.includes(this.season);
     const state = x.kind === 'flora' ? (bloom ? 'in bloom' : 'in leaf') : x.group === 'bird' ? (rand() < 0.5 ? 'singing' : 'foraging') : x.kind === 'fauna' ? (rand() < 0.5 ? 'foraging' : 'resting') : undefined;
-    this.e.observe({ ...this.moment(where.x, where.z), habitat: this.moment().habitat, kind: x.kind, id: x.id, state, distanceM });
+    this.e.observe({ ...this.moment(where.x, where.z), habitat: this.moment().habitat, kind: x.kind, id: x.id, state, distanceM, means });
   }
 
   look(n: number): void {
@@ -104,7 +104,7 @@ class Walker {
             const x = e.logbook.entry(id)!;
             if (EVIDENCE.has(id) && !pieces.some((q) => q.id === id)) continue;
             if (!EVIDENCE.has(id) && !x.seasons.includes(this.season)) continue;
-            this.see(x, pieces.find((q) => q.id === id) ?? p, task.far ? task.far + 3 : 2);
+            this.see(x, pieces.find((q) => q.id === id) ?? p, task.far ? task.far + 3 : 2, task.means);
           }
         } else if (task.act === 'ruler' || task.act === 'height') {
           for (const q of pieces) this.use(task.act, 8, q, q.id);

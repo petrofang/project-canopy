@@ -1,6 +1,6 @@
 {
   "tools": [
-    { "id": "binoculars", "name": "Field glasses", "gives": "Look closely at shy or distant things from where you stand. Raise them and go slowly.", "notice": "What an animal does before it knows you are there, and what is too high or too far to walk up to." },
+    { "id": "binoculars", "name": "Field glasses", "gives": "Take them up, or press G, to raise them. A bird across the pond comes as near as one across the path.", "notice": "What an animal does before it knows you are there, and what is too high or too far to walk up to." },
     { "id": "net", "name": "Kick-net and thermometer", "gives": "Sweep it through moving water and see what washes in. The thermometer clipped to the frame reads the water as you do.", "notice": "Who can live in a water, and how warm it runs." },
     { "id": "corer", "name": "Soil corer", "gives": "Push it into the ground and draw out a slice, top to bottom.", "notice": "What has been done to the ground: ploughed, burned, drowned, or let alone." },
     { "id": "borer", "name": "Increment borer", "gives": "Stand at any good-sized trunk and draw out a thin core. There is one ring for every year.", "notice": "How old a tree is, and the year something happened beside it." },

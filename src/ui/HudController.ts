@@ -22,6 +22,7 @@ import { ProgressPages } from './logbook/ProgressPages';
 import { Toolbar } from './Toolbar';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
+import { Glasses } from './Glasses';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
@@ -81,6 +82,8 @@ export class HudController {
   readonly wayfinding: Orienteering;
   /** What is in the player's hands. Other systems bring their tools with `toolbar.register`. */
   readonly toolbar: Toolbar;
+  /** The field glasses in use. */
+  readonly glasses: Glasses;
   /** The paper map and the trail signs. */
   readonly mapDesk: MapDesk;
   private lens = 0;
@@ -149,6 +152,7 @@ export class HudController {
         return canvas;
       },
     });
+    this.glasses = new Glasses(root, scene, this.expedition, { clearHands: () => this.wayfinding.raise(false) });
     this.toolbar = new Toolbar(this.el.hotbar, this.el.option, this.expedition);
     this.toolbar.onChange = () => {
       const kind = this.handKind();
@@ -158,7 +162,7 @@ export class HudController {
     this.study.notes.keyFor = (tool) => this.toolbar.keyFor(tool);
     this.study.notes.toast = (m, k) => this.toast(m, k);
     this.study.onTool = (tool) => this.toolbar.welcome(tool);
-    registerFieldTools(this.toolbar, scene, this.expedition, {
+    registerFieldTools(this.toolbar, scene, this.expedition, this.glasses, {
       toast: (m, k) => this.toast(m, k),
       subject: () => this.study.subject,
       trunk: () => this.boreable(),
@@ -294,6 +298,7 @@ export class HudController {
       this.scene.player.enabled = locked;
       if (!locked) this.tent.cancel();
       if (!locked) this.wayfinding.release();
+      if (!locked) this.glasses.release();
       this.showPause(!locked && !this.modalOpen);
     });
     document.addEventListener('mousedown', (e) => {
@@ -302,7 +307,7 @@ export class HudController {
       if (e.button === 2 && !this.wayfinding.look(true)) this.study.looking = true;
     });
     document.addEventListener('mouseup', (e) => {
-      if (e.button === 0) this.toolbar.tool?.release?.();
+      if (e.button === 0) this.letGo();
       if (e.button !== 2) return;
       this.study.looking = false;
       this.wayfinding.look(false);
@@ -310,16 +315,18 @@ export class HudController {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyV') this.study.looking = false;
-      if (e.code === 'KeyE') this.toolbar.tool?.release?.();
+      if (e.code === 'KeyE') this.letGo();
       this.tent.keyUp(e.code);
       this.wayfinding.keyUp(e);
+      this.glasses.keyUp(e);
     });
     window.addEventListener('blur', () => (this.study.looking = false));
     window.addEventListener('blur', () => this.wayfinding.release());
+    window.addEventListener('blur', () => this.glasses.release());
     document.addEventListener(
       'wheel',
       (e) => {
-        if (this.scene.pointerLocked && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.toolbar.cycle(Math.sign(e.deltaY));
+        if (this.scene.pointerLocked && !this.glasses.wheel(Math.sign(e.deltaY)) && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.toolbar.cycle(Math.sign(e.deltaY));
       },
       { passive: true },
     );
@@ -344,6 +351,7 @@ export class HudController {
       }
       if (this.microscope.isOpen) return;
       if (!this.sleeping && this.tent.keyDown(e)) return;
+      if (!this.sleeping && this.glasses.keyDown(e)) return;
       if (!this.sleeping && this.wayfinding.keyDown(e)) return;
       if (e.code === 'Enter') this.tutorial.next();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
@@ -351,6 +359,8 @@ export class HudController {
         this.toast(this.sim.undo() ? 'Undid your last action.' : 'Nothing to undo.', 'info');
         return;
       }
+      // Reaching for anything else lets the glasses down, however they were raised.
+      if (this.glasses.up && e.code.startsWith('Digit') && e.code !== `Digit${this.toolbar.keyFor('binoculars')}`) this.glasses.raise(false);
       if (this.toolbar.key(e.code)) return;
       if (e.code === 'KeyQ') this.toolbar.cycle(1, true);
       else if (e.code === 'KeyE') this.use(e.repeat);
@@ -524,7 +534,7 @@ export class HudController {
 
   /** Works out what the current tool would do at the current target. */
   private resolveAction(t: GroundTarget | null): Action | null {
-    if (!t || this.wayfinding.up) return null;
+    if (!t || this.wayfinding.up || this.glasses.up) return null;
     const tile = t.tile;
     const kind = this.handKind();
     if (!tile || !kind) return null;
@@ -589,8 +599,14 @@ export class HudController {
   use(held = false): void {
     if (this.sleeping) return;
     if (this.tent.previewing) return this.tent.confirm();
+    if (this.glasses.up) return this.glasses.use();
     if (this.wayfinding.use()) return;
-    if (this.toolbar.tool?.use) {
+    // Empty hands: looking closely is all there is to do.
+    if (!this.toolbar.tool) {
+      this.study.looking = true;
+      return;
+    }
+    if (this.toolbar.tool.use) {
       if (!held) this.toolbar.tool.use();
       return;
     }
@@ -624,6 +640,11 @@ export class HudController {
     }
     if (action.tutorial) this.tutorial.notify(action.tutorial);
     this.pickTimer = 0;
+  }
+
+  private letGo(): void {
+    if (this.toolbar.tool) this.toolbar.tool.release?.();
+    else this.study.looking = false;
   }
 
   private openSoil(tile: Tile, wildName?: string): void {
@@ -807,6 +828,7 @@ export class HudController {
     this.tent.update(dt);
     this.mapDesk.update(dt);
     this.wayfinding.update(dt);
+    this.glasses.update();
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -920,6 +942,7 @@ export class HudController {
       camp: this.tent,
       mapDesk: this.mapDesk,
       wayfinding: this.wayfinding,
+      glasses: this.glasses,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
     };

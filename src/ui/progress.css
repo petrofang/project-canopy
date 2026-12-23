@@ -22,3 +22,8 @@
 
 /* Looking closely, the player wants the view and not the paper. */
 .look-vignette.on ~ .tool-card, .look-vignette.on ~ .craft-card { opacity: 0; transition: opacity 0.25s; }
+
+/* Through the field glasses the round field is left clear: what there is to say stands beside it. */
+.glasses-up .take-in { left: calc(50% + 49vh); top: calc(50% + 84px); width: calc(50% - 51vh); min-width: 120px; transform: none; text-align: left; font-size: 14px; }
+.glasses-up .look-label .remark { width: auto; max-width: none; margin-left: 0; }
+.glasses-up .trip-slip, .glasses-up .craft-card, .glasses-up .tool-card { opacity: 0; }

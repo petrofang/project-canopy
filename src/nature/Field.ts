@@ -2,6 +2,7 @@
  * Looking closely: which thing the player is aiming at, whether they can make it out from here, and what
  * would help if not. Size over distance decides, as it does for a real eye. Pure logic.
  */
+import { NAKED, namingRange, type Seeing } from './Optics';
 import type { Observable } from './types';
 
 export type FieldTool = 'loupe' | 'binoculars' | 'ear' | 'borer' | 'net' | 'corer' | 'tape' | 'tracks' | 'camera' | 'kit';
@@ -27,18 +28,16 @@ export interface FocusTarget {
   byEar: boolean;
 }
 
-/** Smallest angle (radians) a subject may span and still be told apart by the naked eye. */
-const NAKED_ANGLE = 0.016;
-const BINOCULAR_POWER = 4;
 /** Subjects this small (m) need the hand lens. */
 const TINY = 0.035;
 const EAR_RANGE = 70;
 const EAR_CONE = 0.2;
+/** An animal is noticed for one at this many times the distance at which it can be named. */
+const NOTICED = 4.5;
 
-/** Greatest distance (m) at which something of this radius can be identified. */
-export function identifyRange(radius: number, tools: ReadonlySet<FieldTool>): number {
-  const range = (radius * 2) / (tools.has('binoculars') ? NAKED_ANGLE / BINOCULAR_POWER : NAKED_ANGLE);
-  return Math.min(tools.has('binoculars') ? 240 : 110, Math.max(2.4, range));
+/** Greatest distance (m) at which something of this radius can be identified, by eye or through raised glasses. */
+export function identifyRange(radius: number, seeing: Seeing = NAKED): number {
+  return namingRange(radius, seeing);
 }
 
 /** Greatest distance (m) at which anything can be made out in this much light, 0 (pitch dark) to 1. */
@@ -49,8 +48,9 @@ export function sightRange(light: number): number {
 /**
  * Picks the subject nearest the centre of view.
  * @param tiny whether a subject is of a kind that only shows its marks under the lens
- * @param blocked line-of-sight test against the ground
+ * @param blocked line-of-sight test against the ground and trees
  * @param light how well lit a subject is, 0 (pitch dark) to 1
+ * @param seeing what the glasses are worth while they are up; owning them is no help
  */
 export function pickSubject(
   eye: Eye,
@@ -59,15 +59,19 @@ export function pickSubject(
   tiny: (s: Observable) => boolean = (s) => s.radius < TINY,
   blocked: (s: Observable) => boolean = () => false,
   light: (s: Observable) => number = () => 1,
+  seeing: Seeing = NAKED,
 ): FocusTarget | null {
   let best: FocusTarget | null = null;
   let bestScore = Infinity;
+  // Through glasses everything is larger, so aiming can be as much finer.
+  const glasses = seeing.power > 1;
+  const fine = glasses ? 0.25 : 1;
   for (const s of subjects) {
     const x = s.x - eye.x;
     const y = s.y - eye.y;
     const z = s.z - eye.z;
     const distance = Math.hypot(x, y, z);
-    if (distance < 0.05 || distance > 260) continue;
+    if (distance < 0.05 || distance > (glasses ? 450 : 260)) continue;
     const cos = (x * eye.dx + y * eye.dy + z * eye.dz) / distance;
     if (cos <= 0.5) continue;
     const off = Math.acos(Math.min(1, cos));
@@ -75,19 +79,22 @@ export function pickSubject(
     const singing = s.state === 'singing' || s.state === 'calling';
     const byEar = singing && tools.has('ear') && distance <= EAR_RANGE && off < EAR_CONE;
     // A little generosity around small or distant bodies, so the reticle need not be pixel-perfect.
-    const aimed = off < Math.max(body * 1.15, 0.028, 0.055 / Math.max(1, distance));
+    const aimed = off < Math.max(body * 1.15, 0.028 * fine, (0.055 * fine) / Math.max(1, distance));
     if (!aimed && !byEar) continue;
     const needsLens = tiny(s);
-    const range = needsLens ? 1.9 : identifyRange(s.radius, tools);
+    const range = needsLens ? 1.9 : identifyRange(s.radius, seeing);
+    // Well beyond where it could be named, an animal is a dot among dots, and nothing should point it out.
+    if (s.kind === 'fauna' && !singing && distance > range * NOTICED) continue;
     let obstacle: Obstacle | null = null;
     if (!aimed || blocked(s)) obstacle = 'hidden';
     else if (needsLens && !tools.has('loupe')) obstacle = 'needs_loupe';
     else if (distance > range) obstacle = 'too_far';
-    else if (distance > sightRange(light(s))) obstacle = 'too_dark';
+    else if (distance > sightRange(light(s)) * seeing.power) obstacle = 'too_dark';
     const heard = obstacle !== null && byEar;
     if (heard) obstacle = null;
     // Prefer what is centred and small in front of what is large and behind.
-    const score = off / Math.max(body, 0.02) + distance * 0.02 + (obstacle ? 2 : 0) + (heard ? 1.5 : 0);
+    // Glasses are raised to look at what is alive, not at the leaves round it.
+    const score = off / Math.max(body, 0.02 * fine) - (glasses && s.kind === 'fauna' ? 3 : 0) + distance * 0.02 + (obstacle ? 2 : 0) + (heard ? 1.5 : 0);
     if (score < bestScore) {
       bestScore = score;
       best = { subject: s, distance, obstacle, byEar: heard };

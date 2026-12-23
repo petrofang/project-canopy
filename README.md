@@ -24,12 +24,13 @@ You start at the field station at the head of the valley at dawn. Days pass in r
 | --- | --- |
 | Click | Capture the mouse / resume |
 | `W A S D`, `Shift`, `C` | Walk, stride, crouch (you wade slowly through the stream) |
-| `1`–`9`, `0` | The tools you carry, in the order you earned them. You begin with field glasses and a kick-net; each place you work out gives you what the next one needs |
+| `1`–`9`, `0` | The tools you carry, in the order you earned them. You begin with empty hands, field glasses and a kick-net; each place you work out gives you what the next one needs |
 | Mouse wheel / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
 | `E` / left click | Use the tool in your hands |
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
 | Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
+| `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
 | `R` | Sleep until dawn (at the station or your tent) |
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |

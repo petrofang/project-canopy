@@ -10,7 +10,7 @@ import { quarter } from './Insight';
 import type { Land, PlaceId } from './Land';
 import { isLive } from './Toolkit';
 import { suits } from './Trips';
-import type { HabitatId, Observation } from './types';
+import type { HabitatId, Means, Observation } from './types';
 import type { Season } from '../sim/Types';
 
 /**
@@ -58,6 +58,8 @@ export interface SurveyTask {
   min?: number;
   near?: number;
   far?: number;
+  /** What it must be seen through. */
+  means?: Means;
 }
 
 export interface SurveyCase extends CaseRecord {
@@ -185,6 +187,7 @@ export class SurveyBook {
       if (t.act !== m.act || this.has(key) || !this.fits(c, t, m)) continue;
       if (t.ids && !t.ids.includes(m.id ?? '')) continue;
       if (t.min !== undefined && (m.value ?? 0) < t.min) continue;
+      if (t.means && t.means !== m.means) continue;
       const d = m.distanceM ?? 0;
       if ((t.near !== undefined && d > t.near) || (t.far !== undefined && d < t.far)) continue;
       if (t.aim !== undefined) {

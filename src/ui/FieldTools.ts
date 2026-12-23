@@ -6,6 +6,7 @@ import { hash2 } from '../nature/noise';
 import type { Observable } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
 import { SPECIES_HEIGHT } from '../world/Landscape';
+import type { Glasses } from './Glasses';
 import type { Toolbar, ToolOption } from './Toolbar';
 
 /** Everything in the planting kit, one ring of choices. The part before the colon says what kind of work it is. */
@@ -40,13 +41,19 @@ const SIGHT = 45;
 const TALL_EVIDENCE = new Set(['ice_storm_crown', 'snapped_trunk', 'flag_trees', 'wolf_tree', 'drowned_snags', 'weeviled_pine']);
 
 /** Gives the toolbar's own tools their behaviour. Other systems register over these with something better. */
-export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition: Expedition, hooks: FieldToolHooks): void {
+export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition: Expedition, glasses: Glasses, hooks: FieldToolHooks): void {
   const { land } = scene.terrain;
   const eyes = { use: () => hooks.look(true), release: () => hooks.look(false), deselect: () => hooks.look(false) };
   const hold = (kind: Parameters<SceneManager['held']['set']>[0]) => ({ select: () => scene.held.set(kind) });
   const near = (s: Observable) => Math.hypot(s.x - scene.player.position.x, s.z - scene.player.position.z);
 
-  bar.register({ id: 'binoculars', ...eyes, ...hold(null) });
+  bar.register({
+    id: 'binoculars', use: () => glasses.use(), again: () => glasses.raise(!glasses.up), deselect: () => glasses.deselect(),
+    select: () => {
+      scene.held.set(null);
+      glasses.select();
+    },
+  });
   bar.register({ id: 'loupe', ...eyes, ...hold('loupe') });
   bar.register({ id: 'ear', ...eyes, ...hold('ear') });
   // The HUD works out what these three would do to the ground or the water.

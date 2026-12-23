@@ -22,7 +22,7 @@ async function main() {
     const p = `canopy.scene.terrain.land.place('${t.place}')`;
     let ok = false;
     let note = '';
-    if (t.tool) await cdp.eval(`canopy.hud.toolbar.select('${t.tool}')`);
+    if (t.tool && t.tool !== 'binoculars') await cdp.eval(`canopy.hud.toolbar.select('${t.tool}')`);
     if (['look', 'ruler', 'height'].includes(t.act)) {
       // Every piece of the right kind here, or the nearest plant of it.
       const spots = await cdp.eval(`(() => { const e = canopy.scene.evidence.pieces.filter((q) => q.plan.place === '${t.place}' && ${JSON.stringify(t.ids)}.includes(q.plan.id)).map((q) => [q.plan.x, q.plan.z, q.plan.id]); return e.length ? e : ${JSON.stringify(t.ids)}.map((id) => [${p}.x, ${p}.z, id, true]); })()`);
@@ -41,10 +41,11 @@ async function main() {
           await sleep(400);
           note = `${await cdp.eval(`canopy.hud.subject()?.id ?? 'nothing'`)} at ${aimed.toFixed(1)} m`;
           if (t.act === 'look') {
+            if (t.means === 'glasses') await waitFor(() => cdp.eval(`canopy.hud.glasses.raise(true), canopy.scene.binoculars.raised`), 30000, 'the glasses');
             await cdp.eval(`canopy.hud.look(true)`);
             const before = await cdp.eval(`canopy.hud.expedition.survey('${t.case}').find((s) => s.task.id === '${t.id}').count`);
             for (let i = 0; i < 26; i++) { await sleep(250); if ((await cdp.eval(`canopy.hud.expedition.survey('${t.case}').find((s) => s.task.id === '${t.id}').count`)) > before) break; }
-            await cdp.eval(`canopy.hud.look(false)`);
+            await cdp.eval(`canopy.hud.look(false); canopy.hud.glasses.raise(false)`);
             const after = await cdp.eval(`canopy.hud.expedition.survey('${t.case}').find((s) => s.task.id === '${t.id}').count`);
             ok = await done(t);
             if (after > before) break;

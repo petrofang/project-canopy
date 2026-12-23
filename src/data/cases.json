@@ -365,7 +365,7 @@
         { "id": "blocks", "clue": "talus_slope", "text": "Look for lichen on the blocks, and for blocks without any." },
         { "id": "split", "clue": "frost_crack", "text": "Look at the maples below. The cold has been at them too." },
         { "id": "slope", "act": "slope", "tool": "tape", "min": 15, "text": "Measure the slope of the pile with the clinometer.", "finding": { "name": "The pile lies at {v} degrees", "means": "Freshly tipped rock stands about as steep as it can. One that lies easier has been adding to itself slowly, and settling in between." }, "for": ["frost"], "against": ["quake"] },
-        { "id": "scars", "act": "look", "tool": "binoculars", "ids": ["talus_slope"], "far": 12, "text": "From well back, glass the pile and the cliff above it.", "finding": { "name": "Pale scars on the ledge", "means": "Clean rock up there, and clean blocks down here to match. The rest is grey on both. It comes away a piece at a time." }, "for": ["frost"], "against": ["quake", "quarry", "farmers"] }
+        { "id": "scars", "act": "look", "tool": "binoculars", "ids": ["talus_slope"], "means": "glasses", "far": 12, "text": "From well back, glass the pile and the cliff above it.", "finding": { "name": "Pale scars on the ledge", "means": "Clean rock up there, and clean blocks down here to match. The rest is grey on both. It comes away a piece at a time." }, "for": ["frost"], "against": ["quake", "quarry", "farmers"] }
       ],
       "key": ["slope", "scars"],
       "surveySources": ["https://en.wikipedia.org/wiki/Scree", "https://en.wikipedia.org/wiki/Angle_of_repose"]
