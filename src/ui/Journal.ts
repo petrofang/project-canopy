@@ -152,8 +152,8 @@ export class Journal {
     return `<h2>Watershed survey</h2>
       <div class="survey-grade"><b>${h.grade}</b><span>Health ${h.score}/100</span></div>
       <dl class="readings">
-        <dt>Mean stream temp</dt><dd>${h.meanTempC.toFixed(1)} °C</dd>
-        <dt>Dissolved O₂</dt><dd>${h.meanDO.toFixed(1)} mg/L</dd>
+        <dt>Mean stream temp</dt><dd>${h.meanTempC.toFixed(1)} °C today, ${h.summerTempC.toFixed(1)} °C in high summer</dd>
+        <dt>Dissolved O₂</dt><dd>${h.meanDO.toFixed(1)} mg/L today, ${h.summerDO.toFixed(1)} in high summer</dd>
         <dt>Turbidity</dt><dd>${h.meanTurbidity.toFixed(2)}</dd>
         <dt>Weather</dt><dd>${weather}</dd>
         <dt>Knotweed</dt><dd>${this.sim.tiles.filter((t) => t.invasive > 0).length} tiles</dd>

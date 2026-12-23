@@ -18,10 +18,16 @@ export interface WaterState {
   flow: number;
   /** 0 – 1 */
   turbidity: number;
-  /** 10 – 28 °C */
+  /** Today's reading, °C. */
   tempC: number;
-  /** mg/L */
+  /** Today's reading, mg/L. */
   dissolvedOxygen: number;
+  /**
+   * The same water in the hottest weeks of summer, under the shade it has now. Larvae and fish live here all year,
+   * so this, and not today's reading, decides who they are.
+   */
+  summerC: number;
+  summerDO: number;
 }
 
 export interface PlantInstance {
@@ -226,8 +232,12 @@ export interface HealthSummary {
   /** 0 – 100 */
   score: number;
   grade: string;
+  /** Today's readings. */
   meanTempC: number;
   meanDO: number;
+  /** What the hottest weeks of summer would make of it; see WaterState. */
+  summerTempC: number;
+  summerDO: number;
   meanTurbidity: number;
   speciesPresent: number;
   /** fauna id -> number of tiles where present */
