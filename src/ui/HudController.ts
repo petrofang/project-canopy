@@ -26,6 +26,7 @@ import { MicroscopeModal } from './MicroscopeModal';
 import { Orienteering } from './Orienteering';
 import { SaveStore } from './SaveStore';
 import { Tutorial } from './Tutorial';
+import { WonderNote } from './WonderNote';
 
 interface Slot {
   kind: ToolKind;
@@ -93,6 +94,7 @@ export class HudController {
   private moved = 0;
   private lastPos: { x: number; z: number } | null = null;
   private sleeping = false;
+  private readonly wonderNote: WonderNote;
   private readonly el: Record<string, HTMLElement>;
 
   constructor(root: HTMLElement, sim: WatershedSim, scene: SceneManager, options: HudOptions = {}) {
@@ -181,6 +183,9 @@ export class HudController {
       overcast: () => this.sim.weather.stormDays > 0,
     });
     this.wayfinding.sky = () => this.skyView();
+    this.wonderNote = new WonderNote(root, scene.wonders);
+    this.wonderNote.onShow = () => this.scene.cues?.pencil();
+    scene.wonders.almanac.load(options.field ? SaveStore.read()?.wonders : null);
     this.journal.wayfinding = () => this.wayfinding.journalPage();
     this.expedition.load(options.field);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
@@ -379,6 +384,7 @@ export class HudController {
         this.sim.load(save.sim);
         this.expedition.load(save.field);
         this.wayfinding.load(save.wayfinding);
+        this.scene.wonders.almanac.load(save.wonders);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.scene.camp.load(save.camp);
@@ -395,6 +401,7 @@ export class HudController {
     this.tent.cancel();
     this.scene.camp.load(null);
     this.wayfinding.load(null);
+    this.scene.wonders.almanac.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
@@ -412,6 +419,7 @@ export class HudController {
       field: this.expedition.serialize(),
       camp: this.scene.camp.save(),
       wayfinding: this.wayfinding.serialize(),
+      wonders: this.scene.wonders.almanac.serialize(),
     });
   }
 
@@ -704,6 +712,8 @@ export class HudController {
   private dawn(): void {
     const s = this.sim.seasonInfo();
     this.toast(`Day ${this.sim.day} — ${SEASON[s.season]}. ${this.sim.health().grade === 'A' ? 'The valley is thriving.' : ''}`, 'day');
+    const line = this.scene.wonders.morning();
+    if (line) this.toast(`<i>From Maren's almanac.</i> ${line}`, 'morning');
     this.save();
   }
 
@@ -745,6 +755,7 @@ export class HudController {
     this.study.update(dt);
     this.tent.update(dt);
     this.wayfinding.update(dt);
+    this.wonderNote.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;

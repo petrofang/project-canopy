@@ -155,8 +155,8 @@ export class ForestRenderer {
   /** Swaps distant deciduous crowns between solid and see-through as their leaves fall and return. */
   applySeason(preview?: 'bare'): void {
     for (const v of this.variants) {
-      const { far, farBare, leafAmount } = v.look;
-      const material = farBare && (preview === 'bare' || leafAmount.value < 0.65) ? farBare : far;
+      const { far, farBare, leafAmount, high } = v.look;
+      const material = farBare && (preview === 'bare' || Math.min(leafAmount.value, high.leafAmount.value) < 0.65) ? farBare : far;
       for (const mesh of [...v.tiers[2], ...v.tiers[3]]) mesh.material = material;
     }
   }

@@ -35,6 +35,8 @@ import { Cues } from '../sound/Cues';
 import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
+import { WonderSound } from '../sound/WonderSound';
+import { WonderDirector } from './wonders/WonderDirector';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
@@ -92,6 +94,8 @@ export class SceneManager {
   readonly fauna: FaunaDirector;
   /** Wildflowers, ferns, shrubs, mosses, lichens and fungi. */
   readonly understory: UnderstoryRenderer;
+  /** The great moments of the year. */
+  readonly wonders: WonderDirector;
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
@@ -195,6 +199,7 @@ export class SceneManager {
       this.voices = new CallSynth(ctx, output);
       this.ambience = new Ambience(ctx, output);
       this.cues = new Cues(ctx, output);
+      this.wonders.sound = new WonderSound(ctx, output);
     };
     this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
@@ -205,6 +210,8 @@ export class SceneManager {
     this.compass = new Compass(this.camera);
     this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
     this.falls = this.waterfall.base;
+    this.wonders = new WonderDirector(this, this.camp.stationLamp);
+    this.scene.add(this.wonders.group);
 
     window.addEventListener('resize', () => this.resize());
   }
@@ -225,6 +232,7 @@ export class SceneManager {
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
     sm.fauna.prewarm(sm.season);
     const conceal = sm.camp.reveal();
+    const clearStage = sm.wonders.reveal();
     sm.compass.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
@@ -233,6 +241,7 @@ export class SceneManager {
     sm.landscape.forest.applySeason();
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     conceal();
+    clearStage();
     sm.compass.root.visible = false;
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
@@ -450,7 +459,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables(), ...this.wonders.observables()];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -585,7 +594,7 @@ export class SceneManager {
     }
     this.atmosphere.canopy += (this.canopyTarget - this.atmosphere.canopy) * (1 - Math.exp(-dt * 0.9));
     if (this.atmosphere.phase < DAWN || this.atmosphere.phase > this.atmosphere.phaseAt('wake') + MORNING_LASTS) this.linger = 1;
-    this.atmosphere.cycleSeconds = DAY_SECONDS * this.linger;
+    this.atmosphere.cycleSeconds = DAY_SECONDS * Math.max(this.linger, this.wonders.pace);
     this.atmosphere.yearDay = this.yearDay;
     this.atmosphere.update(dt, this.camera.position);
     // Real-time days: each dawn the watershed advances one simulated day.
@@ -631,6 +640,7 @@ export class SceneManager {
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
     });
+    if (this.sim.flags.seasons) this.wonders.update(dt, this.elapsed, this.healthCache);
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
     this.updateCompass(dt);

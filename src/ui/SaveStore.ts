@@ -12,6 +12,8 @@ export interface ExpeditionSave {
   camp?: { x: number; z: number; yaw: number } | null;
   /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
   wayfinding?: string;
+  /** The great moments witnessed, and when each last came (see nature/Wonders). */
+  wonders?: string;
 }
 
 export interface Settings {
