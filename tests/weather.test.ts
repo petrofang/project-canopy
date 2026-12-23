@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import lore from '../src/data/weather.json';
 import { knownDays } from '../src/nature/KnownDays';
-import { FREE, NORMAL_MAX_C, NORMAL_MIN_C, SCENES, WeatherModel, cricketChirps, rainMm, snowCm, stage, thunderDelay, type KnownDays, type Weather } from '../src/nature/Weather';
+import { FREE, NORMAL_MAX_C, NORMAL_MIN_C, SCENES, WeatherModel, cricketChirps, rainMm, signsOf, snowCm, stage, thunderDelay, type KnownDays, type Weather } from '../src/nature/Weather';
 import { WatershedSim } from '../src/sim/WatershedSim';
 import { calendarDate } from '../src/sky/Astronomy';
 
@@ -195,6 +196,17 @@ describe('agreement with the restoration model', () => {
     const plain = new WeatherModel(1337, known({}));
     for (let day = 15; day < 30; day++) expect(plain.at(day + hours(9)).tempC).toBeLessThan(31.5);
   });
+});
+
+it('points only at lessons that exist, and each sky brings up its own', () => {
+  const ids = new Set(lore.lessons.map((l) => l.id));
+  const model = new WeatherModel(1337);
+  const seen = new Set<string>();
+  for (let t = 0; t < 60; t += hours(1)) for (const id of signsOf(model.at(t), model.at(t), model.ground(t), Math.floor(t * 24) % 24 > 14)) seen.add(id);
+  expect([...seen].filter((id) => !ids.has(id))).toEqual([]);
+  // One year in one valley shows nearly all of them.
+  expect(seen.size).toBeGreaterThan(14);
+  for (const l of [...lore.lessons, ...lore.sayings]) expect(l.sources.length > 0 || !l.verified, l.id).toBe(true);
 });
 
 it('stages every kind of weather by hand, each called by its own name', () => {

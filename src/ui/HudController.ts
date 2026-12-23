@@ -178,7 +178,7 @@ export class HudController {
       toast: (m, k) => this.toast(m, k),
       cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
       ahead: () => this.knownSubject(),
-      overcast: () => this.sim.weather.stormDays > 0,
+      overcast: () => this.scene.weather.hidesSky,
     });
     this.wayfinding.sky = () => this.skyView();
     this.journal.wayfinding = () => this.wayfinding.journalPage();
@@ -195,6 +195,7 @@ export class HudController {
     scene.onLightning = (d) => {
       if (d < 0.6) this.toast('Lightning cracks close by.', 'event');
     };
+    scene.weather.onScent = (line) => this.toast(line, 'event');
     this.el.backend.textContent = scene.backend;
     if (options.startTutorial) this.tutorial.start(sim.mode === 'naturalist');
     this.showPause(true);
@@ -597,7 +598,7 @@ export class HudController {
     const at = (id: string, x: number, y: number, z: number, state?: string): Observable => ({
       kind: 'sky', id, x: camera.position.x + x * 100, y: camera.position.y + y * 100, z: camera.position.z + z * 100, radius: 4, state,
     });
-    if (this.sim.weather.stormDays > 0) return null;
+    if (this.scene.weather.hidesSky) return null;
     const m = moonDirection(this.scene.yearDay);
     const flat = Math.cos((m.altitude * Math.PI) / 180);
     const moon = [Math.sin((m.azimuth * Math.PI) / 180) * flat, Math.sin((m.altitude * Math.PI) / 180), -Math.cos((m.azimuth * Math.PI) / 180) * flat];
@@ -610,7 +611,7 @@ export class HudController {
   /** What the wayfinding lessons can see of the sky. */
   private skyView(): SkyView {
     const { atmosphere, yearDay, hour } = this.scene;
-    if (this.sim.weather.stormDays > 0) return { hour };
+    if (this.scene.weather.hidesSky) return { hour };
     const up = (d: { azimuth: number; altitude: number }) => (d.altitude > 0 ? d : null);
     const stars = atmosphere.nightSky;
     const phase = moonPhase(yearDay);
@@ -756,8 +757,7 @@ export class HudController {
 
   private renderStatus(): void {
     const s = this.sim.seasonInfo();
-    const w = this.sim.weather;
-    const weather = w.stormDays ? 'thunderstorm' : w.heatDays ? 'heat wave' : '';
+    const weather = this.scene.weather.words;
     this.el.status.innerHTML = `<b>Day ${this.sim.day}</b> · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}${weather ? ` · <span class="weather">${weather}</span>` : ''}`;
   }
 

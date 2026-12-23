@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { knownDays } from '../../nature/KnownDays';
 import { snowAt, snowLine } from '../../nature/Land';
 import { clamp01, lerp, smoothstep } from '../../nature/noise';
-import { SNOW_HEIGHTS, THUNDER_RANGE, WeatherModel, stage, thunderDelay, type Ground, type SceneName, type Weather } from '../../nature/Weather';
+import { SNOW_HEIGHTS, THUNDER_RANGE, WeatherModel, signsOf, stage, thunderDelay, type Ground, type SceneName, type Weather } from '../../nature/Weather';
 import type { WatershedSim } from '../../sim/WatershedSim';
 import { lookOf } from '../../sky/SkyWeather';
 import type { Atmosphere } from '../Atmosphere';
@@ -52,6 +52,8 @@ export class WeatherDirector {
   onThunder: ((km: number) => void) | null = null;
   /** A raindrop lands on the stream here. */
   onDrop: ((x: number, z: number) => void) | null = null;
+  /** The nose has noticed something: rain on the wind, or the first drops on dry ground. A line to show. */
+  onScent: ((line: string) => void) | null = null;
   /** Fresh snow has covered or bared the ground around the player. */
   onSnowline: (() => void) | null = null;
 
@@ -81,6 +83,8 @@ export class WeatherDirector {
   private readonly thunder: Array<{ km: number; wait: number }> = [];
   private readonly swarm = new THREE.Vector3();
   private swarmNear = false;
+  /** Set once the smell of rain has been remarked on, until the ground has dried again. */
+  private smelt = false;
 
   constructor(sim: WatershedSim, air: Atmosphere, terrain: Terrain, camp: { x: number; z: number }, anchors: readonly THREE.Vector3[]) {
     this.sim = sim;
@@ -145,6 +149,11 @@ export class WeatherDirector {
     return this.now.cover > 0.82 || this.here.fog > 0.6;
   }
 
+  /** Ids of the lessons in data/weather.json whose sign can be seen, heard or felt just now. */
+  get signs(): string[] {
+    return signsOf(this.now, this.here, this.left, this.air.night > 0.6);
+  }
+
   /** 0 – 1: how far wind and rain drown the sound of footsteps. */
   get masking(): number {
     return clamp01(0.75 * this.here.rain ** 0.6 + 0.35 * smoothstep(3, 11, this.here.windMs));
@@ -170,7 +179,12 @@ export class WeatherDirector {
   snowLine(yearPhase: number, seasons: boolean): number {
     const usual = seasons ? snowLine(yearPhase) : 400;
     iceLine.value = usual;
-    return Math.min(usual, this.freshLine);
+    const line = Math.min(usual, this.freshLine);
+    if (Math.abs(line - this.snowDrawn) > 9) {
+      this.snowDrawn = line;
+      this.onSnowline?.();
+    }
+    return line;
   }
 
   // ---------------------------------------------------------------- every frame
@@ -242,13 +256,11 @@ export class WeatherDirector {
       }
     }
     this.freshLine = lineOf(this.left);
-    if (Math.abs(this.freshLine - this.snowDrawn) > 9) {
-      this.snowDrawn = this.freshLine;
-      this.onSnowline?.();
-    }
+    this.sniff(m.yearDay);
+    // A swarm keeps to its own bit of bank until the walker has left it well behind.
     let best = 45 * 45;
-    this.swarmNear = false;
-    if (this.targetNow.midges > 0.05) {
+    this.swarmNear = this.swarmNear && this.targetNow.midges > 0.05 && Math.hypot(this.swarm.x - eye.x, this.swarm.z - eye.z) < 60;
+    if (!this.swarmNear && this.targetNow.midges > 0.05) {
       for (const a of this.anchors) {
         const d = (a.x - eye.x) ** 2 + (a.z - eye.z) ** 2;
         if (d >= best) continue;
@@ -257,6 +269,17 @@ export class WeatherDirector {
         this.swarm.set(a.x + 1.6, a.y + 1.75, a.z + 0.8);
       }
     }
+  }
+
+  private sniff(moment: number): void {
+    const { wet } = this.left;
+    const { rain, tempC } = this.targetHere;
+    if (wet < 0.12 && rain < 0.01) this.smelt = false;
+    if (this.smelt || wet > 0.25 || tempC < 8) return;
+    const begun = rain > 0.03;
+    if (!begun && (this.forced || this.model.hoursToWet(moment, 0.5) === null)) return;
+    this.smelt = true;
+    this.onScent?.(begun ? 'The first drops bring up the smell of dry earth.' : 'The wind smells of rain.');
   }
 
   private blow(dt: number, k: number): void {

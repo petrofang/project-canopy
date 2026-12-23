@@ -212,37 +212,46 @@ export class SkyState {
     return 1 - open * Math.exp(-this.fogAbove.value / Math.max(dir.y, 0.035));
   }
 
-  /** Lays the clouds over the colour of the open sky. */
+  /** Lays the clouds over the colour of the open sky. Kinds of cloud that are not about cost nothing. */
   layClouds(color: V3 & { assign(v: unknown): void; addAssign(v: unknown): void }, dir: V3, cosAz: Float, near4: Float): void {
     const up = max(dir.y, 0);
     const { low, high, heap } = this.paint(dir);
-    const h = this.highCover(high);
-    const sun = mix(this.cloudAway, this.cloudToward, cosAz.mul(0.5).add(0.5).mul(float(1).sub(up.mul(0.6))));
-    const nearSun = pow(near4, 6).mul(0.8).add(near4.mul(0.35)).add(1);
-    const air = exp(up.mul(-9)).mul(0.55).toVar();
-    // Ice cloud is thin and glows; ripples have a little body of their own.
-    const ice = sun.mul(nearSun).mul(1.05).add(this.cloudShade);
-    color.assign(mix(color, ice, max(h.hair, h.veil).mul(float(1).sub(air))));
-    color.assign(mix(color, sun.mul(nearSun).mul(float(1.1).sub(high.g.mul(high.g).mul(0.35))).add(this.cloudShade), h.ripple.mul(float(1).sub(air))));
-    If(this.haloOn.greaterThan(0.004), () => {
-      const c = dot(dir, this.haloDir);
-      // A sharp inner edge, reddish, fading outward through white.
-      const ring = smoothstep(COS_22 + 0.0026, COS_22 - 0.0008, c).mul(pow(smoothstep(COS_22 - 0.032, COS_22 - 0.0006, c), 4)).toVar();
-      const red = smoothstep(COS_22 - 0.004, COS_22 + 0.0014, c);
-      const dogs = pow(max(dot(dir, this.dogEast), 0), 5200).add(pow(max(dot(dir, this.dogWest), 0), 5200)).mul(1.6);
-      const glow = this.haloColor.mul(ring.add(dogs)).mul(mix(vec3(0.94, 1, 1.08), vec3(1.2, 0.9, 0.68), red));
-      color.addAssign(glow.mul(high.b.mul(0.8).add(0.6)).mul(float(1).sub(h.sheet)));
+    const near8 = near4.mul(near4).toVar();
+    const near24 = near8.mul(near8).mul(near8).toVar();
+    const nearSun = near24.mul(0.8).add(near4.mul(0.35)).add(1);
+    const sun = mix(this.cloudAway, this.cloudToward, cosAz.mul(0.5).add(0.5).mul(float(1).sub(up.mul(0.6)))).mul(nearSun).toVar() as unknown as V3;
+    const air = exp(up.mul(-9)).mul(0.55).toVar() as unknown as Float;
+    If(dot(this.high, vec4(1)).greaterThan(0.004), () => {
+      const h = this.highCover(high);
+      // Ice cloud is thin and glows; ripples have a little body of their own.
+      const ice = sun.mul(float(1.07).sub(high.g.mul(this.high.z).mul(0.3))).add(this.cloudShade);
+      color.assign(mix(color, ice, max(max(h.hair, h.veil), h.ripple).mul(float(1).sub(air))));
+      If(this.haloOn.greaterThan(0.004), () => {
+        const c = dot(dir, this.haloDir);
+        // A sharp inner edge, reddish, fading outward through white.
+        const edge = smoothstep(COS_22 - 0.032, COS_22 - 0.0006, c).toVar();
+        const ring = smoothstep(COS_22 + 0.0026, COS_22 - 0.0008, c).mul(edge.mul(edge).mul(edge).mul(edge));
+        const red = smoothstep(COS_22 - 0.004, COS_22 + 0.0014, c);
+        const dogs = smoothstep(0.99955, 1, max(dot(dir, this.dogEast), dot(dir, this.dogWest))).mul(1.4);
+        const glow = this.haloColor.mul(ring.add(dogs)).mul(mix(vec3(0.94, 1, 1.08), vec3(1.2, 0.9, 0.68), red));
+        color.addAssign(glow.mul(high.b.mul(0.8).add(0.6)));
+      });
+      If(this.high.w.greaterThan(0.004), () => {
+        // Through a grey sheet the sun is a bright place, then only a paler one.
+        const ghost = near24.mul(near24).mul(near24).mul(near8).mul(near8).mul(1.6).add(near8.mul(near8).mul(near4).mul(0.45)).mul(float(1).sub(this.high.w.mul(0.72))).mul(this.sunlit);
+        color.assign(mix(color, (this.sheetColor as unknown as V3).mul(high.b.mul(0.34).add(0.83)).add(sun.mul(ghost)), h.sheet));
+      });
     });
-    // Through a grey sheet the sun is a bright place, then only a paler one.
-    const ghost = pow(near4, 22).mul(1.6).add(pow(near4, 5).mul(0.45)).mul(float(1).sub(this.high.w.mul(0.72))).mul(this.sunlit);
-    color.assign(mix(color, (this.sheetColor as unknown as V3).mul(high.b.mul(0.34).add(0.83)).add(sun.mul(ghost)), h.sheet));
-    const slope = low.yz.mul(2).sub(1);
-    const depth = smoothstep(0, 0.62, low.r.sub(float(1).sub(this.cover.mul(1.12)))).toVar();
-    // Heaps from below: grey flat bases, bright where the sun gets into their edges.
-    const flank = dot(slope, this.sunBearing).mul(float(1.05).sub(this.sunDir.y)).mul(0.75);
-    const body = sun.mul(nearSun).mul(float(1.16).sub(depth.mul(0.95)).add(flank).max(0.06)).mul(this.openSky).add(this.cloudShade.mul(float(1.1).sub(depth.mul(0.55))));
-    color.assign(mix(color, mix(body, min(color, vec3(1.5)), air), heap));
-    color.assign(mix(color, (this.rainCloud as unknown as V3).mul(low.a.mul(0.62).add(0.69)).mul(up.mul(-0.12).add(1.06)), this.storm));
+    If(this.cover.greaterThan(0.004), () => {
+      const depth = smoothstep(0, 0.62, low.r.sub(float(1).sub(this.cover.mul(1.12)))).toVar();
+      // Heaps from below: grey flat bases, bright where the sun gets into their edges.
+      const flank = dot(low.yz.mul(2).sub(1), this.sunBearing).mul(float(1.05).sub(this.sunDir.y)).mul(0.75);
+      const body = sun.mul(float(1.16).sub(depth.mul(0.95)).add(flank).max(0.06)).mul(this.openSky).add(this.cloudShade.mul(float(1.1).sub(depth.mul(0.55))));
+      color.assign(mix(color, mix(body, min(color, vec3(1.5)), air), heap));
+    });
+    If(this.storm.greaterThan(0.004), () => {
+      color.assign(mix(color, (this.rainCloud as unknown as V3).mul(low.a.mul(0.62).add(0.69)).mul(up.mul(-0.12).add(1.06)), this.storm));
+    });
     If(this.bow.greaterThan(0.004), () => {
       // Red outside at 42 degrees from the point opposite the sun, violet inside; the second bow the other way about.
       const c = dot(dir, this.sunDir).negate();
@@ -252,8 +261,10 @@ export class SkyState {
       const inside = smoothstep(0.9, 1.2, t).mul(smoothstep(9, 1, t)).mul(0.07);
       color.addAssign(hues(t as unknown as Float).add(inside).add(hues(w as unknown as Float).mul(0.32)).mul(this.bow).mul((this.cloudToward as unknown as V3).add(this.cloudShade)).mul(0.62));
     });
-    const lamp = pow(max(dot(dir.xz, this.flashBearing), 0), 5).mul(1.4).add(0.18);
-    color.addAssign(vec3(0.72, 0.8, 1).mul(this.flash).mul(lamp).mul(max(this.storm, heap)).mul(low.a.add(0.4)));
+    If(this.flash.greaterThan(0.004), () => {
+      const lamp = pow(max(dot(dir.xz, this.flashBearing), 0), 5).mul(1.4).add(0.18);
+      color.addAssign(vec3(0.72, 0.8, 1).mul(this.flash).mul(lamp).mul(max(this.storm, heap)).mul(low.a.add(0.4)));
+    });
   }
 
   /** Haze colour along a view: warm toward a low sun, cool away from it. */
@@ -303,7 +314,8 @@ export class SkyDome {
       const color = vec3(0).toVar();
       const toSun = max(dot(dir, s.sunDir), 0).toVar();
       const near4 = toSun.mul(toSun).mul(toSun).mul(toSun).toVar();
-      If(s.sunlit.greaterThan(0), () => {
+      // Behind a closed sheet of rain cloud there is no need to work out the blue.
+      If(s.sunlit.greaterThan(0).and(s.storm.lessThan(0.995).or(dir.y.lessThan(0.05))), () => {
         const coord = vec3(s.sunRow, sqrt(up).mul((VIEW_N - 1) / VIEW_N).add(0.5 / VIEW_N), cosAz.mul(0.5).add(0.5).mul((AZ_N - 1) / AZ_N).add(0.5 / AZ_N)).toVar();
         // Haze throws light forward: a broad glow (Henyey-Greenstein, g = 0.78) and a tight bright ring about the sun.
         const spread = float(1.6084).sub(toSun.mul(1.56));
@@ -399,7 +411,7 @@ export class SkyDome {
     const lamp = byNight ? sky.moon.dir : d;
     const up = byNight ? sky.moonAltitude : altitude;
     s.haloDir.value.set(lamp.x, lamp.y, lamp.z);
-    const ice = clouds.veil * (1 - 0.95 * clouds.alto) * (1 - clouds.nimbus) * ease(-1, 4, up);
+    const ice = clouds.veil * Math.max(0, 1 - 1.25 * clouds.alto) * (1 - clouds.nimbus) * ease(-1, 4, up);
     s.haloOn.value = ice;
     if (byNight) s.haloColor.value.setRGB(0.05, 0.056, 0.068).multiplyScalar(ice * Math.sqrt(sky.moonlight) * 0.95);
     else s.haloColor.value.copy(s.cloudToward.value).multiplyScalar(ice * 0.24);

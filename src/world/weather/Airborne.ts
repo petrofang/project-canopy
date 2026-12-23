@@ -111,7 +111,7 @@ export class Smoke {
       const size = age.mul(mix(float(4.4), float(2.5), this.lift)).add(0.28).mul(seed.w.mul(0.5).add(0.75));
       const p = positionGeometry;
       map.assign(p.xy.add(0.5));
-      fade.assign(smoothstep(0, 0.05, age).mul(pow(float(1).sub(age), 1.6)).mul(0.42).mul(smoothstep(0.6, 2.4, at.sub(cameraPosition).length())));
+      fade.assign(smoothstep(0, 0.05, age).mul(pow(float(1).sub(age), 1.6)).mul(0.5).mul(smoothstep(0.6, 2.4, at.sub(cameraPosition).length())));
       return at.add(eyeRight().mul(p.x.mul(size))).add(vec3(0, p.y.mul(size), 0));
     })();
     material.colorNode = Fn(() => vec4(this.color, texture(puffTexture(), map).a.mul(fade)))();
@@ -144,7 +144,7 @@ export class Midges {
       const sway = vec3(sin(t).add(sin(t.mul(2.7)).mul(0.5)), sin(t.mul(1.9).add(s.y.mul(9))).mul(1.5), sin(t.mul(1.3).add(s.z.mul(9))).add(sin(t.mul(3.1)).mul(0.4)));
       const at = this.spot.add(s.xyz.sub(0.5).mul(vec3(1.1, 1.7, 1.1))).add(sway.mul(0.12)).toVar();
       const away = at.sub(cameraPosition).length();
-      const size = max(float(0.007), away.mul(0.0012));
+      const size = max(float(0.011), away.mul(0.0017));
       dot.assign(positionGeometry.xy.mul(2));
       fade.assign(smoothstep(0, 0.1, this.amount.sub(s.w.mul(0.7))).mul(smoothstep(26, 12, away)).mul(0.8));
       return at.add(eyeRight().mul(positionGeometry.x.mul(size))).add(vec3(0, positionGeometry.y.mul(size), 0));
@@ -187,9 +187,9 @@ export class Bolt {
         across.push(-1, 1);
         if (!first) index.push(base - 2, base - 1, base, base, base - 1, base + 1);
         first = false;
-        if (depth > 0 && rand() < 0.2) stroke(x, y, slope + (rand() < 0.5 ? -1 : 1) * (0.7 + rand()), y - 0.12 - rand() * 0.3, width * 0.4, depth - 1);
-        const step = 0.012 + rand() * 0.035;
-        x += (slope + (rand() - 0.5) * 2.6) * step;
+        if (depth > 0 && rand() < 0.13) stroke(x, y, slope + (rand() < 0.5 ? -1 : 1) * (0.25 + 0.55 * rand()), y - 0.06 - rand() * 0.24, width * 0.3, depth - 1);
+        const step = 0.008 + rand() * 0.026;
+        x += (slope + (rand() - 0.5) * 3) * step;
         y -= step;
       }
     };
@@ -203,7 +203,7 @@ export class Bolt {
       const p = positionGeometry;
       const away = this.at.length();
       const right = vec3(this.at.y.negate(), 0, this.at.x).div(away);
-      const thick = max(p.z.mul(0.011), away.mul(0.0011)).mul(attribute<'float'>('across', 'float'));
+      const thick = max(p.z.mul(0.008), away.mul(0.0009).mul(p.z.mul(0.7).add(0.3))).mul(attribute<'float'>('across', 'float'));
       const world = vec3(this.at.x, p.y.mul(2.3).sub(0.05), this.at.y).add(right.mul(p.x.mul(1.5).mul(this.mirror).add(thick)));
       const clip = cameraProjectionMatrix.mul(vec4(cameraViewMatrix.mul(vec4(world, 0)).xyz, 1));
       return vec4(clip.xy, clip.w, clip.w);

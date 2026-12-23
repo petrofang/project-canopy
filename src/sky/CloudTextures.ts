@@ -83,7 +83,6 @@ function finish(data: Uint8Array): THREE.DataTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
-  t.anisotropy = 4;
   t.generateMipmaps = true;
   t.needsUpdate = true;
   return t;

@@ -587,29 +587,31 @@ export class WeatherModel {
       this.groundDay = day;
       this.groundNow = bare();
       this.groundStep = 0;
-      for (let k = -4 * 48; k < 0; k++) this.settle(this.groundNow, day + k / 48);
+      for (let k = -4 * 24; k < 0; k++) this.settle(this.groundNow, day + k / 24, 1);
     }
-    for (; this.groundStep < steps; this.groundStep++) this.settle(this.groundNow, day + this.groundStep / 48);
+    for (; this.groundStep < steps; this.groundStep++) this.settle(this.groundNow, day + this.groundStep / 48, 0.5);
     return this.groundNow;
   }
 
-  private settle(g: Ground, moment: number): void {
-    const w = this.at(moment + 1 / 96);
-    const peak = this.at(moment + 1 / 96, SUMMIT);
+  /** Lets a spell of `h` hours fall, melt, dry and freeze. */
+  private settle(g: Ground, moment: number, h: number): void {
+    const middle = moment + (h / 2) * HOUR;
+    const w = this.at(middle);
+    const peak = this.at(middle, SUMMIT);
     const { warmth } = sunClock(moment);
     const sun = warmth * (1 - w.cover);
-    g.wet += (1 - g.wet) * (1 - Math.exp(-(w.rain * 9 + w.dew * 0.25)));
-    g.wet *= Math.exp(-0.5 / (3 + 7 * (1 - sun) + 5 * w.humidity - Math.min(3, w.windMs * 0.4)));
+    g.wet += (1 - g.wet) * (1 - Math.exp(-(w.rain * 18 + w.dew * 0.5) * h));
+    g.wet *= Math.exp(-h / (3 + 7 * (1 - sun) + 5 * w.humidity - Math.min(3, w.windMs * 0.4)));
     const drop = (w.tempC - peak.tempC) / SUMMIT;
-    SNOW_HEIGHTS.forEach((h, i) => {
-      const t = w.tempC - drop * h;
-      const share = lerp(w.snowfall, peak.snowfall, h / SUMMIT);
-      const melt = Math.max(0, t + 0.3) * 0.16 + sun * 0.12 + w.rain * 1.2 * smoothstep(0, 2, t);
-      g.snowCm[i] = Math.max(0, g.snowCm[i] * 0.9975 + snowCm(share) * 0.5 - melt);
+    SNOW_HEIGHTS.forEach((height, i) => {
+      const t = w.tempC - drop * height;
+      const share = lerp(w.snowfall, peak.snowfall, height / SUMMIT);
+      const melt = Math.max(0, t + 0.3) * 0.32 + sun * 0.24 + w.rain * 2.4 * smoothstep(0, 2, t);
+      g.snowCm[i] = Math.max(0, g.snowCm[i] * (1 - 0.005 * h) + (snowCm(share) - melt) * h);
     });
-    g.laden = clamp01(g.laden + w.snowfall * 0.35 - Math.max(0, w.windMs - 3) * 0.02 - Math.max(0, w.tempC + 1) * 0.06 - sun * 0.05);
-    g.glaze = clamp01(g.glaze + w.rain * w.freezing * 0.9 - Math.max(0, w.tempC) * 0.09 - sun * 0.03);
-    g.rime = clamp01(g.rime + (peak.tempC < -0.5 ? peak.fog * 0.07 * Math.min(1, peak.windMs / 8) : 0) - Math.max(0, peak.tempC) * 0.08 - sun * 0.025);
+    g.laden = clamp01(g.laden + (w.snowfall * 0.7 - Math.max(0, w.windMs - 3) * 0.04 - Math.max(0, w.tempC + 1) * 0.12 - sun * 0.1) * h);
+    g.glaze = clamp01(g.glaze + (w.rain * w.freezing * 1.8 - Math.max(0, w.tempC) * 0.18 - sun * 0.06) * h);
+    g.rime = clamp01(g.rime + ((peak.tempC < -0.5 ? peak.fog * 0.14 * Math.min(1, peak.windMs / 8) : 0) - Math.max(0, peak.tempC) * 0.16 - sun * 0.05) * h);
   }
 
   // ---------------------------------------------------------------- looking ahead
@@ -635,6 +637,40 @@ const bare = (): Ground => ({ wet: 0, snowCm: SNOW_HEIGHTS.map(() => 0), glaze: 
 function winterness(dayOfYear: number): number {
   const mean = (monthly(NORMAL_MAX_C, dayOfYear) + monthly(NORMAL_MIN_C, dayOfYear)) / 2;
   return clamp01((17 - mean) / 21);
+}
+
+// ---------------------------------------------------------------- signs
+
+/**
+ * Lessons (ids in data/weather.json) whose sign is there to be noticed at this moment. `here` is the air where the
+ * watcher stands. Instruments and smoke are left out: they can be read whenever one is beside them.
+ */
+export function signsOf(now: Weather, here: Weather, left: Ground, night: boolean): string[] {
+  const { clouds: c } = now;
+  const open = 1 - Math.max(c.nimbus, c.alto);
+  const out: string[] = [];
+  const add = (id: string, shown: boolean) => {
+    if (shown) out.push(id);
+  };
+  add('mares_tails', !night && c.cirrus > 0.45 && open > 0.6);
+  add('mackerel', !night && c.mackerel > 0.45 && open > 0.6);
+  add('halo', c.veil > 0.5 && open > 0.55);
+  add('altostratus', !night && c.alto > 0.55 && c.nimbus < 0.4);
+  add('towering', !night && c.tower > 0.5 && c.nimbus < 0.4);
+  add('lenticular', !night && c.lenticular > 0.5 && open > 0.6);
+  add('valley_fog', here.fog > 0.5 && now.pool > 1.5);
+  add('frost_pocket', here.frost > 0.45 && left.snowCm[0] < 0.5);
+  add('steam', now.steam > 0.4);
+  add('crickets', night && cricketChirps(here.tempC) > 0 && here.rain < 0.05);
+  add('thunder_count', now.thunderKm !== null && now.thunderKm < THUNDER_RANGE);
+  add('leaves', !night && here.windMs > 5.5);
+  add('sound', here.carry > 1.35);
+  add('midges', here.midges > 0.3);
+  add('rime', left.rime > 0.35);
+  add('glaze', left.glaze > 0.3);
+  add('noreaster', here.snowfall > 0.4 && here.windFrom > 10 && here.windFrom < 90);
+  add('rain_smell', here.rain > 0.03 && left.wet < 0.25 && here.tempC > 6);
+  return out;
 }
 
 // ---------------------------------------------------------------- setting it by hand

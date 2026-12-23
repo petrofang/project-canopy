@@ -234,7 +234,7 @@ export class WeatherStation {
     this.from = w.windFrom;
     this.hand.rotation.z = (-barometerTurn(w.pressure) * Math.PI) / 180;
     this.marker.rotation.z = (-barometerTurn(dawn) * Math.PI) / 180;
-    this.column.scale.y = Math.max(0.01, 0.035 + columnShare(w.tempC) * TUBE - 0.01);
+    this.column.scale.y = 0.035 + columnShare(w.tempC) * TUBE;
     // The arrow's head points into the wind; in a calm it stays where the last breath left it.
     const push = Math.min(1, w.windMs / 2.5);
     const wander = Math.sin(performance.now() * 0.0013) * 0.13 + Math.sin(performance.now() * 0.0031) * 0.07;
