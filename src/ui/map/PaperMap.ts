@@ -6,7 +6,8 @@ import { pathLength, surveySteps, type Pt, type TopoSheet } from '../../nature/T
 import type { TrailNetwork } from '../../nature/Trails';
 import { MapNotes, paces, type Landmark, type PencilMark } from './MapNotes';
 import { alongBearing, describeFix, drawnBearing, resect, type BearingLine } from './plotting';
-import { paintHand } from './hands';
+import { Grips, HAND_SIZE, wrapPi, type Keep, type Pose, type Side, type View } from './grip';
+import { Hands, castOnly } from './hands';
 import { FOLDS, SHEET, SheetArt } from './sheet';
 
 export type MapTool = 'hold' | 'mark' | 'measure' | 'bearing' | 'pin' | 'rub';
@@ -45,12 +46,20 @@ const TOOLS: Array<{ id: MapTool; label: string; icon: string; help: string }> =
 /** Resolution (pixels per metre) of the picture kept for moving the map about. */
 const KEPT = 1.5;
 const SETTLE_MS = 130;
-const UNFOLD_MS = 820;
-const FOLD_MS = 340;
+const UNFOLD_MS = 900;
+const FOLD_MS = 460;
+const LOWER_MS = 480;
+/** At the waist the sheet lies nearly flat: what is left of its height, and how far down the view its middle is. */
+const FLAT = 0.36;
+const WAIST = 0.385;
 const TURN_STEP = (5 * Math.PI) / 180;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const ease = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 3;
+const smooth = (t: number) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
+/** The sheet's shadow is kept small and soft: pixels per metre, and room round the edge (m). */
+const SHADE = 0.2;
+const SHADE_ROOM = 130;
 
 /** The survey sheet, unfolded in both hands. Knows where the player is, and does not say. */
 export class PaperMap {
@@ -71,8 +80,24 @@ export class PaperMap {
   /** The whole sheet at moderate resolution, and the part in view drawn sharp once it lies still. */
   private kept: HTMLCanvasElement | null = null;
   private keptFor = '';
+  /** The same at half the size, for when all of it is in view: a third of the work for a small graphics chip. */
+  private half: { canvas: HTMLCanvasElement; of: string } | null = null;
   private sharp: { canvas: HTMLCanvasElement; view: string } | null = null;
   private view = { x: 0, z: 100, scale: 0, turn: 0 };
+  /** Who has hold of the sheet, and the gloves they wear. */
+  private readonly grips = new Grips(SHEET);
+  private readonly hands = new Hands();
+  private poses: [Pose, Pose] | null = null;
+  private shade: HTMLCanvasElement | null = null;
+  private cursor: { x: number; y: number } | null = null;
+  /** Where a zoom step is heading, about a point that stays put; or on the way back to the whole sheet. */
+  private nearing: { scale: number; x: number; y: number } | null = null;
+  private homing = false;
+  /** Whether the map is held down at the waist, and how far it has got there. */
+  private lowered = false;
+  private low = 0;
+  /** Time of the last frame while anything moves, 0 when all is still. */
+  private clock = 0;
   private tool: MapTool = 'hold';
   private drag: { mode: 'pan' | 'turn' | 'draw' | 'dial'; x: number; y: number; moved: number } | null = null;
   private drawing: Pt[] = [];
@@ -80,7 +105,8 @@ export class PaperMap {
   private labelling: PencilMark | null = null;
   private lastNorth: BearingLine['north'] = 'magnetic';
   private readout = '';
-  private motion: { from: number; opening: boolean } | null = null;
+  /** Unfolding or folding away: how far open it is, and where the hands have it. */
+  private motion: { open: number; opening: boolean; grips: Array<{ side: Side; x: number; z: number; inward: number }> } | null = null;
   private frameAsked = false;
   private settleTimer = 0;
   private prepareTimer = 0;
@@ -128,10 +154,11 @@ export class PaperMap {
 
   /** Draws the survey up a little at a time, so opening the map later is instant. */
   prepare(): void {
-    if (this.topo || this.prepareTimer) return;
+    if (this.prepareTimer) return;
     this.prepareTimer = window.setTimeout(() => {
       this.prepareTimer = 0;
       const start = performance.now();
+      if (this.topo) return this.hands.prepare(this.handSize);
       while (!this.topo && performance.now() - start < 5) this.advance();
       this.prepare();
     }, 40);
@@ -148,14 +175,17 @@ export class PaperMap {
     if (this.isOpen) return;
     while (!this.topo) this.advance();
     this.isOpen = true;
-    this.root.classList.remove('hidden', 'folding', 'lowered');
+    this.root.classList.remove('hidden', 'folding');
+    this.lower(false);
+    this.low = 0;
     this.resize();
     if (!this.view.scale) this.fit();
     this.keepSheet();
     this.setTool('hold');
     this.hooks.cue?.('unfold');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.motion = still ? null : { from: performance.now(), opening: true };
+    this.grips.still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.settleHands();
+    this.motion = this.grips.still ? null : { open: this.motion?.open ?? 0, opening: true, grips: this.foldingHands() };
     this.ask();
   }
 
@@ -166,7 +196,7 @@ export class PaperMap {
     this.closeForm();
     this.drag = null;
     this.root.classList.add('folding');
-    this.motion = { from: performance.now(), opening: false };
+    this.motion = { open: this.motion?.open ?? 1, opening: false, grips: this.motion?.grips ?? this.foldingHands() };
     this.ask();
     this.hooks.onClose();
   }
@@ -205,6 +235,7 @@ export class PaperMap {
     c.addEventListener('pointermove', (e) => this.move(e));
     c.addEventListener('pointerup', (e) => this.up(e));
     c.addEventListener('pointercancel', () => (this.drag = null));
+    c.addEventListener('pointerleave', () => (this.cursor = null));
     this.root.addEventListener(
       'wheel',
       (e) => {
@@ -219,8 +250,8 @@ export class PaperMap {
     this.root.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) =>
       b.addEventListener('click', () => {
         const act = b.dataset.act;
-        if (act === 'north') this.setTurn(0);
-        else if (act === 'fit') this.fit();
+        if (act === 'north') this.northUp();
+        else if (act === 'fit') this.goHome();
         else if (act === 'close') this.close();
         else if (act === 'cancel') this.closeForm();
         else if (act === 'compass') this.takeFromCompass();
@@ -305,7 +336,7 @@ export class PaperMap {
       case 'Space':
         // Drop the map to the waist for a look at the land, and up again.
         e.preventDefault();
-        this.root.classList.toggle('lowered');
+        this.lower(!this.lowered);
         break;
       default:
         return false;
@@ -313,10 +344,20 @@ export class PaperMap {
     return true;
   }
 
+  private lower(down: boolean): void {
+    this.lowered = down;
+    this.root.classList.toggle('lowered', down);
+    if (this.grips.still) this.low = +down;
+    this.ask();
+  }
+
   private down(e: PointerEvent): void {
+    // A touch brings the map back up before anything is drawn on it.
+    if (this.lowered) return this.lower(false);
     this.canvas.setPointerCapture(e.pointerId);
     this.finishLabel();
-    this.root.classList.remove('lowered');
+    this.cursor = { x: e.offsetX, y: e.offsetY };
+    this.homing = false;
     const mode = e.button === 2 ? 'turn' : e.button === 0 && this.tool === 'measure' ? 'draw' : e.button === 0 && this.onDial(e) ? 'dial' : 'pan';
     this.drag = { mode, x: e.offsetX, y: e.offsetY, moved: 0 };
     if (mode === 'draw') this.drawing = [this.toSheet(e.offsetX, e.offsetY)];
@@ -324,6 +365,9 @@ export class PaperMap {
 
   private move(e: PointerEvent): void {
     const d = this.drag;
+    this.cursor = { x: e.offsetX, y: e.offsetY };
+    // A hand near the pencil may have to make way.
+    if (this.poses?.some((h) => !h.gone && Math.hypot(h.x - e.offsetX, h.y - e.offsetY) < 220)) this.ask();
     if (!d) return;
     const dx = e.offsetX - d.x;
     const dy = e.offsetY - d.y;
@@ -331,7 +375,7 @@ export class PaperMap {
     if (d.mode === 'turn') {
       const cx = this.canvas.clientWidth / 2;
       const cy = this.canvas.clientHeight / 2;
-      this.setTurn(this.view.turn + Math.atan2(e.offsetY - cy, e.offsetX - cx) - Math.atan2(d.y - cy, d.x - cx));
+      this.setTurn(this.grips.turn + wrapPi(Math.atan2(e.offsetY - cy, e.offsetX - cx) - Math.atan2(d.y - cy, d.x - cx)));
     } else if (d.mode === 'draw') {
       const p = this.toSheet(e.offsetX, e.offsetY);
       const last = this.drawing[this.drawing.length - 1];
@@ -354,6 +398,7 @@ export class PaperMap {
     const d = this.drag;
     this.drag = null;
     if (!d) return;
+    this.ask();
     if (d.mode === 'draw') {
       const line = this.notes.addLine(this.drawing);
       this.drawing = [];
@@ -556,19 +601,23 @@ export class PaperMap {
   // ---------------------------------------------------------------- the view
 
   private toSheet(sx: number, sy: number): Pt {
-    const { x, z, scale, turn } = this.view;
-    const dx = (sx - this.canvas.clientWidth / 2) / scale;
-    const dy = (sy - this.canvas.clientHeight / 2) / scale;
+    const { x, z, scale } = this.view;
+    const { sag } = this.grips;
+    const turn = this.view.turn + sag.turn;
+    const dx = (sx - this.canvas.clientWidth / 2 - sag.x) / scale;
+    const dy = (sy - this.canvas.clientHeight / 2 - sag.y) / scale;
     const c = Math.cos(turn);
     const s = Math.sin(turn);
     return { x: x + dx * c + dy * s, z: z - dx * s + dy * c };
   }
 
   private toScreen(p: Pt): [number, number] {
-    const { x, z, scale, turn } = this.view;
+    const { x, z, scale } = this.view;
+    const { sag } = this.grips;
+    const turn = this.view.turn + sag.turn;
     const c = Math.cos(turn) * scale;
     const s = Math.sin(turn) * scale;
-    return [this.canvas.clientWidth / 2 + (p.x - x) * c - (p.z - z) * s, this.canvas.clientHeight / 2 + (p.x - x) * s + (p.z - z) * c];
+    return [this.canvas.clientWidth / 2 + sag.x + (p.x - x) * c - (p.z - z) * s, this.canvas.clientHeight / 2 + sag.y + (p.x - x) * s + (p.z - z) * c];
   }
 
   private get fitScale(): number {
@@ -576,13 +625,29 @@ export class PaperMap {
   }
 
   fit(): void {
-    this.view = { x: 0, z: (SHEET.top + SHEET.bottom) / 2, scale: this.fitScale, turn: 0 };
+    this.look(0, (SHEET.top + SHEET.bottom) / 2, this.fitScale);
+  }
+
+  /** The whole sheet again, north up, with the hands bringing it back. */
+  private goHome(): void {
+    if (this.grips.still) return this.fit();
+    this.homing = true;
+    this.nearing = null;
+    this.northUp();
+  }
+
+  private northUp(): void {
+    this.grips.turnTo(this.grips.turn - wrapPi(this.grips.turn), false);
     this.ask();
   }
 
   /** Looks at a point (m) at a given scale (pixels per metre) and turn (degrees clockwise). */
   look(x: number, z: number, scale: number, turn = 0): void {
     this.view = { x, z, scale, turn: (turn * Math.PI) / 180 };
+    this.nearing = null;
+    this.homing = false;
+    this.grips.follow(this.view.turn);
+    this.settleHands();
     this.ask();
   }
 
@@ -599,19 +664,44 @@ export class PaperMap {
   }
 
   private zoomAt(sx: number, sy: number, k: number): void {
-    const before = this.toSheet(sx, sy);
-    this.view.scale = clamp(this.view.scale * k, this.fitScale * 0.75, 5);
-    const after = this.toSheet(sx, sy);
-    this.panTo(this.view.x + before.x - after.x, this.view.z + before.z - after.z);
+    this.homing = false;
+    this.nearing = { scale: clamp((this.nearing?.scale ?? this.view.scale) * k, this.fitScale * 0.75, 5), x: sx, y: sy };
+    if (this.grips.still) this.approach(1);
+    this.ask();
+  }
+
+  /** Carries the sheet part of the way to where a zoom step or "whole sheet" is taking it. Over in a few frames. */
+  private approach(dt: number): void {
+    const near = this.nearing;
+    if (near) {
+      const before = this.toSheet(near.x, near.y);
+      const left = Math.log(near.scale / this.view.scale) * Math.exp(-dt / 0.055);
+      this.view.scale = Math.abs(left) < 0.002 ? near.scale : near.scale * Math.exp(-left);
+      const after = this.toSheet(near.x, near.y);
+      this.panTo(this.view.x + before.x - after.x, this.view.z + before.z - after.z);
+      if (this.view.scale === near.scale) this.nearing = null;
+    } else if (this.homing) {
+      const k = Math.exp(-dt / 0.12);
+      const z = (SHEET.top + SHEET.bottom) / 2;
+      const { view } = this;
+      const left = Math.log(this.fitScale / view.scale) * k;
+      const close = Math.abs(left) < 0.001 && Math.hypot(view.x, view.z - z) * view.scale * k < 0.4;
+      view.x = close ? 0 : view.x * k;
+      view.z = close ? z : z + (view.z - z) * k;
+      view.scale = close ? this.fitScale : this.fitScale * Math.exp(-left);
+      this.homing = !close;
+    }
   }
 
   private setTurn(turn: number): void {
-    this.view.turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    this.grips.follow(turn);
+    this.view.turn = wrapPi(turn);
     this.ask();
   }
 
   private turnBy(by: number): void {
-    this.setTurn(this.view.turn + by);
+    this.grips.turnTo(this.grips.goal + by);
+    this.ask();
   }
 
   private resize(): void {
@@ -619,6 +709,40 @@ export class PaperMap {
     this.canvas.width = Math.round(this.root.clientWidth * ratio);
     this.canvas.height = Math.round(this.root.clientHeight * ratio);
     this.sharp = null;
+    this.hands.prepare(this.handSize);
+    this.settleHands();
+  }
+
+  /** The largest a hand is drawn, in canvas pixels to the hand unit. */
+  private get handSize(): number {
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    return Math.min((h - 36) / 864, (w - 80) / 752) * HAND_SIZE * ratio * 1.1;
+  }
+
+  // ---------------------------------------------------------------- the hands
+
+  private get held(): View {
+    return { width: this.canvas.clientWidth, height: this.canvas.clientHeight, x: this.view.x, z: this.view.z, scale: this.view.scale, fit: this.fitScale };
+  }
+
+  /** Hands at ease on the sheet as it lies, without a movement to get there. */
+  private settleHands(): void {
+    if (this.view.scale && this.canvas.clientWidth) this.grips.place(this.held, this.wanted());
+  }
+
+  /** What is being read or drawn, and must not disappear under a thumb. */
+  private wanted(): Keep[] {
+    const out: Keep[] = [];
+    // The mouse that turns the sheet is not pointing at anything on it.
+    if (this.cursor && this.drag?.mode !== 'turn') out.push({ ...this.cursor, r: 30 });
+    if (this.labelling) out.push({ x: this.label.offsetLeft - 16, y: this.label.offsetTop, w: this.label.offsetWidth + 16, h: this.label.offsetHeight, r: 10 });
+    if (this.pending) {
+      const [x, y] = this.toScreen(this.pending);
+      out.push({ x, y, r: this.dialRadius + 6 });
+    }
+    return out;
   }
 
   private get ratio(): number {
@@ -653,67 +777,163 @@ export class PaperMap {
   private ask(): void {
     if (this.frameAsked) return;
     this.frameAsked = true;
-    requestAnimationFrame(() => {
+    requestAnimationFrame((now) => {
       this.frameAsked = false;
-      this.render();
+      this.render(now);
     });
   }
 
   private transform(g: CanvasRenderingContext2D): void {
     const { x, z, scale, turn } = this.view;
+    const { sag } = this.grips;
     const k = this.ratio;
-    g.setTransform(k, 0, 0, k, this.canvas.width / 2, this.canvas.height / 2);
-    g.rotate(turn);
+    const flat = this.tilt(1) - this.tilt(0);
+    g.setTransform(k, 0, 0, k * flat, this.canvas.width / 2 + sag.x * k, this.canvas.height * this.tilt(0.5) + sag.y * k);
+    g.rotate(turn + sag.turn);
     g.scale(scale, scale);
     g.translate(-x, -z);
   }
 
-  private render(): void {
+  private render(now: number): void {
     if (!this.art || !this.kept) return;
-    const { g, canvas } = this;
-    if (this.motion) {
-      const { from, opening } = this.motion;
-      const t = (performance.now() - from) / (opening ? UNFOLD_MS : FOLD_MS);
-      if (t < 1) {
-        this.paintFolding(opening ? t : 1 - t);
+    const { g, canvas, motion } = this;
+    // After a rest, the first frame is one frame long.
+    const dt = this.clock ? clamp((now - this.clock) / 1000, 0.001, 0.25) : 1 / 60;
+    this.clock = now;
+    const own = this.view;
+    if (motion) {
+      motion.open += (motion.opening ? 1000 / UNFOLD_MS : -1000 / FOLD_MS) * dt;
+      if (motion.open > 0 && motion.open < 1) {
+        if (this.low) this.view = this.lowView(own);
+        this.paintFolding(motion.open, motion.grips);
+        this.view = own;
         this.ask();
         return;
       }
       this.motion = null;
-      if (!opening) this.root.classList.add('hidden');
+      if (!motion.opening) this.root.classList.add('hidden');
     }
-    if (!this.isOpen) return;
+    if (!this.isOpen) {
+      this.clock = 0;
+      return;
+    }
+    this.approach(dt);
+    this.low = clamp(this.low + ((this.lowered ? 1 : -1) * dt * 1000) / LOWER_MS, 0, 1);
+    // Held away from the eye, all of the sheet comes into view, wherever one was reading.
+    if (this.low) this.view = this.lowView(own);
+    const busy = this.grips.step(dt, this.held, this.low ? [] : this.wanted()) || !!this.nearing || this.homing || (this.low > 0 && this.low < 1);
+    own.turn = this.view.turn = wrapPi(this.grips.turn);
+    const { sag } = this.grips;
+    const poses = (this.poses = this.grips.poses());
+    if (this.low) {
+      const h = canvas.clientHeight;
+      for (const p of poses) {
+        const by = this.tilt(p.y / h) * h - p.y;
+        p.y += by;
+        p.wristY += by;
+      }
+    }
     const view = Object.values(this.view).join();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of poses) this.hands.back(g, p, this.ratio);
+    this.paintShade(g);
     this.transform(g);
-    // The sheet's own shadow on the hands and ground below it.
-    g.save();
-    g.shadowColor = 'rgba(0, 0, 0, 0.6)';
-    g.shadowBlur = 34 * this.ratio;
-    g.shadowOffsetY = 14 * this.ratio;
-    g.fillStyle = '#d8c9a4';
-    g.fill(this.art.outline);
-    g.restore();
-    if (this.sharp?.view === view) {
+    if (this.sharp?.view === view && !sag.turn && !this.low) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(this.sharp.canvas, 0, 0);
       this.transform(g);
     } else {
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(this.kept, SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
+      // Lying flat it is squeezed one way only, which shimmers without the slower filter.
+      g.imageSmoothingQuality = this.low ? 'high' : 'low';
+      g.drawImage(this.view.scale * this.ratio < KEPT * 0.45 ? this.halved() : this.kept, SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
       clearTimeout(this.settleTimer);
       this.settleTimer = window.setTimeout(() => this.sharpen(view), SETTLE_MS);
     }
+    if (sag.turn) this.paintSag(g, sag.turn);
     this.paintPencil(g);
     this.transform(g);
-    paintHand(g, SHEET.left, 560, -1);
-    paintHand(g, SHEET.right, 590, 1);
+    this.paintThumbs(g, poses);
+    this.view = own;
+    if (busy) this.ask();
+    else this.clock = 0;
+  }
+
+  private lowView(own: { x: number; z: number; scale: number; turn: number }): typeof own {
+    const k = smooth(this.low);
+    const z = (SHEET.top + SHEET.bottom) / 2;
+    const scale = own.scale * (Math.min(own.scale, this.fitScale) / own.scale) ** k;
+    // The middle goes back in step with the scale, so the sheet draws straight away.
+    const t = own.scale === scale ? k : (1 / scale - 1 / own.scale) / (1 / this.fitScale - 1 / own.scale);
+    return { x: own.x * (1 - t), z: own.z + (z - own.z) * t, scale, turn: own.turn };
+  }
+
+  /** Where a height in the view (0 – 1) goes as the map is lowered. */
+  private tilt(y: number): number {
+    const k = smooth(this.low);
+    return 0.5 + WAIST * k + (y - 0.5) * (1 - (1 - FLAT) * k);
+  }
+
+  private halved(): HTMLCanvasElement {
+    if (this.half?.of === this.keptFor) return this.half.canvas;
+    const kept = this.kept!;
+    const canvas = this.half?.canvas ?? document.createElement('canvas');
+    canvas.width = kept.width >> 1;
+    canvas.height = kept.height >> 1;
+    const g = canvas.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(kept, 0, 0, canvas.width, canvas.height);
+    this.half = { canvas, of: this.keptFor };
+    return canvas;
+  }
+
+  /** The sheet's own shadow, on the hands and the ground below it. */
+  private paintShade(g: CanvasRenderingContext2D): void {
+    const w = SHEET.right - SHEET.left + SHADE_ROOM * 2;
+    const h = SHEET.bottom - SHEET.top + SHADE_ROOM * 2;
+    if (!this.shade) {
+      this.shade = document.createElement('canvas');
+      this.shade.width = Math.ceil(w * SHADE);
+      this.shade.height = Math.ceil(h * SHADE);
+      const s = this.shade.getContext('2d')!;
+      s.scale(SHADE, SHADE);
+      s.translate(SHADE_ROOM - SHEET.left, SHADE_ROOM - SHEET.top);
+      castOnly(s, this.art!.outline, 'rgba(0, 0, 0, 0.62)', 78 * SHADE);
+    }
+    this.transform(g);
+    // Always straight down the screen, however the sheet is turned.
+    const m = new DOMMatrix([1, 0, 0, 1, 0, 14 * this.ratio]).multiply(g.getTransform());
+    g.setTransform(m);
+    g.drawImage(this.shade, SHEET.left - SHADE_ROOM, SHEET.top - SHADE_ROOM, w, h);
+  }
+
+  /** The side nobody is holding falls away from the light. */
+  private paintSag(g: CanvasRenderingContext2D, sag: number): void {
+    const a = -this.view.turn;
+    const cx = (SHEET.left + SHEET.right) / 2;
+    const cz = (SHEET.top + SHEET.bottom) / 2;
+    const reach = 950 * Math.sign(sag);
+    const fall = g.createLinearGradient(cx, cz, cx + Math.cos(a) * reach, cz + Math.sin(a) * reach);
+    fall.addColorStop(0, 'rgba(36, 24, 8, 0)');
+    fall.addColorStop(1, `rgba(36, 24, 8, ${Math.min(0.2, Math.abs(sag) * 8)})`);
+    g.fillStyle = fall;
+    g.fillRect(SHEET.left + 8, SHEET.top + 8, SHEET.right - SHEET.left - 16, SHEET.bottom - SHEET.top - 16);
+  }
+
+  /** Thumbs over the edge, and their shadows where there is paper to fall on. Expects the sheet's own transform. */
+  private paintThumbs(g: CanvasRenderingContext2D, poses: readonly Pose[]): void {
+    g.save();
+    g.beginPath();
+    g.rect(SHEET.left + 3, SHEET.top + 3, SHEET.right - SHEET.left - 6, SHEET.bottom - SHEET.top - 6);
+    g.clip();
+    for (const p of poses) this.hands.shadow(g, p, this.ratio);
+    g.restore();
+    for (const p of poses) this.hands.front(g, p, this.ratio);
   }
 
   /** Redraws what is in view at full resolution once the map lies still. */
   private sharpen(view: string): void {
-    if (!this.isOpen || this.drag || this.motion || Object.values(this.view).join() !== view) return;
+    if (!this.isOpen || this.drag || this.motion || this.clock || this.low || Object.values(this.view).join() !== view) return;
     const c = this.sharp?.canvas ?? document.createElement('canvas');
     c.width = this.canvas.width;
     c.height = this.canvas.height;
@@ -725,23 +945,40 @@ export class PaperMap {
   }
 
   /** Accordion first, then the long folds: each panel foreshortened and shaded as it turns to face the reader. */
-  private paintFolding(p: number): void {
+  private paintFolding(p: number, grips = this.foldingHands()): void {
     const { g, canvas } = this;
-    const across = (1 - ease(p / 0.72)) * 1.5;
-    const down = (1 - ease((p - 0.3) / 0.7)) * 1.5;
+    // A bundle small enough for both hands; they draw it apart, and then the long folds drop open.
+    const across = (1 - smooth((p - 0.16) / 0.56)) * 1.22;
+    const down = (1 - smooth((p - 0.4) / 0.6)) * 1.2;
     const xs = [SHEET.left, ...FOLDS.x, SHEET.right];
     const zs = [SHEET.top, ...FOLDS.z, SHEET.bottom];
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.clearRect(0, 0, canvas.width, canvas.height);
-    this.transform(g);
     // Rises from the pack as it opens, and stays centred on what will be in view.
     const cx = this.view.x;
     const cz = this.view.z;
-    g.translate(cx, cz + (1 - ease(p)) * 340);
-    g.scale(0.86 + 0.14 * ease(p), 0.86 + 0.14 * ease(p));
-    g.translate(-cx, -cz);
+    const size = 0.86 + 0.14 * ease(p);
+    this.transform(g);
+    const lie = new DOMMatrix([1, 0, 0, 1, 0, (1 - ease(p / 0.62)) * canvas.height * 0.86])
+      .multiply(g.getTransform())
+      .translate(cx, cz)
+      .scale(size, size)
+      .translate(-cx, -cz);
     const kx = Math.cos(across);
     const kz = Math.cos(down);
+    const poses = grips.map(({ side, x, z, inward }) => {
+      const i = xs.findLastIndex((v, n) => n < xs.length - 1 && x >= v);
+      const j = zs.findLastIndex((v, n) => n < zs.length - 1 && z >= v);
+      const lean = (i % 2 ? 1 : -1) * Math.sin(across) * 0.16;
+      const q = lie.transformPoint({
+        x: cx + (x - cx) * kx + (j % 2 ? 1 : -1) * Math.sin(down) * 0.1 * (z - zs[j]),
+        y: cz + (z - cz) * kz + lean * (x - xs[i] - (i % 2 ? xs[i + 1] - xs[i] : 0)),
+      });
+      return this.grips.poseAt(side, q.x / this.ratio, q.y / this.ratio, inward + this.view.turn);
+    });
+    this.poses = null;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    for (const q of poses) this.hands.back(g, q, this.ratio);
+    g.setTransform(lie);
     let x = cx + (SHEET.left - cx) * kx;
     for (let i = 0; i < xs.length - 1; i++) {
       const w = xs[i + 1] - xs[i];
@@ -760,6 +997,16 @@ export class PaperMap {
       }
       x += w * kx;
     }
+    for (const q of poses) this.hands.front(g, q, this.ratio);
+  }
+
+  /** Where each hand has the sheet while it opens or folds. One that will end up out of view still helps. */
+  private foldingHands(): Array<{ side: Side; x: number; z: number; inward: number }> {
+    const helper = new Grips(SHEET);
+    helper.follow(this.view.turn);
+    helper.place({ ...this.held, x: 0, z: (SHEET.top + SHEET.bottom) / 2, scale: this.fitScale });
+    const now = this.grips.spots();
+    return helper.spots().map((s, i) => (now[i].mode === 'gone' ? s : now[i]));
   }
 
   /** Everything the player has drawn, over the print. */
@@ -871,6 +1118,7 @@ export class PaperMap {
 
   /** A celluloid protractor, its zero on whichever north the figure is measured from. */
   private paintDial(g: CanvasRenderingContext2D, l: BearingLine): void {
+    if (this.low) return;
     const [x, y] = this.toScreen(l);
     const k = this.ratio;
     const r = this.dialRadius;

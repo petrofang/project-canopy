@@ -39,7 +39,7 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
 | `F` | Journal straight to "Here" |
-| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are |
+| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are. Turn it with `Q` `E` or the right mouse button; `Space` lowers it |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
 | `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen) |
@@ -95,6 +95,7 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
   - Dragonfly nymphs need DO ≥ 7.5 and turbidity ≤ 0.3. Stoneflies need DO ≥ 9 and ≤ 16 °C.
   - Adult Eastern Clubtails emerge after 5 days of nymphs. Monarchs need blooming milkweed; Fritillaries need violets.
 - **Naming animals** (`src/nature/Identify.ts`, `src/data/fieldmarks*.json`): an animal you do not know yields its field marks one at a time, each needing enough size in view, light, the right side turned to you and the right behaviour. The notes wait under *To name* in the logbook until you match them against its look-alikes. The right name is inked; a wrong one stays in pencil until a mark argues with it. Each sheet lists its sources and whether it was checked. `node tests/identify.mjs <dir>` photographs the whole flow.
+- **The hands on the map** (`src/ui/map/grip.ts`, `src/ui/map/hands.ts`): the first decides which hand holds the sheet, where, and when it takes a fresh grip as the paper turns, without drawing anything; the second paints the gloves once, in jointed pieces. `node tests/map-hands.mjs` lays every movement out as contact sheets, and `--video` films them.
 - **Native trees** (`src/data/trees.json`): each species has its researched soil pH and moisture range, shade tolerance (which sets the light a seedling needs), growth time, and litter chemistry. Litter slowly drifts the soil pH: hemlock and spruce acidify it, while sugar maple and elm sweeten it. The field guide gives a *site reading* of the ground you stand on and the trees it suits. The journal's **Trees** page shows each species' leaf, form, bark, what it indicates, succession and history. Facts come from the USDA Forest Service Fire Effects Information System (FEIS), and from Wikipedia and The American Chestnut Foundation for chestnut, which has no FEIS review. Each record lists its sources and which fields were checked against them.
 - **Seasons** (15 days each): summer heat and low flow; leaf-fall reduces shade; no blooms or adult insects in winter.
 - **Disturbances:** `src/nature/KnownDays.ts` tells the sky about them, and never lets heavy rain or thunder strike on a day the model has called quiet. Storms flush silt off bare banks. Heat waves warm the water. Knotweed spreads and smothers native plants. Beavers fell alders and dam the stream, which traps silt but stills and warms the water.
