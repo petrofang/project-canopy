@@ -80,11 +80,13 @@ export class WeatherDirector {
   private dawnDay = NaN;
   private freshLine = 400;
   private snowDrawn = 400;
-  private readonly thunder: Array<{ km: number; wait: number }> = [];
+  /** Thunder on its way, and when it is due (ms). Told by the clock on the wall, since people count it. */
+  private readonly thunder: Array<{ km: number; due: number }> = [];
   private readonly swarm = new THREE.Vector3();
   private swarmNear = false;
-  /** Set once the smell of rain has been remarked on, until the ground has dried again. */
+  /** Whether the smell of rain has been remarked on, which happens once for each time the ground dries out. */
   private smelt = false;
+  private soaked = true;
 
   constructor(sim: WatershedSim, air: Atmosphere, terrain: Terrain, camp: { x: number; z: number }, anchors: readonly THREE.Vector3[]) {
     this.sim = sim;
@@ -225,7 +227,8 @@ export class WeatherDirector {
     this.falling.update(dt, Math.max(here.rain, drips), here.snowfall, windToward.value.x * wind, windToward.value.y * wind, m.canopy);
     // Rain is seen by the light of the cloud behind it.
     const glow = this.falling.color.value.copy(this.air.haze).multiplyScalar(1.7);
-    glow.addScalar(0.012 + this.air.flash * 0.5);
+    glow.addScalar(0.012 + 0.13 * this.air.night + this.air.flash * 0.5);
+    this.falling.shows.value = 1 - 0.6 * this.air.night;
 
     const wisps = clamp01(now.fog * 0.9 + 0.22 * now.dew + 0.35 * smoothstep(0.05, 0.3, here.rain) * smoothstep(8, 15, now.tempC));
     this.mist.update(now.steam, wisps);
@@ -274,7 +277,8 @@ export class WeatherDirector {
   private sniff(moment: number): void {
     const { wet } = this.left;
     const { rain, tempC } = this.targetHere;
-    if (wet < 0.12 && rain < 0.01) this.smelt = false;
+    if (wet > 0.3) this.soaked = true;
+    else if (this.soaked && wet < 0.12) this.soaked = this.smelt = false;
     if (this.smelt || wet > 0.25 || tempC < 8) return;
     const begun = rain > 0.03;
     if (!begun && (this.forced || this.model.hoursToWet(moment, 0.5) === null)) return;
@@ -315,8 +319,7 @@ export class WeatherDirector {
     const { now, air } = this;
     for (let i = this.thunder.length - 1; i >= 0; i--) {
       const t = this.thunder[i];
-      t.wait -= dt;
-      if (t.wait > 0) continue;
+      if (performance.now() < t.due) continue;
       this.thunder.splice(i, 1);
       this.onThunder?.(t.km);
     }
@@ -338,7 +341,7 @@ export class WeatherDirector {
     this.echoPower = air.flash * (0.4 + Math.random() * 0.5);
     this.bolt.strike(km, air.flashFrom.x, air.flashFrom.y);
     this.onStrike?.(km);
-    if (km < THUNDER_RANGE * Math.min(1.25, now.carry)) this.thunder.push({ km, wait: thunderDelay(km, now.tempC) });
+    if (km < THUNDER_RANGE * Math.min(1.25, now.carry)) this.thunder.push({ km, due: performance.now() + thunderDelay(km, now.tempC) * 1000 });
   }
 
   private splash(dt: number, eye: THREE.Vector3): void {

@@ -181,6 +181,8 @@ describe('agreement with the restoration model', () => {
       // Rain on snow, not snow, is what clouds a winter stream.
       if (day === JANUARY) expect(worst.tempC).toBeGreaterThan(1);
       else expect(w.some((v) => v.sky === 'thunderstorm')).toBe(true);
+      // On a summer storm day the thunderheads can be watched building through early afternoon.
+      if (day === JULY) expect(w.some((v, h) => h > 5 && h < 9 && v.clouds.tower > 0.5 && v.clouds.nimbus < 0.3 && v.rain < 0.05)).toBe(true);
     }
     const quiet = new WeatherModel(1337, known({}));
     for (let t = 0; t < 240; t += hours(0.5)) {

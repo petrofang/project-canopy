@@ -15,6 +15,8 @@ const SNOW_SPEED = 1.15;
 export class Precipitation {
   readonly mesh: THREE.Mesh;
   readonly color = uniform(new THREE.Color(0.6, 0.65, 0.7));
+  /** How plainly it shows: less by night, or flakes would be black specks against firelit snow. */
+  readonly shows = uniform(1);
   private readonly geometry: THREE.InstancedBufferGeometry;
   /** Share of drops that are flakes. */
   private readonly snow = uniform(0);
@@ -66,7 +68,7 @@ export class Precipitation {
     material.colorNode = Fn(() => {
       const soft = smoothstep(1, 0.25, look.xy.length());
       const streak = smoothstep(1, 0.2, look.x.abs()).mul(smoothstep(1, 0.3, look.y.abs()));
-      return vec4(this.color.mul(mix(float(1), float(1.35), look.z)), look.w.mul(mix(streak, soft, look.z)));
+      return vec4(this.color.mul(mix(float(1), float(1.35), look.z)), look.w.mul(mix(streak, soft, look.z)).mul(this.shows));
     })();
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.name = 'precipitation';

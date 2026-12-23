@@ -276,7 +276,8 @@ export class WeatherModel {
     for (let d = Math.floor(moment) - 2; d <= Math.floor(moment) + 1; d++) {
       if (!this.known.storms.has(d)) continue;
       const winter = winterness(dayOfRealYear(d + 0.5));
-      out.push({ at: this.stormTime(d), kind: 'front', strength: 1.15, sector: lerp(4, 8, winter), depth: lerp(12, 22, winter), storm: true, rippled: true });
+      // In summer the warm front goes through by night, and the day is left sultry for thunderheads to grow in.
+      out.push({ at: this.stormTime(d), kind: 'front', strength: 1.15, sector: lerp(15, 7, smoothstep(0, 0.6, winter)), depth: lerp(12, 22, winter), storm: true, rippled: true });
     }
     return out;
   }

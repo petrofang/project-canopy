@@ -232,7 +232,8 @@ export class SkyState {
         const edge = smoothstep(COS_22 - 0.032, COS_22 - 0.0006, c).toVar();
         const ring = smoothstep(COS_22 + 0.0026, COS_22 - 0.0008, c).mul(edge.mul(edge).mul(edge).mul(edge));
         const red = smoothstep(COS_22 - 0.004, COS_22 + 0.0014, c);
-        const dogs = smoothstep(0.99955, 1, max(dot(dir, this.dogEast), dot(dir, this.dogWest))).mul(1.4);
+        const near = smoothstep(0.9988, 1, max(dot(dir, this.dogEast), dot(dir, this.dogWest)));
+        const dogs = near.mul(near).mul(near).mul(1.3);
         const glow = this.haloColor.mul(ring.add(dogs)).mul(mix(vec3(0.94, 1, 1.08), vec3(1.2, 0.9, 0.68), red));
         color.addAssign(glow.mul(high.b.mul(0.8).add(0.6)));
       });

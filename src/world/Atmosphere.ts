@@ -351,7 +351,7 @@ export class Atmosphere {
     this.hemi.groundColor.copy(C.hemiGround).multiplyScalar(0.45 + 0.55 * this.daylight);
     this.hemi.color.lerp(C.cloudLight, closed * 0.8 * this.daylight);
     this.hemi.color.lerp(C.canopy, this.canopy * 0.7 * this.daylight);
-    this.hemi.intensity = (0.78 + 0.25 * moonlight + 1.1 * skylight + (0.16 + 0.75 * this.canopy) * this.daylight) * (1 + closed * Math.max(-0.05, 0.85 - 1.05 * gloom) * this.daylight) * (1 + 0.55 * this.snowLight * closed);
+    this.hemi.intensity = (0.78 + 0.25 * moonlight + 1.1 * skylight + (0.16 + 0.75 * this.canopy) * this.daylight) * (1 + closed * Math.max(-0.05, 0.85 - 1.05 * gloom) * this.daylight) * (1 + 0.55 * this.snowLight * closed) * (1 + 0.45 * (1 - this.sunThrough) * (1 - closed) * this.daylight);
 
     this.fog.color.copy(this.dome.haze);
     this.fog.density = this.fogDensity.value = 0.0006 + 0.0016 * look.haze + 0.0005 * (1 - this.daylight) + 0.0007 * this.golden * (1 - closed) + 0.0042 * look.rain ** 1.3 + 0.0125 * look.snowfall ** 1.2;
