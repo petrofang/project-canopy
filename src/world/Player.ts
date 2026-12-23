@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { TERRAIN_HALF, type TerrainMesh } from './TerrainMesh';
+import { WORLD_HALF } from '../nature/Land';
+import type { TerrainMesh } from './TerrainMesh';
 
 const EYE = 1.65;
 const CROUCH_EYE = 0.95;
@@ -7,6 +8,9 @@ const WALK = 3.2;
 const SPRINT = 6.2;
 const WADE = 1.5;
 const MAX_PITCH = Math.PI * 0.47;
+/** Deepest water (m) the player will wade into. */
+const MAX_DEPTH = 1.15;
+const BODY_RADIUS = 0.28;
 
 export type StepSurface = 'grass' | 'water' | 'gravel';
 
@@ -29,6 +33,8 @@ export class Player {
   private eye = EYE;
   private bob = 0;
   enabled = true;
+  /** Trunks near a point, so the player walks around trees instead of through them. */
+  obstacles: ((x: number, z: number) => Array<{ x: number; z: number; radius: number }>) | null = null;
 
   constructor(camera: THREE.PerspectiveCamera, terrain: TerrainMesh, dom: HTMLElement) {
     this.camera = camera;
@@ -87,8 +93,7 @@ export class Player {
       if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) mx += 1;
     }
     const ground = this.terrain.groundAt(this.position.x, this.position.z);
-    const waterY = this.terrain.distanceToStream(this.position.x, this.position.z) < 2.6 ? this.terrain.waterLevelAt(this.position.z) : -Infinity;
-    this.wading = Math.max(0, waterY - ground);
+    this.wading = Math.max(0, (this.terrain.waterSurfaceAt(this.position.x, this.position.z) ?? -Infinity) - ground);
     const sprint = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     let speed = sprint && !this.crouching ? SPRINT : WALK;
     if (this.crouching) speed *= 0.5;
@@ -104,12 +109,23 @@ export class Player {
     this.velocity.y += (wz - this.velocity.y) * k;
 
     if (dt > 0 && this.velocity.lengthSq() > 1e-4) {
-      const nx = THREE.MathUtils.clamp(this.position.x + this.velocity.x * dt, -TERRAIN_HALF + 4, TERRAIN_HALF - 4);
-      const nz = THREE.MathUtils.clamp(this.position.z + this.velocity.y * dt, -TERRAIN_HALF + 4, TERRAIN_HALF - 4);
+      let nx = THREE.MathUtils.clamp(this.position.x + this.velocity.x * dt, -WORLD_HALF, WORLD_HALF);
+      let nz = THREE.MathUtils.clamp(this.position.z + this.velocity.y * dt, -WORLD_HALF, WORLD_HALF);
+      for (const o of this.obstacles?.(nx, nz) ?? []) {
+        const ox = nx - o.x;
+        const oz = nz - o.z;
+        const gap = Math.hypot(ox, oz) || 1e-3;
+        const reach = o.radius + BODY_RADIUS;
+        if (gap < reach) {
+          nx = o.x + (ox / gap) * reach;
+          nz = o.z + (oz / gap) * reach;
+        }
+      }
+      const depth = (this.terrain.waterSurfaceAt(nx, nz) ?? -Infinity) - this.terrain.groundAt(nx, nz);
       // Too steep to climb: slide along instead of walking up cliffs.
       const rise = this.terrain.groundAt(nx, nz) - ground;
       const run = Math.hypot(nx - this.position.x, nz - this.position.z) || 1e-3;
-      if (rise / run < 1.1) {
+      if (rise / run < 1.1 && (depth < MAX_DEPTH || depth < this.wading)) {
         this.position.x = nx;
         this.position.z = nz;
       } else this.velocity.multiplyScalar(0.3);

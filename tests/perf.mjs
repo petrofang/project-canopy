@@ -18,8 +18,7 @@ const VIEWS = {
   'open valley': `canopy.scene.player.teleport(-20, -60); canopy.scene.player.lookAt(0, -2, 40)`,
   'forest edge': `canopy.scene.player.teleport(0, 0); canopy.scene.player.lookAt(120, 10, 0)`,
   'inside forest': `(() => {
-    const b = canopy.scene.landscape.forest.batches.find((b) => b.id === 'sugar_maple');
-    const t = b.trees.filter((t) => Math.abs(t.x) > 108 && Math.abs(t.x) < 150 && Math.abs(t.z) < 130).sort((a, c) => Math.abs(a.x) - Math.abs(c.x))[0];
+    const t = canopy.scene.landscape.forest.trees.filter((t) => t.id === 'sugar_maple' && Math.abs(t.x) > 108 && Math.abs(t.x) < 150 && Math.abs(t.z) < 130).sort((a, c) => Math.abs(a.x) - Math.abs(c.x))[0];
     const s = Math.sign(t.x);
     canopy.scene.player.teleport(t.x - s * 15, t.z + 7);
     canopy.scene.player.lookAt(t.x, canopy.scene.terrain.heightAt(t.x, t.z) + 7, t.z);
@@ -74,7 +73,7 @@ const MEASURE = `async (batches) => {
 /** Each entry disables one subsystem (off) and puts it back (on). */
 const hide = (path) => ({ off: `canopy.scene.${path}.visible = false`, on: `canopy.scene.${path}.visible = true` });
 const tier = (i) => {
-  const set = (v) => `canopy.scene.landscape.forest.batches.forEach((b) => b.meshes.forEach((m) => m.tiers[${i}].forEach((o) => (o.visible = ${v}))))`;
+  const set = (v) => `canopy.scene.landscape.forest.variants.forEach((m) => m.tiers[${i}].forEach((o) => (o.visible = ${v})))`;
   return { off: set(false), on: set(true) };
 };
 const TOGGLES = {

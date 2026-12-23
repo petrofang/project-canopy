@@ -1,0 +1,3951 @@
+{
+  "flora": [
+    {
+      "id": "hobblebush",
+      "name": "Hobblebush",
+      "latin": "Viburnum lantanoides",
+      "group": "shrub",
+      "form": "shrub_tall",
+      "heightCm": 200,
+      "colors": {
+        "leaf": "#5f7f45",
+        "flower": "#f1efe4",
+        "fruit": "#8e2f2b",
+        "autumn": "#8a4a4f"
+      },
+      "flowerShape": "umbel",
+      "petals": 5,
+      "leafShape": "heart",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "spruce_fir",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "Big, broad, toothed leaves sit in opposite pairs, flat white flower clusters wear a ring of larger outer blossoms, and the winter buds are bare, with no protective scales.",
+      "indicates": "It belongs to the understory of cool forests, so a thicket of it marks a shaded, cool woodland.",
+      "fact": "The showy outer flowers are sterile billboards that make no seed; the small greenish flowers in the middle do all the reproducing.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://gobotany.nativeplanttrust.org/species/viburnum/lantanoides/"
+      ]
+    },
+    {
+      "id": "striped_maple",
+      "name": "Striped Maple",
+      "latin": "Acer pensylvanicum",
+      "group": "shrub",
+      "form": "shrub_tall",
+      "heightCm": 600,
+      "colors": {
+        "leaf": "#6f9148",
+        "flower": "#c9c66a",
+        "fruit": "#a89a6a",
+        "autumn": "#d8bd4a"
+      },
+      "flowerShape": "bell",
+      "petals": 5,
+      "leafShape": "three_lobed",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "rich_cove"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Smooth green bark carries vertical white stripes, and the wide, finely toothed leaves have three shallow lobes pointing forward like a goose's foot.",
+      "indicates": "One of the most shade-tolerant deciduous trees around, it suggests a closed canopy over moist, well-drained soil, often on a cool north-facing slope.",
+      "fact": "A striped maple can switch sex during its life, and most recorded switches run from male to female.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Acer_pensylvanicum"
+      ]
+    },
+    {
+      "id": "witch_hazel",
+      "name": "Witch-hazel",
+      "latin": "Hamamelis virginiana",
+      "group": "shrub",
+      "form": "shrub_tall",
+      "heightCm": 450,
+      "colors": {
+        "leaf": "#6d8446",
+        "flower": "#d9bf3f",
+        "fruit": "#8c7a55",
+        "autumn": "#cfae3e"
+      },
+      "flowerShape": "star",
+      "petals": 4,
+      "leafShape": "oval",
+      "habitats": [
+        "oak_ridge",
+        "hardwood",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "autumn"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.3,
+        0.6
+      ],
+      "light": [
+        0.2,
+        0.6
+      ],
+      "idTips": "Look for yellow flowers with four crinkled ribbon petals in fall, wavy-edged leaves with lopsided bases, and hard woody seed capsules.",
+      "indicates": "It is the calendar plant of the woods: yellow blooms among falling or bare leaves tell you the year has reached mid to late autumn.",
+      "fact": "Its ripe capsules split so forcefully that they can fling their shiny black seeds about 10 metres.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hamamelis_virginiana"
+      ]
+    },
+    {
+      "id": "sheep_laurel",
+      "name": "Sheep Laurel",
+      "latin": "Kalmia angustifolia",
+      "group": "shrub",
+      "form": "shrub_low",
+      "heightCm": 70,
+      "colors": {
+        "leaf": "#667a55",
+        "flower": "#b8486f",
+        "fruit": "#7d5a42",
+        "autumn": null
+      },
+      "flowerShape": "cluster",
+      "petals": 5,
+      "leafShape": "lance",
+      "habitats": [
+        "bog",
+        "oak_ridge",
+        "spruce_fir",
+        "old_field"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.3,
+        0.8
+      ],
+      "light": [
+        0.4,
+        1
+      ],
+      "idTips": "Narrow evergreen leaves, pale beneath, tend to come in threes, and the deep pink saucer flowers ring the stem below a tuft of newer leaves.",
+      "indicates": "It thrives on infertile ground and often spreads after fire or logging, so a large patch hints at poor soil and a past disturbance.",
+      "fact": "Fire wakes dormant buds on its buried stems, so a burned patch can come back thicker than before.",
+      "caution": "All parts are poisonous to people and livestock.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Kalmia_angustifolia"
+      ]
+    },
+    {
+      "id": "labrador_tea",
+      "name": "Labrador Tea",
+      "latin": "Rhododendron groenlandicum",
+      "group": "shrub",
+      "form": "shrub_low",
+      "heightCm": 70,
+      "colors": {
+        "leaf": "#5a6e4a",
+        "flower": "#f0eee2",
+        "fruit": "#8a6b4c",
+        "autumn": null
+      },
+      "flowerShape": "cluster",
+      "petals": 5,
+      "leafShape": "lance",
+      "habitats": [
+        "bog",
+        "spruce_fir",
+        "krummholz",
+        "alpine"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        3.5,
+        5.5
+      ],
+      "moisture": [
+        0.6,
+        1
+      ],
+      "light": [
+        0.4,
+        1
+      ],
+      "idTips": "Leathery evergreen leaves are wrinkled above and felted below, white when young and rusty with age, under rounded clusters of small white flowers.",
+      "indicates": "It signals cold, acidic, nutrient-poor ground, most often a bog, though it also reaches rocky alpine slopes.",
+      "fact": "The felt under each leaf works like an age tag: it starts out white and turns reddish brown as the leaf gets older.",
+      "caution": "Contains toxic compounds; the name is history, not a recommendation.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Rhododendron_groenlandicum"
+      ]
+    },
+    {
+      "id": "leatherleaf",
+      "name": "Leatherleaf",
+      "latin": "Chamaedaphne calyculata",
+      "group": "shrub",
+      "form": "shrub_low",
+      "heightCm": 90,
+      "colors": {
+        "leaf": "#6b7550",
+        "flower": "#f1eee3",
+        "fruit": "#7e4f3a",
+        "autumn": "#6f4650"
+      },
+      "flowerShape": "bell",
+      "petals": 5,
+      "leafShape": "oval",
+      "habitats": [
+        "bog",
+        "beaver_pond"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": true,
+      "ph": [
+        3.5,
+        5.5
+      ],
+      "moisture": [
+        0.8,
+        1
+      ],
+      "light": [
+        0.6,
+        1
+      ],
+      "idTips": "Dull, leathery leaves shrink steadily toward each twig tip, with a row of small white bells hanging beneath them in spring.",
+      "indicates": "It is typical of boggy, very acidic wetlands with sun overhead and wet peat underfoot.",
+      "fact": "Colonies are patient travellers: in Massachusetts they were found to widen by only about a foot per decade.",
+      "caution": "Plant is poisonous.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=CHCA2"
+      ]
+    },
+    {
+      "id": "common_juniper",
+      "name": "Common Juniper",
+      "latin": "Juniperus communis",
+      "group": "shrub",
+      "form": "shrub_low",
+      "heightCm": 100,
+      "colors": {
+        "leaf": "#6f8570",
+        "flower": null,
+        "fruit": "#4a5570",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "old_field",
+        "meadow",
+        "oak_ridge",
+        "alpine"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4.5,
+        7.5
+      ],
+      "moisture": [
+        0.1,
+        0.5
+      ],
+      "light": [
+        0.7,
+        1
+      ],
+      "idTips": "Sharp needles stand in whorls of three, each with one white stripe on its inner face, beside round, berry-like cones that ripen blue-black.",
+      "indicates": "It ranges from upright to flat on the ground, and the low sprawling form is usual in exposed places. A spread of it tells you the site is open to sun and wind.",
+      "fact": "No other woody plant has a larger natural range: it circles the whole cool Northern Hemisphere.",
+      "caution": "The berry-like cones are not for sampling.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Juniperus_communis"
+      ]
+    },
+    {
+      "id": "beaked_hazelnut",
+      "name": "Beaked Hazelnut",
+      "latin": "Corylus cornuta",
+      "group": "shrub",
+      "form": "shrub_tall",
+      "heightCm": 300,
+      "colors": {
+        "leaf": "#6c8a45",
+        "flower": "#b9a45a",
+        "fruit": "#8fa05a",
+        "autumn": "#d0a83c"
+      },
+      "flowerShape": "spike",
+      "petals": null,
+      "leafShape": "oval",
+      "habitats": [
+        "hardwood",
+        "oak_ridge",
+        "old_field",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.2,
+        0.8
+      ],
+      "idTips": "Coarsely double-toothed leaves, dangling catkins in early spring, and nuts wrapped in a bristly green husk drawn out into a long beak.",
+      "indicates": "It fills open woods, thickets, riverbanks and fencerows, so it often marks an edge where extra light gets in.",
+      "fact": "The female flower is easy to miss: just a bud with a tiny spray of red threads poking out of its tip.",
+      "caution": "Bristly husk hairs can irritate skin.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/shrub/beaked-hazelnut",
+        "https://www.wildflower.org/plants/result.php?id_plant=COCO6"
+      ]
+    },
+    {
+      "id": "winterberry",
+      "name": "Winterberry",
+      "latin": "Ilex verticillata",
+      "group": "shrub",
+      "form": "shrub_tall",
+      "heightCm": 250,
+      "colors": {
+        "leaf": "#5f7a45",
+        "flower": "#e6e6d2",
+        "fruit": "#b5362c",
+        "autumn": "#4a4236"
+      },
+      "flowerShape": "cluster",
+      "petals": 6,
+      "leafShape": "oval",
+      "habitats": [
+        "alder_bank",
+        "beaver_pond",
+        "stream",
+        "vernal_pool"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.7,
+        1
+      ],
+      "light": [
+        0.3,
+        0.9
+      ],
+      "idTips": "A holly without spines or evergreen leaves, it stands out in winter as bare twigs crowded with bright red fruit.",
+      "indicates": "Look for it in swamps and along streams, riverbanks and pond shores. It can also cope with drier ground, so check the soil before you call the spot a wetland.",
+      "fact": "Its leaves can turn black with the first hard frost, which makes the red fruit show up all the more.",
+      "caution": "The fruit is toxic to people.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=ILVE"
+      ]
+    },
+    {
+      "id": "meadowsweet",
+      "name": "White Meadowsweet",
+      "latin": "Spiraea alba",
+      "group": "shrub",
+      "form": "shrub_low",
+      "heightCm": 120,
+      "colors": {
+        "leaf": "#7a9150",
+        "flower": "#efe9e4",
+        "fruit": "#8a6a4a",
+        "autumn": "#c9a443"
+      },
+      "flowerShape": "spike",
+      "petals": 5,
+      "leafShape": "lance",
+      "habitats": [
+        "meadow",
+        "old_field",
+        "alder_bank",
+        "beaver_pond"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.5,
+        0.9
+      ],
+      "light": [
+        0.6,
+        1
+      ],
+      "idTips": "Upright, mostly unbranched wiry stems end in a cone of tiny white or faintly pink flowers that later dries to a brown seed cluster.",
+      "indicates": "It is a shrub of wet meadows, swamps and shores, so a stand of it suggests damp soil with a good deal of sun.",
+      "fact": "Its caterpillar guests include the spring azure, a small butterfly that uses the plant as a nursery.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=SPAL2"
+      ]
+    },
+    {
+      "id": "common_lilac",
+      "name": "Common Lilac",
+      "latin": "Syringa vulgaris",
+      "group": "shrub",
+      "form": "shrub_tall",
+      "heightCm": 400,
+      "colors": {
+        "leaf": "#6a8a55",
+        "flower": "#a98bb5",
+        "fruit": "#7d6a4c",
+        "autumn": null
+      },
+      "flowerShape": "cluster",
+      "petals": 4,
+      "leafShape": "heart",
+      "habitats": [
+        "old_field",
+        "meadow"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        6,
+        7.5
+      ],
+      "moisture": [
+        0.3,
+        0.6
+      ],
+      "light": [
+        0.6,
+        1
+      ],
+      "idTips": "Smooth-edged, heart-shaped leaves grow in opposite pairs, with dense cones of sweet-smelling, four-lobed purple flowers in late spring.",
+      "indicates": "Lilac is not native, and wild-looking clumps are usually found where people live or once lived. Deep in the woods, look around for a cellar hole.",
+      "fact": "New Hampshire's state flower is an immigrant: lilac grows wild on rocky hills in the Balkans.",
+      "caution": null,
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Syringa_vulgaris"
+      ]
+    },
+    {
+      "id": "red_trillium",
+      "name": "Red Trillium",
+      "latin": "Trillium erectum",
+      "group": "wildflower",
+      "form": "whorl",
+      "heightCm": 35,
+      "colors": {
+        "leaf": "#5d7f45",
+        "flower": "#7c2a35",
+        "fruit": "#6a2430",
+        "autumn": "#a9a052"
+      },
+      "flowerShape": "trillium",
+      "petals": 3,
+      "leafShape": "oval",
+      "habitats": [
+        "rich_cove",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.2,
+        0.5
+      ],
+      "idTips": "Three broad, diamond-shaped leaves in one whorl sit below a single nodding, dark red flower with three petals curved slightly back.",
+      "indicates": "It favors rich woods with moist, humus-filled soil and plenty of spring sun before the canopy closes.",
+      "fact": "The flower smells like spoiled meat, a trick that brings in carrion flies to do the pollinating.",
+      "caution": "Berries and roots are considered poisonous.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=TRER3"
+      ]
+    },
+    {
+      "id": "painted_trillium",
+      "name": "Painted Trillium",
+      "latin": "Trillium undulatum",
+      "group": "wildflower",
+      "form": "whorl",
+      "heightCm": 30,
+      "colors": {
+        "leaf": "#587a55",
+        "flower": "#f0ebe6",
+        "fruit": "#b23a35",
+        "autumn": "#a39a55"
+      },
+      "flowerShape": "trillium",
+      "petals": 3,
+      "leafShape": "oval",
+      "habitats": [
+        "spruce_fir",
+        "hemlock_ravine",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Three wavy-edged white petals, each with a reddish purple V at its base, rise on a short stalk above a whorl of three blue-green leaves.",
+      "indicates": "It grows in deep woods over moist, acidic, often sandy soil. Red trillium, by contrast, leans toward richer ground.",
+      "fact": "The splash at the flower's center gives way to a single bright red fruit by early fall.",
+      "caution": "Berries and roots are considered poisonous.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=TRUN",
+        "https://www.wildflower.org/plants/result.php?id_plant=TRER3"
+      ]
+    },
+    {
+      "id": "trout_lily",
+      "name": "Trout Lily",
+      "latin": "Erythronium americanum",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#6c8450",
+        "flower": "#d8b83c",
+        "fruit": "#8a9455",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 6,
+      "leafShape": "lance",
+      "habitats": [
+        "hardwood",
+        "rich_cove",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.3,
+        0.7
+      ],
+      "idTips": "Paired leaves mottled in brown and maroon lie near the ground below one nodding yellow flower whose petals and sepals curl backward.",
+      "indicates": "It carpets moist deciduous woods with rich soil that catch strong sun early in spring.",
+      "fact": "Many plants in a colony show only one leaf and no flower, because they are too young or too crowded to bloom.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=ERAM5"
+      ]
+    },
+    {
+      "id": "spring_beauty",
+      "name": "Carolina Spring Beauty",
+      "latin": "Claytonia caroliniana",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#6f8f52",
+        "flower": "#e8cdd2",
+        "fruit": "#8d9a5c",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 5,
+      "leafShape": "lance",
+      "habitats": [
+        "rich_cove",
+        "hardwood",
+        "vernal_pool"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.3,
+        0.7
+      ],
+      "idTips": "One pair of smooth, fairly broad leaves halfway up a slender stem, with pale flowers pencilled in darker pink veins.",
+      "indicates": "It grows in rich woods with moist soil high in humus, and marks a forest floor that stays sunny until the trees leaf out.",
+      "fact": "By the time its seeds are ripe the show is over: the whole plant vanishes from above ground until next spring.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=CLCA"
+      ]
+    },
+    {
+      "id": "bloodroot",
+      "name": "Bloodroot",
+      "latin": "Sanguinaria canadensis",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 20,
+      "colors": {
+        "leaf": "#76935a",
+        "flower": "#f3f1ea",
+        "fruit": "#7f9155",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 8,
+      "leafShape": "palmate",
+      "habitats": [
+        "rich_cove",
+        "hardwood",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5.5,
+        7
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.3,
+        0.6
+      ],
+      "idTips": "A single white flower with eight or more petals and a golden center stands beside one rounded, deeply lobed leaf that starts out wrapped around the stalk.",
+      "indicates": "This is a woodland plant of shade and part shade, and one of the earliest signs that spring has reached the forest floor.",
+      "fact": "Each blossom lasts only a day or two, and a broken stem leaks juice the color of blood.",
+      "caution": "The red juice is toxic and can damage skin.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/flower/bloodroot"
+      ]
+    },
+    {
+      "id": "dutchmans_breeches",
+      "name": "Dutchman's Breeches",
+      "latin": "Dicentra cucullaria",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 20,
+      "colors": {
+        "leaf": "#7f9a6b",
+        "flower": "#f1ece0",
+        "fruit": "#8a9a62",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 4,
+      "leafShape": "frond",
+      "habitats": [
+        "rich_cove",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        6,
+        7.5
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.3,
+        0.7
+      ],
+      "idTips": "White flowers shaped like upside-down pantaloons dangle in a row from a leafless stalk above ferny, finely cut leaves.",
+      "indicates": "It likes humus-rich, near-neutral soil in rich or rocky deciduous woods and ravines, making it a good clue to fertile ground.",
+      "fact": "Only insects with a long reach, such as early bumblebees, can get to the nectar at the ends of the trouser legs.",
+      "caution": "All parts are toxic and can irritate skin.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=DICU"
+      ]
+    },
+    {
+      "id": "wild_ginger",
+      "name": "Wild Ginger",
+      "latin": "Asarum canadense",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#5f8048",
+        "flower": "#6b3434",
+        "fruit": "#7a6048",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 3,
+      "leafShape": "heart",
+      "habitats": [
+        "rich_cove",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        6,
+        7.5
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Two large, velvety, heart-shaped leaves hide one brownish-red cup with three tapering points, sitting right at ground level.",
+      "indicates": "It forms colonies in moist, rich deciduous woods, best where the soil is only slightly acidic to neutral.",
+      "fact": "Ants plant it: they haul the seeds home for a fatty snack attached to each one, then dump the seed itself somewhere new.",
+      "caution": "Contains compounds linked to serious illness; leaves can irritate skin.",
+      "rarity": 4,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Asarum_canadense",
+        "https://www.wildflower.org/plants/result.php?id_plant=ASCA"
+      ]
+    },
+    {
+      "id": "blue_cohosh",
+      "name": "Blue Cohosh",
+      "latin": "Caulophyllum thalictroides",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 70,
+      "colors": {
+        "leaf": "#6d8a72",
+        "flower": "#a6a05e",
+        "fruit": "#3f5580",
+        "autumn": "#b0a45a"
+      },
+      "flowerShape": "cluster",
+      "petals": 6,
+      "leafShape": "three_lobed",
+      "habitats": [
+        "rich_cove",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "moisture": [
+        0.5,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Bluish-green leaflets with lobed tips spread from a single stalk, with small yellow-green to purplish flowers and later deep blue, berry-like balls.",
+      "indicates": "It favors moist coves and hillsides with rich soil under hardwoods, so finding it suggests a fertile pocket of forest.",
+      "fact": "Those blue balls are really naked seeds: the growing seeds burst out of the ovary and ripen in the open.",
+      "caution": "Seeds and roots are poisonous.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Caulophyllum_thalictroides",
+        "https://www.wildflower.org/plants/result.php?id_plant=CATH2"
+      ]
+    },
+    {
+      "id": "bunchberry",
+      "name": "Bunchberry",
+      "latin": "Cornus canadensis",
+      "group": "wildflower",
+      "form": "whorl",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#4f7443",
+        "flower": "#f0eee2",
+        "fruit": "#b8342c",
+        "autumn": "#7d3a3c"
+      },
+      "flowerShape": "cross",
+      "petals": 4,
+      "leafShape": "oval",
+      "habitats": [
+        "spruce_fir",
+        "hemlock_ravine",
+        "krummholz",
+        "bog"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.2,
+        0.6
+      ],
+      "idTips": "What looks like one flower is a tight cluster of tiny greenish blossoms framed by four white bracts, set above a whorl of about six leaves; red fruit follows.",
+      "indicates": "It spreads as a low carpet by underground stems beneath trees, so a wide patch points to a cool, moist woodland floor left undisturbed for some time.",
+      "fact": "Its flowers are catapults, springing open and flinging pollen in under half a thousandth of a second.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Cornus_canadensis",
+        "https://www.wildflower.org/plants/result.php?id_plant=COCA13"
+      ]
+    },
+    {
+      "id": "bluebead_lily",
+      "name": "Bluebead Lily",
+      "latin": "Clintonia borealis",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 30,
+      "colors": {
+        "leaf": "#5c8747",
+        "flower": "#b9b863",
+        "fruit": "#2f4478",
+        "autumn": "#b8a650"
+      },
+      "flowerShape": "bell",
+      "petals": 6,
+      "leafShape": "strap",
+      "habitats": [
+        "spruce_fir",
+        "hemlock_ravine",
+        "hardwood",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Glossy, bright green, oblong leaves hug the ground around a stalk of nodding yellow-green bells, later topped by true-blue berries.",
+      "indicates": "It likes deep, cold, damp leaf mold in conifer or birch-fir woods, and struggles where summers run hot.",
+      "fact": "It carries a governor's name: Clintonia honors DeWitt Clinton of New York.",
+      "caution": "The berries are suspected to be toxic.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=CLBO3"
+      ]
+    },
+    {
+      "id": "starflower",
+      "name": "Starflower",
+      "latin": "Lysimachia borealis",
+      "group": "wildflower",
+      "form": "whorl",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#6b8c4f",
+        "flower": "#f3f2ec",
+        "fruit": "#a9a88a",
+        "autumn": "#c4a94e"
+      },
+      "flowerShape": "star",
+      "petals": 7,
+      "leafShape": "lance",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "spruce_fir",
+        "vernal_pool"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "One or two white stars on thread-thin stalks rise above a single whorl of pointed leaves that differ noticeably in size.",
+      "indicates": "It grows in shaded, moist woods and does best where the soil is acidic and summers are cool.",
+      "fact": "It is a rare plant that likes the number seven: seven petals is the most common count, and often seven leaves too.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/flower/starflower",
+        "https://www.illinoiswildflowers.info/woodland/plants/starflower.html"
+      ]
+    },
+    {
+      "id": "goldthread",
+      "name": "Goldthread",
+      "latin": "Coptis trifolia",
+      "group": "wildflower",
+      "form": "carpet",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#476b3f",
+        "flower": "#f2f0e8",
+        "fruit": "#8f8a5a",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 5,
+      "leafShape": "three_lobed",
+      "habitats": [
+        "spruce_fir",
+        "hemlock_ravine",
+        "bog",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.6,
+        0.9
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Shiny evergreen leaves split into three leaflets, with one small white flower per leafless stalk.",
+      "indicates": "It is at home in mossy woods and swamps, where the soil is cold, moist and acidic.",
+      "fact": "Its name is hidden underground: the slender buried stem is golden yellow, like a bit of bright wire.",
+      "caution": "Digging it up kills a slow, tiny plant; look at the leaves instead.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=COTR2"
+      ]
+    },
+    {
+      "id": "canada_mayflower",
+      "name": "Canada Mayflower",
+      "latin": "Maianthemum canadense",
+      "group": "wildflower",
+      "form": "carpet",
+      "heightCm": 12,
+      "colors": {
+        "leaf": "#5f8a46",
+        "flower": "#f0efe6",
+        "fruit": "#a33a34",
+        "autumn": "#c0ae55"
+      },
+      "flowerShape": "spike",
+      "petals": 4,
+      "leafShape": "heart",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "spruce_fir",
+        "oak_ridge"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        6.5
+      ],
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "Low, smooth leaves with heart-shaped bases, just one on non-flowering plants and two or three on those bearing a small spike of four-parted white flowers.",
+      "indicates": "It lives beneath both conifers and hardwoods, so it says shaded forest floor rather than any one forest type.",
+      "fact": "A big patch may be mostly one plant many times over, since it rarely sets seed and spreads by shallow runners.",
+      "caution": "Berries are not for tasting.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Maianthemum_canadense",
+        "https://www.minnesotawildflowers.info/flower/canada-mayflower"
+      ]
+    },
+    {
+      "id": "pink_ladys_slipper",
+      "name": "Pink Lady's Slipper",
+      "latin": "Cypripedium acaule",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 35,
+      "colors": {
+        "leaf": "#668552",
+        "flower": "#c98699",
+        "fruit": "#8a7a50",
+        "autumn": "#a89a55"
+      },
+      "flowerShape": "slipper",
+      "petals": 3,
+      "leafShape": "oval",
+      "habitats": [
+        "oak_ridge",
+        "spruce_fir",
+        "hemlock_ravine",
+        "bog"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.2,
+        0.7
+      ],
+      "light": [
+        0.2,
+        0.6
+      ],
+      "idTips": "Two ribbed leaves at ground level and a leafless stalk holding one pink, veined pouch with a cleft running down its front.",
+      "indicates": "It is an acid-soil orchid, found from dry pine woods and rocky outcrops to bogs, often rooted in a mat of humus.",
+      "fact": "One brown seed capsule holds thousands of seeds, yet the plant is notoriously poor at spreading.",
+      "caution": "Never pick or dig it; its hairs can irritate skin.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/flower/stemless-ladys-slipper",
+        "https://www.wildflower.org/plants/result.php?id_plant=CYAC3"
+      ]
+    },
+    {
+      "id": "wood_sorrel",
+      "name": "Mountain Wood Sorrel",
+      "latin": "Oxalis montana",
+      "group": "wildflower",
+      "form": "carpet",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#6f9a50",
+        "flower": "#eadfe0",
+        "fruit": "#8d9c62",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 5,
+      "leafShape": "three_lobed",
+      "habitats": [
+        "hemlock_ravine",
+        "spruce_fir",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        3.8,
+        5.5
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.05,
+        0.3
+      ],
+      "idTips": "Clover-like leaves in low patches, with just one white or pink flower on each stalk.",
+      "indicates": "It belongs to cool, damp mountain woods and shaded glens with acidic soil.",
+      "fact": "It keeps a backup plan: hidden flowers near its base never open, held on curved stems beneath the showy ones.",
+      "caution": "Contains oxalates, which are toxic in quantity.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=OXMO"
+      ]
+    },
+    {
+      "id": "indian_cucumber_root",
+      "name": "Indian Cucumber Root",
+      "latin": "Medeola virginiana",
+      "group": "wildflower",
+      "form": "whorl",
+      "heightCm": 50,
+      "colors": {
+        "leaf": "#668a4c",
+        "flower": "#b4b05c",
+        "fruit": "#3f3a5a",
+        "autumn": "#a8573f"
+      },
+      "flowerShape": "star",
+      "petals": 6,
+      "leafShape": "lance",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "rich_cove"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "A slim, woolly, unbranched stem carries leaves in whorls, with yellow-green flowers drooping from the top whorl of three.",
+      "indicates": "It grows in moist woodlands, usually as scattered single stems rather than a carpet.",
+      "fact": "As its berries turn dark purple, the bases of the leaves just below them blush red.",
+      "caution": "Do not dig it; the plant is scarce in many places.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=MEVI"
+      ]
+    },
+    {
+      "id": "jack_in_the_pulpit",
+      "name": "Jack-in-the-Pulpit",
+      "latin": "Arisaema triphyllum",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 45,
+      "colors": {
+        "leaf": "#5e8446",
+        "flower": "#6f7f4a",
+        "fruit": "#b5392d",
+        "autumn": "#b9a550"
+      },
+      "flowerShape": "spike",
+      "petals": null,
+      "leafShape": "three_lobed",
+      "habitats": [
+        "rich_cove",
+        "hardwood",
+        "vernal_pool",
+        "alder_bank",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.5,
+        0.9
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "One or two leaves of three leaflets stand over a hooded, often striped pulpit with a finger-like Jack inside; a knob of red berries follows.",
+      "indicates": "It is common through most of eastern North America. A knob of glossy red berries near the ground means the season has turned to late summer or early fall.",
+      "fact": "It changes sex as it grows: small plants are mostly male and the largest are female.",
+      "caution": "All parts hold needle-like crystals that burn the mouth and skin.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Arisaema_triphyllum"
+      ]
+    },
+    {
+      "id": "partridgeberry",
+      "name": "Partridgeberry",
+      "latin": "Mitchella repens",
+      "group": "wildflower",
+      "form": "carpet",
+      "heightCm": 5,
+      "colors": {
+        "leaf": "#476a45",
+        "flower": "#f0e8e6",
+        "fruit": "#b5352f",
+        "autumn": null
+      },
+      "flowerShape": "cluster",
+      "petals": 4,
+      "leafShape": "round",
+      "habitats": [
+        "hemlock_ravine",
+        "hardwood",
+        "oak_ridge"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "Tiny paired evergreen leaves with a pale midrib trail flat along the ground among fuzzy twin flowers or scarlet berries.",
+      "indicates": "It creeps through shady woods, rocky slopes and ravines on acidic, humus-rich soil, and does poorly where the ground is disturbed.",
+      "fact": "It takes two flowers to make one berry, and each berry keeps two little scars to prove it.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/flower/partridgeberry",
+        "https://www.wildflower.org/plants/result.php?id_plant=MIRE"
+      ]
+    },
+    {
+      "id": "twinflower",
+      "name": "Twinflower",
+      "latin": "Linnaea borealis",
+      "group": "wildflower",
+      "form": "carpet",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#5f8250",
+        "flower": "#dfb3bd",
+        "fruit": "#8c7f58",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 5,
+      "leafShape": "round",
+      "habitats": [
+        "spruce_fir",
+        "bog",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.2,
+        0.5
+      ],
+      "idTips": "A forked, thread-like stalk dangles two pink bells above creeping stems lined with small, round, paired evergreen leaves.",
+      "indicates": "It marks cool northern forest with moist, acidic, humus-rich soil, and it does not put up with drought.",
+      "fact": "The great plant-namer Linnaeus loved this flower so much that he was painted holding it, and it now bears his name.",
+      "caution": null,
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=LIBO3",
+        "https://www.minnesotawildflowers.info/flower/twinflower"
+      ]
+    },
+    {
+      "id": "ghost_pipe",
+      "name": "Ghost Pipe",
+      "latin": "Monotropa uniflora",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 18,
+      "colors": {
+        "leaf": "#e6e2dc",
+        "flower": "#ece8e2",
+        "fruit": "#4a4340",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 5,
+      "leafShape": "scale",
+      "habitats": [
+        "hemlock_ravine",
+        "hardwood",
+        "spruce_fir",
+        "oak_ridge"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0,
+        0.3
+      ],
+      "idTips": "The whole plant is waxy white with scaly stems, each hooked at the top like a shepherd's crook around a single nodding flower.",
+      "indicates": "It needs living trees and their root fungi close by, so it reveals a working underground network in a shaded forest.",
+      "fact": "It has no chlorophyll at all, and gets its food from fungi that are themselves tapping the roots of green plants.",
+      "caution": "Picking it only turns it black; leave it standing.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=MOUN3"
+      ]
+    },
+    {
+      "id": "pitcher_plant",
+      "name": "Purple Pitcher Plant",
+      "latin": "Sarracenia purpurea",
+      "group": "wildflower",
+      "form": "pitcher",
+      "heightCm": 35,
+      "colors": {
+        "leaf": "#7a5a4a",
+        "flower": "#7d2f3c",
+        "fruit": "#6a4a3c",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 5,
+      "leafShape": "none",
+      "habitats": [
+        "bog"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        3.5,
+        5.5
+      ],
+      "moisture": [
+        0.85,
+        1
+      ],
+      "light": [
+        0.7,
+        1
+      ],
+      "idTips": "Curved, hollow, reddish-green leaves hold water like little jugs around a leafless stalk with one large, dark red flower.",
+      "indicates": "It is a plant of sunny sphagnum bogs. Catching insects gives it nitrogen that such ground is slow to supply.",
+      "fact": "The death trap doubles as a nursery: one mosquito and one midge raise their young in its water.",
+      "caution": "Stay off the bog mat, which is easily damaged.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=SAPU4"
+      ]
+    },
+    {
+      "id": "round_leaved_sundew",
+      "name": "Round-leaved Sundew",
+      "latin": "Drosera rotundifolia",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 12,
+      "colors": {
+        "leaf": "#a3523f",
+        "flower": "#f0ece6",
+        "fruit": "#7d7a4c",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 5,
+      "leafShape": "round",
+      "habitats": [
+        "bog",
+        "beaver_pond"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        3.5,
+        5.5
+      ],
+      "moisture": [
+        0.85,
+        1
+      ],
+      "light": [
+        0.7,
+        1
+      ],
+      "idTips": "Small round leaf blades bristle with red, sticky-tipped hairs, below a slender stalk that uncurls as its white flowers open.",
+      "indicates": "It is an obligate wetland plant of bogs and wet sand, so it means constant wetness and open sun.",
+      "fact": "The flower stalk starts out coiled, then unrolls bit by bit, with the lowest flowers opening first.",
+      "caution": "Tiny and easy to crush; watch where you step.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/flower/round-leaved-sundew"
+      ]
+    },
+    {
+      "id": "cotton_grass",
+      "name": "Tussock Cottongrass",
+      "latin": "Eriophorum vaginatum",
+      "group": "graminoid",
+      "form": "cotton_tuft",
+      "heightCm": 45,
+      "colors": {
+        "leaf": "#7d8a55",
+        "flower": "#efece2",
+        "fruit": "#d9d3c4",
+        "autumn": "#a8854c"
+      },
+      "flowerShape": "ball",
+      "petals": null,
+      "leafShape": "strap",
+      "habitats": [
+        "bog",
+        "alpine",
+        "beaver_pond"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        3.5,
+        5.5
+      ],
+      "moisture": [
+        0.8,
+        1
+      ],
+      "light": [
+        0.7,
+        1
+      ],
+      "idTips": "A single white cotton ball tops each unbranched, three-sided stem, rising from a dense clump of hair-thin leaves.",
+      "indicates": "It is an obligate wetland sedge of bogs, swamps and wet meadows, so soggy ground lies underfoot.",
+      "fact": "It is not a grass and makes no cotton: it is a sedge, and the fluff is flower bristles that lengthen as the seeds ripen.",
+      "caution": null,
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/grass-sedge-rush/tussock-cottongrass"
+      ]
+    },
+    {
+      "id": "cardinal_flower",
+      "name": "Cardinal Flower",
+      "latin": "Lobelia cardinalis",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 90,
+      "colors": {
+        "leaf": "#55753f",
+        "flower": "#b3242a",
+        "fruit": "#7a6a48",
+        "autumn": null
+      },
+      "flowerShape": "spike",
+      "petals": 5,
+      "leafShape": "lance",
+      "habitats": [
+        "stream",
+        "alder_bank",
+        "beaver_pond"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "moisture": [
+        0.7,
+        1
+      ],
+      "light": [
+        0.4,
+        0.9
+      ],
+      "idTips": "A leafy upright stem ends in a spire of brilliant red tubes, each with two narrow petals up and three spread below.",
+      "indicates": "It grows on moist to wet ground beside streams, ponds, swamps and ditches, so expect water close by.",
+      "fact": "Most insects cannot manage its long tubes, so it relies on hummingbirds to carry its pollen.",
+      "caution": "Toxic; overpicking has made it scarce in places.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=LOCA2"
+      ]
+    },
+    {
+      "id": "joe_pye_weed",
+      "name": "Spotted Joe-Pye Weed",
+      "latin": "Eutrochium maculatum",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 160,
+      "colors": {
+        "leaf": "#66854a",
+        "flower": "#b27a94",
+        "fruit": "#a08c78",
+        "autumn": "#9a8a50"
+      },
+      "flowerShape": "cluster",
+      "petals": null,
+      "leafShape": "lance",
+      "habitats": [
+        "meadow",
+        "alder_bank",
+        "stream",
+        "beaver_pond"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "moisture": [
+        0.7,
+        1
+      ],
+      "light": [
+        0.6,
+        1
+      ],
+      "idTips": "Tall purple or purple-spotted stems carry toothed leaves in whorls of four or five below a broad, flattish head of dusty pink flowers.",
+      "indicates": "It thrives in open marshes, fens, swamps and wet ditches, so it flags moist soil in good light and is rarely found on disturbed ground.",
+      "fact": "Its leaves smell of vanilla.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Eutrochium_maculatum",
+        "https://www.wildflower.org/plants/result.php?id_plant=EUMA9"
+      ]
+    },
+    {
+      "id": "new_england_aster",
+      "name": "New England Aster",
+      "latin": "Symphyotrichum novae-angliae",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 120,
+      "colors": {
+        "leaf": "#69804a",
+        "flower": "#7d5a94",
+        "fruit": "#b8ab94",
+        "autumn": null
+      },
+      "flowerShape": "daisy",
+      "petals": null,
+      "leafShape": "lance",
+      "habitats": [
+        "meadow",
+        "old_field",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer",
+        "autumn"
+      ],
+      "evergreen": false,
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.6,
+        1
+      ],
+      "idTips": "Purple daisies with orange-yellow centers crowd the tips of stout, hairy stems whose leaves clasp the stalk.",
+      "indicates": "It favors moist open ground such as meadows and streambanks, and keeps company with goldenrod in old fields on their way back to forest.",
+      "fact": "It blooms right up to frost and is a nectar stop for monarch butterflies.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=SYNO2"
+      ]
+    },
+    {
+      "id": "canada_goldenrod",
+      "name": "Canada Goldenrod",
+      "latin": "Solidago canadensis",
+      "group": "wildflower",
+      "form": "stalk",
+      "heightCm": 120,
+      "colors": {
+        "leaf": "#6f8547",
+        "flower": "#cfa93a",
+        "fruit": "#b5a884",
+        "autumn": "#8f7a48"
+      },
+      "flowerShape": "spike",
+      "petals": null,
+      "leafShape": "lance",
+      "habitats": [
+        "old_field",
+        "meadow"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer",
+        "autumn"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7.5
+      ],
+      "moisture": [
+        0.3,
+        0.6
+      ],
+      "light": [
+        0.7,
+        1
+      ],
+      "idTips": "Tall, finely hairy, leafy stems lift arching plumes packed with tiny yellow flower heads.",
+      "indicates": "It is a plant of meadows, pastures and other open ground, and it handles anything from moist soil to drought.",
+      "fact": "It gets blamed for hay fever that is usually caused by ragweed, a drab plant blooming at the same time.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=SOCA6"
+      ]
+    },
+    {
+      "id": "diapensia",
+      "name": "Diapensia",
+      "latin": "Diapensia lapponica",
+      "group": "wildflower",
+      "form": "cushion",
+      "heightCm": 6,
+      "colors": {
+        "leaf": "#4f6a42",
+        "flower": "#f1eee6",
+        "fruit": "#7f5540",
+        "autumn": "#7a4a42"
+      },
+      "flowerShape": "bell",
+      "petals": 5,
+      "leafShape": "oval",
+      "habitats": [
+        "alpine",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.9,
+        1
+      ],
+      "idTips": "A tight evergreen dome only a few inches high, dotted with single white bells on short stalks.",
+      "indicates": "It lives on bare ledges, gravel and summits above treeline, so you are standing in true alpine terrain.",
+      "fact": "It hedges its bets: some plants in a population bloom weeks before others, in case bad weather ruins one round.",
+      "caution": "Stay on rock and trail; one bootprint can undo years of growth.",
+      "rarity": 4,
+      "verified": true,
+      "sources": [
+        "https://gobotany.nativeplanttrust.org/species/diapensia/lapponica/",
+        "https://www.wildflower.org/plants/result.php?id_plant=DILA"
+      ]
+    },
+    {
+      "id": "mountain_cranberry",
+      "name": "Mountain Cranberry",
+      "latin": "Vaccinium vitis-idaea",
+      "group": "shrub",
+      "form": "carpet",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#4f6c40",
+        "flower": "#ead2d0",
+        "fruit": "#a62f2f",
+        "autumn": null
+      },
+      "flowerShape": "bell",
+      "petals": 4,
+      "leafShape": "oval",
+      "habitats": [
+        "alpine",
+        "krummholz",
+        "bog",
+        "spruce_fir"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": true,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.5,
+        1
+      ],
+      "idTips": "A creeping mat of small, thick, shiny leaves with rolled edges and dark dots on the pale underside, bearing pinkish bells and later dark red berries.",
+      "indicates": "It needs acidic, peaty or rocky ground, and in New England it is mostly a plant of high places.",
+      "fact": "This is a plant of the Arctic at the edge of its range: it only just reaches the lower 48 states, in the upper Midwest and New England.",
+      "caution": "Do not graze on berries here; look-alikes exist and alpine plants are fragile.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/shrub/lingonberry",
+        "https://www.wildflower.org/plants/result.php?id_plant=VAVI"
+      ]
+    },
+    {
+      "id": "bigelows_sedge",
+      "name": "Bigelow's Sedge",
+      "latin": "Carex bigelowii",
+      "group": "graminoid",
+      "form": "sedge_clump",
+      "heightCm": 25,
+      "colors": {
+        "leaf": "#6a7d4c",
+        "flower": "#3f3a30",
+        "fruit": "#4a4034",
+        "autumn": "#b08d50"
+      },
+      "flowerShape": "spike",
+      "petals": null,
+      "leafShape": "strap",
+      "habitats": [
+        "alpine",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.8,
+        1
+      ],
+      "idTips": "Stiff dark green blades and three-angled stems, with narrow black spikes near the top and last year's dead leaves often still attached.",
+      "indicates": "In New England it is found only on high ridges and plateaus, where it can take over whole patches of tundra.",
+      "fact": "Its buried seeds can wait a very long time, staying alive for as much as 200 years.",
+      "caution": "Alpine turf is slow to heal; keep to the rocks.",
+      "rarity": 4,
+      "verified": true,
+      "sources": [
+        "https://gobotany.nativeplanttrust.org/species/carex/bigelowii/",
+        "https://en.wikipedia.org/wiki/Carex_bigelowii"
+      ]
+    },
+    {
+      "id": "robbins_cinquefoil",
+      "name": "Robbins' Cinquefoil",
+      "latin": "Potentilla robbinsiana",
+      "group": "wildflower",
+      "form": "cushion",
+      "heightCm": 3,
+      "colors": {
+        "leaf": "#6d7f58",
+        "flower": "#d6b53c",
+        "fruit": "#8a7350",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 5,
+      "leafShape": "three_lobed",
+      "habitats": [
+        "alpine"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [
+        "spring",
+        "summer"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6
+      ],
+      "moisture": [
+        0.3,
+        0.6
+      ],
+      "light": [
+        0.95,
+        1
+      ],
+      "idTips": "A nearly stemless tuft just a few centimetres wide, with toothed, divided leaves and five-petaled yellow flowers.",
+      "indicates": "It grows on wind-scoured, barren alpine ground where frost churns the soil, conditions that keep most competitors out.",
+      "fact": "Its entire natural range is the White Mountains of New Hampshire, and it recovered so well that it left the endangered species list in 2002.",
+      "caution": "Extremely rare. Stay on the trail and never touch or collect it.",
+      "rarity": 5,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Potentilla_robbinsiana",
+        "https://gobotany.nativeplanttrust.org/species/potentilla/robbinsiana/"
+      ]
+    },
+    {
+      "id": "marsh_marigold",
+      "name": "Marsh Marigold",
+      "latin": "Caltha palustris",
+      "group": "wildflower",
+      "form": "rosette",
+      "heightCm": 35,
+      "colors": {
+        "leaf": "#5d8a44",
+        "flower": "#dcb52f",
+        "fruit": "#8a8f4c",
+        "autumn": null
+      },
+      "flowerShape": "star",
+      "petals": 5,
+      "leafShape": "round",
+      "habitats": [
+        "stream",
+        "alder_bank",
+        "vernal_pool",
+        "rich_cove"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5.5,
+        7.5
+      ],
+      "moisture": [
+        0.85,
+        1
+      ],
+      "light": [
+        0.3,
+        0.8
+      ],
+      "idTips": "Mounds of glossy, rounded, heart-based leaves on thick hollow stems, covered in shiny yellow flowers like oversized buttercups.",
+      "indicates": "It grows in muddy, humus-rich ground in wet woods, hollows and stream edges, a sign of soil that stays saturated.",
+      "fact": "Despite the name it is no marigold: its flowers give it away as a member of the buttercup crowd.",
+      "caution": "Poisonous; the juice can blister skin.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=CAPA5"
+      ]
+    },
+    {
+      "id": "christmas_fern",
+      "name": "Christmas Fern",
+      "latin": "Polystichum acrostichoides",
+      "group": "fern",
+      "form": "fern_vase",
+      "heightCm": 50,
+      "colors": {
+        "leaf": "#3f6339",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "rich_cove",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "Leathery, glossy dark green fronds, divided just once into pointed leaflets, grow in a clump and stay green all winter.",
+      "indicates": "It wants cool, shaded, moist soil with good drainage, often on rich or rocky slopes. It avoids clay and standing water.",
+      "fact": "Only some fronds make spores, and their narrow tips wither away once the spores are shed in midsummer.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=POAC4"
+      ]
+    },
+    {
+      "id": "hay_scented_fern",
+      "name": "Hay-scented Fern",
+      "latin": "Dennstaedtia punctilobula",
+      "group": "fern",
+      "form": "fern_carpet",
+      "heightCm": 60,
+      "colors": {
+        "leaf": "#8aa65a",
+        "flower": null,
+        "fruit": null,
+        "autumn": "#c9b06a"
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "old_field",
+        "hardwood",
+        "oak_ridge",
+        "meadow"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.2,
+        0.9
+      ],
+      "idTips": "Soft, hairy, lacy fronds rise one by one instead of in clumps, massed together in big colonies.",
+      "indicates": "It spreads through rocky open woods and damp slopes on moist, rather infertile, acidic soil.",
+      "fact": "Brush or crush a frond and it gives off the sweet smell of fresh-cut hay.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=DEPU2"
+      ]
+    },
+    {
+      "id": "sensitive_fern",
+      "name": "Sensitive Fern",
+      "latin": "Onoclea sensibilis",
+      "group": "fern",
+      "form": "fern_carpet",
+      "heightCm": 60,
+      "colors": {
+        "leaf": "#86a45c",
+        "flower": null,
+        "fruit": null,
+        "autumn": "#a58a52"
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "alder_bank",
+        "stream",
+        "meadow",
+        "vernal_pool",
+        "beaver_pond"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": [
+        5,
+        7
+      ],
+      "moisture": [
+        0.6,
+        1
+      ],
+      "light": [
+        0.2,
+        0.8
+      ],
+      "idTips": "Broad, light green fronds are cut into wide lobes almost to the stem, next to separate dark stalks strung with bead-like spore cases.",
+      "indicates": "It grows in moist to wet soil on floodplains, streambanks, swamps and marshes, so expect damp ground.",
+      "fact": "The name is about cold, not touch: a light frost is enough to blacken its fronds, while the beaded stalks stand all winter.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=ONSE"
+      ]
+    },
+    {
+      "id": "ostrich_fern",
+      "name": "Ostrich Fern",
+      "latin": "Matteuccia struthiopteris",
+      "group": "fern",
+      "form": "fern_vase",
+      "heightCm": 130,
+      "colors": {
+        "leaf": "#5f8c46",
+        "flower": null,
+        "fruit": null,
+        "autumn": "#a08a50"
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "stream",
+        "alder_bank",
+        "rich_cove"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": [
+        6,
+        7.5
+      ],
+      "moisture": [
+        0.6,
+        0.95
+      ],
+      "light": [
+        0.2,
+        0.6
+      ],
+      "idTips": "Tall fronds shaped like ostrich plumes, widest above the middle and tapering almost to the ground, form a vase around short, stiff, brown fertile stalks.",
+      "indicates": "It grows in moist to wet bottomland woods, thickets and swamps, so a stand of it suggests a floodplain or a soggy low spot.",
+      "fact": "The dead-looking brown stalks are still loaded: they hold their spores all winter and release them the following spring.",
+      "caution": "Fiddleheads have been linked to outbreaks of illness and look-alike ferns can be harmful; observe only.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/fern/ostrich-fern",
+        "https://www.wildflower.org/plants/result.php?id_plant=MAST"
+      ]
+    },
+    {
+      "id": "maidenhair_fern",
+      "name": "Northern Maidenhair Fern",
+      "latin": "Adiantum pedatum",
+      "group": "fern",
+      "form": "fern_carpet",
+      "heightCm": 45,
+      "colors": {
+        "leaf": "#7fa668",
+        "flower": null,
+        "fruit": null,
+        "autumn": "#c2b56a"
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "rich_cove",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": [
+        6,
+        7.5
+      ],
+      "moisture": [
+        0.5,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Dark, shiny stems fork and spread their delicate leaflets flat, like a hand-held fan curving into a near circle.",
+      "indicates": "It prefers cool, rich, moist woods with near-neutral soil, often by rocky seeps, and cannot survive drying out.",
+      "fact": "Its unfurling fiddleheads are burgundy red, nothing like the pale green fans they become.",
+      "caution": null,
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=ADPE"
+      ]
+    },
+    {
+      "id": "interrupted_fern",
+      "name": "Interrupted Fern",
+      "latin": "Claytosmunda claytoniana",
+      "group": "fern",
+      "form": "fern_vase",
+      "heightCm": 90,
+      "colors": {
+        "leaf": "#6b9050",
+        "flower": null,
+        "fruit": null,
+        "autumn": "#b99a4a"
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "hardwood",
+        "rich_cove",
+        "alder_bank",
+        "vernal_pool"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.2,
+        0.6
+      ],
+      "idTips": "Fronds arch outward in a vase, and the taller fertile ones have a gap partway up where brown, spore-bearing leaflets have withered.",
+      "indicates": "It grows in open moist woods, on wooded slopes and at swamp edges, a sign of dependable moisture without standing water.",
+      "fact": "It is the only living member of its genus, whose fossils reach back to the Triassic, including some found in Antarctica.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Claytosmunda",
+        "https://www.minnesotawildflowers.info/fern/interrupted-fern",
+        "https://www.wildflower.org/plants/result.php?id_plant=OSCL2"
+      ]
+    },
+    {
+      "id": "shining_clubmoss",
+      "name": "Shining Clubmoss",
+      "latin": "Huperzia lucidula",
+      "group": "fern",
+      "form": "fern_carpet",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#4f8240",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "hemlock_ravine",
+        "hardwood",
+        "spruce_fir",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.5,
+        0.8
+      ],
+      "light": [
+        0.05,
+        0.4
+      ],
+      "idTips": "Upright green bottlebrush stems of shiny, slightly toothed leaves are pinched in at intervals where each year's growth began.",
+      "indicates": "It likes rich, acidic soil in cool, moist conifer or mixed woods, and also streambanks and bog edges.",
+      "fact": "It has two ways to multiply: spores tucked at the leaf bases, and small plantlets called gemmae that grow into new plants.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Huperzia_lucidula",
+        "https://gobotany.nativeplanttrust.org/species/huperzia/lucidula/"
+      ]
+    },
+    {
+      "id": "sphagnum_moss",
+      "name": "Sphagnum Moss",
+      "latin": "Sphagnum spp.",
+      "group": "moss",
+      "form": "carpet",
+      "heightCm": 12,
+      "colors": {
+        "leaf": "#a3ad68",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "scale",
+      "habitats": [
+        "bog",
+        "beaver_pond",
+        "vernal_pool",
+        "spruce_fir"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        3.3,
+        5.5
+      ],
+      "moisture": [
+        0.85,
+        1
+      ],
+      "light": [
+        0.3,
+        1
+      ],
+      "idTips": "Soft, soggy stems are packed side by side, each topped by a dense little pom-pom of young branches.",
+      "indicates": "It means waterlogged, acidic ground, and it helped make it that way: the moss acidifies its surroundings and builds up peat.",
+      "fact": "Thanks to big empty storage cells, it can hold 16 to 26 times its own dry weight in water.",
+      "caution": "A sphagnum mat may float over deep water; do not walk on it.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Sphagnum"
+      ]
+    },
+    {
+      "id": "haircap_moss",
+      "name": "Common Haircap Moss",
+      "latin": "Polytrichum commune",
+      "group": "moss",
+      "form": "carpet",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#4c6b3a",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "bog",
+        "stream",
+        "spruce_fir",
+        "old_field",
+        "vernal_pool"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.5,
+        0.95
+      ],
+      "light": [
+        0.3,
+        0.9
+      ],
+      "idTips": "Tall, unbranched, dark green stems look like tiny prickly stars from above, with box-shaped spore capsules under hairy golden caps.",
+      "indicates": "It typically grows in bogs, wet heath and beside forest streams, and it also does well in partly open spots that were recently disturbed.",
+      "fact": "Most mosses have no real plumbing, but this one has separate tissues for moving water and food, and some stems reach 70 cm.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Polytrichum_commune",
+        "https://ohiomosslichen.org/moss-polytrichum-commune/"
+      ]
+    },
+    {
+      "id": "stairstep_moss",
+      "name": "Stairstep Moss",
+      "latin": "Hylocomium splendens",
+      "group": "moss",
+      "form": "carpet",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#8c9a4a",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "frond",
+      "habitats": [
+        "spruce_fir",
+        "hemlock_ravine",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4,
+        6
+      ],
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "Feathery olive-green fronds with reddish stems stack up in steps, each rising from the middle of the one before.",
+      "indicates": "It carpets the floor of cool northern forest, especially under spruce, growing in humus and on rotting wood in shade.",
+      "fact": "Count the steps to estimate its age: the moss adds one level each year.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Hylocomium_splendens"
+      ]
+    },
+    {
+      "id": "pincushion_moss",
+      "name": "Pincushion Moss",
+      "latin": "Leucobryum glaucum",
+      "group": "moss",
+      "form": "cushion",
+      "heightCm": 7,
+      "colors": {
+        "leaf": "#9fb594",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "oak_ridge",
+        "hardwood",
+        "hemlock_ravine"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.6
+      ],
+      "idTips": "Rounded, whitish green mounds of tightly packed, thick narrow leaves sit on the soil like a pincushion.",
+      "indicates": "Look for it along the edges of woods and on the tops of bluffs, as well as in other wooded places.",
+      "fact": "It changes color with the weather: clear, empty cells make it look pale when dry, and it darkens as they fill with water.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://ohiomosslichen.org/moss-leucobryum-glaucum/"
+      ]
+    },
+    {
+      "id": "schrebers_moss",
+      "name": "Schreber's Moss",
+      "latin": "Pleurozium schreberi",
+      "group": "moss",
+      "form": "carpet",
+      "heightCm": 8,
+      "colors": {
+        "leaf": "#93a350",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "scale",
+      "habitats": [
+        "spruce_fir",
+        "krummholz",
+        "bog"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4,
+        5.5
+      ],
+      "moisture": [
+        0.3,
+        0.8
+      ],
+      "light": [
+        0.2,
+        0.7
+      ],
+      "idTips": "Shaggy yellow-green carpets of feather-branched stems whose red color shows through the leaves, most clearly when wet.",
+      "indicates": "It is a hallmark of the boreal forest floor, where it shares deep feathermoss carpets with stairstep moss under black spruce.",
+      "fact": "This wild-forest moss is also a tidy lawn's nuisance: in the north it can turn up as a weed in the grass.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Pleurozium_schreberi",
+        "https://ohiomosslichen.org/moss-pleurozium-schreberi/"
+      ]
+    },
+    {
+      "id": "old_mans_beard",
+      "name": "Old Man's Beard",
+      "latin": "Usnea spp.",
+      "group": "lichen",
+      "form": "hanging_lichen",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#a9b58c",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "spruce_fir",
+        "krummholz",
+        "bog",
+        "hemlock_ravine"
+      ],
+      "substrate": "bark",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": null,
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.3,
+        0.8
+      ],
+      "idTips": "Pale green, shrubby or dangling strands on bark; pull a branch gently and it stretches a little around a tough central cord.",
+      "indicates": "It is a sensitive gauge of air quality and grows well only where the air is clean.",
+      "fact": "In polluted places it may stay just millimetres long, while one species can trail for over three metres.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Usnea"
+      ]
+    },
+    {
+      "id": "lungwort",
+      "name": "Lungwort",
+      "latin": "Lobaria pulmonaria",
+      "group": "lichen",
+      "form": "leafy_lichen",
+      "heightCm": 10,
+      "colors": {
+        "leaf": "#6f9155",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "palmate",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "rich_cove"
+      ],
+      "substrate": "bark",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": null,
+      "moisture": [
+        0.5,
+        0.9
+      ],
+      "light": [
+        0.2,
+        0.5
+      ],
+      "idTips": "Big leathery lobes with a net of ridges and pits, bright green when wet and brownish and papery when dry, loosely attached to hardwood bark.",
+      "indicates": "It is harmed by air pollution and acid rain and is tied to old forests in some regions, so it hints at clean air and long-undisturbed woods.",
+      "fact": "It is a three-way partnership of a fungus, a green alga and a cyanobacterium that captures nitrogen from the air.",
+      "caution": null,
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Lobaria_pulmonaria"
+      ]
+    },
+    {
+      "id": "reindeer_lichen",
+      "name": "Reindeer Lichen",
+      "latin": "Cladonia rangiferina",
+      "group": "lichen",
+      "form": "cushion",
+      "heightCm": 8,
+      "colors": {
+        "leaf": "#bdbfb2",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "oak_ridge",
+        "alpine",
+        "krummholz"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        3.5,
+        5.5
+      ],
+      "moisture": [
+        0.1,
+        0.5
+      ],
+      "light": [
+        0.6,
+        1
+      ],
+      "idTips": "Pale gray, sponge-like tufts branch over and over, most forks splitting into three or four, with no leaves at all.",
+      "indicates": "It grows in open, well-drained places and shrugs off extreme cold.",
+      "fact": "It grows only about 3 to 11 mm a year, so a trampled patch may need decades to return.",
+      "caution": "Brittle when dry; step around it.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Cladonia_rangiferina"
+      ]
+    },
+    {
+      "id": "british_soldiers",
+      "name": "British Soldiers",
+      "latin": "Cladonia cristatella",
+      "group": "lichen",
+      "form": "cup_lichen",
+      "heightCm": 3,
+      "colors": {
+        "leaf": "#97a583",
+        "flower": null,
+        "fruit": "#b5322a",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "old_field",
+        "oak_ridge",
+        "bog"
+      ],
+      "substrate": "dead_wood",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": null,
+      "moisture": [
+        0.2,
+        0.6
+      ],
+      "light": [
+        0.5,
+        1
+      ],
+      "idTips": "Little yellow-green stalks, rough with tiny scales, wear bright red caps that spill over their tips.",
+      "indicates": "It is not fussy, growing on soil, on bark and over rock, so by itself it says little about the ground beneath it.",
+      "fact": "The red caps are where the fungus half of this partnership makes its spores.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://ohiomosslichen.org/lichen-cladonia-cristatella/",
+        "https://en.wikipedia.org/wiki/Cladonia_cristatella"
+      ]
+    },
+    {
+      "id": "map_lichen",
+      "name": "Yellow Map Lichen",
+      "latin": "Rhizocarpon geographicum",
+      "group": "lichen",
+      "form": "crust",
+      "heightCm": 1,
+      "colors": {
+        "leaf": "#a9ad4c",
+        "flower": null,
+        "fruit": "#2c2b28",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "alpine",
+        "krummholz",
+        "oak_ridge"
+      ],
+      "substrate": "rock",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": null,
+      "moisture": [
+        0.1,
+        0.5
+      ],
+      "light": [
+        0.8,
+        1
+      ],
+      "idTips": "Flat yellow-green patches fused to rock, each outlined in black, fit together like countries on a map.",
+      "indicates": "It grows on rocks in mountain areas with little air pollution, and large patches mean the rock has sat exposed for a very long time.",
+      "fact": "Scientists measure its round patches to work out how long ago glaciers dropped the boulders they grow on.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Rhizocarpon_geographicum"
+      ]
+    },
+    {
+      "id": "rock_tripe",
+      "name": "Smooth Rock Tripe",
+      "latin": "Umbilicaria mammulata",
+      "group": "lichen",
+      "form": "leafy_lichen",
+      "heightCm": 5,
+      "colors": {
+        "leaf": "#7a6a58",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "round",
+      "habitats": [
+        "oak_ridge",
+        "hemlock_ravine",
+        "stream"
+      ],
+      "substrate": "rock",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": null,
+      "moisture": [
+        0.2,
+        0.7
+      ],
+      "light": [
+        0.2,
+        0.8
+      ],
+      "idTips": "Leathery, floppy brown sheets cling to boulders and cliffs, smooth on top and pitch black underneath.",
+      "indicates": "It grows on acidic rock such as granite or quartz, on boulders and steep walls in forests and by lakes, and is sensitive to air and water quality.",
+      "fact": "It ranks among the world's largest lichens: most are hand-sized, but one measured 63 cm across.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Umbilicaria_mammulata"
+      ]
+    },
+    {
+      "id": "fly_agaric",
+      "name": "Fly Agaric",
+      "latin": "Amanita muscaria var. guessowii",
+      "group": "fungus",
+      "form": "gilled_mushroom",
+      "heightCm": 16,
+      "colors": {
+        "leaf": "#d9a03a",
+        "flower": null,
+        "fruit": "#efe8d4",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "spruce_fir",
+        "old_field",
+        "hemlock_ravine"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.2,
+        0.6
+      ],
+      "idTips": "A yellow to orange cap dotted with cottony warts, white gills, a skirt-like ring, and shaggy bands around a swollen stem base.",
+      "indicates": "It lives in partnership with tree roots, both hardwood and conifer, so a living tree is always close, often an aspen at a field's edge.",
+      "fact": "Around here the famous red toadstool usually comes in yellow or orange, and it can grow as wide as a dinner plate.",
+      "caution": "Poisonous. Never eat it.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/amanita_muscaria_guessowii.html"
+      ]
+    },
+    {
+      "id": "chanterelle",
+      "name": "Golden Chanterelle",
+      "latin": "Cantharellus cibarius group",
+      "group": "fungus",
+      "form": "gilled_mushroom",
+      "heightCm": 7,
+      "colors": {
+        "leaf": "#dba23c",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "oak_ridge",
+        "hemlock_ravine"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Egg-yolk yellow to orange, with a flat or slightly sunken cap, a solid central stem and blunt false gills instead of thin blades.",
+      "indicates": "It fruits on the ground in hardwood forest. Researchers are urged to note every nearby tree, since each kind may favor certain partners.",
+      "fact": "The name on most old labels is wrong: true Cantharellus cibarius is European, and our look-alikes are still being sorted into separate species.",
+      "caution": "Has poisonous look-alikes. Never eat a wild mushroom based on a game.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/cantharellus_cibarius.html"
+      ]
+    },
+    {
+      "id": "destroying_angel",
+      "name": "Destroying Angel",
+      "latin": "Amanita bisporigera",
+      "group": "fungus",
+      "form": "gilled_mushroom",
+      "heightCm": 13,
+      "colors": {
+        "leaf": "#f0ede4",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "oak_ridge",
+        "hardwood"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.4,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Stark white all over, with a smooth cap, white gills, a thin skirt on the stem and a sack-like cup around its base.",
+      "indicates": "It partners with the roots of oaks and possibly other hardwoods, so its fruiting points to those trees nearby.",
+      "fact": "Field guides often gave it the names of two European species that do not occur naturally in North America.",
+      "caution": "Deadly poisonous; even a small amount can destroy the liver. Never eat it.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/amanita_bisporigera.html"
+      ]
+    },
+    {
+      "id": "tinder_conk",
+      "name": "Tinder Conk",
+      "latin": "Fomes fomentarius",
+      "group": "fungus",
+      "form": "bracket",
+      "heightCm": 15,
+      "colors": {
+        "leaf": "#8b857b",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "beaver_pond",
+        "spruce_fir"
+      ],
+      "substrate": "bark",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.3,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.7
+      ],
+      "idTips": "A hard, gray, hoof-shaped shelf with bands across the top and a brown underside of tiny round pores.",
+      "indicates": "It attacks and rots hardwoods, especially birch and beech, so it marks a tree with white rot inside.",
+      "fact": "The 5,000-year-old Iceman found in the Alps was carrying this fungus, apparently to help start fires.",
+      "caution": "Not food. Trees bearing it can be weak; do not linger beneath them.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/fomes_fomentarius.html"
+      ]
+    },
+    {
+      "id": "birch_polypore",
+      "name": "Birch Polypore",
+      "latin": "Fomitopsis betulina",
+      "group": "fungus",
+      "form": "bracket",
+      "heightCm": 8,
+      "colors": {
+        "leaf": "#cbb89a",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "spruce_fir",
+        "beaver_pond"
+      ],
+      "substrate": "dead_wood",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.3,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.7
+      ],
+      "idTips": "A smooth, whitish to brown, cushiony shelf whose edge rolls under to make a neat rim around the pale pores.",
+      "indicates": "It grows only on birch, usually dead, so you can name the tree even when its bark is gone.",
+      "fact": "Each shelf lives just one season, but it is tough enough that its blackened remains are often still there a year later.",
+      "caution": "Do not eat wild fungi based on a game.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/fomitopsis_betulina.html"
+      ]
+    },
+    {
+      "id": "turkey_tail",
+      "name": "Turkey Tail",
+      "latin": "Trametes versicolor",
+      "group": "fungus",
+      "form": "bracket",
+      "heightCm": 4,
+      "colors": {
+        "leaf": "#8f7458",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "oak_ridge",
+        "rich_cove"
+      ],
+      "substrate": "dead_wood",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.3,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.6
+      ],
+      "idTips": "Thin, flexible, fuzzy fans with sharply contrasting rings of brown, buff and cinnamon, and very tiny pores beneath.",
+      "indicates": "It is busy rotting dead logs and stumps, nearly always hardwood, turning old timber back into forest soil.",
+      "fact": "Its stripes can be felt as well as seen, because velvety bands often alternate with smoother ones.",
+      "caution": "Do not eat wild fungi based on a game.",
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/trametes_versicolor.html"
+      ]
+    },
+    {
+      "id": "artists_conk",
+      "name": "Artist's Conk",
+      "latin": "Ganoderma applanatum",
+      "group": "fungus",
+      "form": "bracket",
+      "heightCm": 12,
+      "colors": {
+        "leaf": "#8a7360",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "rich_cove",
+        "hemlock_ravine"
+      ],
+      "substrate": "dead_wood",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.4,
+        0.8
+      ],
+      "light": [
+        0.1,
+        0.5
+      ],
+      "idTips": "A wide, dull brown, furrowed and woody shelf with a white to grayish underside that turns brown wherever it is scratched.",
+      "indicates": "It decays hardwood logs and stumps and also enters living trees through wounds, a sign that the wood inside is rotting.",
+      "fact": "Scratch its white underside and the brown lines last for years, so people etch pictures on it.",
+      "caution": "Not food; admire it in place, since it may be many years old.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/ganoderma_applanatum.html"
+      ]
+    },
+    {
+      "id": "chaga",
+      "name": "Chaga",
+      "latin": "Inonotus obliquus",
+      "group": "fungus",
+      "form": "crust",
+      "heightCm": 20,
+      "colors": {
+        "leaf": "#2f2a26",
+        "flower": null,
+        "fruit": "#b0703a",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "spruce_fir"
+      ],
+      "substrate": "bark",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.3,
+        0.7
+      ],
+      "light": [
+        0.1,
+        0.6
+      ],
+      "idTips": "A black, cracked lump like burnt charcoal bursts through birch bark, with orange-brown tissue inside.",
+      "indicates": "It is a parasite of birches that causes white rot, so the tree that carries it is infected.",
+      "fact": "The black lump is not its spore-making stage; that forms hidden beneath the bark after the tree has died.",
+      "caution": "No health claims are made here, and cutting it out wounds the tree.",
+      "rarity": 3,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/inonotus_obliquus.html"
+      ]
+    },
+    {
+      "id": "coral_fungus",
+      "name": "Crown-tipped Coral",
+      "latin": "Artomyces pyxidatus",
+      "group": "fungus",
+      "form": "coral",
+      "heightCm": 9,
+      "colors": {
+        "leaf": "#e0d3b4",
+        "flower": null,
+        "fruit": null,
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "none",
+      "habitats": [
+        "hardwood",
+        "rich_cove",
+        "stream"
+      ],
+      "substrate": "dead_wood",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": null,
+      "moisture": [
+        0.5,
+        0.9
+      ],
+      "light": [
+        0.1,
+        0.4
+      ],
+      "idTips": "Pale, whitish to yellowish branches rise from dead wood, and every tip ends in a tiny crown of three to six points.",
+      "indicates": "It feeds on dead hardwood, especially aspen, willow and maple, so it signals well-rotted wood in the forest.",
+      "fact": "In the lab, strains from Europe, Asia and North America could still mate with one another.",
+      "caution": "Do not eat wild fungi based on a game.",
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.mushroomexpert.com/artomyces_pyxidatus.html"
+      ]
+    },
+    {
+      "id": "eastern_white_pine",
+      "name": "Eastern White Pine",
+      "latin": "Pinus strobus",
+      "group": "tree",
+      "form": "tree",
+      "heightCm": 3000,
+      "colors": {
+        "leaf": "#5f8068",
+        "flower": null,
+        "fruit": "#8a6a48",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "old_field",
+        "oak_ridge",
+        "hemlock_ravine",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        4.5,
+        6.5
+      ],
+      "moisture": [
+        0.2,
+        0.6
+      ],
+      "light": [
+        0.3,
+        1
+      ],
+      "idTips": "Soft blue-green needles come in bundles of five, on tiered horizontal branches that give the crown a feathery outline.",
+      "indicates": "It does well on sandy or loamy uplands, north slopes and rocky streambanks, growing in anything from sun to shade.",
+      "fact": "Its tall, straight trunks were prized as ship masts in colonial times, and it is the state tree of Maine.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=PIST"
+      ]
+    },
+    {
+      "id": "yellow_birch",
+      "name": "Yellow Birch",
+      "latin": "Betula alleghaniensis",
+      "group": "tree",
+      "form": "tree",
+      "heightCm": 2100,
+      "colors": {
+        "leaf": "#69904a",
+        "flower": "#b8a552",
+        "fruit": "#8f7d58",
+        "autumn": "#d8b440"
+      },
+      "flowerShape": "spike",
+      "petals": null,
+      "leafShape": "oval",
+      "habitats": [
+        "hardwood",
+        "hemlock_ravine",
+        "rich_cove",
+        "stream"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        4.5,
+        7
+      ],
+      "moisture": [
+        0.5,
+        0.85
+      ],
+      "light": [
+        0.1,
+        0.6
+      ],
+      "idTips": "Shiny golden-bronze bark peels in thin curls, and the double-toothed leaves are pale beneath.",
+      "indicates": "It belongs to cool, moist woods, so a stand of it suggests damp soil and a sheltered, shady site.",
+      "fact": "Snap a twig and it smells of wintergreen.",
+      "caution": null,
+      "rarity": 1,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/tree/yellow-birch",
+        "https://www.wildflower.org/plants/result.php?id_plant=BEAL2"
+      ]
+    },
+    {
+      "id": "tamarack",
+      "name": "Tamarack",
+      "latin": "Larix laricina",
+      "group": "tree",
+      "form": "tree",
+      "heightCm": 1500,
+      "colors": {
+        "leaf": "#86a65c",
+        "flower": null,
+        "fruit": "#8a6a4a",
+        "autumn": "#d3a83c"
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "bog",
+        "beaver_pond"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": false,
+      "ph": [
+        4,
+        7
+      ],
+      "moisture": [
+        0.7,
+        1
+      ],
+      "light": [
+        0.7,
+        1
+      ],
+      "idTips": "Soft bright green needles grow in tufts on a slim, open, cone-shaped tree that stands bare in winter.",
+      "indicates": "It is a tree of cold bogs and wet forests that cannot stand shade, so it marks sunny, soggy, acidic ground.",
+      "fact": "It is a conifer that sheds: its needles turn gold and drop each fall. Its naturally bent roots once served as braces in wooden ships.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=LALA"
+      ]
+    },
+    {
+      "id": "black_spruce",
+      "name": "Black Spruce",
+      "latin": "Picea mariana",
+      "group": "tree",
+      "form": "tree",
+      "heightCm": 1100,
+      "colors": {
+        "leaf": "#48604c",
+        "flower": null,
+        "fruit": "#5a4550",
+        "autumn": null
+      },
+      "flowerShape": "none",
+      "petals": null,
+      "leafShape": "needle",
+      "habitats": [
+        "bog",
+        "krummholz",
+        "beaver_pond",
+        "spruce_fir"
+      ],
+      "substrate": "sphagnum",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [],
+      "evergreen": true,
+      "ph": [
+        3.5,
+        6
+      ],
+      "moisture": [
+        0.6,
+        1
+      ],
+      "light": [
+        0.4,
+        1
+      ],
+      "idTips": "A narrow spire with short, dark bluish-green needles and drooping branches that turn up at the ends.",
+      "indicates": "In the southern part of its range it keeps mostly to cold sphagnum bogs, and at timberline it shrinks to a sprawling shrub.",
+      "fact": "It can clone itself: snow presses its lowest branches to the ground, they take root, and a ring of small trees grows up around the old one.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.wildflower.org/plants/result.php?id_plant=PIMA"
+      ]
+    },
+    {
+      "id": "silver_maple",
+      "name": "Silver Maple",
+      "latin": "Acer saccharinum",
+      "group": "tree",
+      "form": "tree",
+      "heightCm": 2400,
+      "colors": {
+        "leaf": "#7d9a68",
+        "flower": "#a8574a",
+        "fruit": "#a89a68",
+        "autumn": "#cdb350"
+      },
+      "flowerShape": "cluster",
+      "petals": null,
+      "leafShape": "palmate",
+      "habitats": [
+        "stream",
+        "alder_bank",
+        "vernal_pool"
+      ],
+      "substrate": "soil",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "bloom": [
+        "spring"
+      ],
+      "evergreen": false,
+      "ph": [
+        5,
+        7.3
+      ],
+      "moisture": [
+        0.6,
+        0.95
+      ],
+      "light": [
+        0.5,
+        1
+      ],
+      "idTips": "Deeply cut, five-lobed leaves are dark green above and silvery beneath, on a tree whose old bark peels in shaggy strips.",
+      "indicates": "It grows on floodplains and riverbanks and tolerates long flooding and fresh silt, so high water has likely covered this spot.",
+      "fact": "It is in a hurry: it blooms before its leaves open, and its winged seeds are ripe and falling by late spring or early summer.",
+      "caution": null,
+      "rarity": 2,
+      "verified": true,
+      "sources": [
+        "https://www.minnesotawildflowers.info/tree/silver-maple",
+        "https://www.wildflower.org/plants/result.php?id_plant=ACSA2"
+      ]
+    }
+  ]
+}

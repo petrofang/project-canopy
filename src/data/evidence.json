@@ -1,0 +1,980 @@
+{
+  "evidence": [
+    {
+      "id": "stone_wall_large",
+      "name": "Stone wall of large stones",
+      "category": "human",
+      "see": "A single row of big, rough fieldstones runs through the woods. Few stones are smaller than a loaf of bread, and the gaps between them are empty.",
+      "means": "Someone cleared this land and fenced it, most likely for grazing or hay. The builder moved only the stones that were in the way. Woods on both sides now mean the farming stopped.",
+      "tellApart": "Look for fist-sized stones in the gaps and along the base. If they are missing, the ground beside the wall was probably never ploughed for long, because frost lifts a new crop of small stones into bare tilled soil each winter. Check both sides, since a wall can have pasture on one side and crops on the other. A natural line of boulders wanders and is never stacked.",
+      "dating": "Most New England walls were built between about 1750 and 1850. The oldest trees growing right against the wall give a rough latest date for when the field was let go.",
+      "supports": ["pasture", "abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/articles/article/rust_in_peace",
+        "https://stonewall.uconn.edu/resources/primer/history-in-ten-steps/",
+        "https://stonewall.uconn.edu/resources/primer/frequently-asked-questions/"
+      ]
+    },
+    {
+      "id": "stone_wall_small",
+      "name": "Stone wall packed with small stones",
+      "category": "human",
+      "see": "A broad wall holds many fist-sized and smaller stones among the large ones. Often two outer faces of big stones enclose a rubble filling.",
+      "means": "At least one side of this wall was ploughed, year after year. Frost kept heaving stones up into the bare soil, and each spring somebody picked them off and threw them on the wall.",
+      "tellApart": "Nobody carries small stones out of a pasture, because a cow can step around them. To find the ploughed side, compare the ground: the tilled side is smoother and has fewer surface stones, and soil may be banked against the uphill face of the wall. A lone heap of small stones in the middle of the woods can also mark an old tilled field.",
+      "dating": "Most New England walls were built between about 1750 and 1850. The number of small stones hints at how long the ploughing went on, but it does not give a date.",
+      "supports": ["cultivation", "abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/articles/article/rust_in_peace",
+        "https://stonewall.uconn.edu/resources/primer/history-in-ten-steps/",
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html"
+      ]
+    },
+    {
+      "id": "barbed_wire_tree",
+      "name": "Barbed wire swallowed by a tree",
+      "category": "human",
+      "see": "Rusty wire goes into the trunk on one side and comes out on the other. Sometimes only a row of puckered dimples shows where the strands broke off.",
+      "means": "This tree once served as a fence post at the edge of a pasture. The trunk has grown outward around the wire ever since.",
+      "tellApart": "Sight along the wire to the next old tree, because a fence makes a line and scrap wire does not. Wire was usually stapled on the side where the animals were, so that they pushed it against the tree and not off it. Barbed strands suggest cattle. Woven mesh suggests sheep, goats or pigs.",
+      "dating": "The fence is younger than 1874, when the familiar two-strand barbed wire was patented, and such wire was widespread here by the 1880s. Growth rings outside the wire count the years since it was stapled up.",
+      "supports": ["pasture", "abandonment"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/articles/article/rust_in_peace"
+      ]
+    },
+    {
+      "id": "cellar_hole",
+      "name": "Cellar hole",
+      "category": "human",
+      "see": "A squared pit lined with laid stone, often with trees growing from its floor. A mound of stone or brick may stand in the middle or against one wall.",
+      "means": "A house stood here, and people worked the land around it. The family left, the timbers rotted or burned, and the woods moved in.",
+      "tellApart": "Look for corners and stacked stone. A pit left by a fallen tree is oval, has no stonework, and has a mound of earth on one side. A barn foundation is usually larger and open on the downhill side, with no chimney base. A well is round, narrow and deep, so step carefully.",
+      "dating": "A massive masonry chimney base points to a house heated by fireplaces, usually from before the Civil War. In split granite, flat slots along the edge suggest work done before about 1830, and round drill holes suggest work done after.",
+      "supports": ["abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html",
+        "https://northernwoodlands.org/articles/article/rust_in_peace"
+      ]
+    },
+    {
+      "id": "dooryard_lilac",
+      "name": "Dooryard lilac",
+      "category": "human",
+      "see": "A thicket of common lilac stands deep in the woods, with grey stems and smooth heart-shaped leaves. It may still flower if some sun reaches it.",
+      "means": "Somebody planted this beside a door. Lilac is a garden shrub from southeastern Europe, and it can outlive the house it decorated by a century or more.",
+      "tellApart": "Lilac does not wander into forests by itself. It spreads slowly by shoots from its own roots, so the clump still marks almost the exact spot where it was planted. Search nearby for a cellar hole, a well or a doorstep. The leaves are opposite, heart-shaped and toothless, which separates it from wild viburnums and dogwoods.",
+      "dating": null,
+      "supports": ["abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "old_apple",
+      "name": "Old apple tree in the woods",
+      "category": "human",
+      "see": "A low, crooked tree with scaly grey bark leans toward the light under taller trees. Many limbs are dead, and there may be rows of small woodpecker holes in the bark.",
+      "means": "This was open farmland. Apples need plenty of sun, so the tree started before the forest closed over it.",
+      "tellApart": "Trees spaced in even rows were planted as an orchard. Single trees scattered at random, often with several stems, more likely grew from seed dropped by livestock or deer in a pasture. Hawthorn has long thorns and lobed leaves. Apple has only short spurs.",
+      "dating": "Compare its age with the taller trees around it. The oldest of those trees show roughly when mowing or grazing stopped.",
+      "supports": ["abandonment", "pasture"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/articles/article/rust_in_peace"
+      ]
+    },
+    {
+      "id": "wolf_tree",
+      "name": "Wolf tree",
+      "category": "succession",
+      "see": "One huge, wide-crowned tree stands among slim, straight neighbours. Its thick limbs begin low on the trunk and reach out sideways, and many of the lowest are dead.",
+      "means": "This tree grew up in the open with sun on every side. It was probably left to shade livestock or to mark an edge. The slender trees around it arrived after the field was given up.",
+      "tellApart": "Read the shape, not the size. A tree raised in a forest has a long, clean trunk and a small high crown, even when it is very old. Low, heavy, horizontal limbs, or the big knots where they broke off, can only form in full light. If the heavy limbs are all on one side, the tree stood at the edge of a clearing.",
+      "dating": "The wolf tree is older than the clearing's end, and its neighbours are younger. The age of the oldest neighbours dates the abandonment.",
+      "supports": ["pasture", "abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://www.americanforests.org/article/wolf-trees-elders-of-the-eastern-forest/"
+      ]
+    },
+    {
+      "id": "pasture_juniper",
+      "name": "Juniper under the trees",
+      "category": "succession",
+      "see": "Low, prickly mats of common juniper sprawl beneath a closed canopy. Many are thin, grey or already dead.",
+      "means": "This ground was once open and sunny, and most likely grazed. Animals eat the grass and leave the prickly juniper, so it spreads in tired pastures. Shade then kills it slowly.",
+      "tellApart": "The clue is juniper that is dying in shade. Healthy juniper on a bare sunny ledge can be entirely natural and says nothing about cows. Common juniper has sharp needles in threes, each with a pale stripe. Red cedar grows upright and carries tiny flat scales on its older twigs.",
+      "dating": "Juniper fades within a few decades of being shaded. Living plants under the trees mean the canopy closed fairly recently.",
+      "supports": ["pasture", "abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "weeviled_pine",
+      "name": "Many-trunked white pine",
+      "category": "succession",
+      "see": "A big white pine runs up as one trunk, then splits into two or more leaders that rise side by side like a candlestick. Some trunks have a sudden sideways crook.",
+      "means": "When this pine was small it stood in full sun. The white pine weevil lays its eggs in sunlit top shoots, the top dies, and side branches race to replace it. A whole grove like this usually means an open field filled in with pine.",
+      "tellApart": "Note where the split begins. Weevil forks start above the ground, up to about 6 m, because the insect favours short pines. Stems that rise together from ground level mean a sprouted stump, and pines do not usually sprout. One forked pine may be storm damage, so look for many. This clue shows open ground but not its use, so check walls and soil for ploughing or grazing.",
+      "dating": "Each fork marks a year when the tree was still short and in the sun. Counting the whorls of branches below the fork gives the pine's rough age at that time.",
+      "supports": ["abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://extension.psu.edu/white-pine-weevil",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest"
+      ]
+    },
+    {
+      "id": "smooth_forest_floor",
+      "name": "Smooth forest floor",
+      "category": "human",
+      "see": "The ground under the trees is strangely even. There are no humps or hollows, and very few stones show at the surface.",
+      "means": "This was probably ploughed. A plough breaks down the mounds, fills the pits left by fallen trees, and brings up stones that are then carried away.",
+      "tellApart": "Compare it with the ground across the nearest wall. Pasture keeps its surface stones and a gentle lumpiness. Woodland that was never cleared is full of pits and mounds. Be careful on river terraces and sandy flats, which are level and nearly stone-free by nature. A ridge of soil along the lower edge of a sloping field is strong support for ploughing.",
+      "dating": null,
+      "supports": ["cultivation"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html"
+      ]
+    },
+    {
+      "id": "even_aged_canopy",
+      "name": "Canopy all of one age",
+      "category": "succession",
+      "see": "The main trees are close to the same height and have similar bark. Hardly any are much older, and there are few big rotting logs between them.",
+      "means": "These trees started together, after something opened the whole site to light. It could have been a field let go, a heavy cut, a fire or a great wind.",
+      "tellApart": "This clue says that something happened, but not what. Look down for the cause: walls and smooth ground for a field, stumps for cutting, uphill scars for fire, pits lying in one direction for wind. Do not trust thickness alone, because a thin hemlock in shade can be as old as the giant above it. Compare several trees of the same kind.",
+      "dating": "Ring counts from several canopy trees tend to cluster just after the event. Many stands in New Hampshire and Vermont date from soon after the hurricane of September 1938.",
+      "supports": ["abandonment", "logging", "fire", "blowdown"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest",
+        "https://www.benningtonbanner.com/local-news/remembering-the-hurricane-of-1938/2995885",
+        "https://en.wikipedia.org/wiki/Fire_history"
+      ]
+    },
+    {
+      "id": "pillow_and_cradle",
+      "name": "Pillows and cradles",
+      "category": "wind",
+      "see": "The forest floor rolls like a rumpled bed. Rounded mounds sit beside shallow hollows, often with the hollow holding wet leaves.",
+      "means": "Living trees were tipped over here, tearing up plates of roots and earth. The hole became the cradle. The soil that dropped from the rotting roots became the pillow. Ground this uneven was not levelled by a plough.",
+      "tellApart": "Pits and mounds come in pairs, and each pillow lies on the side toward which its tree fell. Boulders under moss are hard when you press them, and have no matching pit. A tree that was already dead when it fell has weak roots, so it usually snaps or topples without lifting a plate of soil. One fresh pit tells you about one tree. Many old, softened pits tell you about the land.",
+      "dating": "Stand on the pillow and look across the cradle, and you face the direction the wind came from. Facing southeast suggests a hurricane, such as 1938. Facing west or northwest suggests an ordinary strong wind. The mound takes 5 to 10 years or more to form, then lasts for centuries.",
+      "supports": ["blowdown", "old_growth"],
+      "rulesOut": ["cultivation"],
+      "verified": true,
+      "sources": [
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html",
+        "https://www.benningtonbanner.com/local-news/remembering-the-hurricane-of-1938/2995885",
+        "https://en.wikipedia.org/wiki/Pit-and-mound_topography"
+      ]
+    },
+    {
+      "id": "aligned_deadfalls",
+      "name": "Fallen trunks lying the same way",
+      "category": "wind",
+      "see": "Several old trunks lie nearly parallel, their tops all pointing in the same direction. Upturned root plates stand at their bases.",
+      "means": "One storm knocked them down together. The tops point the way the wind was going.",
+      "tellApart": "Trees that die one at a time fall in many directions and are at different stages of rot. Trunks from one storm share a direction and a stage of rot. On a steep slope check for uprooting, because dead trees there may simply fall downhill. Cut ends mean people felled them.",
+      "dating": "In New England, tops pointing northwest suggest a hurricane with southeast wind, like the one of September 1938. Tops pointing east or southeast suggest the more usual westerly storm winds. Decay then helps to separate an old storm from a recent one.",
+      "supports": ["blowdown"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://www.benningtonbanner.com/local-news/remembering-the-hurricane-of-1938/2995885",
+        "https://en.wikipedia.org/wiki/1938_New_England_hurricane"
+      ]
+    },
+    {
+      "id": "snapped_trunk",
+      "name": "Snapped trunk",
+      "category": "wind",
+      "see": "A tall, jagged stump stands with its roots still firmly in the ground. The rest of the trunk lies beside it, and there is no pit.",
+      "means": "Wind pushed hard and the wood gave way before the roots did. Often the trunk was already weakened by decay, or the tree was dead.",
+      "tellApart": "Look at the break. Long, pale splinters mean sound wood and a violent gust. A short, crumbly break with brown or stringy wood means rot had done most of the work. On beech, check for cankered bark, since bark disease often leads to a break well above head height. A saw or axe leaves a flat face, not splinters.",
+      "dating": null,
+      "supports": ["blowdown", "disease"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Windthrow",
+        "https://en.wikipedia.org/wiki/Beech_bark_disease"
+      ]
+    },
+    {
+      "id": "cut_stump",
+      "name": "Cut stump",
+      "category": "human",
+      "see": "A low stump has a flat top. One side may have a notch, with a thin ridge of torn wood across the middle.",
+      "means": "A person felled this tree. The notch steered the fall, and the torn ridge is the last strip of wood that broke as the tree went over.",
+      "tellApart": "A saw leaves a level face, and an axe leaves broad, sloping chips. A beaver leaves a cone covered in paired tooth grooves. Wind leaves splinters. Find several stumps before you call it logging, because a single one may be a cleared trail or a removed hazard.",
+      "dating": "Firm wood with bark still tight means a cut within the last few years. Count the rings of sprouts at the base, or the sudden wide rings in a neighbouring tree, to find the year of the cut.",
+      "supports": ["logging"],
+      "rulesOut": ["old_growth"],
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "decayed_stump",
+      "name": "Old, rotted stump",
+      "category": "human",
+      "see": "A soft, mossy stump barely rises above the leaves. It may be a hollow ring of bark, or a crumbling core with a star of hard knots.",
+      "means": "A tree was lost here many decades ago. If the top was once level and others nearby match it, this was a woodlot where people cut timber.",
+      "tellApart": "Different trees rot in different ways. Hemlock bark is rich in tannin, so an empty ring of thick bark means hemlock. White pine loses its bark but keeps its resinous branch knots in a whorl. Hardwoods rot from the outside in or all at once, and seldom keep a clear shape. If the remains are tall and jagged, the tree snapped and was not cut.",
+      "dating": "White pine sheds its stump bark after about 25 years, and it takes about 70 years or more to rot down to the knots. Wet ground, dry ground and the size of the tree all change the pace, so treat this as a rough guide.",
+      "supports": ["logging"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html"
+      ]
+    },
+    {
+      "id": "coppiced_trunks",
+      "name": "Trees with many trunks",
+      "category": "human",
+      "see": "Many hardwoods here have two or more trunks rising from one base. The trunks curve outward near the ground, then straighten.",
+      "means": "The first trunk of each tree was killed, but the roots lived and sent up new shoots. Cutting is the usual cause. Fire can do it too.",
+      "tellApart": "The gap in the middle of the ring shows the size of the lost trunk, so a wide ring means a large tree was cut. To choose between axe and fire, look for uphill scars on older survivors, or for old stumps of pine and hemlock, which do not sprout. Near water, beavers can also start clumps. Basswood often sprouts with no help, so do not rely on it. Pines that fork higher up were damaged by weevils.",
+      "dating": "All the trunks in a clump began soon after the cut or fire. The rings of one trunk give you the date to within a year or two.",
+      "supports": ["logging", "fire"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/outside_story/article/how-often-does-fire-burn-the-northern-forest",
+        "https://en.wikipedia.org/wiki/Coppicing"
+      ]
+    },
+    {
+      "id": "skid_scars",
+      "name": "Skid scars",
+      "category": "human",
+      "see": "Trees along a path have bare or healed wounds low on the trunk. The wounds face the path.",
+      "means": "Logs were dragged through here. As each load swung past, it scraped the bark from the trees beside the route.",
+      "tellApart": "Stand in the path and look both ways. Skid scars face the route on both sides, whichever way the hill slopes. Fire scars sit on the uphill side of trees all over the slope and taper to a point. Scars from logs are often ragged or oblong and may start above the ground. Look for cut stumps to confirm.",
+      "dating": "The tree rolls new wood over the edges of the wound. Rings in that new wood count the years since the logging.",
+      "supports": ["logging"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/outside_story/article/how-often-does-fire-burn-the-northern-forest"
+      ]
+    },
+    {
+      "id": "logging_road",
+      "name": "Old logging road",
+      "category": "human",
+      "see": "A level shelf about as wide as a truck or a team of horses is cut into the hillside. Young trees, ferns or sedges fill it now.",
+      "means": "Timber was hauled out this way. The packed soil still holds water and slows the roots of new trees.",
+      "tellApart": "A logging road branches and fades out in the woods, with stumps and scarred trees along it. A farm lane runs between walls and leads to a field or cellar hole. A footpath is narrow and is not cut into the slope. A stream terrace is level too, but it follows the water and has rounded stones.",
+      "dating": "The oldest tree growing in the roadbed has been there since soon after the last load came out.",
+      "supports": ["logging"],
+      "rulesOut": [],
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "sugarhouse_ruin",
+      "name": "Sugarhouse ruin",
+      "category": "human",
+      "see": "A long, low firebox of fallen brick or stone lies among big sugar maples. Rusted pans, buckets or barrel hoops may lie nearby.",
+      "means": "Maple sap was boiled down to syrup here each spring. The maples around it were a working sugarbush, thinned and tended until the owners stopped coming.",
+      "tellApart": "The firebox is long and narrow, to fit a boiling pan, and there is no cellar. A house has a cellar hole and a chimney base. A sugarhouse usually sits downhill from its maples, so that the sap could run or be hauled down to it. Look at the oldest maples for healed tap holes at chest height.",
+      "dating": "Wooden spouts and buckets came first. Galvanized metal buckets suggest the late 1800s or later, and plastic tubing suggests the last half of the 1900s.",
+      "supports": ["abandonment"],
+      "rulesOut": ["old_growth"],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/articles/article/rust_in_peace",
+        "https://en.wikipedia.org/wiki/Sugar_house"
+      ]
+    },
+    {
+      "id": "fire_scar",
+      "name": "Fire scar",
+      "category": "fire",
+      "see": "A tall triangle of bare wood opens at the base of a trunk, wide at the ground and pointed at the top. It faces uphill, and other trees nearby have the same mark.",
+      "means": "A ground fire passed through. Leaves and twigs slide downhill and pile up behind each trunk. That deeper fuel burned longer and hotter there, and killed the bark on the uphill side.",
+      "tellApart": "Check which way the scars face. Uphill scars on trees spread across a slope mean fire. Scars that face a path mean dragged logs. On flat ground, fire scars point in no special direction, so look for sprouted clumps too. Do not expect black wood. The char is often gone, and a harmless dark fungus can make old wood look burned.",
+      "dating": "The healing wood around the scar adds a ring each year. A thin core or slice taken there can date the fire to the year.",
+      "supports": ["fire"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/outside_story/article/how-often-does-fire-burn-the-northern-forest",
+        "https://en.wikipedia.org/wiki/Fire_history"
+      ]
+    },
+    {
+      "id": "charcoal_soil",
+      "name": "Charcoal in the soil",
+      "category": "fire",
+      "see": "Just under the leaves there are black, brittle bits that crush to powder and mark your fingers. They may be scattered thinly, or packed in a broad, level circle.",
+      "means": "Wood burned here. A thin scatter over a wide area suggests a forest fire. A thick black layer in one round platform suggests charcoal makers, who cut wood and burned it slowly under a cover of earth.",
+      "tellApart": "Charcoal is light, shows the grain of the wood and draws a black line on paper. Rotted wood is soft and brown inside. Dark humus smears but has no grain. The black skin on dead beech and maple is a fungus. A small patch ringed with stones is only a campfire.",
+      "dating": "Surface char fades within years, but buried pieces can last for centuries or longer. Charcoal by itself does not tell you the date without a laboratory.",
+      "supports": ["fire", "logging"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html",
+        "https://northernwoodlands.org/outside_story/article/how-often-does-fire-burn-the-northern-forest"
+      ]
+    },
+    {
+      "id": "beech_bark_disease",
+      "name": "Beech bark disease",
+      "category": "disease",
+      "see": "Beech bark that should be smooth and grey is pitted, cracked and blistered. There may be specks of white wool on it, or tiny red dots. A thicket of young beech often stands below.",
+      "means": "A small introduced insect pierced the bark, and a fungus followed it in. The fungus kills patches of bark until the tree weakens, breaks or dies. Its roots may send up many sprouts, which can fall ill in their turn.",
+      "tellApart": "Bear claw marks are neat, dark dots and lines in curved sets of up to five, on bark that is otherwise smooth. Disease covers the trunk with irregular craters. Beech leaf disease shows as dark bands between the leaf veins and does not pit the bark. If one beech is still clean among sick ones, note it, because it may be resistant.",
+      "dating": "The disease broke out in Nova Scotia around 1920 and was reported in the United States by 1929. Scarred beeches in our woods therefore record the last hundred years or so.",
+      "supports": ["disease"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Beech_bark_disease",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest"
+      ]
+    },
+    {
+      "id": "bear_claw_marks",
+      "name": "Bear claw marks",
+      "category": "wildlife",
+      "see": "Curved rows of dark dots or short lines climb a smooth beech trunk. High in the crown there may be a tangle of broken branches.",
+      "means": "A black bear climbed for beechnuts. It sat in a fork, pulled branches in, ate the nuts and tucked the broken branches beneath it. The tangle is called a bear nest, although no bear sleeps there.",
+      "tellApart": "Look for sets of up to five marks, repeated up both sides of the trunk. Bark disease makes scattered pits with no pattern. Ice leaves branches hanging down and outward, but a bear pulls them inward. Old marks stretch wider as the trunk grows, so big scars do not mean a big bear.",
+      "dating": "Fresh marks are narrow and pale brown. Over the years they turn black, widen and grow rough. Branches broken in late summer or autumn may hold their dead leaves through winter.",
+      "supports": ["wildlife"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://naturallycuriouswithmaryholland.wordpress.com/2013/02/08/black-bear-nest/",
+        "https://extension.unh.edu/resource/why-trees-grow-where-they-do-new-hampshire-forests"
+      ]
+    },
+    {
+      "id": "moose_browse",
+      "name": "Moose browse",
+      "category": "wildlife",
+      "see": "Twigs are torn off, with ragged ends, higher than your chest. Some saplings are snapped over, and some maples have broad vertical scrapes in the bark.",
+      "means": "Moose have been feeding here. They have no upper front teeth, so they tear twigs instead of clipping them. In winter they also scrape bark upward with their lower teeth.",
+      "tellApart": "Hares and rabbits leave a clean, slanted cut close to the ground. Deer tear twigs too, but they seldom reach above about 1.5 m without deep snow to stand on. Moose reach well above 2 m. On scraped bark, frayed threads hang at the top edge and not at the bottom, because the teeth moved upward.",
+      "dating": "Fresh scrapes are bright yellowish wood. They turn grey after a season or two and become dark scars with raised edges.",
+      "supports": ["wildlife"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://winterberrywildlife.ouroneacrefarm.com/2019/08/09/moose-feeding-sign-with-video/"
+      ]
+    },
+    {
+      "id": "deer_browse_line",
+      "name": "Deer browse line",
+      "category": "wildlife",
+      "see": "Leaves and twigs stop at one height, as if trimmed along a string. Below about 1.5 m you can see a long way through bare stems.",
+      "means": "More deer have fed here than the plants can support, often in winter, when deer gather under hemlocks for shelter. Few young trees will grow past their reach.",
+      "tellApart": "Shade also thins out low branches, but it does not make a level edge. Look for torn twig ends at the line. Along a lake shore or a pasture fence, snow, ice or cattle can trim branches in the same way. A line well above 2 m suggests moose or deep snow.",
+      "dating": "Missing sizes of young trees show how long this has gone on. If there are seedlings and tall trees but nothing between, browsing has been heavy for decades.",
+      "supports": ["wildlife"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Browsing_(herbivory)",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/hemlock-forest"
+      ]
+    },
+    {
+      "id": "beaver_stump",
+      "name": "Beaver-cut stump",
+      "category": "wildlife",
+      "see": "A stump comes to a blunt point like a sharpened pencil. The wood is covered in paired grooves, and wide chips lie around it.",
+      "means": "A beaver felled this tree for food and building. Water deep enough to hide in is close by, or was when the tree was cut.",
+      "tellApart": "A beaver gnaws all the way around, so the cut is a cone or an hourglass. An axe leaves flat, smooth faces and a saw leaves a level top. A porcupine strips bark high in the tree but does not fell it. A beaver stump taller than your waist was probably cut by an animal standing on deep snow.",
+      "dating": "Pale wood and fresh chips mean beavers are living here now. Grey, cracked wood means the cut is years old and the colony may have moved on.",
+      "supports": ["beaver", "wildlife"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Beaver_dam",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/alluvial-shrub-swamp"
+      ]
+    },
+    {
+      "id": "beaver_dam",
+      "name": "Beaver dam",
+      "category": "water",
+      "see": "A long, curving bank of sticks and mud holds back still water. An old one looks like a low grassy ridge across a wet meadow.",
+      "means": "Beavers turned a stream into a pond, where they are safe and can store winter food. When they leave, the dam leaks, the water drops, and rich silt becomes a sunny meadow.",
+      "tellApart": "Look for peeled, gnawed sticks woven with mud. A flood jam is a loose heap of whole branches with no mud packing. An old mill dam is straight, built of laid stone or timber, and usually has a channel leading to a foundation. A long grassy ridge crossing level wet ground is probably a beaver dam from long ago.",
+      "dating": "Fresh mud and green sticks mean the dam is in use. Shrubs and trees growing on it mean it has been abandoned for about as long as they have been alive.",
+      "supports": ["beaver"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Beaver_dam",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/shallow-emergent-marsh"
+      ]
+    },
+    {
+      "id": "drowned_snags",
+      "name": "Drowned snags",
+      "category": "water",
+      "see": "Bare, silver trunks stand upright in shallow water or in an open wet meadow. They have lost their bark but not their footing.",
+      "means": "These trees grew on drier ground. Then the water rose, their roots ran out of air, and they died where they stood. A beaver dam is the usual reason.",
+      "tellApart": "Trees that grow in swamps by nature have living neighbours of all ages. Here every trunk died at about the same time and at the same water level. Follow the outlet and look for the dam. If you find a road or a blocked culvert instead, people caused the flood. Fire leaves dead trees too, but on dry ground, with scars or char.",
+      "dating": "Fine twigs drop in the first few years and bark in roughly the first ten. Hard conifer snags can stand for several decades.",
+      "supports": ["beaver"],
+      "rulesOut": [],
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "ice_storm_crown",
+      "name": "Ice-broken crowns",
+      "category": "ice",
+      "see": "Tree after tree has a snapped top or broken upper limbs, yet the trunks still stand. Tufts of newer, upright shoots rise from the breaks.",
+      "means": "Freezing rain coated every twig until the weight was too much. The damage let light down to the forest floor, and the survivors have been rebuilding their crowns since.",
+      "tellApart": "Ice breaks crowns across a whole hillside, often within one band of elevation, and broken limbs hang straight down. Wind tips and snaps trunks in one direction. A bear breaks branches inward in a single nut tree. Birches bent over in arches, with tops near the ground, also suggest a load of ice or wet snow.",
+      "dating": "Count the rings or yearly growth scars on the upright shoots. In northern New England many go back to the great ice storm of January 1998, and some to December 2008.",
+      "supports": ["ice_storm"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/January_1998_North_American_ice_storm",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest",
+        "https://naturallycuriouswithmaryholland.wordpress.com/2013/02/08/black-bear-nest/"
+      ]
+    },
+    {
+      "id": "frost_crack",
+      "name": "Frost crack",
+      "category": "ice",
+      "see": "A long, straight seam runs up the trunk, often on the south or southwest side. Its edges are raised into a rib.",
+      "means": "On a bitter night the outer wood cooled and shrank faster than the inner wood, and the trunk split. The crack heals in summer and may open again in winter, so the rib grows thicker. It can sound like a gunshot.",
+      "tellApart": "A frost crack is a narrow seam with little or no wood showing. Lightning tears out a strip of bark that often runs from high in the crown to the ground and may spiral. A fire scar is a wide triangle at the base only. Many cracks begin at an old wound, so look for one near the bottom.",
+      "dating": "The number of healing layers in the rib shows how many years the crack has been opening and closing.",
+      "supports": ["exposure"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Frost_crack"
+      ]
+    },
+    {
+      "id": "nurse_log",
+      "name": "Nurse log",
+      "category": "succession",
+      "see": "A big, soft, mossy log carries a row of seedlings or young trees along its back.",
+      "means": "A large tree fell and was left to rot in place. The damp wood gives small seeds such as hemlock and yellow birch a start above the thick leaf litter. Many large logs at every stage of rot are a mark of a forest left alone for a long time.",
+      "tellApart": "Follow the log to its base. A root plate or splintered end shows that it fell by itself. A flat cut end means it was left behind by people. One nurse log does not prove an old forest. Look also for very large living trees, standing dead ones and trees of every age.",
+      "dating": "The oldest tree growing on the log shows the least time it has been lying there. The fall itself was some years earlier.",
+      "supports": ["old_growth", "blowdown"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/hemlock-forest",
+        "https://en.wikipedia.org/wiki/Nurse_log",
+        "https://en.wikipedia.org/wiki/Old-growth_forest"
+      ]
+    },
+    {
+      "id": "stilt_rooted_birch",
+      "name": "Birch on stilts",
+      "category": "succession",
+      "see": "A yellow birch stands on its roots as if on legs, with an open space beneath the trunk.",
+      "means": "The birch began life on top of a stump or log. Its roots grew down over the wood to the soil. Then the wood rotted away and left the gap. The space keeps the shape of something that is no longer there.",
+      "tellApart": "Study the gap. Roots spread in a ring around a round space mean a stump. Roots straddling a long, low space mean a log. Roots clasping a boulder mean the boulder was the seedbed. If soil has washed away from the roots, the ground nearby is worn too, often beside a stream or trail.",
+      "dating": "The stump or log is older than the birch. Add the birch's age to the years the wood needed to soften and you have a least age for the lost tree's death.",
+      "supports": ["old_growth", "logging"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://saratogawoodswaters.blogspot.com/2013/04/lessons-in-forest-forensics.html",
+        "https://en.wikipedia.org/wiki/Betula_alleghaniensis"
+      ]
+    },
+    {
+      "id": "glacial_erratic",
+      "name": "Glacial erratic",
+      "category": "glacial",
+      "see": "A great boulder sits alone on the ground or on bare ledge, far from any cliff.",
+      "means": "An ice sheet picked it up, carried it and set it down as the ice melted. It may have come from the next hill or from many kilometres away.",
+      "tellApart": "Look up first. If there is a cliff above, the rock may simply have fallen. Then compare the boulder with the bedrock near it. A different colour, grain or banding means it travelled. Rounded corners also suggest a ride in the ice, while fallen blocks keep sharp edges.",
+      "dating": "It has rested here since the last ice left northern New England, very roughly 14,000 years ago.",
+      "supports": ["glaciation"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Glacial_erratic"
+      ]
+    },
+    {
+      "id": "glacial_striations",
+      "name": "Glacial striations",
+      "category": "glacial",
+      "see": "Fine, straight scratches run side by side across smooth, bare bedrock. They show best in low sun or when the rock is wet.",
+      "means": "Stones frozen into the bottom of a moving ice sheet scraped the ledge like coarse sandpaper. The lines show the path the ice followed, in this region mostly from the northwest or north.",
+      "tellApart": "Striations are parallel to each other and pass straight across the rock's own layers. Cracks and mineral veins go down into the rock. Scratches from ploughs, skidders or snowmobiles are few, fresh and pale. The lines give two possible directions, so look for a smooth upstream side and a broken, steep downstream side to choose between them.",
+      "dating": "They were cut during the last glaciation, which ended here very roughly 14,000 years ago. Ledges that stayed under soil keep them best.",
+      "supports": ["glaciation"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Glacial_striation"
+      ]
+    },
+    {
+      "id": "talus_slope",
+      "name": "Talus slope",
+      "category": "glacial",
+      "see": "Angular blocks are heaped at the foot of a cliff, with dark gaps between them. Lichens cover many, and few trees find a hold.",
+      "means": "The rock fell from the cliff above, piece by piece. Moving ice helped to steepen many of our cliffs. Since then, water freezing in the cracks has kept prying blocks loose.",
+      "tellApart": "Talus is sharp-edged, all one kind of rock, and matches the cliff above it. Boulders dropped by ice are more rounded and of mixed kinds. A stone dump beside a field is small, low and made of stones a person could move. Nobody ploughed or grazed a slope like this.",
+      "dating": "Clean, pale faces mark recent falls. Blocks thick with lichen have lain still for a long time.",
+      "supports": ["glaciation", "exposure"],
+      "rulesOut": ["cultivation", "pasture"],
+      "verified": true,
+      "sources": [
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/open-talus",
+        "https://en.wikipedia.org/wiki/Scree"
+      ]
+    },
+    {
+      "id": "flag_trees",
+      "name": "Flag trees",
+      "category": "wind",
+      "see": "Spruces and firs carry living branches on only one side, like flags on poles. All of them point the same way.",
+      "means": "Strong wind comes mostly from one direction here. Driven ice and drying cold kill the buds on the windward side. The branches point downwind.",
+      "tellApart": "At the edge of a clearing, trees also grow lopsided, but there the branches reach toward the light, and the bare side faces the shady woods. On a windy ridge the bare side faces the open sky and has dead stubs and worn bark. Look for a skirt of healthy branches near the ground, where snow protects them in winter.",
+      "dating": null,
+      "supports": ["exposure"],
+      "rulesOut": [],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Krummholz",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/subalpine-krummholz"
+      ]
+    }
+  ],
+  "processes": [
+    {
+      "id": "cultivation",
+      "name": "Ploughed field",
+      "summary": "People turned this soil each year to grow crops. Ploughing smooths the ground, mixes the upper soil and lets frost lift stones that must be cleared away.",
+      "signature": "A smooth forest floor beside a wall that holds many small stones. Old pits and mounds are missing."
+    },
+    {
+      "id": "pasture",
+      "name": "Pasture",
+      "summary": "Livestock grazed here. The land was cleared and fenced, but the stones and bumps were mostly left where they lay.",
+      "signature": "Walls of large stones only, or wire grown into trees, with stony, gently uneven ground. Wolf trees, fading juniper or scattered apples add weight."
+    },
+    {
+      "id": "logging",
+      "name": "Logging",
+      "summary": "People cut trees here and hauled them out. The forest grew back from sprouts, seeds and the young trees left behind.",
+      "signature": "Flat-topped stumps, clumps of sprouted trunks, and scars that face an old haul road. Pits and mounds may remain, because cutting does not level the ground."
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "summary": "Fire moved through the leaf litter, scarred the trees that survived and killed others back to their roots. It is uncommon in moist northern hardwoods and more likely on dry ridges.",
+      "signature": "Triangular scars on the uphill side of trees across a slope, together with sprouted clumps or charcoal in the soil. Cut stumps are missing."
+    },
+    {
+      "id": "blowdown",
+      "name": "Blowdown",
+      "summary": "Strong wind uprooted or snapped the trees. Light poured in, and a new generation grew up together.",
+      "signature": "Pits and mounds, or fallen trunks, that share one direction. Living trees leave pits, and weak or dead ones snap."
+    },
+    {
+      "id": "beaver",
+      "name": "Beaver flooding",
+      "summary": "Beavers dammed a stream, flooded the woods and cut the trees along the edge. When they leave, the pond drains to a meadow, and in time shrubs and trees may return.",
+      "signature": "Cone-shaped stumps, a dam or a low curving ridge across the wet ground, and grey snags that died standing in the water."
+    },
+    {
+      "id": "ice_storm",
+      "name": "Ice storm",
+      "summary": "Freezing rain loaded the branches until they broke. Most trees lived, but with broken crowns, and more light reached the ground for some years.",
+      "signature": "Broken tops on many trees at about the same height on the hill, with upright new shoots above the breaks. The trunks stand and there is no shared direction."
+    },
+    {
+      "id": "abandonment",
+      "name": "Farm abandonment",
+      "summary": "People stopped mowing, grazing or ploughing, and the forest returned. This happened across much of New England from the middle 1800s on.",
+      "signature": "Signs of farm life such as walls, cellar holes, lilacs or apples, now surrounded by trees of about one age that began in full sun."
+    },
+    {
+      "id": "glaciation",
+      "name": "Glaciation",
+      "summary": "A thick ice sheet crossed this land, scraped the bedrock and dropped a blanket of mixed stones and soil. It set the stage for every later chapter.",
+      "signature": "Parallel scratches on smooth ledge, and boulders that do not match the rock beneath them."
+    },
+    {
+      "id": "disease",
+      "name": "Tree disease",
+      "summary": "An insect or fungus weakened one kind of tree and left its neighbours alone. The gaps it makes slowly change the mix of the forest.",
+      "signature": "Damage to a single species at many sizes, such as pitted beech with sprouts below, while the other kinds of trees look sound."
+    },
+    {
+      "id": "wildlife",
+      "name": "Wildlife at work",
+      "summary": "Animals feed, climb, dig and cut, and over time they shape which plants survive.",
+      "signature": "Tooth, claw or browsing marks that repeat at the height and in the pattern that fits one animal's body."
+    },
+    {
+      "id": "exposure",
+      "name": "Wind, frost and cold",
+      "summary": "Harsh weather acts here every winter, not only in one great storm. It prunes buds, splits wood and rock, and keeps trees low.",
+      "signature": "Branches that all point downwind, dense low trees, frost-split trunks or fresh rockfall. The damage is repeated and of many ages."
+    },
+    {
+      "id": "old_growth",
+      "name": "Long-undisturbed forest",
+      "summary": "No field, heavy cut or great fire has reset this forest for a very long time. Trees die singly or in small groups, and others fill the gaps.",
+      "signature": "Trees of all ages with some very old ones, large logs at every stage of rot, standing dead trees, and pits and mounds of many ages. There are no walls, cut stumps or haul roads."
+    }
+  ],
+  "habitats": [
+    {
+      "id": "stream",
+      "name": "Mountain stream",
+      "elevationM": [50, 1200],
+      "soil": "Clean cobble, gravel and boulders in the channel, with thin sandy soil among the rocks along the banks.",
+      "ph": [5.5, 7.2],
+      "moisture": 1.0,
+      "light": 0.35,
+      "canopy": ["Eastern Hemlock", "Yellow Birch", "Sugar Maple", "Red Maple"],
+      "indicators": ["Brook trout", "Stonefly larvae", "Caddisfly larvae", "Two-lined salamander", "Foamflower"],
+      "story": "Fast, cold water keeps the stones clean and stirs in the air that trout and stream insects need. Trees on the bank shade the water and feed it with fallen leaves. Notice how shallow, noisy riffles take turns with deep, quiet pools.",
+      "learn": [
+        "Listen for the riffles, then find the quiet pool below each one.",
+        "Lift a flat stone, look for insects clinging beneath it, and set it back gently.",
+        "Find the line of old leaves and twigs that shows how high the last flood reached."
+      ],
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Riffle"]
+    },
+    {
+      "id": "alder_bank",
+      "name": "Alder bank",
+      "elevationM": [30, 700],
+      "soil": "Young sandy or silty loam laid down by floods, with few layers because new sediment keeps arriving.",
+      "ph": [5.0, 6.8],
+      "moisture": 0.85,
+      "light": 0.55,
+      "canopy": ["Speckled Alder", "Shrub willows", "Boxelder"],
+      "indicators": ["Speckled Alder", "Ostrich fern", "Joe-Pye weed", "Tall meadow-rue", "Virgin's bower"],
+      "story": "Small streams flood this ground several times in most years, and few trees can put up with that. Alder can, because its stems bend with the current and its roots tolerate the wet. Notice the fresh silt, and the low ridge at the very top of the bank where floods drop most of their load.",
+      "learn": [
+        "Look for last year's small woody cones still hanging on the alder twigs.",
+        "Check which way the stems lean, because it is usually downstream.",
+        "Rub the soil between your fingers and feel the fine sand or silt."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/alluvial-shrub-swamp"]
+    },
+    {
+      "id": "meadow",
+      "name": "Meadow",
+      "elevationM": [30, 700],
+      "soil": "Dark, crumbly loam bound together by a dense mat of grass roots.",
+      "ph": [5.5, 6.8],
+      "moisture": 0.5,
+      "light": 1.0,
+      "canopy": [],
+      "indicators": ["Timothy", "Red clover", "Oxeye daisy", "Bobolink", "Meadow vole"],
+      "story": "Most upland meadows here exist because somebody mows or grazes them. Without that work, trees would begin to take over within a few years. Notice how many of the flowers are old farm companions from Europe, and how loud the insects are in the sun.",
+      "learn": [
+        "Part the grass and look for the small runways of meadow voles.",
+        "Look for tree seedlings that have been clipped by the mower.",
+        "Compare the air temperature here with the shade at the edge of the woods."
+      ],
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "old_field",
+      "name": "Old field",
+      "elevationM": [50, 600],
+      "soil": "Former farm soil, often still smooth and evenly brown on top where it was ploughed.",
+      "ph": [4.8, 6.2],
+      "moisture": 0.45,
+      "light": 0.8,
+      "canopy": ["White Pine", "Gray Birch", "Quaking Aspen", "Black Cherry"],
+      "indicators": ["Goldenrods", "Asters", "Meadowsweet", "Common juniper", "Little bluestem"],
+      "story": "The mowing or grazing stopped, and the forest is on its way back. Sun-loving plants with far-travelling seeds arrive first, and shade-tolerant trees come later beneath them. Notice which trees have already risen above the goldenrod, because they will form the first woods.",
+      "learn": [
+        "Find the tallest young tree and see if its seed came on the wind or by bird.",
+        "Look for a stone wall or fence that marks the edge of the old field.",
+        "Count the kinds of woody plants, since more kinds usually mean more years since the last mowing."
+      ],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Old_field_(ecology)",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest"
+      ]
+    },
+    {
+      "id": "hardwood",
+      "name": "Northern hardwood forest",
+      "elevationM": [150, 820],
+      "soil": "Cool, moist loam formed from glacial till, with a layer of leaf litter on top.",
+      "ph": [4.0, 5.5],
+      "moisture": 0.55,
+      "light": 0.12,
+      "canopy": ["American Beech", "Sugar Maple", "Yellow Birch", "Red Maple"],
+      "indicators": ["Hobblebush", "Striped Maple", "Trout lily", "Red trillium", "Ovenbird"],
+      "story": "This is the common forest of the middle slopes, where the soil is neither very wet nor very poor. Its spring flowers hurry to bloom before the leaves close overhead. Notice how beech takes the drier knobs, while sugar maple and ash prefer the hollows.",
+      "learn": [
+        "Feel the bark of a beech, a yellow birch and a sugar maple, and note how different they are.",
+        "Look at the seedlings, because they show which trees may come next.",
+        "Find a gap in the canopy and compare the growth in it with the shade nearby."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest"]
+    },
+    {
+      "id": "rich_cove",
+      "name": "Rich cove",
+      "elevationM": [100, 760],
+      "soil": "Deep, dark, crumbly soil like garden compost, fed by leaves and minerals that creep down from above.",
+      "ph": [5.5, 7.2],
+      "moisture": 0.65,
+      "light": 0.1,
+      "canopy": ["Sugar Maple", "White Ash", "Basswood", "Butternut"],
+      "indicators": ["Maidenhair fern", "Blue cohosh", "Wild leek", "Dutchman's breeches", "Wood nettle"],
+      "story": "Gravity gathers leaves, soil and moisture in this hollow, and calcium-bearing rock often adds to the wealth. The trees grow tall and straight, and the ground is crowded with flowers and ferns. Notice how the leaf litter nearly disappears by late summer, because so much lives here to eat it.",
+      "learn": [
+        "Push a finger into the soil and see how dark and loose it is.",
+        "Look for maidenhair fern, with its black stalk and fan of leaflets.",
+        "Walk up to the nearest knob and watch the plants become fewer."
+      ],
+      "verified": true,
+      "sources": [
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/rich-northern-hardwood-forest",
+        "https://extension.unh.edu/resource/why-trees-grow-where-they-do-new-hampshire-forests"
+      ]
+    },
+    {
+      "id": "hemlock_ravine",
+      "name": "Hemlock ravine",
+      "elevationM": [30, 550],
+      "soil": "Acidic soil under a mat of needles, often with a pale, ash-coloured layer just below.",
+      "ph": [3.5, 5.0],
+      "moisture": 0.65,
+      "light": 0.04,
+      "canopy": ["Eastern Hemlock", "Yellow Birch", "American Beech", "Red Spruce"],
+      "indicators": ["Pincushion moss", "Marginal wood fern", "Partridgeberry", "Blackburnian warbler", "Porcupine"],
+      "story": "Hemlock bears more shade than any other tree here, and then makes deep shade of its own. The steep, cool sides of a ravine suit it well. Notice how few plants grow below, and how the air feels cooler as you step in.",
+      "learn": [
+        "Turn over a hemlock twig and find the two pale stripes under each flat needle.",
+        "Look for young hemlocks on mossy logs and stumps.",
+        "In winter, compare the snow depth under the hemlocks with the depth in the open hardwoods."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/hemlock-forest"]
+    },
+    {
+      "id": "oak_ridge",
+      "name": "Oak ridge",
+      "elevationM": [50, 500],
+      "soil": "Shallow, acidic, fast-draining soil over bedrock, with slow-rotting oak leaves on top.",
+      "ph": [4.0, 5.2],
+      "moisture": 0.25,
+      "light": 0.3,
+      "canopy": ["Red Oak", "White Pine", "Red Maple", "Hophornbeam"],
+      "indicators": ["Lowbush blueberry", "Black huckleberry", "Wintergreen", "Bracken fern", "Witch hazel"],
+      "story": "The slope faces the sun, the soil is thin, and rain runs away quickly. Sugar maple seedlings dry out here, but oak and pine can cope. Notice the airy light, the blueberries underfoot and the short trees where the ledge is close to the surface.",
+      "learn": [
+        "Use a compass, because many of these woods face south or southwest.",
+        "Scrape the leaves aside and see how soon you reach rock.",
+        "Look for acorn caps and torn leaves where turkeys, deer or bears have fed."
+      ],
+      "verified": true,
+      "sources": [
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/dry-red-oak-white-pine-forest",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/dry-oak-forest"
+      ]
+    },
+    {
+      "id": "spruce_fir",
+      "name": "Mountain spruce-fir forest",
+      "elevationM": [760, 1350],
+      "soil": "Thin, acidic, leached soil with a thick, spongy layer of needles and moss.",
+      "ph": [3.2, 4.5],
+      "moisture": 0.75,
+      "light": 0.1,
+      "canopy": ["Red Spruce", "Balsam Fir", "Paper Birch", "Mountain Ash"],
+      "indicators": ["Bluebead lily", "Common wood sorrel", "Bunchberry", "Schreber's moss", "Bicknell's thrush"],
+      "story": "Clouds sit on these slopes for much of the year, and the needles comb water out of the fog. Summers are short and the soil is poor, which favours evergreens that keep their leaves. Notice the moss on everything and the smell of balsam.",
+      "learn": [
+        "Roll a needle between your fingers: spruce is four-sided and rolls, fir is flat and does not.",
+        "Look for old man's beard lichens hanging from the branches.",
+        "Find birches in a strip or patch, which often marks an old slide, fire or blowdown."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/montane-spruce-fir-forest"]
+    },
+    {
+      "id": "krummholz",
+      "name": "Krummholz",
+      "elevationM": [1070, 1500],
+      "soil": "A thin, wet layer of barely rotted plant matter lying on bedrock.",
+      "ph": [3.2, 4.4],
+      "moisture": 0.75,
+      "light": 0.4,
+      "canopy": ["Balsam Fir", "Black Spruce", "Mountain Paper Birch"],
+      "indicators": ["Black Spruce", "Bunchberry", "Bluebead lily", "Velvetleaf blueberry", "Blackpoll warbler"],
+      "story": "Wind, ice and snow prune the trees here until they are only as high as their shelter allows. A knee-high fir can be many decades old. Notice how the tops are level, because winter snow protects everything below that line.",
+      "learn": [
+        "Find a tree with branches on one side only and work out where the wind comes from.",
+        "Compare the trees behind a boulder with those in the open.",
+        "Look from the trail at how dense the thicket is, and stay on the path to protect it."
+      ],
+      "verified": true,
+      "sources": [
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/subalpine-krummholz",
+        "https://en.wikipedia.org/wiki/Krummholz"
+      ]
+    },
+    {
+      "id": "alpine",
+      "name": "Alpine meadow",
+      "elevationM": [1200, 1917],
+      "soil": "Shallow, mostly organic soil caught in pockets between bare rock and frost-broken gravel.",
+      "ph": [3.5, 5.0],
+      "moisture": 0.6,
+      "light": 1.0,
+      "canopy": [],
+      "indicators": ["Diapensia", "Bigelow's sedge", "Alpine bilberry", "Mountain sandwort", "Map lichen"],
+      "story": "High wind, fog, ice and a very short summer keep trees off these summits. The plants survive by staying low and packed together, out of the wind. Many of them are more at home far to the north. Step only on rock, because one boot can undo many years of growth.",
+      "learn": [
+        "Crouch down and feel how much calmer the air is at plant height.",
+        "Look for plants shaped like cushions, with tiny leathery leaves.",
+        "Find the most sheltered hollow and see how much taller the plants are there."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/alpine-meadow"]
+    },
+    {
+      "id": "bog",
+      "name": "Bog",
+      "elevationM": [50, 800],
+      "soil": "Deep, soaked peat made of sphagnum moss that has hardly rotted.",
+      "ph": [3.5, 5.0],
+      "moisture": 0.98,
+      "light": 0.9,
+      "canopy": ["Black Spruce", "Tamarack"],
+      "indicators": ["Sphagnum moss", "Pitcher plant", "Round-leaved sundew", "Leatherleaf", "Cottongrass"],
+      "story": "This bog gets nearly all its water from rain and snow, so it receives almost no minerals. The moss makes the water sour, and dead plants pile up as peat instead of rotting. Notice the plants that catch insects to make up for the poor soil, and the wetter ring, called a lagg, around the edge.",
+      "learn": [
+        "Press the moss gently and watch the water rise.",
+        "Compare the dry top of a hummock with the wet hollow beside it, and look for different mosses.",
+        "Look into a pitcher plant leaf and see what has fallen in."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/dwarf-shrub-bog"]
+    },
+    {
+      "id": "beaver_pond",
+      "name": "Beaver pond",
+      "elevationM": [30, 900],
+      "soil": "Soft, dark muck and silt that settled in the still water behind the dam.",
+      "ph": [5.5, 7.0],
+      "moisture": 1.0,
+      "light": 0.9,
+      "canopy": [],
+      "indicators": ["Bur-reed", "Bluejoint grass", "Tussock sedge", "Red-winged blackbird", "Bullfrog"],
+      "story": "A family of beavers built this pond, and its life will follow theirs. While they stay, the water is deep and sunny. When they leave, the pond drains and becomes a wet meadow on rich silt. Notice the stage it is in now, from fresh cuttings to grass on the dam.",
+      "learn": [
+        "Look for pale, fresh-cut wood, which means that beavers are at home.",
+        "Follow the shore to the dam and see how the sticks and mud are packed.",
+        "Find dead trees standing in the water and picture the forest that was here before."
+      ],
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Beaver_dam",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/shallow-emergent-marsh"
+      ]
+    },
+    {
+      "id": "vernal_pool",
+      "name": "Vernal pool",
+      "elevationM": [30, 700],
+      "soil": "A dark, leafy organic layer over bedrock or a tight layer that holds water.",
+      "ph": [4.5, 6.5],
+      "moisture": 0.9,
+      "light": 0.2,
+      "canopy": ["Red Maple", "Sugar Maple", "American Beech", "Eastern Hemlock"],
+      "indicators": ["Wood frog", "Spotted salamander", "Fairy shrimp", "Fingernail clam", "Sensitive fern"],
+      "story": "Snowmelt fills this small hollow in spring, and summer usually dries it out. Fish cannot live in a pool that vanishes, so frogs and salamanders can raise their young in greater safety. Notice, even in a dry month, the bare cup of dark, water-stained leaves.",
+      "learn": [
+        "In early spring, listen for wood frogs, which sound like quacking ducks.",
+        "Look for a dark water line on the tree trunks around the hollow.",
+        "Check that no stream flows in or out."
+      ],
+      "verified": true,
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/vernal-pool"]
+    }
+  ],
+  "glossary": [
+    { "term": "Basal scar", "meaning": "A wound at the foot of a tree where the bark was killed or scraped away, often by fire or dragged logs." },
+    { "term": "Blowdown", "meaning": "Trees uprooted or snapped by strong wind, or the place where that happened." },
+    { "term": "Browse", "meaning": "Twigs, buds and leaves eaten by animals such as deer and moose, and also the act of eating them." },
+    { "term": "Cambium", "meaning": "The thin living layer under the bark that makes new wood and new bark each year." },
+    { "term": "Canopy", "meaning": "The roof of a forest, made by the crowns of its tallest trees." },
+    { "term": "Coppice", "meaning": "A clump of trunks that sprouted from the stump of a cut tree, or the practice of cutting trees so that they sprout." },
+    { "term": "Cradle", "meaning": "The hollow left in the ground where the roots of a fallen tree were torn out." },
+    { "term": "Erratic", "meaning": "A boulder carried by a glacier and dropped in a place where it does not match the local rock." },
+    { "term": "Frost heave", "meaning": "The slow lifting of soil and stones as water in the ground freezes and swells." },
+    { "term": "Girdling", "meaning": "Damage that removes or kills the bark all the way around a trunk, so that the tree starves." },
+    { "term": "Glacial till", "meaning": "The unsorted mix of clay, sand, stones and boulders that a glacier leaves behind." },
+    { "term": "Hardpan", "meaning": "A dense layer in the soil that water and roots can hardly pass through." },
+    { "term": "Humus", "meaning": "Dark, crumbly matter in the soil, made of plants and animals that have rotted beyond recognition." },
+    { "term": "Increment core", "meaning": "A pencil-thin rod of wood drawn from a living tree with a hollow drill, so that its rings can be counted." },
+    { "term": "Indicator species", "meaning": "A plant or animal whose presence tells you something about the soil, water, light or history of a place." },
+    { "term": "Krummholz", "meaning": "Trees near the treeline that wind and ice have kept low, dense and twisted, from the German for crooked wood." },
+    { "term": "Lagg", "meaning": "The wet, shrubby moat around the edge of a bog, where water from the surrounding land collects." },
+    { "term": "Lenticel", "meaning": "A small pore in bark that lets air in, seen as short lines on birch and cherry." },
+    { "term": "Marcescent", "meaning": "Keeping dead leaves on the twigs through the winter, as young beech and oak often do." },
+    { "term": "Mast", "meaning": "The nuts and fruits of trees and shrubs, such as acorns and beechnuts, that feed wildlife." },
+    { "term": "Nurse log", "meaning": "A fallen, rotting trunk that gives seedlings a moist, raised place to start." },
+    { "term": "Peat", "meaning": "Plant matter that has piled up without fully rotting because the ground is waterlogged." },
+    { "term": "Pillow", "meaning": "The mound of soil left beside a cradle after the roots of a fallen tree rot away." },
+    { "term": "Pioneer species", "meaning": "A plant that is quick to settle open or disturbed ground, such as paper birch or aspen." },
+    { "term": "Release", "meaning": "A burst of faster growth in a tree after its taller neighbours die or are cut, seen as a run of wider rings." },
+    { "term": "Riffle", "meaning": "A shallow, fast, bubbling stretch of a stream that flows over stones." },
+    { "term": "Riparian", "meaning": "Belonging to the bank of a stream, river or pond." },
+    { "term": "Shade tolerance", "meaning": "How well a plant can live and grow in low light." },
+    { "term": "Snag", "meaning": "A dead tree that is still standing." },
+    { "term": "Spring ephemeral", "meaning": "A wildflower that grows, blooms and fades in the few weeks before the trees leaf out." },
+    { "term": "Stand", "meaning": "A group of trees alike enough in age and kind to be treated as one unit." },
+    { "term": "Striations", "meaning": "Parallel scratches cut into bedrock by stones frozen in the base of a moving glacier." },
+    { "term": "Succession", "meaning": "The gradual change in the plants and animals of a place over the years, such as a field turning into forest." },
+    { "term": "Suppression", "meaning": "Very slow growth in a tree held back by the shade of others, seen as a run of narrow rings." },
+    { "term": "Talus", "meaning": "A slope of broken rock that has fallen from the cliff above it." },
+    { "term": "Understory", "meaning": "The layer of young trees and shrubs that grows beneath the canopy." },
+    { "term": "Vernal pool", "meaning": "A small woodland pool that fills in spring, usually dries by late summer, and has no fish." },
+    { "term": "Windward", "meaning": "The side that faces into the wind, opposite to the sheltered leeward side." }
+  ]
+}

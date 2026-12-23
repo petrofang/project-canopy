@@ -26,8 +26,10 @@ const C = {
   fogDay: new THREE.Color(0x9fadb2),
   fogGolden: new THREE.Color(0xc29f7b),
   hemiSkyNight: new THREE.Color(0x3d4f78),
-  hemiSkyDay: new THREE.Color(0xa6bcd6),
-  hemiGround: new THREE.Color(0x463a28),
+  hemiSkyDay: new THREE.Color(0xc3ccc4),
+  /** Light filtered through leaves: what fills the shade inside a forest. */
+  canopy: new THREE.Color(0xb9c48a),
+  hemiGround: new THREE.Color(0x5c4c34),
 };
 
 function shaftTexture(): THREE.CanvasTexture {
@@ -117,6 +119,8 @@ export class Atmosphere {
   private time = 0;
   private readonly rain: THREE.InstancedMesh;
   private readonly rainDrops: Float32Array;
+  /** 0 (open sky) – 1 (closed canopy) above the viewer. */
+  canopy = 0;
   /** 0–1 lightning flash level, decays quickly. */
   flash = 0;
 
@@ -162,7 +166,7 @@ export class Atmosphere {
       const a = Math.random() * Math.PI * 2;
       const r = Math.sqrt(1 - u * u);
       if (u < 0.05) continue;
-      starPos.push(Math.cos(a) * r * 1400, u * 1400, Math.sin(a) * r * 1400);
+      starPos.push(Math.cos(a) * r * 3600, u * 3600, Math.sin(a) * r * 3600);
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
@@ -274,11 +278,12 @@ export class Atmosphere {
 
     this.hemi.color.copy(C.hemiSkyNight).lerp(C.hemiSkyDay, this.daylight);
     this.hemi.groundColor.copy(C.hemiGround).multiplyScalar(0.45 + 0.55 * this.daylight);
-    this.hemi.intensity = (0.32 + 0.3 * this.daylight) * (1 - this.storm * 0.3);
+    this.hemi.color.lerp(C.canopy, this.canopy * 0.7 * this.daylight);
+    this.hemi.intensity = (0.32 + (0.62 + 0.75 * this.canopy) * this.daylight) * (1 - this.storm * 0.3);
 
     this.fog.color.copy(C.fogNight).lerp(C.fogDay, this.daylight).lerp(C.fogGolden, this.golden * 0.7);
     if (this.storm > 0) this.fog.color.lerp(new THREE.Color(0x6d7479).multiplyScalar(0.3 + 0.7 * this.daylight), this.storm * 0.7);
-    this.fog.density = 0.0014 + 0.0012 * (1 - this.daylight) + 0.0016 * this.golden + 0.008 * this.storm;
+    this.fog.density = 0.0011 + 0.0009 * (1 - this.daylight) + 0.0011 * this.golden + 0.008 * this.storm;
 
     for (const sky of [this.sky, this.envSky]) {
       sky.sunPosition.value.copy(this.sunDir);
@@ -301,8 +306,9 @@ export class Atmosphere {
 
     // Midday sun is HDR-bright; pull exposure down so the valley doesn't wash out.
     const high = smooth(0.25, 0.8, e);
-    this.renderer.toneMappingExposure = 0.62 - 0.2 * high + 0.3 * (1 - this.daylight);
-    this.scene.environmentIntensity = 0.08 + 0.2 * this.daylight - 0.06 * high;
+    // Under trees the eye opens up, and leaves hide the blue sky that would otherwise tint the shade.
+    this.renderer.toneMappingExposure = (0.62 - 0.2 * high + 0.3 * (1 - this.daylight)) * (1 + 0.55 * this.canopy * this.daylight);
+    this.scene.environmentIntensity = (0.08 + 0.2 * this.daylight - 0.06 * high) * (1 - 0.65 * this.canopy);
     (this.scene.background as THREE.Color).copy(this.fog.color);
     if (this.ready && (Math.abs(this.phase - this.lastEnvPhase) > ENV_REFRESH_PHASE || this.lastEnvPhase < 0)) this.refreshEnvironment();
   }

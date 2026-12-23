@@ -119,8 +119,7 @@ async function main() {
     const grove = `(() => { const all = canopy.scene.trees.individuals; const t = all.find((t) => t.id === 'sugar_maple') ?? all[0]; const p = canopy.scene.player; p.teleport(t.x + 14, t.z + 10); p.lookAt(t.x, canopy.scene.terrain.heightAt(t.x, t.z) + 6, t.z); })()`;
     await shot('fp-grove-noon', 'noon', grove);
     const forestView = (id) => `(() => {
-      const b = canopy.scene.landscape.forest.batches.find((b) => b.id === '${id}');
-      const t = b.trees.filter((t) => Math.abs(t.x) > 108 && Math.abs(t.x) < 150 && Math.abs(t.z) < 130).sort((a, c) => Math.abs(a.x) - Math.abs(c.x))[0];
+      const t = canopy.scene.landscape.forest.trees.filter((t) => t.id === '${id}' && Math.abs(t.x) > 108 && Math.abs(t.x) < 150 && Math.abs(t.z) < 130).sort((a, c) => Math.abs(a.x) - Math.abs(c.x))[0];
       const p = canopy.scene.player; const s = Math.sign(t.x);
       p.teleport(t.x - s * 15, t.z + 7); p.lookAt(t.x, canopy.scene.terrain.heightAt(t.x, t.z) + 7, t.z);
     })()`;

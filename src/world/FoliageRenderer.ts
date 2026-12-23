@@ -6,7 +6,9 @@ import type { FloraForm, Season, Tile } from '../sim/Types';
 
 /** Herbs and shrubs; trees (alder included) are grown and drawn by trees/TreeRenderer. */
 const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
-import { TERRAIN_HALF, TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
+import type { HabitatId } from '../nature/types';
+import { snowLineUniform } from './GroundMaterial';
+import { TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from './ViewDetail';
 
 export interface PartSpec {
@@ -306,6 +308,14 @@ interface SpeciesBatch {
   colonies: Map<string, InstanceRecord[]>;
 }
 
+/** Grass and sedge cover of wild ground. */
+const WILD_GRASS: Record<HabitatId, number> = {
+  stream: 0, alder_bank: 0.45, meadow: 0.55, old_field: 0.8, hardwood: 0, rich_cove: 0, hemlock_ravine: 0, oak_ridge: 0.12,
+  spruce_fir: 0, krummholz: 0.1, alpine: 0.4, bog: 0.3, beaver_pond: 0.8, vernal_pool: 0,
+};
+/** What never changes about one grass cell; null where none can grow. */
+type GrassSite = { x: number; y: number; z: number; wild: number } | null;
+
 const GRASS_CELL = 0.9;
 const MAX_GRASS = 16000;
 const KNOTWEED_PER_TILE = 30;
@@ -362,6 +372,7 @@ export class FoliageRenderer {
   private season: Season = 'spring';
   private growing = true;
   private grassDirty = true;
+  private readonly grassSites = new Map<number, GrassSite>();
   /** Radius (m) of the grass disc around the viewer; scaled by the quality setting. */
   grassRadius = 38;
   /** Distance (m) within which herbs show every leaf and petal. */
@@ -494,6 +505,23 @@ export class FoliageRenderer {
     for (const key of [...this.knotweedRecords.keys()]) if (!seen.has(key)) this.knotweedRecords.delete(key);
   }
 
+  /** Ground facts for a grass cell, remembered because height lookups are the slow part. */
+  private grassSite(i: number, j: number, seed: number): GrassSite {
+    const key = (i + 4096) * 8192 + j + 4096;
+    let site = this.grassSites.get(key);
+    if (site !== undefined) return site;
+    if (this.grassSites.size > 40000) this.grassSites.clear();
+    site = null;
+    const x = (i + rnd(seed)) * GRASS_CELL;
+    const z = (j + rnd(seed + 1)) * GRASS_CELL;
+    if (this.terrain.distanceToStream(x, z) >= 2.8) {
+      const wild = tileAt(x, z) ? 1 : WILD_GRASS[this.terrain.land.habitatAt(x, z)];
+      if (wild > 0 && this.terrain.sampleFlatness(x, z) >= 0.82 && this.terrain.waterSurfaceAt(x, z) === null) site = { x, y: this.terrain.sampleHeight(x, z), z, wild };
+    }
+    this.grassSites.set(key, site);
+    return site;
+  }
+
   /** Scatters grass tufts in a disc around the viewer, deterministic per world cell so nothing pops. */
   private rebuildGrass(cx: number, cz: number): void {
     const lush = new THREE.Color(0x5b7d3c);
@@ -511,18 +539,15 @@ export class FoliageRenderer {
     for (let j = j0; j <= j1 && n < MAX_GRASS; j++) {
       for (let i = i0; i <= i1 && n < MAX_GRASS; i++) {
         const seed = i * 73.1 + j * 157.3;
-        const x = (i + rnd(seed)) * GRASS_CELL;
-        const z = (j + rnd(seed + 1)) * GRASS_CELL;
-        const dx = x - cx;
-        const dz = z - cz;
-        const dist2 = dx * dx + dz * dz;
-        if (dist2 > r2 || Math.abs(x) > TERRAIN_HALF || Math.abs(z) > TERRAIN_HALF) continue;
-        if (this.terrain.distanceToStream(x, z) < 2.8) continue;
+        if (((i + 0.5) * GRASS_CELL - cx) ** 2 + ((j + 0.5) * GRASS_CELL - cz) ** 2 > r2) continue;
+        const site = this.grassSite(i, j, seed);
+        if (!site || site.y > snowLineUniform.value + 5) continue;
+        const { x, z } = site;
+        const dist2 = (x - cx) ** 2 + (z - cz) ** 2;
         const cell = tileAt(x, z);
         const tile = cell ? this.sim.tile(cell[0], cell[1]) : undefined;
-        const cover = tile ? tile.grassCover * (1 - tile.invasive * 0.7) : 0.55 * (1 - clamp(fbm(x * 0.02, z * 0.02) * 1.4 - 0.45));
-        if (rnd(seed + 2) > 0.3 + cover * 1.1) continue;
-        if (this.terrain.sampleFlatness(x, z) < 0.82) continue;
+        const cover = tile ? tile.grassCover * (1 - tile.invasive * 0.7) : site.wild;
+        if (rnd(seed + 2) > (tile ? 0.3 : 0) + cover * 1.1) continue;
         if (tile) {
           tint.copy(dry).lerp(lush, clamp(tile.soil.moisture * 0.7 + tile.soil.nitrogen * 0.6));
         } else tint.copy(wild);
@@ -533,7 +558,7 @@ export class FoliageRenderer {
         const fade = 1 - THREE.MathUtils.smoothstep(Math.sqrt(dist2), this.grassRadius * 0.7, this.grassRadius);
         const scale = (0.7 + rnd(seed + 3) * 0.6 + (tile?.grassCover ?? 0.4) * 0.5) * fade * (this.season === 'winter' ? 0.7 : 1);
         this.q.setFromAxisAngle(this.v.set(0, 1, 0), rnd(seed + 4) * 6.28);
-        this.m.compose(this.v.set(x, this.terrain.sampleHeight(x, z) - 0.03, z), this.q, this.s.setScalar(Math.max(0.001, scale)));
+        this.m.compose(this.v.set(x, site.y - 0.03, z), this.q, this.s.setScalar(Math.max(0.001, scale)));
         this.grass.setMatrixAt(n, this.m);
         this.grass.setColorAt(n, tint);
         n++;

@@ -15,6 +15,8 @@ import { WildlifeRenderer } from './WildlifeRenderer';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH } from '../sim/Seasons';
+import { snowLine, vernalFillAt } from '../nature/Land';
+import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
@@ -22,9 +24,9 @@ const DAWN = 0.25;
 
 export type Quality = 'low' | 'medium' | 'high';
 const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: number; herbs: number; trees: number; lod: number }> = {
-  low: { pixelRatio: 0.75, shadow: 1024, grass: 24, herbs: 12, trees: 32, lod: 110 },
-  medium: { pixelRatio: 1, shadow: 2048, grass: 34, herbs: 20, trees: 50, lod: 170 },
-  high: { pixelRatio: 1.5, shadow: 2048, grass: 44, herbs: 30, trees: 85, lod: 260 },
+  low: { pixelRatio: 0.75, shadow: 1024, grass: 24, herbs: 12, trees: 30, lod: 85 },
+  medium: { pixelRatio: 1, shadow: 2048, grass: 34, herbs: 20, trees: 45, lod: 130 },
+  high: { pixelRatio: 1.5, shadow: 2048, grass: 44, herbs: 30, trees: 75, lod: 200 },
 };
 
 export interface GroundTarget {
@@ -68,6 +70,8 @@ export class SceneManager {
   private healthCache = 0;
   private healthTimer = 0;
   private lightningTimer = 12;
+  private canopyTimer = 0;
+  private canopyTarget = 0;
   private readonly view = new ViewDetail();
   private readonly falls: THREE.Vector3;
 
@@ -82,7 +86,7 @@ export class SceneManager {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(68, container.clientWidth / container.clientHeight, 0.05, 2600);
+    this.camera = new THREE.PerspectiveCamera(68, container.clientWidth / container.clientHeight, 0.08, 4200);
     this.scene.add(this.camera);
 
     this.terrain = new TerrainMesh(sim);
@@ -98,6 +102,7 @@ export class SceneManager {
     const mistAnchors = this.terrain.centerline
       .filter((p) => Math.abs(p.y) < HALF_EXTENT + 90)
       .map((p) => new THREE.Vector3(p.x, this.terrain.waterLevelAt(p.y), p.y));
+    for (const w of this.terrain.land.waters) for (let i = 0; i < mistAnchors.length / 8; i++) mistAnchors.push(new THREE.Vector3(w.x + Math.cos(i) * w.rx * 0.6, w.level, w.z + Math.sin(i) * w.rz * 0.6));
     this.atmosphere = new Atmosphere(this.scene, this.renderer, mistAnchors);
     this.atmosphere.cycleSeconds = DAY_SECONDS;
     this.atmosphere.phase = 0.262;
@@ -107,6 +112,7 @@ export class SceneManager {
     this.scene.add(this.highlight);
 
     this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
+    this.player.obstacles = (x, z) => this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale }));
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
@@ -124,6 +130,8 @@ export class SceneManager {
     sm.atmosphere.ready = true;
     // Build every pipeline (≈40 tree materials among them) behind the title screen, so the first
     // seconds of play don't hitch while shaders compile.
+    sm.applyYear(0);
+    sm.landscape.wild.update(sm.camera.position, Infinity);
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
     // Winter's see-through crowns too, or the first leaf fall would hitch.
@@ -170,6 +178,7 @@ export class SceneManager {
     this.foliage.nearDistance = q.herbs;
     this.landscape.forest.nearDistance = q.trees;
     this.landscape.forest.lodDistance = q.lod;
+    this.landscape.forest.farDistance = q.lod * 2.5;
     this.view.invalidate();
   }
 
@@ -206,13 +215,14 @@ export class SceneManager {
     for (let t = 0.3; t <= maxDist; t += 0.08) {
       p.copy(origin).addScaledVector(dir, t);
       const ground = this.terrain.heightAt(p.x, p.z);
-      const overWater = this.terrain.distanceToStream(p.x, p.z) < 2.3;
-      const surface = overWater ? Math.max(ground, this.terrain.waterLevelAt(p.z)) : ground;
+      if (p.y > ground + 2.5) continue;
+      const water = this.terrain.waterSurfaceAt(p.x, p.z);
+      const surface = Math.max(ground, water ?? -Infinity);
       if (p.y <= surface) {
         p.y = surface;
         const cell = tileAt(p.x, p.z);
         const raw = cell ? (this.sim.tile(cell[0], cell[1]) ?? null) : null;
-        const onWater = overWater && surface > ground + 0.02;
+        const onWater = water !== null && water > ground + 0.02;
         return { point: p.clone(), tile: raw ? this.effectiveTile(raw, p, onWater) : null, onWater, distance: t };
       }
     }
@@ -283,6 +293,21 @@ export class SceneManager {
     this.renderer.setSize(w, h);
   }
 
+  /** Moves foliage, ground cover, snow and pool levels smoothly through the year. */
+  private applyYear(dt: number): void {
+    const phase = this.yearPhase;
+    applySeason(phase);
+    this.landscape.forest.applySeason();
+    const [r, g, b] = COVER_TINT[this.sim.seasonInfo().season];
+    const k = dt > 0 ? 1 - Math.exp(-dt * 0.8) : 1;
+    coverTint.value.r += (r - coverTint.value.r) * k;
+    coverTint.value.g += (g - coverTint.value.g) * k;
+    coverTint.value.b += (b - coverTint.value.b) * k;
+    snowLineUniform.value = this.sim.flags.seasons ? snowLine(phase) : 400;
+    this.terrain.land.vernalFill = this.sim.flags.seasons ? vernalFillAt(phase) : 1;
+    this.landscape.ponds.update();
+  }
+
   private frame(): void {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
@@ -301,6 +326,13 @@ export class SceneManager {
 
     const before = this.atmosphere.phase;
     this.player.update(dt);
+    this.canopyTimer -= dt;
+    if (this.canopyTimer <= 0) {
+      this.canopyTimer = 0.4;
+      const near = this.landscape.trees.near(this.player.position.x, this.player.position.z, 14);
+      this.canopyTarget = Math.min(1, near.filter((t) => t.scale > 0.35).length / 4);
+    }
+    this.atmosphere.canopy += (this.canopyTarget - this.atmosphere.canopy) * (1 - Math.exp(-dt * 0.9));
     this.atmosphere.update(dt, this.camera.position);
     // Real-time days: each dawn the watershed advances one simulated day.
     if (this.atmosphere.preset === 'cycle' && before < DAWN && this.atmosphere.phase >= DAWN && this.sim.status === 'playing') {
@@ -324,9 +356,9 @@ export class SceneManager {
     const viewChanged = this.view.update(this.camera, this.atmosphere.lightDir);
     this.foliage.tick(dt, this.view, viewChanged);
     this.trees.tick();
-    applySeason(this.yearPhase);
-    this.landscape.forest.applySeason();
+    this.applyYear(dt);
     if (viewChanged) this.landscape.updateLod(this.view);
+    this.landscape.wild.update(this.camera.position);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);

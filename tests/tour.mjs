@@ -1,0 +1,38 @@
+// Visual tour: screenshots every place in the watershed. Usage: node tests/tour.mjs <output dir> [--only=bog,summit]
+// [--day=8] [--light=noon] (needs a build). Days 0-14 spring, 15-29 summer, 30-44 autumn, 45-59 winter.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cleanup, launch, sleep, waitFor } from './browser.mjs';
+
+const out = process.argv[2];
+const flag = (name, fallback) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
+const only = flag('only', '').split(',').filter(Boolean);
+
+async function main() {
+  const { cdp, errors } = await launch();
+  await waitFor(() => cdp.eval(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 120000, '3D renderer');
+  await cdp.eval(`document.querySelector('[data-choice="sandbox"]').click()`);
+  await waitFor(() => cdp.eval(`!!window.canopy?.hud`), 20000, 'HUD');
+  await cdp.eval(`canopy.hud.hidePause(); canopy.sim.day = ${flag('day', 20)}; canopy.scene.syncFromSim(); canopy.scene.setTimeOfDay('${flag('light', 'noon')}'); document.querySelector('.tutorial')?.classList.add('hidden')`);
+  await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 60000, 'first frames');
+  const places = await cdp.eval(`canopy.scene.terrain.land.places.map((p) => ({ id: p.id, x: p.x, z: p.z, radius: p.radius }))`);
+  for (const p of places) {
+    if (only.length && !only.includes(p.id)) continue;
+    // Stand back from the middle and look across it.
+    const back = Math.min(p.radius * 0.75, 40);
+    await cdp.eval(`(() => { const s = canopy.scene, x = ${p.x} + ${back * 0.8}, z = ${p.z} + ${back * 0.6}; s.player.teleport(x, z); s.player.lookAt(${p.x}, s.terrain.heightAt(${p.x}, ${p.z}) + 3, ${p.z}); })()`);
+    await sleep(2600);
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+    writeFileSync(join(out, `${p.id}.jpg`), Buffer.from(data, 'base64'));
+    console.log(p.id, await cdp.eval(`canopy.scene.terrain.land.elevationM(${p.x}, ${p.z}) + ' m, ' + canopy.scene.fps + ' fps'`));
+  }
+  if (errors.length) console.log('ERRORS', errors.slice(0, 5));
+  cdp.ws.close();
+}
+
+main()
+  .catch((err) => console.error(err))
+  .finally(() => {
+    cleanup();
+    process.exit(0);
+  });

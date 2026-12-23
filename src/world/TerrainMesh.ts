@@ -1,19 +1,20 @@
 import * as THREE from 'three/webgpu';
-import { attribute, mx_noise_float, positionWorld, vec3 } from 'three/tsl';
 import { GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { Season, Tile } from '../sim/Types';
+import { LAND_HALF, Land, streamLevel } from '../nature/Land';
+import { fbm, smoothstep } from '../nature/noise';
+import { groundMaterial, wildGround } from './GroundMaterial';
 import { OVERLAYS, overlayColor, type OverlayMode } from './OverlayRamps';
+
+export { FALL_Z, valleyGrade } from '../nature/Land';
+export { fbm, smoothstep };
 
 /** Metres per simulation tile. */
 export const TILE_SIZE = 12;
 export const HALF_EXTENT = (GRID_SIZE * TILE_SIZE) / 2;
 /** Half-size of the detailed terrain mesh (sim area plus a walkable margin). */
 export const TERRAIN_HALF = HALF_EXTENT + 64;
-/** Z of the headwater waterfall lip (upstream of the restorable reach). */
-export const FALL_Z = -HALF_EXTENT - 26;
-const FALL_HEIGHT = 7;
 const SEGMENTS = 400;
-const WATER_BELOW_GRADE = 0.55;
 const FAR_LIMIT = 900;
 
 export function tileCenterXZ(x: number, z: number): [number, number] {
@@ -25,58 +26,6 @@ export function tileAt(wx: number, wz: number): [number, number] | null {
   const z = Math.floor((wz + HALF_EXTENT) / TILE_SIZE);
   if (x < 0 || z < 0 || x >= GRID_SIZE || z >= GRID_SIZE) return null;
   return [x, z];
-}
-
-export const smoothstep = (e0: number, e1: number, v: number) => {
-  const t = clamp((v - e0) / (e1 - e0));
-  return t * t * (3 - 2 * t);
-};
-
-function hash2(x: number, z: number): number {
-  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-function valueNoise(x: number, z: number): number {
-  const xi = Math.floor(x);
-  const zi = Math.floor(z);
-  const xf = x - xi;
-  const zf = z - zi;
-  const u = xf * xf * (3 - 2 * xf);
-  const v = zf * zf * (3 - 2 * zf);
-  const a = hash2(xi, zi);
-  const b = hash2(xi + 1, zi);
-  const c = hash2(xi, zi + 1);
-  const d = hash2(xi + 1, zi + 1);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-
-export function fbm(x: number, z: number): number {
-  let sum = 0;
-  let amp = 0.5;
-  let freq = 1;
-  for (let i = 0; i < 4; i++) {
-    sum += amp * valueNoise(x * freq, z * freq);
-    freq *= 2.03;
-    amp *= 0.5;
-  }
-  return sum;
-}
-
-/** Elevation of the valley floor along the stream channel, including the headwater falls. */
-export function valleyGrade(wz: number): number {
-  return -wz * 0.02 + FALL_HEIGHT * (1 - smoothstep(FALL_Z - 1.5, FALL_Z + 1.5, wz));
-}
-
-/**
- * Valley-floor elevation away from the channel. The headwall lip curves back from the falls and is
- * ragged, and its drop softens with distance so it reads as a rocky step, not a dam.
- */
-function floorGrade(wx: number, wz: number, fallsX: number): number {
-  const off = Math.abs(wx - fallsX);
-  const lip = FALL_Z - off * 0.35 + (fbm(wx * 0.05, 3.7) - fbm(fallsX * 0.05, 3.7)) * 10;
-  const width = 1.5 + Math.min(5, off * 0.15);
-  return -wz * 0.02 + FALL_HEIGHT * (1 - smoothstep(lip - width, lip + width, wz));
 }
 
 /** Precomputed distance to the stream centerline on a regular grid (bilinear sampled). */
@@ -98,10 +47,12 @@ class DistanceField {
     }
   }
 
-  exact(wx: number, wz: number): number {
+  /** @param window only consider segments within this many metres of z (they are ordered along z) */
+  exact(wx: number, wz: number, window = Infinity): number {
     const s = this.segs;
     let best = Infinity;
     for (let k = 0; k < s.length; k += 4) {
+      if (Math.abs(s[k + 1] - wz) > window) continue;
       const ax = s[k];
       const az = s[k + 1];
       const abx = s[k + 2] - ax;
@@ -144,8 +95,6 @@ const COLORS = {
   lushGrass: new THREE.Color(0x3f6427),
   streambed: new THREE.Color(0x625b4b),
   silt: new THREE.Color(0x766242),
-  wild: new THREE.Color(0x5f6a34),
-  forestFloor: new THREE.Color(0x2e2f1d),
   rock: new THREE.Color(0x6f6a62),
   autumnGrass: new THREE.Color(0x957843),
   winterGrass: new THREE.Color(0x857760),
@@ -173,7 +122,10 @@ export class TerrainMesh {
   private readonly farField: DistanceField;
   /** Stream x position sampled every 2 m of z, for valley-axis queries. */
   private readonly axis: Float32Array;
-  private readonly fallsX: number;
+  /** The whole watershed this mesh is the restorable heart of. */
+  readonly land: Land;
+  /** Ground colour and living cover beyond the reach, fixed by habitat. */
+  private readonly wild: Float32Array;
   private readonly positions: Float32Array;
   private overlayMesh: THREE.Mesh | null = null;
 
@@ -188,7 +140,7 @@ export class TerrainMesh {
     this.farField = new DistanceField(segs, -FAR_LIMIT, 10, FAR_LIMIT * 2);
     this.axis = new Float32Array(FAR_LIMIT + 1);
     for (let i = 0; i <= FAR_LIMIT; i++) this.axis[i] = this.streamXAt(-FAR_LIMIT + i * 2);
-    this.fallsX = this.axisX(FALL_Z);
+    this.land = new Land((z) => this.axisX(z), (x, z) => this.distanceToStream(x, z));
     this.tileColors = sim.tiles.map(() => new THREE.Color());
 
     const size = TERRAIN_HALF * 2;
@@ -205,13 +157,19 @@ export class TerrainMesh {
     this.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
     this.geometry.computeVertexNormals();
     this.positions = pos.array as Float32Array;
+    this.wild = new Float32Array(pos.count * 3);
+    const cover = new Float32Array(pos.count);
+    const normals = this.geometry.attributes.normal as THREE.BufferAttribute;
+    const c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const outside = Math.max(Math.abs(pos.getX(i)), Math.abs(pos.getZ(i))) - HALF_EXTENT;
+      if (outside < -6) continue;
+      cover[i] = wildGround(this.land, pos.getX(i), pos.getZ(i), normals.getY(i), c) * smoothstep(-6, 10, outside);
+      this.wild.set([c.r, c.g, c.b], i * 3);
+    }
+    this.geometry.setAttribute('cover', new THREE.BufferAttribute(cover, 1));
 
-    const material = new THREE.MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0 });
-    // Two octaves of procedural grain stand in for ground textures.
-    const p = positionWorld;
-    const grain = mx_noise_float(p.xz.mul(0.9)).mul(0.14).add(mx_noise_float(p.xz.mul(6.5)).mul(0.08)).add(0.95);
-    material.colorNode = attribute('color', 'vec3').mul(vec3(grain));
-    this.mesh = new THREE.Mesh(this.geometry, material);
+    this.mesh = new THREE.Mesh(this.geometry, groundMaterial());
     this.mesh.receiveShadow = true;
     this.mesh.castShadow = true;
     this.mesh.name = 'terrain';
@@ -269,26 +227,13 @@ export class TerrainMesh {
 
   distanceToStream(wx: number, wz: number): number {
     if (this.nearField.covers(wx, wz)) return this.nearField.sample(wx, wz);
+    // The coarse field would blur the channel away, so measure exactly wherever the stream is close.
+    if (Math.abs(wx - this.axisX(wz)) < 45) return this.nearField.exact(wx, wz, Math.abs(wz) < LAND_HALF ? 60 : Infinity);
     return this.farField.sample(wx, wz);
   }
 
   heightAt(wx: number, wz: number, dist = this.distanceToStream(wx, wz)): number {
-    const d = dist;
-    const channel = -1.3 * (1 - smoothstep(0, 3.4, d));
-    const terrace = 0.8 * smoothstep(2.6, 9, d);
-    const roll = smoothstep(8, 30, d);
-    const rolling = ((fbm(wx * 0.018, wz * 0.018) - 0.5) * 5 + Math.sin(wx * 0.035) * Math.cos(wz * 0.028) * 1.4) * roll;
-    // Valley walls; upstream of the falls the valley pinches into a rocky gorge.
-    const gorge = smoothstep(FALL_Z + 30, FALL_Z - 10, wz);
-    const wallStart = 62 - 44 * gorge;
-    const ax = Math.abs(wx - this.axisX(wz));
-    const wallNoise = 0.7 + 0.6 * fbm(wx * 0.012 + 5, wz * 0.012);
-    const walls = Math.pow(Math.max(0, ax - wallStart), 1.5) * (0.04 + 0.08 * gorge) * wallNoise;
-    const micro = (fbm(wx * 0.35, wz * 0.35) - 0.5) * 0.22;
-    // Near the channel use the channel's own grade so the stream bed and water stay consistent.
-    const blend = smoothstep(4, 10, d);
-    const base = valleyGrade(wz) * (1 - blend) + floorGrade(wx, wz, this.fallsX) * blend;
-    return base + channel + terrace + rolling + walls + micro;
+    return this.land.height(wx, wz, dist);
   }
 
   /** Fast bilinear height lookup from the built mesh (for bulk scattering). */
@@ -319,7 +264,12 @@ export class TerrainMesh {
   }
 
   waterLevelAt(wz: number): number {
-    return valleyGrade(wz) - WATER_BELOW_GRADE;
+    return streamLevel(wz);
+  }
+
+  /** Water surface over a point (stream or pond), or null on dry ground. */
+  waterSurfaceAt(wx: number, wz: number): number | null {
+    return this.land.waterAt(wx, wz);
   }
 
   /** Walkable surface height: ground, or the streambed under water. */
@@ -351,8 +301,6 @@ export class TerrainMesh {
   updateColors(): void {
     const season = this.sim.seasonInfo().season;
     this.sim.tiles.forEach((t, i) => this.computeTileColor(t, season, this.tileColors[i]));
-    const wild = SEASON_GRASS[season](0.45, new THREE.Color()).lerp(COLORS.wild, 0.5);
-    if (season === 'winter') wild.lerp(COLORS.frost, 0.35);
     const pos = this.geometry.attributes.position as THREE.BufferAttribute;
     const nrm = this.geometry.attributes.normal as THREE.BufferAttribute;
     const col = this.geometry.attributes.color as THREE.BufferAttribute;
@@ -374,11 +322,10 @@ export class TerrainMesh {
       tmp.copy(this.tileColors[z1 * n + x0]).lerp(this.tileColors[z1 * n + x1], tx);
       c.lerp(tmp, tz);
 
-      // Beyond the restorable reach the land is wild meadow and forest floor.
+      // Beyond the restorable reach the ground belongs to its natural community.
       const outside = Math.max(Math.abs(wx), Math.abs(wz)) - HALF_EXTENT;
       const wildMix = smoothstep(-6, 10, outside);
-      tmp.copy(wild).lerp(COLORS.forestFloor, clamp(fbm(wx * 0.02, wz * 0.02) * 1.4 - 0.3));
-      c.lerp(tmp, wildMix);
+      if (wildMix > 0) c.lerp(tmp.fromArray(this.wild, i * 3), wildMix);
 
       const d = this.streamDistance[i];
       if (d < 3.2) c.lerp(COLORS.streambed, 1 - smoothstep(1.6, 3.2, d));
