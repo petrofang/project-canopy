@@ -46,7 +46,7 @@
       "survey": [
         { "id": "pits", "clue": "pillow_and_cradle", "text": "Stand on a hump and look across its hollow." },
         { "id": "trunks", "clue": "aligned_deadfalls", "text": "Find trunks lying where they fell." },
-        { "id": "bearing", "act": "bearing", "aim": 315, "within": 32, "text": "Raise the compass (N) and take a bearing along the fall, from hollow to hump.", "finding": { "name": "They fell to the {v}", "means": "From hollow to hump and from root to top it is the same direction. The wind that did this came from the other way, the southeast." }, "for": ["hurricane"], "against": ["ordinary", "loggers"] },
+        { "id": "bearing", "act": "bearing", "aim": 315, "within": 32, "text": "Take a bearing along the fall, from hollow to hump: face that way with the compass up (N), turn the ring's N to the red end (Q, E) and hold still.", "finding": { "name": "They fell to the {v}", "means": "From hollow to hump and from root to top it is the same direction. The wind that did this came from the other way, the southeast." }, "for": ["hurricane"], "against": ["ordinary", "loggers"] },
         { "id": "core", "act": "core", "tool": "borer", "text": "Come back with a borer, core a survivor, and find the year it leapt." }
       ],
       "key": ["bearing"]
@@ -420,7 +420,7 @@
         { "id": "flags", "clue": "flag_trees", "text": "Look closely at one of the last trees." },
         { "id": "cushion", "clue": "diapensia", "text": "Find something that has a different answer to the wind." },
         { "id": "heights", "act": "height", "tool": "tape", "ids": ["flag_trees"], "n": 2, "text": "Measure two of the last trees.", "finding": { "name": "The last trees, {min} to {max} m tall", "means": "Whatever stops them is not that they cannot grow. It is what happens to anything that stands up." }, "for": ["wind"], "against": ["soil"] },
-        { "id": "bearing", "act": "bearing", "aim": 135, "within": 35, "text": "Take a compass bearing along the branches of a flagged tree.", "finding": { "name": "Every branch streams to the {v}", "means": "Away from the winter wind, all of them. Lack of soil or thin air would not care which side it took." }, "for": ["wind"], "against": ["air", "soil", "cut"] }
+        { "id": "bearing", "act": "bearing", "aim": 135, "within": 35, "text": "Take a compass bearing along the branches of a flagged tree: face the way they stream, turn the ring's N to the red end and hold still.", "finding": { "name": "Every branch streams to the {v}", "means": "Away from the winter wind, all of them. Lack of soil or thin air would not care which side it took." }, "for": ["wind"], "against": ["air", "soil", "cut"] }
       ],
       "key": ["heights", "bearing"]
     },

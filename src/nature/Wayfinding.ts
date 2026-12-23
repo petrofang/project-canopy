@@ -308,6 +308,9 @@ export interface SetBearing {
 export type Feat = 'bearing' | 'sun' | 'stars';
 const FEATS: readonly Feat[] = ['bearing', 'sun', 'stars'];
 const NOTES_KEPT = 40;
+/** A bearing this close (degrees) to one already taken today within so many metres is the same one, read again. */
+const SAME_BEARING = 4;
+const SAME_SPOT = 3;
 
 /** What the player has learned and written down about finding the way. */
 export class WayfindingBook {
@@ -362,9 +365,16 @@ export class WayfindingBook {
     this.course = { x, z };
   }
 
-  write(note: BearingNote): void {
+  /** Writes a bearing down. One read again from the same spot only corrects the figure, and returns false. */
+  write(note: BearingNote): boolean {
+    const again = this.notes.findIndex((n) => n.day === note.day && n.reference === note.reference && Math.hypot(n.x - note.x, n.z - note.z) < SAME_SPOT && Math.abs(turn(n.dial, note.dial)) <= SAME_BEARING);
+    if (again >= 0) {
+      this.notes[again] = { ...note, toward: note.toward ?? this.notes[again].toward };
+      return false;
+    }
     this.notes.push(note);
     if (this.notes.length > NOTES_KEPT) this.notes.shift();
+    return true;
   }
 
   /** Records a first arrival by skill. False if that has been done before. */
