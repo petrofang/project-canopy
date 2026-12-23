@@ -152,12 +152,10 @@ export class IdentifyPanel {
     const dy = e[13] - s.y;
     const dz = e[14] - s.z;
     const flat = Math.hypot(dx, dz) || 1e-6;
-    const lit = scene as { lightAt?: (x: number, y: number, z: number) => number };
-    const { daylight, night } = scene.atmosphere;
     return {
       distanceM: t.distance,
       magnification: Math.max(1, Math.tan((EYE_FOV * Math.PI) / 360) / Math.tan((scene.camera.fov * Math.PI) / 360)),
-      light: lit.lightAt?.(s.x, s.y, s.z) ?? Math.min(1, daylight * 2.5 + 0.12 * night),
+      light: scene.lightAt(s.x, s.y, s.z),
       elevation: Math.atan2(dy, flat),
       facing: s.facing ? (s.facing.x * dx + s.facing.z * dz) / flat : null,
       state: s.state,
