@@ -13,7 +13,7 @@ const { guide, logbook } = fresh();
 /** Every animal that can be met and watched; stream life is named in the tray instead. */
 const FAUNA = logbook.entries.filter((e) => e.kind === 'fauna' && e.group !== 'stream_life');
 
-const glance = (o: Partial<Look> = {}): Look => ({ distanceM: 6, magnification: 1.9, light: 1, elevation: 0, facing: 0, state: 'perched', season: 'summer', hour: 10, ...o });
+const glance = (o: Partial<Look> = {}): Look => ({ distanceM: 6, seeing: { power: 1 }, light: 1, elevation: 0, facing: 0, state: 'perched', season: 'summer', hour: 10, ...o });
 const sighting = (id: string, o: Partial<Observation> = {}): Observation => ({ kind: 'fauna', id, day: 20, season: 'summer', hour: 10, habitat: 'hardwood', elevationM: 400, x: 0, z: 0, ...o });
 const shown = (id: string, look: Look) => guide.sheet(id).marks.filter((m) => clarity(m, look, guide.kind(id)!, guide.sheet(id).shows) > 0).map((m) => m.id);
 
@@ -39,7 +39,7 @@ describe('field marks', () => {
   it('show only when near enough, from the right side, in enough light', () => {
     expect(shown('hermit_thrush', glance({ distanceM: 3 }))).toContain('eye');
     expect(shown('hermit_thrush', glance({ distanceM: 30 }))).not.toContain('eye');
-    expect(shown('hermit_thrush', glance({ distanceM: 12, magnification: 8 }))).toContain('eye');
+    expect(shown('hermit_thrush', glance({ distanceM: 60, seeing: { power: 6 } }))).toContain('eye');
     expect(shown('hermit_thrush', glance({ facing: 1 }))).toEqual(expect.arrayContaining(['breast']));
     expect(shown('hermit_thrush', glance({ facing: -1 }))).toEqual(expect.arrayContaining(['tail', 'back']));
     expect(shown('hermit_thrush', glance({ facing: -1 }))).not.toContain('breast');
@@ -69,7 +69,7 @@ describe('field marks', () => {
     for (const e of FAUNA) {
       for (const season of e.seasons) {
         const seen = new Set<string>();
-        for (const state of states) for (const facing of [1, 0, -1]) for (const elevation of [-0.5, 0, 0.6]) for (const id of shown(e.id, glance({ state, facing, elevation, season, distanceM: 1.6, magnification: 3 }))) seen.add(id);
+        for (const state of states) for (const facing of [1, 0, -1]) for (const elevation of [-0.5, 0, 0.6]) for (const id of shown(e.id, glance({ state, facing, elevation, season, distanceM: 1.6 }))) seen.add(id);
         for (const habitat of e.habitats) {
           const choices = guide.choices(e.id, { habitat, season, seen: [] });
           expect(guide.settled(e.id, [...seen], choices), `${e.id} in ${habitat}, ${season}: ${choices}`).toBe(true);

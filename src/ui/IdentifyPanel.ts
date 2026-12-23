@@ -5,7 +5,7 @@
  */
 import type { Expedition } from '../nature/Expedition';
 import type { FocusTarget } from '../nature/Field';
-import { canonPart, clarity, isVoice, midName, secondsToNote, type FieldMark, type Look } from '../nature/Identify';
+import { COLOUR_BLIND, canonPart, clarity, isVoice, midName, secondsToNote, type FieldMark, type Look } from '../nature/Identify';
 import { HABITAT_LABEL } from '../nature/Logbook';
 import type { FaunaRecord, Observable, Observation } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
@@ -19,8 +19,6 @@ export interface WatchHooks {
   toast(message: string, kind: string): void;
 }
 
-/** Field of view (degrees) of the bare eye; anything narrower magnifies. */
-const EYE_FOV = 68;
 const GLANCE_EVERY = 0.1;
 /** Seconds without anything new to note before the choices are offered. */
 const PAUSE = 1.1;
@@ -66,6 +64,8 @@ interface Session {
   fresh: string | null;
   /** How plainly that mark shows. */
   clear: number;
+  /** What it was last seen doing. */
+  state: string;
 }
 
 export class IdentifyPanel {
@@ -130,11 +130,6 @@ export class IdentifyPanel {
     return unknown ? 0 : null;
   }
 
-  /** The field glasses, where the scene has them. */
-  private get glasses(): { raised: boolean; sharpAt(distance: number): number } | undefined {
-    return (this.scene as { binoculars?: { raised: boolean; sharpAt(distance: number): number } }).binoculars;
-  }
-
   private resolve(id: string): string {
     return this.expedition.logbook.entry(id, 'fauna')?.id ?? id;
   }
@@ -143,7 +138,7 @@ export class IdentifyPanel {
 
   private begin(id: string, s: Observable): void {
     const known = this.expedition.sightings.get(id);
-    this.session = { id, individual: s.individual, before: new Set(known?.marks), noting: null, progress: 0, idle: 0, asking: false, counted: 0, enough: false, hold: 0, options: [], at: -1, lost: 0, stay: STAY_BRIEF, asked: null, fresh: null, clear: 1 };
+    this.session = { id, individual: s.individual, before: new Set(known?.marks), noting: null, progress: 0, idle: 0, asking: false, counted: 0, enough: false, hold: 0, options: [], at: -1, lost: 0, stay: STAY_BRIEF, asked: null, fresh: null, clear: 1, state: s.state ?? '' };
     this.timer = 0;
     this.render();
   }
@@ -157,8 +152,9 @@ export class IdentifyPanel {
     const flat = Math.hypot(dx, dz) || 1e-6;
     return {
       distanceM: t.distance,
-      magnification: Math.max(1, Math.tan((EYE_FOV * Math.PI) / 360) / Math.tan((scene.camera.fov * Math.PI) / 360)),
-      light: scene.lightAt(s.x, s.y, s.z),
+      seeing: scene.binoculars.seeing,
+      // By red light everything is red or black.
+      light: scene.flashlight.mode === 'red' && scene.atmosphere.night > 0.5 ? Math.min(COLOUR_BLIND - 0.01, scene.lightAt(s.x, s.y, s.z)) : scene.lightAt(s.x, s.y, s.z),
       elevation: Math.atan2(dy, flat),
       facing: s.facing ? (s.facing.x * dx + s.facing.z * dz) / flat : null,
       state: s.state,
@@ -169,6 +165,11 @@ export class IdentifyPanel {
   }
 
   private watch(dt: number, q: Session, s: Observable, t: FocusTarget): void {
+    if ((s.state ?? '') !== q.state) {
+      q.state = s.state ?? '';
+      const doing = this.page.querySelector('.idn-state');
+      if (doing) doing.textContent = q.state;
+    }
     const { guide, sightings } = this.expedition;
     const kind = guide.kind(q.id)!;
     const sheet = guide.sheet(q.id);
@@ -190,7 +191,7 @@ export class IdentifyPanel {
     if (q.noting) {
       q.idle = 0;
       // A blur teaches nothing.
-      q.progress += (dt * (t.byEar ? 1 : (this.glasses?.sharpAt(t.distance) ?? 1))) / secondsToNote(q.clear);
+      q.progress += (dt * (t.byEar ? 1 : this.scene.binoculars.sharpAt(t.distance))) / secondsToNote(q.clear);
       if (q.progress >= 1) this.write(q, q.noting, s, t);
     } else q.idle += dt;
     const marks = sightings.get(q.id)?.marks.length ?? 0;
@@ -233,7 +234,7 @@ export class IdentifyPanel {
     return {
       kind: 'fauna', id, day: scene.day, season: scene.season, hour: scene.hour, habitat: land.habitatAt(s.x, s.z), elevationM: land.elevationM(s.x, s.z), x: s.x, z: s.z,
       state: t.byEar ? 'heard' : s.state,
-      means: t.byEar ? 'ear' : (this.glasses?.raised ?? scene.camera.fov < 20) ? 'glasses' : t.distance < 2.2 && s.radius < 0.12 && this.expedition.tools.has('loupe') ? 'lens' : 'eye',
+      means: t.byEar ? 'ear' : scene.binoculars.raised ? 'glasses' : t.distance < 2.2 && s.radius < 0.12 && this.expedition.tools.has('loupe') ? 'lens' : 'eye',
       distanceM: Math.round(t.distance * 10) / 10,
       ...(s.awareness !== undefined && s.awareness < 0.25 ? { unaware: true } : {}),
       ...(s.individual !== undefined ? { individual: s.individual } : {}),
@@ -316,7 +317,7 @@ export class IdentifyPanel {
 
   /** Once the glasses are lowered the wheel runs down the list; until then it belongs to them. */
   private wheel = (e: WheelEvent): void => {
-    if (!this.answering || this.looking || this.glasses?.raised || !e.deltaY) return;
+    if (!this.answering || this.looking || this.scene.binoculars.raised || !e.deltaY) return;
     e.stopImmediatePropagation();
     const q = this.session!;
     const n = q.options.length + 1;
@@ -366,7 +367,7 @@ export class IdentifyPanel {
     };
     this.page.replaceChildren();
     const head = el('header', 'idn-head');
-    head.append(el('b', guess ? 'idn-pencil' : '', guess ? `${guess}?` : heardOnly ? 'An unfamiliar voice' : (UNKNOWN_ANIMAL[kind.group] ?? 'Something unfamiliar')), el('span', '', `${HABITAT_LABEL[here.habitat].toLowerCase()}, ${clock(here.hour)}`));
+    head.append(el('b', guess ? 'idn-pencil' : '', guess ? `${guess}?` : heardOnly ? 'An unfamiliar voice' : (UNKNOWN_ANIMAL[kind.group] ?? 'Something unfamiliar')), el('span', '', `${HABITAT_LABEL[here.habitat].toLowerCase()}, ${clock(here.hour)}`), el('span', 'idn-state', heardOnly ? '' : q.state));
     const sketch = document.createElement('canvas');
     sketch.className = 'idn-sketch';
     const notes = el('ul', 'idn-notes');

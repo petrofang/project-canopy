@@ -21,6 +21,7 @@
 .idn-head { border-bottom: 1px solid rgba(60, 50, 35, 0.28); padding-bottom: 3px; }
 .idn-head b { display: block; font-weight: 400; font-style: italic; font-size: 15.5px; line-height: 1.2; }
 .idn-head span { font-size: 11.5px; color: #786c55; }
+.idn-head .idn-state:not(:empty)::before { content: '\00b7'; margin: 0 5px; }
 .idn-head b.idn-pencil { font: 15px/1.2 var(--hand); color: var(--pencil); }
 .idn-sketch { display: block; width: 100%; height: 128px; margin: 4px 0 2px; }
 .idn-notes { list-style: none; margin: 0; padding: 0; font: 12.8px/1.36 var(--hand); color: #2f3340; }
@@ -50,6 +51,9 @@
 .hotbar-wrap, .lead-question { transition: opacity 0.3s; }
 .identifying .hotbar-wrap, .identifying .lead-question, .identifying .prompt, .identifying .find-card, .identifying .camp-hint { opacity: 0; pointer-events: none; }
 .identifying .look-label span { display: none; }
+/* Through the glasses the page keeps to the dark beside the round field, and says itself what the label would. */
+.glasses-up .idn { right: 0; width: max(196px, min(282px, 50vw - 50.5vh)); }
+.glasses-up.identifying .look-label { display: none; }
 
 /* ---------- the logbook: cards ---------- */
 .lb-book .ids-cards { flex: 1 1 0; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 10px 12px; }

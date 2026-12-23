@@ -57,6 +57,11 @@ async function main() {
   const page = () => cdp.eval(`(document.querySelector('.idn:not(.hidden)')?.innerText ?? '').replace(/\\n+/g, ' | ')`);
   const day = (n) => cdp.eval(`canopy.sim.day = ${n}; canopy.scene.syncFromSim()`);
   const look = (on) => cdp.eval(`canopy.hud.look(${on})`);
+  const glasses = async (up) => {
+    await cdp.eval(`canopy.hud.glasses.raise(${up})`);
+    await waitFor(() => cdp.eval(`canopy.scene.binoculars.raised === ${up}`), 30000, 'the glasses');
+    await sleep(900);
+  };
   const key = async (n) => {
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: String(n), code: `Digit${n}`, windowsVirtualKeyCode: 48 + n });
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: String(n), code: `Digit${n}`, windowsVirtualKeyCode: 48 + n });
@@ -108,9 +113,10 @@ async function main() {
 
   // 1. Easy: a moose needs no quiz.
   await day(20);
-  await bring('moose', 'beaver', 24);
+  await bring('moose', 'beaver', 60);
   await cdp.eval(`pose('foraging', 'forage', Math.PI / 2); follow('moose')`);
   await sleep(600);
+  await glasses(true);
   await look(true);
   await until(`document.querySelectorAll('.idn-choices button').length > 0`, 'the moose offers a name');
   await sleep(500);
@@ -121,14 +127,16 @@ async function main() {
   await shot('1-easy-moose-inked');
   check('the moose is in the logbook', (await level('moose')) === 'found');
   await look(false);
+  await glasses(false);
 
   // 2. Hard: a brown thrush, side on, then left open, then worked out in the logbook.
   // Early spring, before the leaves shade the ground.
   await day(6);
   await bring('hermit_thrush', 'sugarbush', 9);
-  await inTheOpen(6.4);
+  await inTheOpen(12);
   await cdp.eval(`pose('perched', 'perch', 0.1); follow('hermit_thrush')`);
   await sleep(500);
+  await glasses(true);
   await look(true);
   await until(`document.querySelectorAll('.idn-notes li').length >= 1`, 'a first mark is written down');
   await shot('2-hard-first-mark');
@@ -163,10 +171,12 @@ async function main() {
   check('named at leisure, it is recorded', (await level('hermit_thrush')) === 'found');
   await cdp.eval(`canopy.hud.logbook.close(); canopy.hud.hidePause()`);
 
+  await glasses(false);
+
   // 3. A mistake: too quick with a chickadee.
   await day(20);
   await bring('boreal_chickadee', 'bog', 11);
-  await inTheOpen(13);
+  await inTheOpen(8);
   await cdp.eval(`pose('perched', 'perch', Math.PI); follow('boreal_chickadee')`);
   await sleep(400);
   await look(true);
@@ -183,7 +193,8 @@ async function main() {
   await sleep(500);
   await shot('3-mistake-pencilled');
   check('a wrong name waits in pencil', (await level('black_capped_chickadee')) === 'unknown' && (await cdp.eval(`canopy.hud.expedition.sightings.get('boreal_chickadee').guess`)) === 'black_capped_chickadee');
-  await cdp.eval(`(() => { const s = canopy.scene, a = s.fauna.brain.animals.find((x) => x.key === star), p = s.player.position; s.player.teleport(a.x + (p.x - a.x) * 0.5, a.z + (p.z - a.z) * 0.5); pose('perched', 'perch', 0.9); })()`);
+  await cdp.eval(`(() => { const s = canopy.scene, a = s.fauna.brain.animals.find((x) => x.key === star), p = s.player.position; s.player.teleport(a.x + (p.x - a.x) * 0.8, a.z + (p.z - a.z) * 0.8); pose('perched', 'perch', 0.9); })()`);
+  await glasses(true);
   await look(true);
   await until(`!!document.querySelector('.idn-margin')`, 'the notes argue back');
   await sleep(600);
@@ -198,6 +209,8 @@ async function main() {
   await shot('3-mistake-put-right');
   check('put right, it is recorded', (await level('boreal_chickadee')) === 'found' && /black-capped/.test(await cdp.eval(`document.querySelector('.lb-dates')?.textContent ?? ''`)));
   await cdp.eval(`canopy.hud.logbook.close(); canopy.hud.hidePause()`);
+
+  await glasses(false);
 
   // 4. By ear alone.
   await cdp.eval(`canopy.hud.expedition.tools.add('ear')`);

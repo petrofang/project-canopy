@@ -5,6 +5,7 @@
  */
 import type { Season } from '../sim/Types';
 import { leaksName } from './Hints';
+import { smallestMark, type Seeing } from './Optics';
 import { HABITATS, type FaunaRecord, type HabitatId, type Means, type Observation } from './types';
 
 export type View = 'front' | 'side' | 'back' | 'above' | 'below';
@@ -54,8 +55,8 @@ export type Stranger = Omit<Kind, 'idTips' | 'call'> & { marks: FieldMark[] };
 /** The circumstances of one glance. */
 export interface Look {
   distanceM: number;
-  /** 1 for the bare eye. */
-  magnification: number;
+  /** By eye, or what the field glasses are worth just now. */
+  seeing: Seeing;
   /** 0 pitch dark – 1 daylight. */
   light: number;
   /** Height of the observer above the animal (radians); negative when looking up. */
@@ -71,11 +72,11 @@ export interface Look {
   form?: Form;
 }
 
-/** Smallest feature (radians, after magnification) that can be made out: about four pixels on a small screen, so that nothing is noted which the player could not see too. */
-const ACUITY = 0.0065;
 /** Light needed to be sure of a colour, and of a shape. */
 const COLOUR_LIGHT = 0.3;
 const SHAPE_LIGHT = 0.09;
+/** Below this the eye sees no colour at all, however near. */
+export const COLOUR_BLIND = 0.2;
 const COLOUR = /\b(red|reddish|rust\w*|orange|yellow\w*|green\w*|blue\w*|purple|pink\w*|brown\w*|tawny|cinnamon|chestnut|buff\w*|golden\w*|bronze|maroon|gr[ae]y\w*|cream\w*|slate\w*|tan|amber|silver\w*)\b/i;
 
 const VOICES = new Set(['singing', 'calling', 'drumming', 'heard']);
@@ -153,11 +154,12 @@ export function clarity(m: FieldMark, look: Look, kind: Pick<Kind, 'group' | 'id
     const seen = viewsOf(look, kind.group);
     if (!m.seenFrom.some((v) => seen.has(v))) return 0;
   }
-  const angle = (m.sizeCm / 100 / Math.max(0.3, look.distanceM)) * look.magnification;
-  const plain = angle / ACUITY;
+  const plain = m.sizeCm / 100 / smallestMark(Math.max(0.3, look.distanceM), look.seeing);
   // Its own light shows best in the dark.
   if (canonPart(m.part) === 'light') return look.light < 0.6 ? Math.max(plain, 1.2) : 0;
-  const need = COLOUR.test(m.text) ? COLOUR_LIGHT : SHAPE_LIGHT;
+  const colour = COLOUR.test(m.text);
+  if (colour && look.light < COLOUR_BLIND) return 0;
+  const need = colour ? COLOUR_LIGHT : SHAPE_LIGHT;
   const lit = plain * Math.min(1, (look.light / need) ** 1.5);
   return lit >= 1 ? lit : 0;
 }
