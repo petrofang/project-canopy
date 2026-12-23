@@ -121,6 +121,12 @@ describe('hints', () => {
     expect(e.habitats).toContain('spruce_fir');
     expect(e.seasons).toContain('spring');
   });
+
+  it('speaks of the place and hour the player is in', () => {
+    const log = book();
+    const [top] = log.hints({ habitat: 'hemlock_ravine', season: 'summer', hour: 19, group: 'bird' });
+    expect(top.text).toMatch(/at dusk in the hemlock ravine/);
+  });
 });
 
 describe('cases', () => {

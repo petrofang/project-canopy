@@ -4,7 +4,7 @@
  */
 import type { Season } from '../sim/Types';
 import { GROUPS, HABITAT_LABEL, joinWords, type CatalogueEntry, type EntryGroup } from './Catalogue';
-import { hintFor } from './Hints';
+import { hintFor, type HintContext } from './Hints';
 import { HABITATS, type DayPart, type EvidenceRecord, type HabitatId, type Observation, type SubjectKind } from './types';
 
 export * from './Catalogue';
@@ -438,8 +438,8 @@ export class Logbook {
   }
 
   /** Where and when to look for an entry, without naming it. */
-  hint(e: CatalogueEntry): string {
-    return hintFor(e);
+  hint(e: CatalogueEntry, now?: HintContext): string {
+    return hintFor(e, now);
   }
 
   /** Hints for undiscovered entries, those that could be met here and now first. */
@@ -457,17 +457,18 @@ export class Logbook {
         return { e, i, score, now: living && here && season && hour };
       })
       .sort(byScore);
-    // Spread the suggestions over different groups before repeating one.
-    const taken = new Map<EntryGroup, number>();
-    for (const s of scored) {
-      const n = taken.get(s.e.group) ?? 0;
-      taken.set(s.e.group, n + 1);
-      s.score -= n * 0.8;
-    }
+    // Spread the suggestions over plants, animals and different groups before repeating one.
+    const taken = new Map<string, number>();
+    const again = (what: string) => {
+      const n = taken.get(what) ?? 0;
+      taken.set(what, n + 1);
+      return n;
+    };
+    for (const s of scored) s.score -= again(s.e.group) * 0.8 + Math.min(2, again(s.e.kind)) * 0.9;
     return scored
       .sort(byScore)
       .slice(0, q.limit ?? 3)
-      .map((s) => ({ key: s.e.key, kind: s.e.kind, group: s.e.group, text: this.hint(s.e), now: s.now }));
+      .map((s) => ({ key: s.e.key, kind: s.e.kind, group: s.e.group, text: this.hint(s.e, { habitat: q.habitat, season: q.season, part }), now: s.now }));
   }
 
   /** The latest records, newest first. */
