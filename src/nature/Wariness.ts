@@ -80,9 +80,9 @@ const TABLE: Record<string, Row> = {
   river_otter: { flight: 38, shows: 0.5, sight: 45, hearing: 60, scent: 70, eyes: 'both', settles: 0.25, tames: 0.6, alarm: 'splash', source: 'thresholds' },
   // Weak eyes; it works by nose and ear, and slaps the water at a wrong note in either.
   american_beaver: { flight: 32, sight: 26, hearing: 55, scent: 95, eyes: 'night', settles: 0.25, tames: 0.65, alarm: 'call', source: 'thresholds' },
-  snowshoe_hare: { flight: 8, shows: 0.8, sight: 38, hearing: 65, scent: 30, eyes: 'both', settles: 0.3, tames: 0.5, holds: true, alarm: 'none', source: 'thresholds' },
+  snowshoe_hare: { flight: 8, shows: 0.5, sight: 38, hearing: 65, scent: 30, eyes: 'both', settles: 0.3, tames: 0.5, holds: true, alarm: 'none', source: 'thresholds' },
   // Quills instead of caution, and it hardly sees past its own nose.
-  porcupine: { flight: 5, shows: 0.6, sight: 9, hearing: 14, scent: 16, eyes: 'night', settles: 0.7, tames: 0.8, alarm: 'none', source: 'fear' },
+  porcupine: { flight: 5, shows: 0.12, sight: 9, hearing: 14, scent: 16, eyes: 'night', settles: 0.7, tames: 0.8, alarm: 'none', source: 'fear' },
   red_squirrel: { flight: 8, sight: 32, hearing: 34, scent: 5, eyes: 'day', settles: 0.55, tames: 0.8, sentinel: true, alarm: 'call', source: 'chatter' },
   eastern_chipmunk: { flight: 6, sight: 22, hearing: 26, scent: 4, eyes: 'day', settles: 0.5, tames: 0.85, sentinel: true, alarm: 'call', source: 'eavesdrop' },
   little_brown_bat: { flight: 2, sight: 3, hearing: 8, scent: 0, eyes: 'night', settles: 1, tames: 0, alarm: 'none', source: 'fear' },
@@ -112,6 +112,26 @@ const TABLE: Record<string, Row> = {
   boreal_chickadee: songbird(3.2, { sight: 20, settles: 0.7, tames: 0.9, sentinel: true, alarm: 'call' }),
   canada_jay: songbird(2.8, { sight: 45, settles: 0.85, tames: 0.95, sentinel: true, alarm: 'call', source: 'birds' }),
   blue_jay: songbird(17, { sight: 60, hearing: 50, settles: 0.5, sentinel: true, alarm: 'call', source: 'birds' }),
+  american_robin: songbird(10, { sight: 32, settles: 0.5, sentinel: true, alarm: 'call', source: 'birds', seasons: nesting }),
+  // Shot at for generations, and it has not forgotten.
+  american_crow: { flight: 48, sight: 150, hearing: 60, scent: 0, eyes: 'day', settles: 0.5, tames: 0.3, sentinel: true, alarm: 'call', source: 'birds' },
+  white_breasted_nuthatch: songbird(4.5, { settles: 0.65, tames: 0.85, sentinel: true, alarm: 'call' }),
+  red_breasted_nuthatch: songbird(3, { settles: 0.7, tames: 0.9, sentinel: true, alarm: 'call' }),
+  mourning_dove: songbird(15, { sight: 40, alarm: 'wings', source: 'birds' }),
+  red_tailed_hawk: { flight: 65, sight: 180, hearing: 50, scent: 0, eyes: 'day', settles: 0.35, tames: 0.3, shows: 0.7, alarm: 'call', source: 'thresholds' },
+  bald_eagle: { flight: 130, sight: 260, hearing: 60, scent: 0, eyes: 'day', settles: 0.2, tames: 0.2, alarm: 'none', source: 'thresholds' },
+  great_horned_owl: { flight: 24, sight: 90, hearing: 110, scent: 0, eyes: 'night', settles: 0.3, tames: 0.5, shows: 0.5, alarm: 'none', source: 'owls' },
+  northern_saw_whet_owl: { flight: 3, sight: 20, hearing: 60, scent: 0, eyes: 'night', settles: 0.6, tames: 0.9, alarm: 'none', source: 'owls' },
+  mallard: { flight: 40, sight: 90, hearing: 55, scent: 0, eyes: 'both', settles: 0.32, tames: 0.6, alarm: 'call', source: 'waders' },
+  canada_goose: { flight: 42, sight: 120, hearing: 60, scent: 0, eyes: 'both', settles: 0.35, tames: 0.6, alarm: 'call', seasons: { spring: 0.6 }, source: 'waders' },
+  coyote: { flight: 95, shows: 0.3, sight: 140, hearing: 150, scent: 200, eyes: 'night', settles: 0.12, tames: 0.3, alarm: 'none', source: 'thresholds' },
+  eastern_gray_squirrel: { flight: 11, sight: 40, hearing: 38, scent: 6, eyes: 'day', settles: 0.5, tames: 0.85, sentinel: true, alarm: 'call', source: 'chatter' },
+  // Never far from the burrow, and off down it with a whistle.
+  woodchuck: { flight: 30, sight: 80, hearing: 60, scent: 20, eyes: 'day', settles: 0.3, tames: 0.6, alarm: 'call', source: 'thresholds' },
+  raccoon: { flight: 20, sight: 28, hearing: 60, scent: 50, eyes: 'night', settles: 0.35, tames: 0.7, alarm: 'none', source: 'thresholds' },
+  // It has little to fear, and knows it.
+  striped_skunk: { flight: 6, sight: 9, hearing: 22, scent: 30, eyes: 'night', settles: 0.7, tames: 0.8, alarm: 'none', source: 'fear' },
+  painted_turtle: { flight: 13, sight: 34, hearing: 6, scent: 0, eyes: 'day', settles: 0.5, tames: 0.6, alarm: 'splash', source: 'fear' },
   dark_eyed_junco: songbird(8, { settles: 0.5 }),
   white_throated_sparrow: songbird(8, { settles: 0.48 }),
 };

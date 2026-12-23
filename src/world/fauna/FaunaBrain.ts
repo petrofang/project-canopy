@@ -173,28 +173,28 @@ const TAU = Math.PI * 2;
 const EDGE = 785;
 /** Nearest and usual farthest (m) for creatures that only count when walked up to. */
 const MIN_SPAWN = 12;
-const TARGET = 18;
-const CEILING = 24;
+const TARGET = 21;
+const CEILING = 27;
 /** Families or loners among the cast that are large or range far, and are met at natural distances. */
 const FAR_PLACES = 4;
 /** A body smaller than this share of its distance is a speck nobody would see arrive. */
 const SPECK = 1 / 260;
 /** Share of the living cast each broad kind may fill, so no walk is all sparrows. */
-const KIND_LIMIT = { bird: 11, mammal: 9, cold: 6, small: 7 } as const;
+const KIND_LIMIT = { bird: 12, mammal: 9, cold: 8, small: 7 } as const;
 /** Farther than this in one step (m) and the player has been set down somewhere new. */
 const JUMP = 60;
 const STREAMSIDE: ReadonlySet<HabitatId> = new Set(['stream', 'beaver_pond', 'vernal_pool']);
 /** Animals whose recorded call is an alarm, never given at ease. */
 const ONLY_ALARM: ReadonlySet<string> = new Set(['white_tailed_deer', 'american_beaver', 'great_blue_heron']);
 /** Animals that vanish down a hole or under a log. */
-const BURROWS = /chipmunk|snake|shrew|vole|mouse|weasel|ermine|skink|woodchuck/;
+const BURROWS = /chipmunk|snake|shrew|vole|mole|mouse|weasel|ermine|skink|woodchuck/;
 /** Animals with something to watch beyond feeding and resting. */
 const HABITS: Record<string, 'stand_and_strike' | 'pounce' | 'plunge' | 'swoop' | 'sky_dance' | 'haul_out'> = {
   great_blue_heron: 'stand_and_strike', red_fox: 'pounce', bobcat: 'pounce', belted_kingfisher: 'plunge', barred_owl: 'swoop', american_woodcock: 'sky_dance', american_beaver: 'haul_out',
 };
 
 /** How far off (m) a species is met. */
-const rangeOf = (t: Traits): number => (t.near >= 80 ? 235 : t.near >= 60 ? 120 : t.near);
+const rangeOf = (t: Traits): number => (t.near >= 80 ? 235 : t.near >= 70 ? 120 : t.near);
 const isFar = (t: Traits): boolean => rangeOf(t) > 100;
 
 type Kind = keyof typeof KIND_LIMIT;
@@ -604,6 +604,8 @@ export class FaunaBrain {
     }
     const habitat = this.world.habitatAt(x, z);
     const dist = Math.hypot(x - ctx.x, z - ctx.z);
+    // Spring brings every frog for a mile to the pools at once.
+    const chorus = ctx.season === 'spring' && STREAMSIDE.has(habitat);
     let total = 0;
     const weights = this.records.map((r) => {
       const t = traitsOf(r);
@@ -612,7 +614,7 @@ export class FaunaBrain {
       // Nothing shy walks in on a commotion.
       const ease = fresh || dist > 110 ? 1 : 0.1 + 0.9 * this.hush.ease(warinessOf(r, t.wary).settles);
       // A creature of one habitat only is thick on the ground where that habitat is.
-      const w = abundance(r, habitat, ctx) * again * ease * warinessOf(r, t.wary).shows * (r.habitats.length === 1 ? 3 : 1) * (bank && t.niche === 'underwater' ? 2 : 1);
+      const w = abundance(r, habitat, ctx) * again * ease * warinessOf(r, t.wary).shows * (r.habitats.length === 1 ? 3 : 1) * (bank && kindOf(r) === 'cold' ? 2 : 1) * (chorus && r.group === 'amphibian' && r.call ? 3 : 1);
       total += w;
       return w;
     });

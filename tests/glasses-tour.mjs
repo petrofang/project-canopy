@@ -14,6 +14,10 @@ const ANIMALS = {
   'moose-120': { id: 'moose', place: 'beaver', distance: 120, light: 'noon' },
   'bird-60': { id: 'wood_thrush', place: 'farm', distance: 60, light: 'noon' },
   'bird-25': { id: 'black_capped_chickadee', place: 'farm', distance: 25, light: 'noon' },
+  'hawk-60': { id: 'red_tailed_hawk', place: 'farm', distance: 60, light: 'noon' },
+  'broadwing-60': { id: 'broad_winged_hawk', place: 'farm', distance: 60, light: 'noon' },
+  'jay-30': { id: 'blue_jay', place: 'farm', distance: 30, light: 'noon' },
+  'robin-20': { id: 'american_robin', place: 'farm', distance: 20, light: 'noon' },
   'heron-90': { id: 'great_blue_heron', place: 'beaver', distance: 90, light: 'dusk' },
 };
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--'));

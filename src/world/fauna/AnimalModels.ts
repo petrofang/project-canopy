@@ -2,17 +2,23 @@ import * as THREE from 'three/webgpu';
 import type { FaunaRecord } from '../../nature/types';
 import type { Season } from '../../sim/Types';
 import { animalMaterials } from './models/AnimalMaterial';
+import { CLINGERS } from './models/clingers';
+import { COLD_AND_SMALL } from './models/coldAndSmall';
+import { COMMON_BIRDS } from './models/commonBirds';
 import { HERPS } from './models/herps';
 import { INVERTEBRATES } from './models/invertebrates';
 import { LARGE_BIRDS } from './models/largeBirds';
 import { MAMMALS } from './models/mammals';
 import type { BuiltModel } from './models/MeshKit';
+import { OWLS } from './models/owls';
 import { POSES, Rig, type AnimalModel, type AnimState, type Pose } from './models/Rig';
+import { SOARERS } from './models/soarers';
 import { SONGBIRDS } from './models/songbirds';
+import { WATERFOWL } from './models/waterfowl';
 
 export type { Pose } from './models/Rig';
 
-const MODELS: Record<string, AnimalModel> = { ...SONGBIRDS, ...LARGE_BIRDS, ...MAMMALS, ...HERPS, ...INVERTEBRATES };
+const MODELS: Record<string, AnimalModel> = { ...SONGBIRDS, ...LARGE_BIRDS, ...MAMMALS, ...HERPS, ...INVERTEBRATES, ...COMMON_BIRDS, ...CLINGERS, ...SOARERS, ...OWLS, ...WATERFOWL, ...COLD_AND_SMALL };
 
 /** Stand-ins, so an unlisted species still appears as something of the right kind. */
 const FALLBACK: Record<FaunaRecord['group'], string> = {
@@ -29,6 +35,9 @@ const modelFor = (record: FaunaRecord): [string, AnimalModel] => {
   const id = MODELS[record.id] ? record.id : FALLBACK[record.group];
   return [id, MODELS[id] ?? SONGBIRDS.veery];
 };
+
+/** False when a species would only appear as a stand-in of the right kind. */
+export const hasOwnModel = (record: FaunaRecord): boolean => record.id in MODELS;
 
 /** Geometry is built once per species and seasonal look and shared by every individual. */
 const built = new Map<string, BuiltModel>();

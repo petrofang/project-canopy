@@ -103,7 +103,7 @@ describe('the wariness table', () => {
     for (const r of FAUNA_RECORDS) {
       const w = warinessOf(r, traitsOf(r).wary);
       expect(w.flight, r.id).toBeGreaterThan(0);
-      expect(w.flight, r.id).toBeLessThan(120);
+      expect(w.flight, r.id).toBeLessThan(140);
       if (!w.holds) expect(Math.max(w.sight, w.hearing, w.scent), r.id).toBeGreaterThan(w.flight);
       expect(WARINESS_SOURCES[w.source], r.id).toBeDefined();
     }

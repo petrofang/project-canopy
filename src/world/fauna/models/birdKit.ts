@@ -23,8 +23,19 @@ export interface BirdSpec {
   bill: { from: [number, number]; to: [number, number]; h: number; w: number; hook?: number; upper: Rgb; lower?: Rgb };
   /** Null when the species places its own eyes. */
   eye: { at: [number, number]; r: number; ring?: Rgb; c?: Paint } | null;
-  tail: { base: [number, number]; dir: number; len: number; w0: number; w1: number; shape: number; n?: number; rows?: number; top: SheetPaint; under: SheetPaint };
-  wing: { span: number; chord: number; kind: 'round' | 'broad' | 'long' | 'point'; root: [number, number]; top: SheetPaint; under: SheetPaint };
+  tail: { base: [number, number]; dir: number; len: number; w0: number; w1: number; shape: number; n?: number; rows?: number; top: SheetPaint; under: SheetPaint; /** Outer feathers get bones of their own, to spread in flight. */ fan?: boolean };
+  wing: {
+    span: number;
+    chord: number;
+    kind: 'round' | 'broad' | 'long' | 'point';
+    root: [number, number];
+    top: SheetPaint;
+    under: SheetPaint;
+    /** Leading and trailing edge at span fraction u, where none of the kinds will do. */
+    outline?: (u: number) => [number, number];
+    /** Length of the separated primary tips and their width at the end (fractions of span and chord). */
+    hand?: [number, number];
+  };
   /** Closed wing lying on the flank: from the wrist (t0) to the tail base (t1), between two angles (fractions of π). */
   fold: { t0: number; t1: number; back: [number, number]; belly: [number, number]; proj: number; rows?: readonly number[]; paint: SheetPaint };
   paint: PaintFn;
@@ -57,6 +68,7 @@ export function buildBird(b: BirdSpec, lengthCm: number): BuiltModel {
   }
   k.bone('jaw', 'head', 0, b.bill.from[1], b.bill.from[0] - b.bill.h);
   k.bone('tail', 'body', 0, b.tail.base[1], b.tail.base[0]);
+  if (b.tail.fan) for (const n of ['tailL', 'tailR']) k.bone(n, 'tail', 0, b.tail.base[1], b.tail.base[0], -b.tail.dir * RAD);
   const [wz, wy] = b.wing.root;
   const pitch = -b.pitch * RAD;
   for (const [n, s] of [['L', 1], ['R', -1]] as const) {
@@ -108,7 +120,12 @@ export function buildBird(b: BirdSpec, lengthCm: number): BuiltModel {
       const drop = 0.3 * width * c * c;
       return [c * width, base[1] - sd * l - cd * drop, base[0] - cd * l + sd * drop];
     },
-    'tail',
+    b.tail.fan
+      ? (_u, v) => {
+          const c = v * 2 - 1;
+          return [['tail', 1 - Math.abs(c)], [c > 0 ? 'tailL' : 'tailR', Math.abs(c)]];
+        }
+      : 'tail',
     [0, cd, -sd],
     b.tail.top,
     b.tail.under,
@@ -153,7 +170,7 @@ const WING_SHAPES: Record<BirdSpec['wing']['kind'], (u: number) => [number, numb
 
 function openWing(k: MeshKit, b: BirdSpec, s: number, n: string): void {
   const { span, chord, kind, root, top, under } = b.wing;
-  const shape = WING_SHAPES[kind];
+  const shape = b.wing.outline ?? WING_SHAPES[kind];
   const fingers = kind === 'broad' || kind === 'long';
   const reach = fingers ? 0.8 : 1;
   const ca = Math.cos(b.pitch * RAD);
@@ -175,18 +192,19 @@ function openWing(k: MeshKit, b: BirdSpec, s: number, n: string): void {
   k.sheet(5, 2, (u, v) => point(u * reach, v), (u) => weights(u * reach), [0, ca, -sa], (u, v, p) => top(u * reach, v, p), (u, v, p) => under(u * reach, v, p), (u, v) => [v * 1.1, u * 2.4]);
   if (!fingers) return;
   // Separated primary tips of soaring birds.
+  const [reachOut, tipWidth] = b.wing.hand ?? [kind === 'long' ? 0.27 : 0.23, 0.105];
   const [le, te] = shape(0.8);
   for (let i = 0; i < 5; i++) {
     const v0 = (i + 0.04) / 5;
     const v1 = (i + 0.96) / 5;
-    const len = [0.86, 1, 0.98, 0.86, 0.68][i] * (kind === 'long' ? 0.27 : 0.23);
+    const len = [0.86, 1, 0.98, 0.86, 0.68][i] * reachOut;
     const back = [0.1, 0.02, -0.1, -0.24, -0.4][i];
     k.sheet(
       1,
       1,
       (u, v) => {
         const root0 = (le + (te - le) * (v0 + (v1 - v0) * v)) * chord;
-        const narrow = (v - 0.5) * (te - le) * chord * 0.105;
+        const narrow = (v - 0.5) * (te - le) * chord * tipWidth;
         const z = u === 0 ? root0 : (le + (te - le) * (v0 + v1) * 0.5) * chord + narrow + back * u * chord * 0.5;
         return place(0.045 + span * (0.775 + len * u), 0.004 + 0.012 * u * u, z);
       },
@@ -238,7 +256,19 @@ export interface BirdMotion {
   /** Climbs trunks: the perch is a vertical bark surface in front of the bird. */
   clings?: boolean;
   trailLegs?: boolean;
+  /** How far behind the hips the feet are carried in flight (body lengths). */
+  trail?: number;
   still?: boolean;
+  /** Clings head down, belly to the bark, as nuthatches do; drawn with the bark behind it. */
+  headDown?: boolean;
+  /** Tilt of the face when perched, where it differs from the body's (degrees). */
+  facePitch?: number;
+  /** How far the wings are held above level (radians), at the shoulder and again at the wrist. */
+  raise?: [number, number];
+  /** Bend of neck and head (radians) that carries them stretched out in flight. */
+  stretch?: [number, number];
+  /** Spread of the outer tail feathers in flight (radians). */
+  fan?: number;
 }
 
 /** Bursts of rapid blows against bark, head cocked back in between. */
@@ -249,6 +279,9 @@ function hammer(time: number, seed: number): number {
 export function birdAnimator(m: BirdMotion): Animator {
   const pitch = m.pitch * RAD;
   const glide = m.glide ?? 0;
+  const face = (m.facePitch ?? m.pitch) * RAD;
+  const [raise, raiseTip] = m.raise ?? [0.1, 0.03];
+  const [reachNeck, reachHead] = m.stretch ?? [0, 0];
   const [fb, fn, fh] = m.forage;
   return (r, s) => {
     const { w, time, seed } = s;
@@ -264,8 +297,8 @@ export function birdAnimator(m: BirdMotion): Animator {
     const cycle = Math.sin(time * (0.8 + glide) + seed * 9);
     const beat = glide >= 1 ? ramp(0.82, 1, cycle) * 0.8 : glide > 0 ? ramp(glide * 2 - 1.25, glide * 2 - 0.75, cycle) : 1;
     const f = time * m.hz * Math.PI * 2 + seed * 20;
-    const flap = Math.sin(f) * m.amp * beat + 0.1;
-    const wrist = Math.sin(f - 0.9) * m.amp * 0.55 * beat + 0.03;
+    const flap = Math.sin(f) * m.amp * beat + raise;
+    const wrist = Math.sin(f - 0.9) * m.amp * 0.55 * beat + raiseTip;
     for (const [n, side] of [['L', 1], ['R', -1]] as const) {
       r.scale(`w${n}1`, fly);
       r.scale(`fold${n}`, rest);
@@ -278,6 +311,7 @@ export function birdAnimator(m: BirdMotion): Animator {
     const hop = m.hop ? Math.sin((s.phase - Math.floor(s.phase)) * Math.PI) * 0.16 * moving : Math.abs(Math.sin(s.phase * Math.PI * 2)) * 0.012 * moving;
     const float = Math.sin(time * 3 + seed) * 0.004 * w.swim - (m.draft ?? 0) * w.swim;
     r.move('root', 0, hop * rest + float - Math.sin(f) * 0.02 * beat * fly, 0);
+    if (m.headDown) r.rot('root', 0, Math.PI * rest);
     const breath = Math.sin(time * (m.still ? 1.6 : 4) + seed * 5) * 0.008;
     const strike = m.clings ? w.forage * hammer(time, seed) : 0;
     r.rot('body', pitch * fly + fb * down + breath * rest - sing * 0.12 - (m.clings ? 0 : w.alert * 0.12) + strike * 0.12, look * 0.08 * rest);
@@ -286,16 +320,16 @@ export function birdAnimator(m: BirdMotion): Animator {
       const each = 1 / m.neckBones;
       for (let i = 0; i < m.neckBones; i++) {
         // In flight a long neck folds back into an S.
-        const tuck = [-1.0, -0.9, 0.9, 1.0, 0.4][i] ?? 0;
+        const tuck = m.stretch ? reachNeck * each : ([-1.0, -0.9, 0.9, 1.0, 0.4][i] ?? 0);
         r.rot(`neck${i}`, fn * down * each + tuck * fly + bob * each - w.alert * 0.05, look * 0.12 * (w.idle + w.alert));
       }
-      r.rot('head', fh * down - (pitch + 0.4) * fly, look * 0.5 * (w.idle + w.alert));
+      r.rot('head', fh * down - (m.stretch ? -reachHead : pitch + 0.4) * fly, look * 0.5 * (w.idle + w.alert));
     } else {
-      const level = -pitch * fly;
-      r.rot('neck', level * 0.45 + fn * down + bob - sing * 0.12 + strike * 0.25, look * 0.4 * rest * (1 - w.forage));
+      const level = -face * fly;
+      r.rot('neck', level * 0.45 + reachNeck * fly + fn * down + bob - sing * 0.12 + strike * 0.25, look * 0.4 * rest * (1 - w.forage));
       r.rot(
         'head',
-        level * 0.5 + fh * down - bob - sing * (0.28 + quaver * 0.1) + strike * 0.3 + lookUp * 0.12 * rest,
+        level * 0.5 + reachHead * fly + fh * down - bob - sing * (0.28 + quaver * 0.1) + strike * 0.3 + lookUp * 0.12 * rest,
         look * (m.still ? 0.9 : 0.55) * rest * (1 - w.forage * 0.6),
         look * lookUp * 0.2 * rest,
       );
@@ -305,14 +339,19 @@ export function birdAnimator(m: BirdMotion): Animator {
     const flick = m.tail === 'flick' ? pulse(time, seed, 4.5, 0.22) : m.tail === 'pump' ? 0.5 + 0.5 * Math.sin(time * 5) : 0;
     r.rot('tail', flick * 0.45 * rest - strike * 0.05);
 
+    if (m.fan) {
+      r.rot('tailL', 0, -m.fan * fly);
+      r.rot('tailR', 0, m.fan * fly);
+    }
+
     for (const [n, off] of [['L', 0], ['R', 0.5]] as const) {
       const [swing, lift] = gait(s.phase + (m.hop ? 0 : off), 0.55);
       const step = m.hop ? 0 : moving;
       const kick = w.swim * Math.sin(time * 5 + off * Math.PI * 2) * 0.5;
       r.rot(`leg${n}1`, -swing * 0.5 * step - lift * 0.35 * step + (m.trailLegs ? 1.45 : 0.9) * fly + kick);
-      r.rot(`leg${n}2`, lift * 1.1 * step + (m.trailLegs ? 0.05 : -1.2) * fly);
+      r.rot(`leg${n}2`, lift * 1.1 * step + (m.trail ? 1.15 : m.trailLegs ? 0.05 : -1.2) * fly);
       r.scale(`leg${n}1`, m.trailLegs ? 1 : 1 - 0.75 * fly);
-      r.move(`leg${n}1`, 0, 0.03 * fly, 0);
+      r.move(`leg${n}1`, 0, 0.03 * fly, -(m.trail ?? 0) * fly);
     }
   };
 }
