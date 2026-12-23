@@ -13,7 +13,7 @@ interface Build extends Pick<QuadSpec, 'st' | 'paint' | 'mounds' | 'tail' | 'ear
   legTop: number;
 }
 
-const mustelid = (b: Build): QuadSpec => {
+export const mustelid = (b: Build): QuadSpec => {
   const paint: PaintFn = (p) => fur(mixRgb(b.leg, b.coat, ramp(b.legTop * 0.3, b.legTop * 0.9, p.y)));
   return {
     ref: 100,

@@ -1,11 +1,12 @@
 /** Field sketches of birds: one outline per build, plumage laid over it from a description of each species' marks. */
 import type { FaunaRecord } from '../../../nature/types';
+import { finishSongbird, NEIGHBOUR_BIRDS, NEIGHBOUR_PLUMAGE } from './neighbourBirds';
 import { INK, dark, light, luma, mix, type P, type Pen, type Pt } from './pen';
 
 export type BirdPlan = 'songbird' | 'owl' | 'woodpecker' | 'heron' | 'duck' | 'gamebird' | 'hawk';
 
 /** What tells one small bird from another. Colours left out fall back to the record's own. */
-interface Plumage {
+export interface Plumage {
   crown?: string;
   /** Pale and dark stripes along the crown. */
   crownStripes?: [string, string];
@@ -83,7 +84,7 @@ function plumageFromText(r: FaunaRecord): Plumage {
   };
 }
 
-function feather(pen: Pen, base: Pt, tip: Pt, w: number, color: string, line = 0.8): void {
+export function feather(pen: Pen, base: Pt, tip: Pt, w: number, color: string, line = 0.8): void {
   const dx = tip[0] - base[0];
   const dy = tip[1] - base[1];
   const l = Math.hypot(dx, dy) || 1;
@@ -133,7 +134,7 @@ function toes(pen: Pen, x: number, y: number, s: number, color: string): void {
 
 function songbird(pen: Pen, r: FaunaRecord): void {
   const main = r.colors.main;
-  const p: Plumage = PLUMAGE[r.id] ?? plumageFromText(r);
+  const p: Plumage = PLUMAGE[r.id] ?? NEIGHBOUR_PLUMAGE[r.id] ?? plumageFromText(r);
   const belly = p.belly ?? light(r.colors.second, 0.15);
   const breast = p.breast ?? belly;
   const hs = p.head ?? 1;
@@ -297,6 +298,7 @@ function songbird(pen: Pen, r: FaunaRecord): void {
     }
     pen.eye(ex, ey, 5.4);
   });
+  finishSongbird(pen, r.id);
 }
 
 function woodpecker(pen: Pen, r: FaunaRecord): void {
@@ -734,10 +736,10 @@ export function birdPlan(r: FaunaRecord): BirdPlan {
   if (/heron|egret|bittern/.test(t)) return 'heron';
   if (/duck|merganser|mallard|goose|loon|teal|grebe/.test(t)) return 'duck';
   if (/grouse|turkey|woodcock|snipe|partridge|quail/.test(t)) return 'gamebird';
-  if (/hawk|falcon|eagle|osprey|kestrel|harrier|merlin/.test(t)) return 'hawk';
+  if (/hawk|falcon|eagle|osprey|kestrel|harrier|merlin|vulture/.test(t)) return 'hawk';
   return 'songbird';
 }
 
 export function drawBird(pen: Pen, r: FaunaRecord): void {
-  DRAW[birdPlan(r)](pen, r);
+  (NEIGHBOUR_BIRDS[r.id] ?? DRAW[birdPlan(r)])(pen, r);
 }

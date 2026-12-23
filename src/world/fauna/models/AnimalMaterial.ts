@@ -112,7 +112,9 @@ export function animalMaterials(): AnimalMaterials {
   // Dark pelts would sink into flat silhouettes under trees. Raising only the indirect light they return, most
   // along the back, models them in shade, leaves sunlit coats alone and still goes dark at night.
   const dark = smoothstep(0.03, 0.22, n.color.dot(vec3(0.3, 0.55, 0.15))).oneMinus();
-  body.aoNode = sky.mul(2).add(halo.mul(1.1)).add(sheen.mul(0.35)).mul(dark).add(1);
+  // Sunlit ground lights bellies and the undersides of wings, which is how a soaring hawk shows its pattern.
+  const under = smoothstep(-0.1, -0.9, normalWorld.y);
+  body.aoNode = sky.mul(2).add(halo.mul(1.1)).add(sheen.mul(0.35)).mul(dark).add(under.mul(1.8)).add(1.35);
   body.roughnessNode = float(0.96).sub(gloss.mul(0.88)).sub(sheen.mul(0.22));
 
   const glass = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false });
