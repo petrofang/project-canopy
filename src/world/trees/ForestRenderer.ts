@@ -2,12 +2,17 @@ import * as THREE from 'three/webgpu';
 import { TREE_RECORDS } from '../../sim/TreeSpecies';
 import { makeInstanced, rnd } from '../FoliageRenderer';
 import { FALL_Z, HALF_EXTENT, fbm, type TerrainMesh } from '../TerrainMesh';
+import { SHADOW_LAYER, uploadInstances, type ViewDetail } from '../ViewDetail';
 import { TreeGrowth, type TreeEnv, type TreeForm } from './TreeGrower';
 import { barkGeometry, farGeometry, leafGeometry } from './TreeMesher';
-import { speciesLooks } from './TreeMaterials';
+import { speciesLooks, type SpeciesLook } from './TreeMaterials';
 
 /** Grown templates per species; instances vary by rotation, scale and tint. */
 const VARIANTS = 2;
+/** Mid-distance trees and shadows keep one leaf site in this many, enlarged to fill the crown. */
+const MID_STRIDE = 3;
+/** Metres a tree must cross a detail boundary by before it swaps back. */
+const HYSTERESIS = 3;
 const FOREST_ENV: TreeEnv = { openness: 0.15, lightX: 0, lightZ: 0, neighbors: [] };
 
 export interface SiteInfo {
@@ -65,21 +70,49 @@ export function siteScore(id: string, s: SiteInfo): number {
 interface Template {
   bark: THREE.BufferGeometry;
   leaves: THREE.BufferGeometry;
+  midBark: THREE.BufferGeometry;
+  midLeaves: THREE.BufferGeometry;
   far: THREE.BufferGeometry;
+  height: number;
+}
+
+type Tier = 0 | 1 | 2;
+
+interface VariantMeshes {
+  /** Every branch and leaf up close, a thinned version further out, then a single silhouette. */
+  tiers: [THREE.InstancedMesh[], THREE.InstancedMesh[], THREE.InstancedMesh[]];
+  /** Thinned tree drawn only into the shadow map. */
+  shadow: THREE.InstancedMesh[];
+  height: number;
+}
+
+interface ForestTree {
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
+  variant: number;
+  matrix: Float32Array;
+  tint: THREE.Color;
+  tier: Tier;
+  /** Personal multiplier on the detail distances, so trees never swap in a visible ring. */
+  swap: number;
 }
 
 interface SpeciesBatch {
   id: string;
-  /** Per variant: near bark, near leaves, far silhouette. */
-  meshes: Array<{ bark: THREE.InstancedMesh; leaves: THREE.InstancedMesh; far: THREE.InstancedMesh }>;
-  trees: Array<{ x: number; z: number; variant: number; matrix: Float32Array; tint: THREE.Color }>;
+  look: SpeciesLook;
+  meshes: VariantMeshes[];
+  trees: ForestTree[];
 }
 
 /** Native forest surrounding the valley, zoned by species habitat, with distance-based detail. */
 export class ForestRenderer {
   readonly group = new THREE.Group();
   readonly batches: SpeciesBatch[] = [];
-  /** Distance (m) within which trees render with full branches and leaves. */
+  /** Distance (m) within which trees keep every branch and leaf card. */
+  nearDistance = 50;
+  /** Distance (m) beyond which trees become silhouettes. */
   lodDistance = 170;
 
   constructor(terrain: TerrainMesh, surfaceAt: (x: number, z: number) => number, extent: number, count: number) {
@@ -87,7 +120,7 @@ export class ForestRenderer {
     const ids = TREE_RECORDS.map((r) => r.id);
     const byId = new Map<string, SpeciesBatch>();
     for (const id of ids) {
-      const b: SpeciesBatch = { id, meshes: [], trees: [] };
+      const b: SpeciesBatch = { id, look: looks.get(id)!, meshes: [], trees: [] };
       byId.set(id, b);
       this.batches.push(b);
     }
@@ -144,7 +177,17 @@ export class ForestRenderer {
       q.setFromAxisAngle(up, rnd(s.i + 7) * 6.28);
       m.compose(new THREE.Vector3(s.x, s.y, s.z), q, new THREE.Vector3(scale, scale * (0.92 + rnd(s.i + 17) * 0.16), scale));
       const tint = new THREE.Color().setRGB(0.88 + rnd(s.i) * 0.24, 0.88 + rnd(s.i + 1) * 0.24, 0.88 + rnd(s.i + 2) * 0.2);
-      batch.trees.push({ x: s.x, z: s.z, variant: Math.floor(rnd(s.i + 23) * VARIANTS), matrix: new Float32Array(m.elements), tint });
+      batch.trees.push({
+        x: s.x,
+        y: s.y,
+        z: s.z,
+        scale,
+        variant: Math.floor(rnd(s.i + 23) * VARIANTS),
+        matrix: new Float32Array(m.elements),
+        tint,
+        tier: 2,
+        swap: 0.88 + rnd(s.i + 29) * 0.24,
+      });
     }
 
     // Grow the templates for species that actually occur, then build their instanced meshes.
@@ -155,13 +198,19 @@ export class ForestRenderer {
       for (let v = 0; v < VARIANTS; v++) {
         const t = growTemplate(look.record.form as TreeForm, b.id.length * 101 + v * 7, conifer, look.barkColor);
         const cap = b.trees.filter((tr) => tr.variant === v).length;
-        const bark = makeInstanced(t.bark, look.bark, cap);
-        const leaves = makeInstanced(t.leaves, look.leaves, cap);
-        const far = makeInstanced(t.far, look.far, cap);
-        bark.castShadow = leaves.castShadow = true;
-        bark.receiveShadow = leaves.receiveShadow = far.receiveShadow = true;
-        this.group.add(bark, leaves, far);
-        b.meshes.push({ bark, leaves, far });
+        const tiers: VariantMeshes['tiers'] = [
+          [makeInstanced(t.bark, look.bark, cap), makeInstanced(t.leaves, look.leaves, cap)],
+          [makeInstanced(t.midBark, look.bark, cap), makeInstanced(t.midLeaves, look.leaves, cap)],
+          [makeInstanced(t.far, look.far, cap)],
+        ];
+        const shadow = [makeInstanced(t.midBark, look.bark, cap), makeInstanced(t.midLeaves, look.leaves, cap)];
+        for (const mesh of tiers.flat()) mesh.receiveShadow = true;
+        for (const mesh of shadow) {
+          mesh.castShadow = true;
+          mesh.layers.set(SHADOW_LAYER);
+        }
+        this.group.add(...tiers.flat(), ...shadow);
+        b.meshes.push({ tiers, shadow, height: t.height });
       }
     }
   }
@@ -171,37 +220,46 @@ export class ForestRenderer {
     return Object.fromEntries(this.batches.map((b) => [b.id, b.trees.length]));
   }
 
-  /** Reassigns each tree to the detailed or distant mesh by distance from the viewer. */
-  update(viewer: THREE.Vector3): void {
-    const d2 = this.lodDistance * this.lodDistance;
+  /** Swaps distant deciduous crowns between solid and see-through as their leaves fall and return. */
+  applySeason(preview?: 'bare'): void {
     for (const b of this.batches) {
-      if (!b.meshes.length) continue;
-      const near = b.meshes.map(() => 0);
-      const far = b.meshes.map(() => 0);
+      const { far, farBare, leafAmount } = b.look;
+      const material = farBare && (preview === 'bare' || leafAmount.value < 0.65) ? farBare : far;
+      for (const ms of b.meshes) for (const mesh of ms.tiers[2]) mesh.material = material;
+    }
+  }
+
+  /** Chooses which trees to draw from this viewpoint, how detailed each is, and which cast shadows. */
+  update(view: ViewDetail): void {
+    for (const b of this.batches) {
+      const counts = b.meshes.map(() => ({ tiers: [0, 0, 0], shadow: 0 }));
       for (const t of b.trees) {
         const ms = b.meshes[t.variant];
-        const isNear = (t.x - viewer.x) ** 2 + (t.z - viewer.z) ** 2 < d2;
-        if (isNear) {
-          const k = near[t.variant]++;
-          ms.bark.instanceMatrix.array.set(t.matrix, k * 16);
-          ms.leaves.instanceMatrix.array.set(t.matrix, k * 16);
-          t.tint.toArray(ms.bark.instanceColor!.array, k * 3);
-          t.tint.toArray(ms.leaves.instanceColor!.array, k * 3);
-        } else {
-          const k = far[t.variant]++;
-          ms.far.instanceMatrix.array.set(t.matrix, k * 16);
-          t.tint.toArray(ms.far.instanceColor!.array, k * 3);
+        const n = counts[t.variant];
+        const h = ms.height * t.scale;
+        const y = t.y + h / 2;
+        const radius = h * 0.75;
+        if (view.sees(t.x, y, t.z, radius)) {
+          const d = view.distance(t.x, t.z);
+          const near = this.nearDistance * t.swap + (t.tier === 0 ? HYSTERESIS : 0);
+          const mid = this.lodDistance * t.swap + (t.tier <= 1 ? HYSTERESIS : 0);
+          t.tier = d < near ? 0 : d < mid ? 1 : 2;
+          place(ms.tiers[t.tier], n.tiers[t.tier]++, t);
         }
+        if (view.shades(t.x, y, t.z, radius)) place(ms.shadow, n.shadow++, t);
       }
       b.meshes.forEach((ms, v) => {
-        ms.bark.count = ms.leaves.count = near[v];
-        ms.far.count = far[v];
-        for (const mesh of [ms.bark, ms.leaves, ms.far]) {
-          mesh.instanceMatrix.needsUpdate = true;
-          mesh.instanceColor!.needsUpdate = true;
-        }
+        ms.tiers.forEach((meshes, tier) => meshes.forEach((mesh) => uploadInstances(mesh, counts[v].tiers[tier])));
+        for (const mesh of ms.shadow) uploadInstances(mesh, counts[v].shadow);
       });
     }
+  }
+}
+
+function place(meshes: THREE.InstancedMesh[], i: number, t: ForestTree): void {
+  for (const mesh of meshes) {
+    mesh.instanceMatrix.array.set(t.matrix, i * 16);
+    t.tint.toArray(mesh.instanceColor!.array, i * 3);
   }
 }
 
@@ -213,6 +271,9 @@ function growTemplate(form: TreeForm, seed: number, conifer: boolean, barkColor:
   return {
     bark: barkGeometry(sk, conifer ? 0.03 : 0.035, barkColor, seed),
     leaves: leafGeometry(sk, seed),
+    midBark: barkGeometry(sk, conifer ? 0.07 : 0.08, barkColor, seed),
+    midLeaves: leafGeometry(sk, seed, MID_STRIDE),
+    height: sk.height,
     far: farGeometry(sk, conifer, barkColor, seed),
   };
 }

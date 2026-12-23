@@ -52,7 +52,10 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 ### Performance
 
 - **Wind sway** runs on the GPU and is measured from each plant's own base, so tall trees on high ridges move no more than those on the valley floor.
-- **The forest** (about 3,000 trees) shares two grown templates per species. Every half second each tree is assigned to a full-detail mesh (bark tubes and alpha-tested leaf cards) or a distant silhouette by its distance from you, so the whole forest costs about 30 draw calls. Planted trees regrow under a per-frame time budget.
+- **The forest** (about 3,000 trees) shares two grown templates per species. As you turn or walk, each tree in view is assigned to one of three meshes by distance: every branch and leaf, a thinned crown with fewer, larger leaf cards, or a solid silhouette. Trees behind you are skipped. Each tree swaps at its own distance, so detail never changes in a visible ring. Planted trees regrow under a per-frame time budget.
+- **Shadows** come from separate thinned meshes that only the shadow camera sees, limited to what can actually reach the shadow map around you.
+- **Herbs** are drawn in full within about 20 m and in a few triangles beyond that.
+- **`npm run perf`** times real GPU frames from fixed viewpoints. `node tests/perf.mjs --breakdown` switches subsystems off one at a time to show what each costs.
 - **Grass** is scattered only in a disc around you, using fast height lookups from the terrain mesh.
 - **The Quality setting** scales render resolution, shadow detail, grass distance and forest detail distance.
 

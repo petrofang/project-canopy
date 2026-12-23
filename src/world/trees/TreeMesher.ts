@@ -85,9 +85,10 @@ export function barkGeometry(sk: TreeSkeleton, minRadius: number, color: THREE.C
 /**
  * Foliage cards: two crossed quads per leaf site (broadleaf shoots, spruce brush), or a flat
  * spray plus a tilted one (hemlock, fir). Normals bend toward the crown's outside so the
- * canopy shades as a soft volume, darker within.
+ * canopy shades as a soft volume, darker within. `stride` keeps every nth leaf site, enlarged to
+ * cover for the missing ones: the same crown at a fraction of the cost.
  */
-export function leafGeometry(sk: TreeSkeleton, seed: number): THREE.BufferGeometry {
+export function leafGeometry(sk: TreeSkeleton, seed: number, stride = 1): THREE.BufferGeometry {
   const leaves = sk.leaves;
   const pos: number[] = [];
   const nrm: number[] = [];
@@ -127,9 +128,16 @@ export function leafGeometry(sk: TreeSkeleton, seed: number): THREE.BufferGeomet
     idx.push(start, start + 1, start + 2, start + 2, start + 1, start + 3);
   };
 
-  for (const l of leaves) {
+  const grow = Math.sqrt(stride);
+  for (let li = 0; li < leaves.length; li++) {
+    const l = leaves[li];
+    if (li % stride) {
+      // Spend the same random numbers, so the cards that stay look identical at every detail level.
+      for (let k = 0; k < 3; k++) rand();
+      continue;
+    }
     d.set(l.d[0], l.d[1], l.d[2]).normalize();
-    const s = l.s;
+    const s = l.s * grow;
     base.set(l.p[0], l.p[1], l.p[2]).addScaledVector(d, -s * 0.12);
     // Interior foliage is shaded by the outer crown.
     const depth = tmpV(l.p).distanceTo(center) / reach;

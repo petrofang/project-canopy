@@ -195,6 +195,7 @@ export class TreeRenderer {
         mesh.setMatrixAt(0, m);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
+        mesh.frustumCulled = true;
         this.group.add(mesh);
       }
     } else {
@@ -202,6 +203,8 @@ export class TreeRenderer {
       ind.leaves!.geometry.dispose();
       ind.bark.geometry = bark;
       ind.leaves!.geometry = leaves;
+      // The crown grew, so its culling bounds must be measured again.
+      ind.bark.boundingSphere = ind.leaves!.boundingSphere = null;
     }
   }
 

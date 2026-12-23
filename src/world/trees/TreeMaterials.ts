@@ -3,9 +3,7 @@ import {
   attribute,
   clamp,
   float,
-  hash,
   instanceColor,
-  instanceIndex,
   mix,
   mx_noise_float,
   normalViewGeometry,
@@ -18,11 +16,12 @@ import {
   time,
   uniform,
   uv,
+  vec2,
   vec3,
   vertexColor,
 } from 'three/tsl';
 import { TREE_RECORDS, type TreeRecord } from '../../sim/TreeSpecies';
-import { windStrength } from '../FoliageRenderer';
+import { rnd, windStrength } from '../FoliageRenderer';
 import { foliageCanvas, type LeafKind } from './LeafAtlas';
 
 /** Bare twig colour of a leafless deciduous crown seen from afar (warm grey-brown). */
@@ -58,7 +57,10 @@ export interface SpeciesLook {
   leafKind: LeafKind;
   bark: THREE.MeshStandardNodeMaterial;
   leaves: THREE.MeshStandardNodeMaterial;
+  /** Distant silhouette in leaf: solid, so the GPU can reject hidden pixels early. */
   far: THREE.MeshStandardNodeMaterial;
+  /** Distant silhouette while leaves fall and through winter; null for evergreens. */
+  farBare: THREE.MeshStandardNodeMaterial | null;
   barkColor: THREE.Color;
   /** Leaf colours: each card blends from A to B as `leafMix` rises past its own seed. */
   leafA: ColorUniform;
@@ -73,8 +75,10 @@ export interface SpeciesLook {
 /** GPU wind: crowns sway by height² above their own base; leaf cards also flutter. */
 function swayNode(flex: number, flutter = 0) {
   const h = positionGeometry.y.max(0);
-  const phase = hash(instanceIndex).mul(6.283);
-  const gust = sin(time.mul(0.9).add(phase)).mul(0.6).add(sin(time.mul(0.37).add(phase.mul(0.37))).mul(0.4));
+  // Gusts roll across the forest: phase comes from world position, which (unlike the instance index)
+  // stays put when detail changes reshuffle the instances.
+  const phase = positionLocal.x.mul(0.061).add(positionLocal.z.mul(0.047));
+  const gust = sin(time.mul(0.9).sub(phase)).mul(0.6).add(sin(time.mul(0.37).add(phase.mul(0.7))).mul(0.4));
   const sway = gust.mul(windStrength).mul(flex).mul(h.mul(h));
   if (!flutter) return positionLocal.add(vec3(sway, 0, sway.mul(0.6)));
   const seed = attribute('seed', 'float');
@@ -107,6 +111,33 @@ function barkPattern(style: string) {
       // Furrowed / ridged: long vertical ridges.
       return float(0.66).add(smoothstep(-0.35, 0.45, mx_noise_float(p.mul(vec3(10, 1.4, 10)))).mul(0.5));
   }
+}
+
+const HAZE_CELLS = 16;
+let haze: THREE.DataTexture | null = null;
+
+/** Tiling smooth noise, one byte per texel: far cheaper per pixel than evaluating noise in the shader. */
+function hazeTexture(): THREE.DataTexture {
+  if (haze) return haze;
+  const size = HAZE_CELLS * 4;
+  const lattice = Array.from({ length: HAZE_CELLS * HAZE_CELLS }, (_, i) => rnd(i * 3.1 + 5));
+  const at = (x: number, y: number) => lattice[(y % HAZE_CELLS) * HAZE_CELLS + (x % HAZE_CELLS)];
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const data = new Uint8Array(size * size);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const x = Math.floor(i / 4);
+      const y = Math.floor(j / 4);
+      const tx = ease((i % 4) / 4);
+      const n = THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(x, y), at(x + 1, y), tx), THREE.MathUtils.lerp(at(x, y + 1), at(x + 1, y + 1), tx), ease((j % 4) / 4));
+      data[j * size + i] = 255 * (0.5 + (n - 0.5) * 0.65);
+    }
+  }
+  haze = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+  haze.wrapS = haze.wrapT = THREE.RepeatWrapping;
+  haze.minFilter = haze.magFilter = THREE.LinearFilter;
+  haze.needsUpdate = true;
+  return haze;
 }
 
 function buildLook(r: RenderTree): SpeciesLook {
@@ -143,19 +174,23 @@ function buildLook(r: RenderTree): SpeciesLook {
   leaves.normalNode = normalViewGeometry;
   leaves.positionNode = swayNode(conifer ? 0.0007 : 0.0009, conifer ? 0.006 : 0.018);
 
-  // Evergreen silhouettes stay solid, so only deciduous ones pay for alpha testing (no early-z).
-  const far = new THREE.MeshStandardNodeMaterial(r.evergreen ? { roughness: 0.92 } : { roughness: 0.92, alphaTest: 0.5, side: THREE.DoubleSide });
+  const far = new THREE.MeshStandardNodeMaterial({ roughness: 0.92 });
   const leafyAttr = attribute('leafy', 'float');
   far.colorNode = vertexColor().mul(mix(vec3(1, 1, 1), farColor, leafyAttr)).mul(instanceColor);
+  far.positionNode = swayNode(conifer ? 0.0006 : 0.0008);
   // A bare deciduous crown seen from afar is a see-through haze of twigs: dither it away with leaf fall.
   // Coarse (metre-scale) cells so distant crowns thin out without pixel sparkle.
+  let farBare: THREE.MeshStandardNodeMaterial | null = null;
   if (!r.evergreen) {
-    const haze = mx_noise_float(positionGeometry.mul(0.85)).mul(0.5).add(0.5);
-    far.opacityNode = mix(float(1), step(haze, leafAmount.mul(0.62).add(0.38)), leafyAttr);
+    farBare = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, alphaTest: 0.5, side: THREE.DoubleSide });
+    farBare.colorNode = far.colorNode;
+    farBare.positionNode = far.positionNode;
+    const p = positionGeometry;
+    const haze = texture(hazeTexture(), vec2(p.x.add(p.z.mul(0.6)), p.y.add(p.z.mul(0.35))).mul(0.85 / HAZE_CELLS)).r;
+    farBare.opacityNode = mix(float(1), step(haze, leafAmount.mul(0.62).add(0.38)), leafyAttr);
   }
-  far.positionNode = swayNode(conifer ? 0.0006 : 0.0008);
 
-  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, barkColor: new THREE.Color(L.bark), leafA, leafB, leafMix, leafAmount, farColor, colors };
+  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, farBare, barkColor: new THREE.Color(L.bark), leafA, leafB, leafMix, leafAmount, farColor, colors };
 }
 
 let looks: Map<string, SpeciesLook> | null = null;

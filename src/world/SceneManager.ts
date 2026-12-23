@@ -10,6 +10,7 @@ import { Soundscape } from './Soundscape';
 import { HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
 import { WaterSystem } from './WaterSystem';
 import { Waterfall } from './Waterfall';
+import { SHADOW_LAYER, ViewDetail } from './ViewDetail';
 import { WildlifeRenderer } from './WildlifeRenderer';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
@@ -20,10 +21,10 @@ export const DAY_SECONDS = 480;
 const DAWN = 0.25;
 
 export type Quality = 'low' | 'medium' | 'high';
-const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: number; lod: number }> = {
-  low: { pixelRatio: 0.75, shadow: 1024, grass: 24, lod: 110 },
-  medium: { pixelRatio: 1, shadow: 2048, grass: 34, lod: 170 },
-  high: { pixelRatio: 1.5, shadow: 2048, grass: 44, lod: 260 },
+const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: number; herbs: number; trees: number; lod: number }> = {
+  low: { pixelRatio: 0.75, shadow: 1024, grass: 24, herbs: 12, trees: 32, lod: 110 },
+  medium: { pixelRatio: 1, shadow: 2048, grass: 34, herbs: 20, trees: 50, lod: 170 },
+  high: { pixelRatio: 1.5, shadow: 2048, grass: 44, herbs: 30, trees: 85, lod: 260 },
 };
 
 export interface GroundTarget {
@@ -61,13 +62,13 @@ export class SceneManager {
   private readonly sim: WatershedSim;
   private readonly container: HTMLElement;
   private lastTime = performance.now();
+  private fpsSince = performance.now();
   private elapsed = 0;
   private frames = 0;
-  private fpsTimer = 0;
   private healthCache = 0;
   private healthTimer = 0;
   private lightningTimer = 12;
-  private lodTimer = 0;
+  private readonly view = new ViewDetail();
   private readonly falls: THREE.Vector3;
 
   private constructor(container: HTMLElement, sim: WatershedSim) {
@@ -100,6 +101,7 @@ export class SceneManager {
     this.atmosphere = new Atmosphere(this.scene, this.renderer, mistAnchors);
     this.atmosphere.cycleSeconds = DAY_SECONDS;
     this.atmosphere.phase = 0.262;
+    this.atmosphere.sun.shadow.camera.layers.enable(SHADOW_LAYER);
 
     this.highlight = this.terrain.createHighlight(0xe8d6a8, 0.16);
     this.scene.add(this.highlight);
@@ -122,7 +124,13 @@ export class SceneManager {
     sm.atmosphere.ready = true;
     // Build every pipeline (≈40 tree materials among them) behind the title screen, so the first
     // seconds of play don't hitch while shaders compile.
-    sm.landscape.updateLod(sm.camera.position);
+    sm.view.update(sm.camera, sm.atmosphere.lightDir);
+    sm.landscape.updateLod(sm.view);
+    // Winter's see-through crowns too, or the first leaf fall would hitch.
+    sm.landscape.forest.applySeason('bare');
+    await sm.renderer.compileAsync(sm.scene, sm.camera);
+    applySeason(sm.yearPhase);
+    sm.landscape.forest.applySeason();
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
@@ -159,8 +167,10 @@ export class SceneManager {
       shadow.map = null;
     }
     this.foliage.setGrassRadius(q.grass);
-    this.landscape.lodDistance = q.lod;
-    this.landscape.updateLod(this.camera.position);
+    this.foliage.nearDistance = q.herbs;
+    this.landscape.forest.nearDistance = q.trees;
+    this.landscape.forest.lodDistance = q.lod;
+    this.view.invalidate();
   }
 
   /** 0 – 1 through the simulated year (0 = first day of spring), advancing smoothly through each day. */
@@ -279,11 +289,11 @@ export class SceneManager {
     this.lastTime = now;
     this.elapsed += dt;
     this.frames++;
-    this.fpsTimer += dt;
-    if (this.fpsTimer >= 1) {
-      this.fps = Math.round(this.frames / this.fpsTimer);
+    // Wall-clock time: `dt` is capped, which would hide any frame rate below 20.
+    if (now - this.fpsSince >= 1000) {
+      this.fps = Math.round((this.frames * 1000) / (now - this.fpsSince));
       this.frames = 0;
-      this.fpsTimer = 0;
+      this.fpsSince = now;
     }
 
     const storm = this.sim.weather.stormDays > 0;
@@ -311,14 +321,12 @@ export class SceneManager {
 
     this.water.tick(dt);
     this.waterfall.tick(dt, this.atmosphere.daylight);
-    this.foliage.tick(dt, this.camera.position);
+    const viewChanged = this.view.update(this.camera, this.atmosphere.lightDir);
+    this.foliage.tick(dt, this.view, viewChanged);
     this.trees.tick();
     applySeason(this.yearPhase);
-    this.lodTimer -= dt;
-    if (this.lodTimer <= 0) {
-      this.lodTimer = 0.5;
-      this.landscape.updateLod(this.camera.position);
-    }
+    this.landscape.forest.applySeason();
+    if (viewChanged) this.landscape.updateLod(this.view);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);

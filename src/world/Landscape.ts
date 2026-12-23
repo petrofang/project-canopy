@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF_EXTENT, TERRAIN_HALF, FALL_Z, fbm, type TerrainMesh } from './TerrainMesh';
 import { makeInstanced, rnd, tintable } from './FoliageRenderer';
 import { ForestRenderer } from './trees/ForestRenderer';
+import type { ViewDetail } from './ViewDetail';
 
 const FAR_SIZE = 1800;
 const FAR_SEGMENTS = 300;
@@ -107,14 +108,11 @@ export class Landscape {
     this.group.add(far);
   }
 
-  /** Swaps forest detail levels by distance from the viewer. */
-  updateLod(viewer: THREE.Vector3): void {
-    this.forest.update(viewer);
+  /** Picks which forest trees to draw, and how detailed, for the current view. */
+  updateLod(view: ViewDetail): void {
+    this.forest.update(view);
   }
 
-  set lodDistance(d: number) {
-    this.forest.lodDistance = d;
-  }
   private buildRocks(): void {
     const shapes = [0, 1, 2].map((k) => boulderGeometry(k * 4.7));
     const meshes = shapes.map((g) => makeInstanced(...tintable(g, 0.92), ROCKS));

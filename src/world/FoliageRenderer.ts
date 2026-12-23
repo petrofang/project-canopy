@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { hash, instanceColor, instanceIndex, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
+import { instanceColor, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLORA, GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { FloraForm, Season, Tile } from '../sim/Types';
@@ -7,6 +7,7 @@ import type { FloraForm, Season, Tile } from '../sim/Types';
 /** Herbs and shrubs; trees (alder included) are grown and drawn by trees/TreeRenderer. */
 const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
 import { TERRAIN_HALF, TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
+import { SHADOW_LAYER, uploadInstances, type ViewDetail } from './ViewDetail';
 
 export interface PartSpec {
   geometry: THREE.BufferGeometry;
@@ -37,8 +38,11 @@ export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide):
   // Height above the plant's own base. positionLocal is already instance-transformed (world
   // elevation), which made trees on high ridges whip tens of metres.
   const h = positionGeometry.y.max(0);
-  const phase = hash(instanceIndex).mul(6.283);
-  const gust = sin(time.mul(1.6).add(phase)).mul(0.6).add(sin(time.mul(0.55).add(phase.mul(0.37))).mul(0.4));
+  // Phase follows world position: gusts roll over the meadow, and plants keep their motion when
+  // detail changes reshuffle the instances.
+  const p = positionLocal;
+  const phase = p.x.mul(0.31).add(p.z.mul(0.23)).add(sin(p.x.mul(1.3))).add(sin(p.z.mul(1.7)));
+  const gust = sin(time.mul(1.6).sub(phase)).mul(0.6).add(sin(time.mul(0.55).add(phase.mul(0.37))).mul(0.4));
   const sway = gust.mul(windStrength).mul(flex).mul(h.mul(h));
   mat.positionNode = positionLocal.add(vec3(sway, 0, sway.mul(0.55)));
   return mat;
@@ -107,17 +111,21 @@ export function blade(height: number, width: number, arch: number, segments = 5)
   return g;
 }
 
-/** Elliptical flat leaf with a slight cup. */
-function leaf(length: number, width: number): THREE.BufferGeometry {
-  return new THREE.SphereGeometry(0.5, 10, 6).scale(width, 0.06, length).translate(0, 0, length * 0.45);
+/** Elliptical flat leaf with a slight cup; `low` is the few-triangle version for a distance. */
+function leaf(length: number, width: number, low = false): THREE.BufferGeometry {
+  return new THREE.SphereGeometry(0.5, low ? 4 : 10, low ? 2 : 6).scale(width, 0.06, length).translate(0, 0, length * 0.45);
+}
+
+interface HerbGeometry {
+  /** Stems and leaves. */
+  base: THREE.BufferGeometry;
+  bloom: THREE.BufferGeometry;
 }
 
 interface SpeciesModel {
-  /** Stems, trunks and (for herbs) leaves. */
-  base: THREE.BufferGeometry;
-  /** Deciduous leaf mass that changes colour and falls. */
-  canopy: THREE.BufferGeometry | null;
-  bloom: THREE.BufferGeometry;
+  near: HerbGeometry;
+  /** The same plant in a fraction of the triangles, for distance and shadows. */
+  far: HerbGeometry;
   /** Instances in a mature colony on one tile. */
   colony: number;
   /** Colony spread radius (m). */
@@ -128,15 +136,19 @@ interface SpeciesModel {
   castShadow: boolean;
 }
 
-function buildModels(): Record<string, SpeciesModel> {
-  const milkweed: PartSpec[] = [{ geometry: new THREE.CylinderGeometry(0.014, 0.024, 1.15, 6), color: 0x5f7448, position: [0, 0.57, 0] }];
+/** Stems and blooms of every herb, at full or distant detail. */
+function herbParts(low: boolean): Record<string, [PartSpec[], PartSpec[]]> {
+  const orb = low ? 0 : 1;
+  const milkweed: PartSpec[] = [{ geometry: new THREE.CylinderGeometry(0.014, 0.024, 1.15, low ? 3 : 6), color: 0x5f7448, position: [0, 0.57, 0] }];
   for (let i = 0; i < 10; i++) {
     const a = i * 1.57 + (i % 2) * 0.3;
-    milkweed.push({ geometry: leaf(0.34, 0.13), color: 0x6c7f58, position: [0, 0.22 + i * 0.085, 0], rotation: [-0.45, a, 0] });
+    milkweed.push({ geometry: leaf(0.34, 0.13, low), color: 0x6c7f58, position: [0, 0.22 + i * 0.085, 0], rotation: [-0.45, a, 0] });
   }
   const milkweedBloom: PartSpec[] = [];
   for (let c = 0; c < 2; c++) {
-    for (let i = 0; i < 12; i++) {
+    // Far off, an umbel reads as one soft ball.
+    if (low) milkweedBloom.push({ geometry: new THREE.IcosahedronGeometry(0.085, 0).scale(1, 0.6, 1), color: 0xb07c8d, position: [c ? 0.09 : 0, c ? 0.94 : 1.1, 0] });
+    for (let i = 0; i < 12 && !low; i++) {
       const a = (i / 12) * Math.PI * 2;
       const r = 0.05 + (i % 3) * 0.02;
       milkweedBloom.push({
@@ -150,36 +162,36 @@ function buildModels(): Record<string, SpeciesModel> {
   const iris: PartSpec[] = [];
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 0.9 - 0.45;
-    iris.push({ geometry: blade(0.85 + rnd(i) * 0.3, 0.06, 0.12 + rnd(i + 2) * 0.1, 6), color: 0x5a7656, rotation: [0, Math.PI / 2, a * 0.6] });
+    iris.push({ geometry: blade(0.85 + rnd(i) * 0.3, 0.06, 0.12 + rnd(i + 2) * 0.1, low ? 2 : 6), color: 0x5a7656, rotation: [0, Math.PI / 2, a * 0.6] });
   }
-  iris.push({ geometry: new THREE.CylinderGeometry(0.01, 0.014, 0.95, 5), color: 0x5d7a55, position: [0.03, 0.47, 0] });
+  iris.push({ geometry: new THREE.CylinderGeometry(0.01, 0.014, 0.95, low ? 3 : 5), color: 0x5d7a55, position: [0.03, 0.47, 0] });
   const irisBloom: PartSpec[] = [];
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2;
-    irisBloom.push({ geometry: leaf(0.13, 0.07), color: 0x534f97, position: [0.03, 0.93, 0], rotation: [0.55, a, 0] });
-    irisBloom.push({ geometry: leaf(0.04, 0.03), color: 0xc9a84a, position: [0.03 + Math.sin(a) * 0.05, 0.935, Math.cos(a) * 0.05], rotation: [0.5, a, 0] });
-    irisBloom.push({ geometry: leaf(0.09, 0.05), color: 0x6762ad, position: [0.03, 0.96, 0], rotation: [-1.1, a + 1.05, 0] });
+    irisBloom.push({ geometry: leaf(0.13, 0.07, low), color: 0x534f97, position: [0.03, 0.93, 0], rotation: [0.55, a, 0] });
+    if (!low) irisBloom.push({ geometry: leaf(0.04, 0.03), color: 0xc9a84a, position: [0.03 + Math.sin(a) * 0.05, 0.935, Math.cos(a) * 0.05], rotation: [0.5, a, 0] });
+    irisBloom.push({ geometry: leaf(0.09, 0.05, low), color: 0x6762ad, position: [0.03, 0.96, 0], rotation: [-1.1, a + 1.05, 0] });
   }
 
   const violet: PartSpec[] = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    violet.push({ geometry: leaf(0.13, 0.12), color: 0x3d5932, position: [0, 0.04 + (i % 2) * 0.03, 0], rotation: [-0.35, a, 0] });
+    violet.push({ geometry: leaf(0.13, 0.12, low), color: 0x3d5932, position: [0, 0.04 + (i % 2) * 0.03, 0], rotation: [-0.35, a, 0] });
   }
   const violetBloom: PartSpec[] = [];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.4;
     violetBloom.push({ geometry: new THREE.CylinderGeometry(0.004, 0.004, 0.2, 3), color: 0x4b6a3a, position: [Math.cos(a) * 0.06, 0.1, Math.sin(a) * 0.06] });
-    violetBloom.push({ geometry: leaf(0.035, 0.03), color: 0x553a82, position: [Math.cos(a) * 0.06, 0.2, Math.sin(a) * 0.06], rotation: [-1.2, a, 0] });
-    violetBloom.push({ geometry: leaf(0.03, 0.028), color: 0x60459a, position: [Math.cos(a) * 0.06, 0.205, Math.sin(a) * 0.06], rotation: [-1.6, a + 1.2, 0] });
+    violetBloom.push({ geometry: leaf(0.035, 0.03, low), color: 0x553a82, position: [Math.cos(a) * 0.06, 0.2, Math.sin(a) * 0.06], rotation: [-1.2, a, 0] });
+    if (!low) violetBloom.push({ geometry: leaf(0.03, 0.028), color: 0x60459a, position: [Math.cos(a) * 0.06, 0.205, Math.sin(a) * 0.06], rotation: [-1.6, a + 1.2, 0] });
   }
 
   const blueberry: PartSpec[] = [];
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
-    blueberry.push({ geometry: new THREE.CylinderGeometry(0.006, 0.01, 0.3, 4), color: 0x6b3a2c, position: [Math.cos(a) * 0.08, 0.14, Math.sin(a) * 0.08], rotation: [Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4] });
+    blueberry.push({ geometry: new THREE.CylinderGeometry(0.006, 0.01, 0.3, low ? 3 : 4), color: 0x6b3a2c, position: [Math.cos(a) * 0.08, 0.14, Math.sin(a) * 0.08], rotation: [Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4] });
     blueberry.push({
-      geometry: new THREE.IcosahedronGeometry(1, 2),
+      geometry: new THREE.IcosahedronGeometry(1, low ? 0 : 2),
       color: i % 2 ? 0x4f6236 : 0x5b6a3a,
       position: [Math.cos(a) * 0.17, 0.22 + rnd(i) * 0.06, Math.sin(a) * 0.17],
       scale: [0.14, 0.09, 0.14],
@@ -190,9 +202,18 @@ function buildModels(): Record<string, SpeciesModel> {
   const blueberryBloom: PartSpec[] = [];
   for (let i = 0; i < 16; i++) {
     const a = i * 2.1;
-    blueberryBloom.push({ geometry: new THREE.IcosahedronGeometry(0.022, 1), color: 0x4a5684, position: [Math.cos(a) * 0.22, 0.17 + rnd(i + 3) * 0.12, Math.sin(a) * 0.22] });
+    blueberryBloom.push({ geometry: new THREE.IcosahedronGeometry(0.022, orb), color: 0x4a5684, position: [Math.cos(a) * 0.22, 0.17 + rnd(i + 3) * 0.12, Math.sin(a) * 0.22] });
   }
 
+  return {
+    common_milkweed: [milkweed, milkweedBloom],
+    blue_flag_iris: [iris, irisBloom],
+    swamp_violet: [violet, violetBloom],
+    lowbush_blueberry: [blueberry, blueberryBloom],
+  };
+}
+
+function buildModels(): Record<string, SpeciesModel> {
   const forms: Record<FloraForm, Pick<SpeciesModel, 'colony' | 'radius' | 'size' | 'flex' | 'castShadow'>> = {
     tree: { colony: 6, radius: 5, size: 1.55, flex: 0.004, castShadow: true },
     stalk: { colony: 34, radius: 4.5, size: 1, flex: 0.08, castShadow: true },
@@ -200,17 +221,13 @@ function buildModels(): Record<string, SpeciesModel> {
     tuft: { colony: 60, radius: 4, size: 1.2, flex: 0.2, castShadow: false },
     shrub: { colony: 26, radius: 4.5, size: 1.6, flex: 0.1, castShadow: true },
   };
-  const geos: Record<string, [PartSpec[], PartSpec[] | null, PartSpec[]]> = {
-    common_milkweed: [milkweed, null, milkweedBloom],
-    blue_flag_iris: [iris, null, irisBloom],
-    swamp_violet: [violet, null, violetBloom],
-    lowbush_blueberry: [blueberry, null, blueberryBloom],
+  const [high, low] = [herbParts(false), herbParts(true)];
+  const geometry = (parts: typeof high, id: string): HerbGeometry => {
+    const [base, bloom] = parts[id] ?? parts.common_milkweed;
+    return { base: bake(base), bloom: bake(bloom) };
   };
   const models: Record<string, SpeciesModel> = {};
-  for (const sp of HERBS) {
-    const [b, c, f] = geos[sp.id] ?? geos.common_milkweed;
-    models[sp.id] = { base: bake(b), canopy: c ? bake(c) : null, bloom: bake(f), ...forms[sp.form] };
-  }
+  for (const sp of HERBS) models[sp.id] = { near: geometry(high, sp.id), far: geometry(low, sp.id), ...forms[sp.form] };
   return models;
 }
 
@@ -233,7 +250,7 @@ function grassTuftGeometry(): THREE.BufferGeometry {
 }
 
 /** Japanese knotweed: jointed, red-flecked canes with broad shield-shaped leaves. */
-function knotweedGeometry(): THREE.BufferGeometry {
+function knotweedGeometry(low = false): THREE.BufferGeometry {
   const parts: PartSpec[] = [];
   for (let s = 0; s < 4; s++) {
     const a = (s / 4) * Math.PI * 2 + 0.3;
@@ -245,7 +262,7 @@ function knotweedGeometry(): THREE.BufferGeometry {
       const len = 0.32;
       const zig = seg % 2 ? 0.08 : -0.08;
       parts.push({
-        geometry: new THREE.CylinderGeometry(0.014, 0.018, len, 5),
+        geometry: new THREE.CylinderGeometry(0.014, 0.018, len, low ? 3 : 5),
         color: seg % 2 ? 0x7a4636 : 0x6c5a3c,
         position: [x, y + len / 2, z],
         rotation: [Math.sin(a) * lean + zig, 0, -Math.cos(a) * lean],
@@ -253,7 +270,7 @@ function knotweedGeometry(): THREE.BufferGeometry {
       x += Math.cos(a) * lean * len;
       z += Math.sin(a) * lean * len;
       y += len * 0.97;
-      parts.push({ geometry: leaf(0.2, 0.17), color: 0x5f8a3e, position: [x, y, z], rotation: [-0.25, a + (seg % 2 ? 1.2 : -1.2), 0] });
+      parts.push({ geometry: leaf(0.2, 0.17, low), color: 0x5f8a3e, position: [x, y, z], rotation: [-0.25, a + (seg % 2 ? 1.2 : -1.2), 0] });
     }
   }
   return bake(parts);
@@ -270,13 +287,21 @@ interface InstanceRecord {
   tint: THREE.Color;
   /** Vertical stretch so neighbours never look cloned. */
   stretch?: number;
+  /** Placement at the current size, ready to copy into whichever mesh draws it. */
+  matrix: Float32Array;
+}
+
+/** One kind of plant drawn at two detail levels, plus a cheap copy for the shadow map. */
+interface HerbMeshes {
+  near: THREE.InstancedMesh[];
+  far: THREE.InstancedMesh[];
+  shadow: THREE.InstancedMesh | null;
 }
 
 interface SpeciesBatch {
   model: SpeciesModel;
-  base: THREE.InstancedMesh;
-  canopy: THREE.InstancedMesh | null;
-  bloom: THREE.InstancedMesh;
+  /** Each level holds [stems and leaves, blooms]. */
+  meshes: HerbMeshes;
   /** key `${tileX},${tileZ}` → colony instance records */
   colonies: Map<string, InstanceRecord[]>;
 }
@@ -285,14 +310,10 @@ const GRASS_CELL = 0.9;
 const MAX_GRASS = 16000;
 const KNOTWEED_PER_TILE = 30;
 const MAX_KNOTWEED = 2400;
+/** Herbs cast shadows this far (m) from the player; beyond it they are lost in the grass. */
+const HERB_SHADOW_RANGE = 26;
 
-/** Seasonal colour multipliers. Deciduous leaf mass colours in autumn and falls in winter. */
-const CANOPY_TINT: Record<Season, [number, number, number]> = {
-  spring: [1.08, 1.12, 0.92],
-  summer: [1, 1, 1],
-  autumn: [2.3, 1.35, 0.5],
-  winter: [1.6, 1.1, 0.6],
-};
+/** Seasonal colour multipliers. */
 const HERB_TINT: Record<Season, [number, number, number]> = {
   spring: [1, 1.04, 0.96],
   summer: [1.03, 1, 0.94],
@@ -329,22 +350,23 @@ export class FoliageRenderer {
   private readonly anchors = new Map<string, [number, number]>();
   private readonly grass: THREE.InstancedMesh;
   private readonly grassCenter = new THREE.Vector2(Infinity, Infinity);
-  private readonly knotweed: THREE.InstancedMesh;
+  private readonly knotweed: HerbMeshes;
   private readonly knotweedRecords = new Map<string, InstanceRecord[]>();
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   private readonly v = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
   private readonly c = new THREE.Color();
-  private readonly canopyTint = new THREE.Vector3(1, 1, 1);
   private readonly herbTint = new THREE.Vector3(1, 1, 1);
-  private leafCover = 1;
   private herbVigor = 1;
   private season: Season = 'spring';
   private growing = true;
   private grassDirty = true;
   /** Radius (m) of the grass disc around the viewer; scaled by the quality setting. */
   grassRadius = 38;
+  /** Distance (m) within which herbs show every leaf and petal. */
+  nearDistance = 20;
+  private redraw = true;
 
   setGrassRadius(r: number): void {
     this.grassRadius = r;
@@ -359,26 +381,30 @@ export class FoliageRenderer {
       const model = models[sp.id];
       const capacity = GRID_SIZE * GRID_SIZE * model.colony;
       const mat = windMaterial(model.flex);
-      const base = makeInstanced(model.base, mat, capacity);
-      base.castShadow = model.castShadow;
-      base.receiveShadow = true;
-      const canopy = model.canopy ? makeInstanced(model.canopy, windMaterial(model.flex * 1.2), capacity) : null;
-      if (canopy) {
-        canopy.castShadow = true;
-        canopy.receiveShadow = true;
-      }
-      const bloom = makeInstanced(model.bloom, mat, capacity);
-      bloom.castShadow = model.castShadow;
-      this.group.add(base, bloom, ...(canopy ? [canopy] : []));
-      this.batches.set(sp.id, { model, base, canopy, bloom, colonies: new Map() });
+      const meshes = this.herbMeshes([model.near.base, model.near.bloom], [model.far.base, model.far.bloom], mat, capacity, model.castShadow);
+      this.batches.set(sp.id, { model, meshes, colonies: new Map() });
     }
     this.grass = makeInstanced(grassTuftGeometry(), windMaterial(0.35), MAX_GRASS);
     this.grass.receiveShadow = true;
-    this.knotweed = makeInstanced(knotweedGeometry(), windMaterial(0.04), MAX_KNOTWEED);
-    this.knotweed.castShadow = true;
-    this.knotweed.receiveShadow = true;
-    this.group.add(this.grass, this.knotweed);
+    this.group.add(this.grass);
+    this.knotweed = this.herbMeshes([knotweedGeometry()], [knotweedGeometry(true)], windMaterial(0.04), MAX_KNOTWEED, true);
     this.update(true);
+  }
+
+  private herbMeshes(near: THREE.BufferGeometry[], far: THREE.BufferGeometry[], material: THREE.Material, capacity: number, castShadow: boolean): HerbMeshes {
+    const make = (g: THREE.BufferGeometry) => {
+      const mesh = makeInstanced(g, material, capacity);
+      mesh.receiveShadow = true;
+      return mesh;
+    };
+    const meshes: HerbMeshes = { near: near.map(make), far: far.map(make), shadow: castShadow ? makeInstanced(far[0], material, capacity) : null };
+    this.group.add(...meshes.near, ...meshes.far);
+    if (meshes.shadow) {
+      meshes.shadow.castShadow = true;
+      meshes.shadow.layers.set(SHADOW_LAYER);
+      this.group.add(meshes.shadow);
+    }
+    return meshes;
   }
 
   /** Records the exact spot a plant was placed so its colony grows outward from there. */
@@ -406,9 +432,7 @@ export class FoliageRenderer {
   update(immediate = false): void {
     this.season = this.sim.seasonInfo().season;
     if (immediate) {
-      this.canopyTint.set(...CANOPY_TINT[this.season]);
       this.herbTint.set(...HERB_TINT[this.season]);
-      this.leafCover = this.season === 'winter' ? 0 : 1;
       this.herbVigor = this.season === 'winter' ? 0.7 : 1;
     }
     for (const [speciesId, batch] of this.batches) {
@@ -422,7 +446,7 @@ export class FoliageRenderer {
         if (!colony) {
           colony = Array.from({ length: batch.model.colony }, (_, k) => {
             const [x, z] = this.colonySpot(tile, speciesId, k, batch.model);
-            return { x, y: this.terrain.heightAt(x, z), z, rotY: rnd(k * 5.3 + tile.x) * 6.28, scale: 0, targetScale: 0, bloom: false, tint: new THREE.Color(), stretch: 0.8 + rnd(k * 2.9 + tile.z) * 0.45 };
+            return { x, y: this.terrain.heightAt(x, z), z, rotY: rnd(k * 5.3 + tile.x) * 6.28, scale: 0, targetScale: 0, bloom: false, tint: new THREE.Color(), stretch: 0.8 + rnd(k * 2.9 + tile.z) * 0.45, matrix: new Float32Array(16) };
           });
           batch.colonies.set(key, colony);
         }
@@ -457,7 +481,7 @@ export class FoliageRenderer {
           const seed = tile.x * 41 + tile.z * 23 + k * 11;
           const x = cx + (rnd(seed) - 0.5) * TILE_SIZE * 0.9;
           const z = cz + (rnd(seed + 1) - 0.5) * TILE_SIZE * 0.9;
-          return { x, y: this.terrain.heightAt(x, z), z, rotY: rnd(seed + 2) * 6.28, scale: 0, targetScale: 0, bloom: false, tint: new THREE.Color(1, 1, 1) };
+          return { x, y: this.terrain.heightAt(x, z), z, rotY: rnd(seed + 2) * 6.28, scale: 0, targetScale: 0, bloom: false, tint: new THREE.Color(1, 1, 1), matrix: new Float32Array(16) };
         });
         this.knotweedRecords.set(key, recs);
       }
@@ -522,83 +546,74 @@ export class FoliageRenderer {
     this.grassDirty = false;
   }
 
-  private write(mesh: THREE.InstancedMesh, i: number, r: InstanceRecord, scale: number): void {
-    this.q.setFromAxisAngle(this.v.set(0, 1, 0), r.rotY);
-    const s = Math.max(0.0001, scale);
-    this.m.compose(this.v.set(r.x, r.y - 0.03, r.z), this.q, this.s.set(s, s * (r.stretch ?? 1), s));
-    mesh.setMatrixAt(i, this.m);
-  }
-
-  /** Writes every instance; called when plants are growing or seasons are changing. */
-  private flush(dt: number): boolean {
+  /** Eases every plant toward its target size. Returns whether any are still growing. */
+  private grow(dt: number): boolean {
     const k = 1 - Math.exp(-dt * 1.5);
     let moving = false;
-    for (const batch of this.batches.values()) {
-      let i = 0;
-      let b = 0;
-      const herb = !batch.canopy;
-      for (const colony of batch.colonies.values()) {
-        for (const r of colony) {
-          if (r.targetScale <= 0 && r.scale < 0.01) continue;
-          const d = r.targetScale - r.scale;
-          if (Math.abs(d) > 0.002) moving = true;
-          r.scale += d * k;
-          const scale = herb ? r.scale * this.herbVigor : r.scale;
-          this.write(batch.base, i, r, scale);
-          if (herb) this.c.setRGB(r.tint.r * this.herbTint.x, r.tint.g * this.herbTint.y, r.tint.b * this.herbTint.z);
-          else this.c.copy(r.tint);
-          batch.base.setColorAt(i, this.c);
-          if (batch.canopy) {
-            this.write(batch.canopy, i, r, r.scale * Math.max(0.0001, this.leafCover));
-            this.c.setRGB(r.tint.r * this.canopyTint.x, r.tint.g * this.canopyTint.y, r.tint.b * this.canopyTint.z);
-            batch.canopy.setColorAt(i, this.c);
-          }
-          i++;
-          if (r.bloom) this.write(batch.bloom, b++, r, scale);
-        }
-      }
-      batch.base.count = i;
-      batch.base.instanceMatrix.needsUpdate = true;
-      batch.base.instanceColor!.needsUpdate = true;
-      if (batch.canopy) {
-        batch.canopy.count = this.leafCover > 0.02 ? i : 0;
-        batch.canopy.instanceMatrix.needsUpdate = true;
-        batch.canopy.instanceColor!.needsUpdate = true;
-      }
-      batch.bloom.count = b;
-      batch.bloom.instanceMatrix.needsUpdate = true;
-    }
-
-    let n = 0;
-    this.c.setRGB(this.herbTint.x, this.herbTint.y, this.herbTint.z);
-    for (const recs of this.knotweedRecords.values()) {
-      for (const r of recs) {
-        if (n >= MAX_KNOTWEED) break;
-        if (r.targetScale <= 0 && r.scale < 0.01) continue;
+    const colonies = [...[...this.batches.values()].flatMap((b) => [...b.colonies.values()]), ...this.knotweedRecords.values()];
+    for (const colony of colonies) {
+      for (const r of colony) {
         const d = r.targetScale - r.scale;
         if (Math.abs(d) > 0.002) moving = true;
         r.scale += d * k;
-        this.write(this.knotweed, n, r, r.scale * this.herbVigor);
-        this.knotweed.setColorAt(n++, this.c);
+        const s = Math.max(0.0001, r.scale * this.herbVigor);
+        this.q.setFromAxisAngle(this.v.set(0, 1, 0), r.rotY);
+        this.m.compose(this.v.set(r.x, r.y - 0.03, r.z), this.q, this.s.set(s, s * (r.stretch ?? 1), s)).toArray(r.matrix);
       }
     }
-    this.knotweed.count = n;
-    this.knotweed.instanceMatrix.needsUpdate = true;
-    this.knotweed.instanceColor!.needsUpdate = true;
     return moving;
   }
 
-  tick(dt: number, viewer: THREE.Vector3): void {
+  /** Copies the plants in view into the mesh for their distance, and nearby ones into the shadow mesh. */
+  private draw(view: ViewDetail, meshes: HerbMeshes, colonies: Iterable<InstanceRecord[]>, capacity: number): void {
+    const n = { near: [0, 0], far: [0, 0], shadow: 0 };
+    let total = 0;
+    for (const colony of colonies) {
+      const first = colony[0];
+      // Whole colonies are tested at once; a tile is 12 m, so any member is within 17 m of another.
+      if (!first) continue;
+      const seen = view.sees(first.x, first.y + 0.6, first.z, 17);
+      const shadows = meshes.shadow !== null && view.distance(first.x, first.z) < HERB_SHADOW_RANGE + 17;
+      if (!seen && !shadows) continue;
+      for (const r of colony) {
+        if (r.targetScale <= 0 && r.scale < 0.01) continue;
+        if (total++ >= capacity) break;
+        const d = view.distance(r.x, r.z);
+        this.c.setRGB(r.tint.r * this.herbTint.x, r.tint.g * this.herbTint.y, r.tint.b * this.herbTint.z);
+        if (seen) {
+          const level = d < this.nearDistance ? 'near' : 'far';
+          this.put(meshes[level][0], n[level][0]++, r);
+          if (r.bloom && meshes[level][1]) this.put(meshes[level][1], n[level][1]++, r);
+        }
+        if (shadows && d < HERB_SHADOW_RANGE) this.put(meshes.shadow!, n.shadow++, r);
+      }
+    }
+    for (const level of ['near', 'far'] as const) meshes[level].forEach((mesh, i) => uploadInstances(mesh, n[level][i]));
+    if (meshes.shadow) uploadInstances(meshes.shadow, n.shadow);
+  }
+
+  private put(mesh: THREE.InstancedMesh, i: number, r: InstanceRecord): void {
+    mesh.instanceMatrix.array.set(r.matrix, i * 16);
+    this.c.toArray(mesh.instanceColor!.array, i * 3);
+  }
+
+  tick(dt: number, view: ViewDetail, viewChanged: boolean): void {
+    const viewer = view.position;
     const ks = 1 - Math.exp(-dt * 0.8);
-    const ct = CANOPY_TINT[this.season];
     const ht = HERB_TINT[this.season];
-    const before = this.canopyTint.x + this.herbTint.x + this.leafCover;
-    this.canopyTint.lerp(this.v.set(ct[0], ct[1], ct[2]), ks);
+    const before = this.herbTint.x + this.herbVigor;
     this.herbTint.lerp(this.v.set(ht[0], ht[1], ht[2]), ks);
-    this.leafCover += ((this.season === 'winter' ? 0 : 1) - this.leafCover) * ks;
     this.herbVigor += ((this.season === 'winter' ? 0.7 : 1) - this.herbVigor) * ks;
-    const seasonMoving = Math.abs(this.canopyTint.x + this.herbTint.x + this.leafCover - before) > 1e-4;
-    if (this.growing || seasonMoving) this.growing = this.flush(dt) || seasonMoving;
+    const seasonMoving = Math.abs(this.herbTint.x + this.herbVigor - before) > 1e-4;
+    if (this.growing || seasonMoving) {
+      this.growing = this.grow(dt) || seasonMoving;
+      this.redraw = true;
+    }
+    if (this.redraw || viewChanged) {
+      for (const b of this.batches.values()) this.draw(view, b.meshes, b.colonies.values(), GRID_SIZE * GRID_SIZE * b.model.colony);
+      this.draw(view, this.knotweed, this.knotweedRecords.values(), MAX_KNOTWEED);
+      this.redraw = false;
+    }
 
     if (this.grassDirty || Math.hypot(viewer.x - this.grassCenter.x, viewer.z - this.grassCenter.y) > 6) {
       this.rebuildGrass(viewer.x, viewer.z);
