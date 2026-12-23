@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sound contact sheets</title>
+  </head>
+  <body>
+    <p>Spectrograms of every synthesised voice. Driven by tests/sound-sheet.mjs.</p>
+    <script type="module">
+      import * as render from '../src/sound/render.ts';
+      window.sheets = {
+        engineCheck: render.engineCheck,
+        ids: render.CALLER_IDS,
+        async draw(kind, ids) {
+          const clips = kind === 'calls' ? await render.callClips(ids)
+            : kind === 'cues' ? await render.cueClips()
+            : kind === 'distance' ? await render.distanceClips()
+            : await render.ambienceClips();
+          const canvas = kind === 'calls' ? render.drawSheet(clips, 2, 720, 190)
+            : kind === 'distance' ? render.drawSheet(clips, 2, 720, 260, true)
+            : render.drawSheet(clips, 2, 720, 190);
+          return { png: canvas.toDataURL('image/png').split(',')[1], levels: clips.map(render.levels) };
+        },
+      };
+    </script>
+  </body>
+</html>
