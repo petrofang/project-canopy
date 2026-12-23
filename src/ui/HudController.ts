@@ -16,11 +16,14 @@ import { Vector3 } from 'three/webgpu';
 import { trueToDial, type SkyView } from '../nature/Wayfinding';
 import { MAP_LESSONS } from './map/lessons';
 import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection } from '../sky/Astronomy';
+import { AlmanacPages } from './Almanac';
 import { CampSetup } from './CampSetup';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
 import { Glasses } from './Glasses';
 import { TrackCard } from './TrackCard';
+import { IdentifyPanel } from './IdentifyPanel';
+import { SightingsPage } from './logbook/SightingsPage';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
@@ -32,6 +35,7 @@ import { Wayfinding as MapDesk } from './map/Wayfinding';
 import { SaveStore } from './SaveStore';
 import { TrailCamera } from './TrailCamera';
 import { Tutorial } from './Tutorial';
+import { WonderNote } from './WonderNote';
 
 interface Slot {
   kind: ToolKind;
@@ -96,6 +100,7 @@ export class HudController {
   /** The compass in use, bearings and lessons. */
   readonly wayfinding: Orienteering;
   readonly trailcam: TrailCamera;
+  private readonly almanac: AlmanacPages;
   /** The field glasses in use. */
   readonly glasses: Glasses;
   /** The paper map and the trail signs. */
@@ -114,6 +119,7 @@ export class HudController {
   private moved = 0;
   private lastPos: { x: number; z: number } | null = null;
   private sleeping = false;
+  private readonly wonderNote: WonderNote;
   private readonly el: Record<string, HTMLElement>;
 
   constructor(root: HTMLElement, sim: WatershedSim, scene: SceneManager, options: HudOptions = {}) {
@@ -167,6 +173,11 @@ export class HudController {
       },
       progress: (e) => this.tutorial.notify(e),
       sky: (dx, dy, dz) => this.skySubject(dx, dy, dz),
+      watch: new IdentifyPanel(root, scene, this.expedition, {
+        toast: (m, k) => this.toast(m, k),
+        cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
+        noticed: () => this.tutorial.notify('look'),
+      }),
       sketch: (entry) => {
         const canvas = document.createElement('canvas');
         canvas.width = 276;
@@ -193,6 +204,7 @@ export class HudController {
       pages: () => this.expedition.pages,
       glossary: GLOSSARY,
       prints: (id) => this.trailcam.pasted(id),
+      sightings: new SightingsPage(this.expedition, () => this.scene.cues?.pencil()),
       revealedPlaces: () => this.expedition.revealed,
       mapHalfExtent: WORLD_HALF,
       elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
@@ -210,7 +222,7 @@ export class HudController {
       toast: (m, k) => this.toast(m, k),
       cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
       ahead: () => this.knownSubject(),
-      overcast: () => this.sim.weather.stormDays > 0,
+      overcast: () => this.scene.weather.hidesSky,
     });
     this.glasses = new Glasses(root, scene, this.expedition, { clearHands: () => this.wayfinding.raise(false) });
     this.wayfinding.sky = () => this.skyView();
@@ -220,6 +232,15 @@ export class HudController {
       save: () => this.save(),
       resume: () => scene.lockPointer(),
     });
+    this.wonderNote = new WonderNote(root, scene.wonders);
+    this.wonderNote.onShow = () => this.scene.cues?.pencil();
+    scene.wonders.almanac.load(options.field ? SaveStore.read()?.wonders : null);
+    scene.fauna.onHint = (id, text) => {
+      if (SaveStore.firstTime(`fauna-${id}`)) this.toast(text, 'info');
+    };
+    this.almanac = new AlmanacPages(root, scene, (m, k) => this.toast(m, k));
+    this.almanac.load(options.field ? SaveStore.read()?.signs : null);
+    this.journal.almanac = () => this.almanac.page();
     const mapLessons = MAP_LESSONS.map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p></details>`).join('');
     this.journal.wayfinding = () => `${this.wayfinding.journalPage()}<h2>Reading the map</h2><div class="way-lessons">${mapLessons}</div>`;
     this.expedition.load(options.field);
@@ -242,6 +263,7 @@ export class HudController {
     scene.onLightning = (d) => {
       if (d < 0.6) this.toast('Lightning cracks close by.', 'event');
     };
+    scene.weather.onScent = (line) => this.toast(line, 'event');
     this.el.backend.textContent = scene.backend;
     if (options.startTutorial) this.tutorial.start(sim.mode === 'naturalist');
     this.showPause(true);
@@ -441,6 +463,8 @@ export class HudController {
         this.wayfinding.load(save.wayfinding);
         this.trailcam.load(save.trailcam);
         this.mapDesk.load(save.map);
+        this.scene.wonders.almanac.load(save.wonders);
+        this.almanac.load(save.signs);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.scene.camp.load(save.camp);
@@ -459,6 +483,8 @@ export class HudController {
     this.mapDesk.load(null);
     this.wayfinding.load(null);
     this.trailcam.load(null);
+    this.scene.wonders.almanac.load(null);
+    this.almanac.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
@@ -478,6 +504,8 @@ export class HudController {
       wayfinding: this.wayfinding.serialize(),
       trailcam: this.trailcam.serialize(),
       map: this.mapDesk.serialize(),
+      wonders: this.scene.wonders.almanac.serialize(),
+      signs: this.almanac.serialize(),
     });
   }
 
@@ -675,7 +703,7 @@ export class HudController {
     const at = (id: string, x: number, y: number, z: number, state?: string): Observable => ({
       kind: 'sky', id, x: camera.position.x + x * 100, y: camera.position.y + y * 100, z: camera.position.z + z * 100, radius: 4, state,
     });
-    if (this.sim.weather.stormDays > 0) return null;
+    if (this.scene.weather.hidesSky) return null;
     const m = moonDirection(this.scene.yearDay);
     const flat = Math.cos((m.altitude * Math.PI) / 180);
     const moon = [Math.sin((m.azimuth * Math.PI) / 180) * flat, Math.sin((m.altitude * Math.PI) / 180), -Math.cos((m.azimuth * Math.PI) / 180) * flat];
@@ -688,7 +716,7 @@ export class HudController {
   /** What the wayfinding lessons can see of the sky. */
   private skyView(): SkyView {
     const { atmosphere, yearDay, hour } = this.scene;
-    if (this.sim.weather.stormDays > 0) return { hour };
+    if (this.scene.weather.hidesSky) return { hour };
     const up = (d: { azimuth: number; altitude: number }) => (d.altitude > 0 ? d : null);
     const stars = atmosphere.nightSky;
     const phase = moonPhase(yearDay);
@@ -782,6 +810,8 @@ export class HudController {
   private dawn(): void {
     const s = this.sim.seasonInfo();
     this.toast(`Day ${this.sim.day} — ${SEASON[s.season]}. ${this.sim.health().grade === 'A' ? 'The valley is thriving.' : ''}`, 'day');
+    const line = this.scene.wonders.morning();
+    if (line) this.toast(`<i>From Maren's almanac.</i> ${line}`, 'morning');
     this.save();
   }
 
@@ -827,6 +857,8 @@ export class HudController {
     this.wayfinding.update(dt);
     this.trailcam.update(dt);
     this.glasses.update();
+    this.wonderNote.update(dt);
+    this.almanac.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -838,8 +870,7 @@ export class HudController {
 
   private renderStatus(): void {
     const s = this.sim.seasonInfo();
-    const w = this.sim.weather;
-    const weather = w.stormDays ? 'thunderstorm' : w.heatDays ? 'heat wave' : '';
+    const weather = this.scene.weather.words;
     this.el.status.innerHTML = `<b>Day ${this.sim.day}</b> · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}${weather ? ` · <span class="weather">${weather}</span>` : ''}`;
   }
 

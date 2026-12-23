@@ -47,8 +47,11 @@ const SHELTER: Partial<Record<HabitatId, number>> = { hemlock_ravine: 0.45, spru
 /** Settled snow at a point (m), until a weather system keeps account of real snowfall. */
 export function snowDepthAt(world: Pick<WorldQuery, 'heightAt' | 'habitatAt'>, x: number, z: number, yearPhase: number): number {
   const cover = snowAt(world.heightAt(x, z), yearPhase);
-  return cover <= 0 ? 0 : cover * FULL_SNOW * (SHELTER[world.habitatAt(x, z)] ?? 1);
+  return cover <= 0 ? 0 : snowUnder(world.habitatAt(x, z), cover * FULL_SNOW);
 }
+
+/** Snow (m) that reaches the ground beneath the trees of a habitat, given what fell in the open. */
+export const snowUnder = (habitat: HabitatId, open: number): number => Math.min(open, FULL_SNOW) * (SHELTER[habitat] ?? 1);
 
 /** Wet places: mud shows where slow noise rises above this. */
 const WET: Partial<Record<HabitatId, number>> = { bog: 0.34, beaver_pond: 0.4, vernal_pool: 0.46, alder_bank: 0.6 };

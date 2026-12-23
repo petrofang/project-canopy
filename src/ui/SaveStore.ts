@@ -18,6 +18,10 @@ export interface ExpeditionSave {
   trailcam?: string;
   /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
   map?: string;
+  /** Weather signs noticed (see ui/Almanac). */
+  signs?: string;
+  /** The great moments witnessed, and when each last came (see nature/Wonders). */
+  wonders?: string;
 }
 
 export interface Settings {

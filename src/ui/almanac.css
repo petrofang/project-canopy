@@ -1,0 +1,7 @@
+.station-reading { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); padding: 5px 14px; font: 17px Georgia, serif; color: #f3ecd9; background: rgba(18, 20, 16, 0.55); border-radius: 4px; opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap; }
+.station-reading.on { opacity: 1; }
+.almanac-line { margin: 8px 0; font: italic 16px/1.5 Georgia, serif; }
+.almanac-none { opacity: 0.7; }
+.almanac-memory { margin: 4px 0; font: 15px/1.5 Georgia, serif; }
+.almanac-memory summary { cursor: pointer; }
+.almanac-memory p { margin: 5px 0 5px 16px; }

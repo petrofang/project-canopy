@@ -7,6 +7,7 @@ import {
 import { snowMask } from './GroundMaterial';
 import { MatteMaterial } from './MatteMaterial';
 import { GROUND_IDS, GROUND_MEAN, GROUND_SIZE, RELIEF_RANGE, cloudTexture, reliefNormal, textures, unpackNormal, type BarkId, type FloatNode, type GroundId, type Vec2Node, type Vec3Node } from './Textures';
+import { weathered } from './weather/WeatherNodes';
 import { surfaceTexture } from './evidence/EvidenceTextures';
 
 const SNOW = vec3(0.78, 0.82, 0.88);
@@ -77,9 +78,9 @@ export function boulderMaterial(): MatteMaterial {
       const B = select(top, vec3(0, 0, -1), vec3(0, 1, 0));
       normal.assign(normalize(n.mul(b.z).add(T.mul(b.x)).add(B.mul(b.y))));
     });
-    return mat3(color, normal, vec3(0));
+    return mat3(color, normal, cloud.xyz);
   })().toVar() as unknown as { element(column: number): Vec3Node };
-  stone.colorNode = mix(packed.element(0), SNOW, snowMask().mul(0.94));
+  stone.colorNode = mix(weathered(packed.element(0), packed.element(2).x as FloatNode), SNOW, snowMask().mul(0.94));
   stone.normalNode = cameraViewMatrix.mul(vec4(packed.element(1), 0)).xyz.normalize();
   stone.skyNode = float(2.6);
   return stone;
@@ -113,7 +114,7 @@ export function logMaterial(bark: BarkId | null, tile: readonly [number, number]
   const up = normalWorldGeometry.y;
   const damp = smoothstep(-0.7, 0.3, up).mul(0.45).add(0.55);
   const mossy = span.w.mul(0.7).add(up.mul(0.2)).add(cloud.x.sub(0.5).mul(0.5)).sub(0.08);
-  mat.colorNode = mix(mossOver(face.mul(damp) as Vec3Node, mossy as FloatNode, positionWorld.xz.add(positionWorld.y) as Vec2Node, px), SNOW, snowMask().mul(0.94));
+  mat.colorNode = mix(weathered(mossOver(face.mul(damp) as Vec3Node, mossy as FloatNode, positionWorld.xz.add(positionWorld.y) as Vec2Node, px), cloud.y as FloatNode), SNOW, snowMask().mul(0.94));
   mat.skyNode = float(2.6);
   return mat;
 }

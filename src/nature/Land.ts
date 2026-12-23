@@ -342,12 +342,6 @@ export function snowLine(yearPhase: number): number {
   return p < 0.12 ? lerp(60, 330, p / 0.12) : p < 0.6 ? 400 : p < 0.77 ? lerp(330, -40, (p - 0.6) / 0.17) : p < 0.95 ? -60 : lerp(-60, 60, (p - 0.95) / 0.05);
 }
 
-/** Share of the deciduous canopy in leaf over the year (0 = first day of spring). */
-export function leafCover(yearPhase: number): number {
-  const p = ((yearPhase % 1) + 1) % 1;
-  return p < 0.5 ? 0.5 + 0.5 * smoothstep(0, 0.12, p) : 1 - 0.85 * smoothstep(0.64, 0.76, p);
-}
-
 /** Snow cover 0 – 1 at a height. */
 export function snowAt(height: number, yearPhase: number): number {
   const line = snowLine(yearPhase);

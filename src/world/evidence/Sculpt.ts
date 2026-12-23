@@ -4,7 +4,7 @@ import {
   positionView, sin, smoothstep, step, texture, time, uniform, uv, vec3,
 } from 'three/tsl';
 import { rng } from '../trees/TreeGrower';
-import { windStrength } from '../FoliageRenderer';
+import { windStrength } from '../weather/WeatherNodes';
 import { COVERS, groundPoint, trample, type GroundPoint } from '../../nature/GroundCover';
 import { fbm } from '../../nature/noise';
 import { GroundAttributes, groundMaterial } from '../GroundMaterial';
@@ -13,6 +13,7 @@ import { groundLayer, mossOver, pixelSize, whiten } from '../StoneAndWood';
 import { BARK_IDS, BARK_MEAN, BARK_SIZE, cloudTexture, reliefNormal, textures, type BarkId, type GroundId } from '../Textures';
 import { FoliageMaterial } from '../trees/FoliageMaterial';
 import { ATLAS_COLS, ATLAS_ROWS, SPRAYS, foliageAtlas, smooth, surfaceTexture, type SprayId, type SurfaceId } from './EvidenceTextures';
+import { leavesAt } from '../../nature/LeafCalendar';
 
 export type V3 = [number, number, number];
 /** Ground height at an offset from the object's origin, relative to the origin's own height (m). */
@@ -32,9 +33,9 @@ const seasonal = { leafAmount: uniform(1), turn: uniform(0), bloom: uniform(1) }
 /** Matches deciduous leaves and blossom to the year (0 = first day of spring, 0.5 = autumn), like TreeMaterials.applySeason. */
 export function applyEvidenceSeason(yearPhase: number): void {
   const p = ((yearPhase % 1) + 1) % 1;
-  const k = (a: number, b: number) => THREE.MathUtils.clamp((p - a) / (b - a), 0, 1);
-  seasonal.turn.value = k(0.5, 0.66);
-  seasonal.leafAmount.value = p < 0.5 ? 0.65 + 0.35 * k(0, 0.05) : 1 - 0.97 * k(0.66, 0.76);
+  const now = leavesAt(p, 0, 0.03);
+  seasonal.turn.value = p < 0.5 ? 0 : now.turned;
+  seasonal.leafAmount.value = now.amount;
   seasonal.bloom.value = p > 0.08 && p < 0.25 ? 1 : 0;
 }
 

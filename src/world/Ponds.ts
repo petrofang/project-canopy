@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { cameraPosition, float, mix, normalize, positionWorld, smoothstep, texture, time, transformNormalToView, uniform, uv, vec2, vec3 } from 'three/tsl';
 import type { Land, WaterBody } from '../nature/Land';
-import { snowLineUniform } from './GroundMaterial';
-import { cloudTexture } from './Textures';
+import { groundTexture } from './GroundMaterial';
+import { iceLine, rainOn, windStrength, windTravel } from './weather/WeatherNodes';
 
 /** Water colours: tannin-dark in the bog, green-brown in the beaver pond, clear on the summit. */
 const TINT: Record<WaterBody['id'], number> = { beaver_pond: 0x1b2113, bog_pool: 0x140c06, vernal_pool: 0x17140c, tarn: 0x16232a };
@@ -37,13 +37,13 @@ export class Ponds {
 function material(color: number): THREE.MeshPhysicalNodeMaterial {
   const mat = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
   const p = positionWorld;
-  // Two drifting noise fields cross into irregular cat's-paws; they calm with distance so the far
+  // Two noise fields carried on the wind cross into irregular cat's-paws, and in still air die to a mirror; they calm with distance so the far
   // water mirrors the sky instead of aliasing into stripes.
-  const w1 = texture(cloudTexture(), p.xz.mul(1 / 7).add(vec2(time.mul(0.011), time.mul(0.017)))).r;
-  const w2 = texture(cloudTexture(), p.zx.mul(1 / 11).sub(vec2(time.mul(0.014), time.mul(0.008)))).r;
+  const w1 = texture(groundTexture(), p.xz.sub(windTravel.mul(0.07)).mul(1 / 7).add(vec2(time.mul(0.004), time.mul(0.006)))).r;
+  const w2 = texture(groundTexture(), p.zx.sub(windTravel.yx.mul(0.1)).mul(1 / 11).sub(vec2(time.mul(0.005), time.mul(0.003)))).r;
   const calm = smoothstep(4, 60, p.distance(cameraPosition)).oneMinus();
-  const frozen = smoothstep(snowLineUniform.sub(15), snowLineUniform.add(20), p.y);
-  const chop = frozen.oneMinus().mul(calm.mul(0.16).add(0.02));
+  const frozen = smoothstep(iceLine.sub(15), iceLine.add(20), p.y);
+  const chop = frozen.oneMinus().mul(calm.mul(0.16).add(0.02)).mul(windStrength.min(2.2).add(rainOn.mul(1.2)));
   mat.normalNode = transformNormalToView(normalize(vec3(w1.sub(0.5).mul(chop), 1, w2.sub(0.5).mul(chop))));
   mat.colorNode = mix(uniform(new THREE.Color(color)), vec3(0.62, 0.68, 0.74), frozen);
   mat.roughnessNode = mix(float(0.06), float(0.45), frozen);

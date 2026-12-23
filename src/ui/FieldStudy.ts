@@ -32,6 +32,8 @@ export interface FieldStudyHooks {
   sketch?(entry: CatalogueEntry): HTMLCanvasElement | null;
   /** Tracks and sign are worked out on a page of their own before they are written down. */
   sign?: Pick<TrackCard, 'label' | 'study'>;
+  /** Takes over animals that have no name yet; see IdentifyPanel. */
+  watch?: { update(dt: number, t: FocusTarget | null, looking: boolean): number | null; nameFor(id: string): string | null };
 }
 
 /**
@@ -141,7 +143,9 @@ export class FieldStudy {
     // Known figures show their lines at a glance; new ones are traced as you study them.
     this.scene.atmosphere.nightSky.showFigure(stars ? t.subject.id : null, this.isNewSky(t) ? this.progress : 0.5);
 
-    if (!this.looking || !t || t.obstacle || t.subject.id === this.doneId) {
+    const watched = this.hooks.watch?.update(dt, t, this.looking) ?? null;
+    if (watched !== null) this.progress = watched;
+    else if (!this.looking || !t || t.obstacle || t.subject.id === this.doneId) {
       this.progress = Math.max(0, this.progress - dt * 3);
       if (!this.looking) this.doneId = null;
     } else {
@@ -211,7 +215,7 @@ export class FieldStudy {
       return;
     }
     const level = this.expedition.logbook.level(entry);
-    const name = level === 'unknown' ? (UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name;
+    const name = level === 'unknown' ? (this.hooks.watch?.nameFor(entry.id) ?? UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name;
     const state = t.subject.state && !t.byEar ? ` · ${t.subject.state}` : '';
     const help = t.obstacle
       ? t.obstacle === 'too_dark' && this.scene.flashlight.on

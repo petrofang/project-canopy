@@ -20,6 +20,8 @@ npm run dev        # http://localhost:5173 (headphones recommended)
 
 You start at the field station at the head of the valley at dawn. Days pass in real time (about 8 minutes each); at each dawn the ecosystem advances one simulated day. Sleep by the fire to skip ahead. You also carry a light camp: press `K` to choose a spot for it, and wake among a different habitat's animals. The preview explains what makes a good, low-impact site.
 
+Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, with the distances and their sources in `src/nature/Wariness.ts`). Go slowly, crouch, and keep the wind in your face. The woods fall silent when you blunder in and wake again after a few minutes of sitting still. `node tests/wary-watch.mjs <output dir>` photographs all this in a build.
+
 | Input | Action |
 | --- | --- |
 | Click | Capture the mouse / resume |
@@ -48,11 +50,14 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 ## The world
 
 - **Valley:** about 192 m of restorable reach (a 16×16 survey grid of 12 m tiles) inside walkable meadow, under forested valley walls. Upstream, the valley narrows to a rocky gorge with a waterfall, a streaked falling curtain over a foaming plunge pool with drifting spray.
-- **Sky and light:** a physically based sky with clouds and a day/night cycle, golden-hour light shafts, valley mist, moonlight and stars. Storms bring rain, lightning, thunder and wind.
+- **Sky and light:** a physically based sky with a day/night cycle, golden-hour light shafts, moonlight and stars.
+- **Weather you can read:** highs, fronts and northeasters pass through on a course fixed by the seed and the date, fitted to NOAA's 1991-2020 normals for Saint Johnsbury, Vermont. Mares' tails, a ring around the sun and a falling glass really do come before rain, because the same front makes them all. Still, clear nights fill the valley with cold air and fog that you can climb out of; snow lies first and longest on the heights; rime grows on the summit. Thunder arrives as late as it should. The storm and heat days of the ecology model are the storms and hot spells you see. A barometer, thermometer and wind vane at the station show true readings, and `src/data/weather.json` says which signs and sayings hold up.
 - **Native forest of yesteryear:** ten historically common northeastern trees, including American chestnut and American elm, shown as the healthy forest of before the blight and Dutch elm disease (neither disease is simulated). Each species grows where it belongs: hemlock in the cool gorge and along streams, elm on the floodplain, sugar maple and beech on rich mid-slopes, oaks and chestnut on drier south-facing ridges, red spruce and balsam fir on the cold heights, and paper birch in old disturbance patches.
 - **Trees grow branch by branch:** every tree is grown by a procedural model. Broadleaves use space colonization inside a species-shaped crown (the elm's vase, the white oak's wide limbs, the birch's narrow multi-stem form). Conifers use annual whorls (hemlock's nodding leader and drooping sprays, spruce's bottlebrush, fir's spire). A planted tree grows incrementally as it ages, leaning away from neighbouring crowns and toward the open light over the stream, and its lower limbs self-prune as the crown lifts.
 - **Seasons in the canopy:** spring flush, summer green, autumn colour leaf by leaf (maple red, birch and chestnut gold, red oak russet), then leaf fall. Beech and oaks keep some brown leaves through winter, and evergreens stay green.
 - **Life responds visibly:** herb colonies spread from where you plant, and the water clears from brown to teal. Dragonflies dip to lay eggs, trout rise, butterflies drift over their host plants, and fireflies come out over restored banks.
+- **The great moments of the year:** sixteen events that keep their own dates, hours and weather, among them the salamanders' first warm rain, the woodcock's sky dance, hawks over the ridge in September and the morning the maples let go. Nothing marks them; the signs are in the weather, the sounds and Maren's almanac, and a note explains each once it is over. Dates, conditions, signs and sources are in `src/data/wonders.json`, timing in `src/nature/Wonders.ts`, and the drawing in `src/world/wonders/`. `canopy.scene.wonders.force(id)` brings one on, and `node tests/wonders-tour.mjs <dir> --only=<id>` photographs it.
+- **Leaves by height:** spring climbs the mountain and autumn comes down it (`src/nature/LeafCalendar.ts`).
 - **Soundscape:** fully procedural WebAudio. Wind, the stream and the falls change with where you stand, and the campfire crackles. Birdsong thickens as the watershed heals, with a dawn chorus. Frogs call on spring nights; crickets sing after dark.
 
 - **Trail camera:** solve the wood by the wolf tree and Maren's old camera is yours. It faces back past you at the height you look at, and goes on taking pictures while you are elsewhere or asleep. What it catches depends on the season, the hour, the animal's habits and above all where you aimed it. Each picture is a real rendering of that spot at that hour with that animal in it, by infrared after dark. Name what you see and it goes into the logbook; enough of them and the album draws the hours each animal keeps. `node tests/trailcam-shots.mjs <dir>` makes sample pictures and `node tests/trailcam-play.mjs <dir>` plays it through (both need a build).
@@ -62,9 +67,12 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 
 - **Wind sway** runs on the GPU and is measured from each plant's own base, so tall trees on high ridges move no more than those on the valley floor.
 - **The forest** (about 3,000 trees) shares two grown templates per species. As you turn or walk, each tree in view is assigned to one of three meshes by distance: every branch and leaf, a thinned crown with fewer, larger leaf cards, or a solid silhouette. Trees behind you are skipped. Each tree swaps at its own distance, so detail never changes in a visible ring. Planted trees regrow under a per-frame time budget.
+- **Weather** adds no lights and never rebuilds a material: everything it changes is a uniform. Rain and snow are one instanced draw moved by the GPU, as is the mist. All cloud overhead comes from two painted textures, read only when there is cloud to show.
 - **Shadows** come from separate thinned meshes that only the shadow camera sees, limited to what can actually reach the shadow map around you.
 - **Herbs** are drawn in full within about 20 m and in a few triangles beyond that.
 - **`npm run perf`** times real GPU frames from fixed viewpoints. `node tests/perf.mjs --breakdown` switches subsystems off one at a time to show what each costs.
+- **`node tests/perf-pair.mjs <other build dir>`** compares two builds side by side, a few frames each in turn, so a busy machine slows both alike. `--draw=ground` or `--draw=forest` times one shader on its own.
+- **Ground and bark** wear painted textures (`art/`, `src/world/Textures.ts`), block-compressed in workers while the title screen is up: about 32 MB of graphics memory instead of 180. `src/nature/GroundCover.ts` decides what lies where, from the community, the trees overhead, slope and water; `GroundMaterial.ts` draws it with one colour read at most pixels. `groundWear.set(id, (x, z) => 0–1)` wears a path or a bare patch into it.
 - **Grass** is scattered only in a disc around you, using fast height lookups from the terrain mesh.
 - **The Quality setting** scales render resolution, shadow detail, grass distance and forest detail distance.
 
@@ -75,9 +83,10 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
   - Midge larvae signal degraded water. Caddisflies need moderate oxygen.
   - Dragonfly nymphs need DO ≥ 7.5 and turbidity ≤ 0.3. Stoneflies need DO ≥ 9 and ≤ 16 °C.
   - Adult Eastern Clubtails emerge after 5 days of nymphs. Monarchs need blooming milkweed; Fritillaries need violets.
+- **Naming animals** (`src/nature/Identify.ts`, `src/data/fieldmarks*.json`): an animal you do not know yields its field marks one at a time, each needing enough size in view, light, the right side turned to you and the right behaviour. The notes wait under *To name* in the logbook until you match them against its look-alikes. The right name is inked; a wrong one stays in pencil until a mark argues with it. Each sheet lists its sources and whether it was checked. `node tests/identify.mjs <dir>` photographs the whole flow.
 - **Native trees** (`src/data/trees.json`): each species has its researched soil pH and moisture range, shade tolerance (which sets the light a seedling needs), growth time, and litter chemistry. Litter slowly drifts the soil pH: hemlock and spruce acidify it, while sugar maple and elm sweeten it. The field guide gives a *site reading* of the ground you stand on and the trees it suits. The journal's **Trees** page shows each species' leaf, form, bark, what it indicates, succession and history. Facts come from the USDA Forest Service Fire Effects Information System (FEIS), and from Wikipedia and The American Chestnut Foundation for chestnut, which has no FEIS review. Each record lists its sources and which fields were checked against them.
 - **Seasons** (15 days each): summer heat and low flow; leaf-fall reduces shade; no blooms or adult insects in winter.
-- **Disturbances:** storms flush silt off bare banks. Heat waves warm the water. Knotweed spreads and smothers native plants. Beavers fell alders and dam the stream, which traps silt but stills and warms the water.
+- **Disturbances:** `src/nature/KnownDays.ts` tells the sky about them, and never lets heavy rain or thunder strike on a day the model has called quiet. Storms flush silt off bare banks. Heat waves warm the water. Knotweed spreads and smothers native plants. Beavers fell alders and dam the stream, which traps silt but stills and warms the water.
 
 Game modes are defined in `MODE_FLAGS` in `WatershedSim.ts`. The game uses **expedition** and **sandbox**. **Lab** (no seasons or limits) is the baseline for unit tests. **Campaign** adds a budget and a crew-actions-per-day limit; it's kept in the simulation and its tests, with prices in `src/data/economy.json` and the species/amendment data, but isn't offered in the first-person game.
 
@@ -87,14 +96,19 @@ Game modes are defined in `MODE_FLAGS` in `WatershedSim.ts`. The game uses **exp
 src/
   data/    species.json, trees.json (researched native trees), amendments.json, objectives.json, economy.json
   sim/     WatershedSim (engine, persistence, undo), TreeSpecies, Seasons, Disturbances, Diagnostics, Rng, Types
+  nature/  Weather (the weather at any moment and height, pure), KnownDays (the simulation's storm and heat days)
+  sky/     Astronomy, Scattering, SkyDome, CloudTextures, CloudTowers, NightSky
   world/   SceneManager (frame loop, picking, quality), Player (first-person controller), HeldTool,
            Atmosphere, Soundscape, TerrainMesh, Landscape (far terrain, rocks), Camp (station and tent), Waterfall,
            WaterSystem, FoliageRenderer (herbs, grass), WildlifeRenderer, OverlayRamps
+    weather/ WeatherDirector (`scene.weather`; `force('snow')` sets it by hand), WeatherNodes (shared wind, wet, snow
+           and frost), Precipitation, Airborne (mist, smoke, midges, lightning), WeatherStation
     trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
            TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)
   ui/      HudController (in-world HUD), Journal, TitleScreen, Tutorial, SaveStore, MicroscopeModal,
            LitmusOverlay, style.css
-tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test)
+tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test),
+           weather-tour.mjs (photographs any weather, place and hour, or a whole day of the calendar's own)
 ```
 
 `src/sim/` has no Three.js or DOM dependencies, so it runs headless in tests. The Three.js world and the HUD load as lazy chunks, so the title screen appears before the 3D engine has downloaded.
