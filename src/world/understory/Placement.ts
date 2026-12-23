@@ -180,7 +180,7 @@ function communityOf(records: readonly FloraRecord[], habitat: HabitatId): Commu
 
 /** Trunk radius (m) at a height; estimated from the tree's height unless the world supplies it. */
 export function trunkRadius(tree: Tree, height: number): number {
-  const foot = tree.radius ?? Math.max(0.05, tree.height * (tree.id.includes('birch') ? 0.0068 : 0.0112));
+  const foot = tree.radius ?? Math.max(0.05, tree.height * (tree.id.includes('birch') ? 0.0068 : 0.0112) * (tree.girth ?? 1));
   return foot * (1 - 0.8 * Math.min(1, height / Math.max(1, tree.height)));
 }
 
@@ -323,7 +323,7 @@ export function placeCell(records: readonly FloraRecord[], world: WorldQuery, i:
         const h = Math.min(host.to, Math.max(host.from, middle + (k - (count - 1) / 2) * rand(0.18, 0.4)));
         const a = side + rand(-0.6, 0.6);
         const r = trunkRadius(t, h) * 0.97;
-        put(s, 'trunk', [t.x + Math.sin(a) * r, t.y + h, t.z + Math.cos(a) * r], a);
+        put(s, 'trunk', [t.x + (t.leanX ?? 0) * h + Math.sin(a) * r, t.y + h, t.z + (t.leanZ ?? 0) * h + Math.cos(a) * r], a);
       }
     }
   }

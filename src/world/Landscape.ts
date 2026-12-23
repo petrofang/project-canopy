@@ -15,6 +15,7 @@ import { CanopyMap, GroundCover } from '../nature/GroundCover';
 import { boulderMaterial, logMaterial, snagMaterial } from './StoneAndWood';
 import { BARK_FOR_TREE, BARK_SIZE, barkUv, type BarkId } from './Textures';
 import { ForestRenderer } from './trees/ForestRenderer';
+import { girthOf, leanOf } from './trees/Posture';
 import type { ViewDetail } from './ViewDetail';
 
 /** Mature height (m) of each tree species. */
@@ -99,6 +100,8 @@ export class Landscape {
   readonly trees: TreeIndex<GrownTree>;
   /** The footpaths, which thread between the big trees; whatever still stood in them has been cleared. */
   readonly trails: TrailNetwork;
+  /** Whether the trees lived the valley's history, rather than being scattered for want of the grown forest. */
+  readonly histories: boolean;
   private readonly grown: Forest;
   private readonly clearings: readonly Clearing[];
 
@@ -114,6 +117,7 @@ export class Landscape {
     this.ponds = new Ponds(terrain.land);
     this.horizon = new Horizon(terrain.land);
     const open = [{ x: cx, z: cz, radius: 12 }, ...clearings];
+    this.histories = !!grown;
     this.grown = grown ?? scattered(terrain.land, open);
     const plan = this.grown.trees.filter((t) => open.every((c) => (c.x - t.x) ** 2 + (c.z - t.z) ** 2 >= c.radius * c.radius));
     this.trails = layTrails(new TreeIndex(plan), { x: cx, z: cz });
@@ -137,7 +141,10 @@ export class Landscape {
     waterAt: (x, z) => this.terrain.waterSurfaceAt(x, z),
     habitatAt: (x, z) => this.terrain.land.habitatAt(x, z),
     vigorAt: (x, z) => (Math.abs(x) < HALF_EXTENT && Math.abs(z) < HALF_EXTENT ? this.reachVigor : 1),
-    treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => ({ x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (SPECIES_HEIGHT.get(t.id) ?? 20) })),
+    treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => {
+      const [leanX, leanZ] = leanOf(t);
+      return { x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (SPECIES_HEIGHT.get(t.id) ?? 20), girth: girthOf(t), leanX, leanZ };
+    }),
   };
 
   /** Picks which forest trees to draw, and how detailed, for the current view. */

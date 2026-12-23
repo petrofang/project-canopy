@@ -11,10 +11,13 @@ import skyData from '../data/constellations.json';
 import speciesData from '../data/species.json';
 import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
+import { CoreBook, firstReading, settles } from './Coring';
 import { Crafts, type Craft, type CraftStep } from './Crafts';
 import type { FieldTool } from './Field';
 import { fieldGuide } from './FieldMarks';
 import { Sightings, type Answer, type FieldGuide } from './Identify';
+import type { GrownTree } from './Forest';
+import type { MarkScore } from './TreeRings';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, dayPartOf, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
 import { SurveyBook, findingId, isFinding, withSurveys, type Measure, type SurveyEvent, type SurveyTask } from './Survey';
@@ -70,6 +73,14 @@ export type ExpeditionEvent =
   | { type: 'place_revealed' | 'place_reached'; place: PlaceId; name: string }
   | { type: 'rank'; title: string };
 
+/** What a core says to one open question before anything is marked in it. */
+export interface CoreReading {
+  case: StoryCase;
+  text: string;
+  /** It dates the event by itself. */
+  settled: boolean;
+}
+
 export interface Rank {
   title: string;
   /** What the next title asks for, in words, or null at the top. */
@@ -77,6 +88,8 @@ export interface Rank {
 }
 
 const SAVE_VERSION = 2;
+/** Metres beyond the edge of a place in which its trees still lived through what happened there. */
+const CORE_MARGIN = 40;
 const FIRST_PLACES: PlaceId[] = ['reach', 'blowdown'];
 /** Before version 2 these were in every pack from the first morning. */
 const ONCE_FREE: FieldTool[] = ['net', 'corer', 'kit'];
@@ -87,6 +100,8 @@ export class Expedition {
   /** In the order they were earned, which is their order on the toolbar. */
   readonly tools = new Set<FieldTool>(startingTools());
   readonly surveys: SurveyBook;
+  /** Trees cored for each question. */
+  readonly cores = new CoreBook();
   /** What each animal looks like, and the ones seen but not yet named. */
   readonly guide: FieldGuide;
   readonly sightings: Sightings;
@@ -325,6 +340,38 @@ export class Expedition {
     this.review();
   }
 
+  /** Open questions that a tree standing here could help to date. */
+  datable(tree: { x: number; z: number }): StoryCase[] {
+    return this.openCases.filter((c) => {
+      const place = this.land.places.find((q) => q.id === c.place);
+      return !!c.core && !this.cases.state(c.id).coreRead && !!place && Math.hypot(place.x - tree.x, place.z - tree.z) < place.radius + CORE_MARGIN;
+    });
+  }
+
+  /** Notes that a tree has been cored, and says what that alone has to tell the questions open here. */
+  bore(tree: GrownTree): CoreReading[] {
+    return this.datable(tree).flatMap((c): CoreReading[] => {
+      this.cores.note(c.id, tree);
+      const together = this.cores.cohort(c.id, c.core!);
+      if (together !== null) {
+        this.readCore(c.id);
+        return [{ case: c, settled: true, text: `That makes three that all began within a few years of each other, and none before ${together}. One young tree is only a young tree. Several of an age mean that something cleared the way for all of them, just before ${together}.` }];
+      }
+      const text = firstReading(tree, c.core!);
+      const by = this.cores.before(c.id, c.core!);
+      const so = text && by !== null && by < tree.birthYear && this.cores.count(c.id) > 1 ? ` The oldest of the newcomers you have cored began about ${by}.` : '';
+      return text ? [{ case: c, settled: false, text: text + so }] : [];
+    });
+  }
+
+  /** Weighs a ring marked in a tree's core. Returns the questions it dates. */
+  markRing(tree: { x: number; z: number }, score: MarkScore): StoryCase[] {
+    if (!score.hit || !score.kind || score.year === null) return [];
+    const dated = this.datable(tree).filter((c) => settles(score.kind!, score.year!, c.core!));
+    for (const c of dated) this.readCore(c.id);
+    return dated;
+  }
+
   /** A title follows from questions answered and crafts learned, not from how much has been written down. */
   get rank(): Rank {
     const [cases, steps] = [this.solvedCount, this.crafts.stepsEarned];
@@ -376,6 +423,7 @@ export class Expedition {
       cases: this.cases.serialize(),
       tools: [...this.tools],
       surveys: this.surveys.serialize(),
+      cores: this.cores.serialize(),
       revealed: [...this.revealed],
       visited: [...this.visited],
       crafts: this.crafts.serialize(),
@@ -390,7 +438,7 @@ export class Expedition {
    */
   load(saved: string | null | undefined, mode: GameMode = this.mode): void {
     this.mode = mode;
-    let raw: { version?: unknown; surveys?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
+    let raw: { version?: unknown; surveys?: unknown; cores?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
@@ -411,6 +459,7 @@ export class Expedition {
     this.visited.clear();
     for (const p of ids(raw.visited)) if (known(p)) this.visited.add(p);
     this.surveys.load(raw.surveys);
+    this.cores.load(raw.cores);
     this.crafts.load(raw.crafts);
     this.trips.load(raw.trips);
     this.bookDay = typeof raw.bookDay === 'number' ? raw.bookDay : null;

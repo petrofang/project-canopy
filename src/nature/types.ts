@@ -207,6 +207,22 @@ export interface WeatherNow {
   pressureTrend: number;
 }
 
+/** A trunk as animals and small plants meet it. */
+export interface StandingTree {
+  /** Its foot. */
+  x: number;
+  y: number;
+  z: number;
+  height: number;
+  id: string;
+  radius?: number;
+  /** Thickness relative to the usual for its height. Absent means 1. */
+  girth?: number;
+  /** Metres it moves east and south for each metre it rises. Absent means upright. */
+  leanX?: number;
+  leanZ?: number;
+}
+
 /** Everything placement and animal behaviour need to know about the world around a point. */
 export interface WorldQuery {
   /** Walkable ground height (m). */
@@ -217,5 +233,5 @@ export interface WorldQuery {
   /** 0 – 1 share of its usual plant cover that a damaged place can carry. Absent means undamaged. */
   vigorAt?(x: number, z: number): number;
   /** Trunks near a point, for perching, climbing and hiding. */
-  treesNear(x: number, z: number, radius: number): Array<{ x: number; y: number; z: number; height: number; id: string; radius?: number }>;
+  treesNear(x: number, z: number, radius: number): Array<StandingTree>;
 }

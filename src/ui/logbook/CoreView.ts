@@ -323,6 +323,18 @@ export class CoreView {
         g.fill();
       }
     }
+    if (r.brace) {
+      // Heavier toward one side of the core, as it is toward one side of the tree.
+      const shade = g.createLinearGradient(0, CORE_TOP, 0, CORE_TOP + CORE_H);
+      shade.addColorStop(0, `rgba(96, 40, 18, ${0.12 * r.brace})`);
+      shade.addColorStop(1, `rgba(96, 40, 18, ${0.62 * r.brace})`);
+      g.fillStyle = shade;
+      g.beginPath();
+      this.boundary(g, inner, true);
+      this.boundary(g, outer, false);
+      g.closePath();
+      g.fill();
+    }
     g.strokeStyle = this.core.wood === 'conifer' ? 'rgba(92, 50, 22, 0.75)' : 'rgba(104, 62, 28, 0.8)';
     g.lineWidth = clamp(w * 0.1, 0.6, 1.6);
     g.beginPath();

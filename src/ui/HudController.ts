@@ -12,6 +12,7 @@ import { HABITAT_LABEL } from '../nature/Logbook';
 import type { TorchMode } from '../nature/NightSight';
 import type { Observable } from '../nature/types';
 import { MIN_CORE_CM } from '../nature/FieldCore';
+import { COMPANY_M, outwardSigns } from '../nature/TreeSigns';
 import type { GrownTree } from '../nature/Forest';
 import { Vector3 } from 'three/webgpu';
 import { trueToDial, type SkyView } from '../nature/Wayfinding';
@@ -216,6 +217,8 @@ export class HudController {
       readCore: (id) => this.expedition.readCore(id),
       // A core is read where the tree stands.
       canReadCore: (id) => {
+        // Trees strewn about for want of a grown forest have no history to read, so the book lends one.
+        if (this.scene.landscape.histories) return false;
         const spot = land.places.find((q) => q.id === this.expedition.cases.get(id)?.place);
         const p = this.scene.player.position;
         return this.expedition.tools.has('borer') && !!spot && Math.hypot(spot.x - p.x, spot.z - p.z) < spot.radius + 40;
@@ -808,18 +811,15 @@ export class HudController {
     document.exitPointerLock();
     this.scene.cues?.borer();
     this.expedition.measure(measureAt(this.scene, 'bore', tree, tree.birthYear, tree.id));
-    this.core.open(tree, this.expedition.logbook.nameOf(tree.id), (score, year) => {
-      if (!score.hit) return;
-      // A core read in the right wood settles when a case's event happened.
-      const here = this.expedition.openCases.filter((c) => {
-        const place = this.scene.terrain.land.places.find((q) => q.id === c.place);
-        return place && Math.hypot(place.x - tree.x, place.z - tree.z) < place.radius + 40;
-      });
-      for (const c of here) {
-        if (this.expedition.cases.progress(c.id).coreRead || !c.core?.releaseYears.some((y) => Math.abs(y - year) <= 2)) continue;
-        this.expedition.readCore(c.id);
-        this.toast(`That jump belongs to <b>${c.title}</b>. The core is pinned in your logbook.`, 'goal');
-      }
+    const pinned = (title: string) => this.toast(`That dates something for <b>${title}</b>. The core is pinned in your logbook.`, 'goal');
+    const read = this.expedition.bore(tree);
+    const asked = this.expedition.datable(tree).length > 0;
+    for (const r of read) if (r.settled) pinned(r.case.title);
+    this.core.open(tree, this.expedition.logbook.nameOf(tree.id), read.map((r) => r.text), (score) => {
+      const dated = this.expedition.markRing(tree, score);
+      for (const c of dated) pinned(c.title);
+      if (dated.length) return `That is the date you came for. It is pinned to the evidence for ${dated.map((c) => c.title).join(' and ')}.`;
+      return score.hit && asked ? 'True, and written in the wood. But one tree can lose one neighbour in any year. It is not what happened to all of them.' : null;
     });
   }
 
@@ -898,7 +898,8 @@ export class HudController {
       const bore = this.toolbar.selected === 'borer' && this.boreable();
       this.el.prompt.classList.toggle('hidden', !bore && !((held || a) && this.worthPrompting((held ?? a)!)));
       if (bore) {
-        this.el.prompt.innerHTML = '<kbd>E</kbd> Take a core from this tree';
+        const signs = outwardSigns(bore, this.scene.landscape.trees.near(bore.x, bore.z, COMPANY_M));
+        this.el.prompt.innerHTML = `<kbd>E</kbd> Take a core from this tree${signs.length ? `<span class="signs">${signs.join(' ')}</span>` : ''}`;
         this.el.prompt.classList.remove('dim');
       } else if (held) {
         this.el.prompt.innerHTML = held.valid ? `<kbd>E</kbd> ${held.label}` : `<span class="invalid">${held.label}</span>`;

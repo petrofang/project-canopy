@@ -5,7 +5,14 @@
  */
 import { Rng } from '../sim/Rng';
 
-export type RingEventKind = 'release' | 'suppression' | 'scar';
+/**
+ * `release`: neighbours gone, sudden light. `scar`: bark killed on one side. `topped`: the crown lost, and growth with it.
+ * `tilted`: the trunk pushed over, and lopsided wood laid down ever after to hold it up. `start`: the first ring of a
+ * shoot from a stump. `suppression`: neighbours closing in, which comes on too slowly to date.
+ */
+export type TellingKind = 'release' | 'scar' | 'topped' | 'tilted' | 'start';
+export type RingEventKind = TellingKind | 'suppression';
+export const TELLING: ReadonlySet<RingEventKind> = new Set<RingEventKind>(['release', 'scar', 'topped', 'tilted', 'start']);
 
 export interface RingEvent {
   year: number;
@@ -29,6 +36,8 @@ export interface Ring {
   /** Fraction of the ring that is dense, dark latewood. */
   latewood: number;
   scar: boolean;
+  /** Dense, dark wood laid down to hold up a leaning trunk, 0 - 1. */
+  brace?: number;
 }
 
 export interface TreeCore {
@@ -87,7 +96,7 @@ export function generateRings(spec: CoreSpec): TreeCore {
   const events = spec.events.filter((e) => e.year >= firstYear && e.year <= spec.coreYear).sort((a, b) => a.year - b.year);
   const rng = new Rng(spec.seed);
   // A tree whose first event is a release must have started life in the shade.
-  let shaded = events.find((e) => e.kind !== 'scar')?.kind === 'release';
+  let shaded = events.find((e) => e.kind !== 'scar' && e.kind !== 'start' && e.kind !== 'tilted')?.kind === 'release';
   let releasedAt = -Infinity;
   let scarredAt = -Infinity;
   let level = shaded ? g.shaded : g.open;
@@ -101,9 +110,9 @@ export function generateRings(spec: CoreSpec): TreeCore {
       if (e.kind === 'release') {
         shaded = false;
         releasedAt = i;
-      } else if (e.kind === 'suppression') {
+      } else if (e.kind === 'suppression' || e.kind === 'topped') {
         shaded = true;
-      } else {
+      } else if (e.kind === 'scar') {
         scar = true;
         scarredAt = i;
       }
@@ -120,7 +129,8 @@ export function generateRings(spec: CoreSpec): TreeCore {
     const healing = injury === 0 ? 0.6 : injury > 0 && injury < 5 ? 1.18 : 1;
     const widthMm = Math.max(0.12, level * climate(year) * (1 + drift) * healing);
     const latewood = Math.min(0.6, Math.max(0.12, (g.wood === 'conifer' ? 0.26 : g.wood === 'ring_porous' ? 0.45 : 0.14) + (rng.next() - 0.5) * 0.1 + (widthMm < 0.6 ? 0.08 : 0)));
-    rings.push({ year, widthMm: Math.round(widthMm * 1000) / 1000, latewood, scar });
+    const tilted = events.find((e) => e.kind === 'tilted')?.year ?? Infinity;
+    rings.push({ year, widthMm: Math.round(widthMm * 1000) / 1000, latewood, scar, ...(year >= tilted ? { brace: 0.35 + 0.65 * Math.exp(-(year - tilted) / 14) } : {}) });
   }
   return { species: spec.species, wood: g.wood, coreYear: spec.coreYear, events, rings };
 }
@@ -152,6 +162,8 @@ export function detectReleases(rings: readonly Ring[], threshold = RELEASE_THRES
 
 export interface MarkScore {
   hit: boolean;
+  /** What was found there. */
+  kind?: TellingKind;
   /** The release meant, when one is near enough to talk about. */
   year: number | null;
   /** Rings between the mark and the release: negative when marked too early. */
@@ -161,21 +173,38 @@ export interface MarkScore {
   feedback: string;
 }
 
-/** Judges the ring the player marked as the moment growth suddenly jumped. */
+const FOUND: Record<TellingKind, (year: number) => string> = {
+  release: (y) => `Narrow rings, then suddenly wide ones: in ${y} the trees around this one were gone and it had the light to itself.`,
+  scar: (y) => `That dark seam is a wound. Heat killed the bark on this side in ${y}, and every ring since has been closing over it.`,
+  topped: (y) => `Good rings, then suddenly pinched ones. This tree came into the summer of ${y} without its top, and for years it had little to grow with.`,
+  tilted: (y) => `Even rings, then dark, lopsided ones. From the summer of ${y} this tree was propping itself up: something had pushed it over, and not quite down.`,
+  start: (y) => `The first ring of all. A stump sends up its shoots the next growing season, so the old tree was lost in the twelvemonth before the summer of ${y}.`,
+};
+const NEARLY: Partial<Record<TellingKind, string>> = {
+  scar: 'Close. Look for a dark seam lying across a ring.',
+  topped: 'Close. Look for the place where good rings suddenly pinch.',
+  tilted: 'Close. Look for the place where the wood turns dark and stays so.',
+  start: 'Close. It is the very first ring you want, right at the pith.',
+};
+
+/** Judges the ring the player marked as the moment something happened to this tree. */
 export function scoreMark(core: TreeCore, year: number, tolerance = 2): MarkScore {
-  const releases = core.events.filter((e) => e.kind === 'release').map((e) => e.year);
-  if (!releases.length) return { hit: false, year: null, offset: 0, score: 0, feedback: 'This tree grew steadily all its life. No neighbour was ever taken from beside it.' };
-  const nearest = releases.reduce((a, b) => (Math.abs(b - year) < Math.abs(a - year) ? b : a));
+  const telling = core.events.filter((e) => TELLING.has(e.kind));
+  if (!telling.length) return { hit: false, year: null, offset: 0, score: 0, feedback: 'This tree grew steadily all its life. No neighbour was ever taken from beside it.' };
+  const mark = telling.reduce((a, b) => (Math.abs(b.year - year) < Math.abs(a.year - year) ? b : a));
+  const kind = mark.kind as TellingKind;
+  const nearest = mark.year;
   const offset = year - nearest;
   const off = Math.abs(offset);
   if (off <= tolerance) {
     const exact = off === 0 ? 'Exactly there.' : `Within ${off === 1 ? 'a ring' : `${off} rings`}.`;
     return {
       hit: true,
+      kind,
       year: nearest,
       offset,
       score: 1 - (off / (tolerance + 1)) * 0.6,
-      feedback: `${exact} Narrow rings, then suddenly wide ones: in ${nearest} the trees around this one were gone and it had the light to itself.`,
+      feedback: `${exact} ${FOUND[kind](nearest)}`,
     };
   }
   const index = core.rings.findIndex((r) => r.year === year);
@@ -183,6 +212,8 @@ export function scoreMark(core: TreeCore, year: number, tolerance = 2): MarkScor
   const weather = index > 0 && core.rings[index].widthMm > core.rings[index - 1].widthMm * 1.25 && change < 0.4;
   const feedback = weather
     ? 'One wide ring is only one good summer. Look for a jump that lasts ten years or more.'
+    : off <= 12 && NEARLY[kind]
+      ? NEARLY[kind]!
     : off <= 12
       ? offset < 0
         ? 'Close, but growth is still slow here. Follow the rings toward the bark until they open up.'
