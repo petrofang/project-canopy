@@ -141,8 +141,8 @@ export class Roll {
 
   private point(s: Spot, jump: boolean): void {
     if (jump) {
-      this.x = s.x + rollEm() * 0.7;
-      this.y = s.y + rollEm() * 0.5;
+      this.x = s.x + rollEm() * 1.6;
+      this.y = s.y - rollEm() * 0.7;
     }
     this.pencil.style.transform = `translate(${this.x}px, ${this.y}px)`;
     if (s.id !== this.at) this.mark(s.id);

@@ -76,6 +76,7 @@ export class Pack {
     roll.onToggle = (open) => {
       hooks.rustle();
       if (open) hooks.toolbar.tuck();
+      else if (hooks.toolbar.selected === 'kit') hooks.toolbar.reveal('strip');
       root.classList.toggle('pack-dark', hooks.scene.atmosphere.night > DARK);
     };
   }

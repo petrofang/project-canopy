@@ -26,8 +26,10 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | --- | --- |
 | Click | Capture the mouse / resume |
 | `W A S D`, `Shift`, `C` | Walk, stride, crouch (you wade slowly through the stream) |
+| `B` | Your pack: everything you carry, laid out on a roll of canvas with its picture, its name, its key and what it is for. Point with the mouse or trackpad and click, or use the arrow keys and `Enter`. For a quick pick, hold `B`, point, and let go. You can go on walking with `W A S D` while it is open |
 | `1`–`9`, `0` | The tools you carry, in the order you earned them. You begin with empty hands, field glasses and a kick-net; each place you work out gives you what the next one needs |
-| Scroll or `[` `]` / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
+| `Q` | With the planting kit in hand: lay out the seedlings, stones, soil and spade and choose, by pointing, arrows or number. Taking up the kit does the same. A mark on each shows whether it suits the ground you are looking at |
+| `[` `]` | With the planting kit in hand: the thing on either side. One swipe of a trackpad or one click of a wheel does the same |
 | `E` / left click | Use the tool in your hands |
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `Enter` | Put a message away, or open the question in hand again |
@@ -101,6 +103,7 @@ One leather notebook (`src/ui/book/`) holds everything the player knows. It has 
 ## Learning the valley
 
 - **Tools** (`src/data/tools.json`, `src/nature/Toolkit.ts`, `src/ui/Toolbar.ts`): ten, one slot each, earned from one site and needed at the next. A system brings its own behaviour with `toolbar.register({ id, select, deselect, use, release, prompt, options })`.
+- **The pack** (`src/ui/pack/`): `Roll.ts` is the canvas and the pointing (it keeps the mouse captured and moves a pencil of its own), `Pack.ts` fills it with what is carried or with the seedling tray, and draws the corner that always says what is in hand. `offers.ts` decides when the right tool offers itself: by the kind of thing in view and what the question in hand has already asked for, never by which thing is the clue, and only for a few seconds. `tray.ts` puts the simulation's own rules of planting into words. `picture(id)` in `pictures.ts` draws anything carried. A tool with choices of its own registers `taken` and `again` to open them. `node tests/pack-tour.mjs <dir>` plays it all with real keys and mouse (needs a build).
 - **Site surveys** (`survey` and `key` in `src/data/cases.json`, `src/nature/Survey.ts`): three to five things to do at each place. Measurements become evidence that can be pinned. A case's `requires.tools` says what it cannot be read without, and `tease` what somebody without them makes of it. Tools report through `expedition.measure(...)`.
 - **Field crafts** (`src/data/crafts.json`, `src/nature/Crafts.ts`): seven crafts whose steps are earned by meeting different things under different circumstances, never by repetition. Each gives an ability: `expedition.crafts.has('bird_by_voice')`. `src/nature/Insight.ts` turns facts into what a practised eye would think; `src/ui/Insights.ts` shows it.
 - **Field trips** (`src/data/trips.json`, `src/nature/Trips.ts`): Maren's assignments, most of them small versions of real citizen-science protocols, each cited. No timers, no failure.
@@ -137,7 +140,7 @@ src/
            and frost), Precipitation, Airborne (mist, smoke, midges, lightning), WeatherStation
     trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
            TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)
-  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), TitleScreen, Tutorial, SaveStore, MicroscopeModal,
+  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), pack/ (what is carried, and what is in hand), TitleScreen, Tutorial, SaveStore, MicroscopeModal,
            LitmusOverlay, controls (every key, for the pause screen and the book's search), style.css
     book/  the field book: Book (cover, tabs, getting about, search), one file for each section, lessons (all of them gathered)
     logbook/ Sketches and sketch/ (every specimen, drawn), CoreView, charts, PartialSketch

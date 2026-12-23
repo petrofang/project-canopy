@@ -125,8 +125,8 @@ export class Toolbar {
   /** Shows the row of tools, or the choices either side of the one in hand, for a while. */
   reveal(what: 'row' | 'strip', seconds = STRIP): void {
     const { wrap } = this;
-    wrap.classList.toggle('row', what === 'row');
-    wrap.classList.toggle('strip', what === 'strip');
+    wrap.classList.toggle('show-row', what === 'row');
+    wrap.classList.toggle('show-kit', what === 'strip');
     wrap.classList.add('out');
     clearTimeout(this.hiding);
     this.hiding = window.setTimeout(() => wrap.classList.remove('out'), seconds * 1000);

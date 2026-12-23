@@ -266,7 +266,7 @@ async function main() {
   await cdp.press('Digit7');
   await sleep(350);
   await shot('15-row-on-a-number');
-  check('a number shows the whole row', (await js(`document.querySelector('.hotbar-wrap').className`)).includes('row out') && (await js(`document.querySelectorAll('.slot').length`)) === 10);
+  check('a number shows the whole row', (await js(`document.querySelector('.hotbar-wrap').matches('.show-row.out')`)) && (await js(`document.querySelectorAll('.slot').length`)) === 10);
   await sleep(5600);
   check('for a few seconds', !(await js(`document.querySelector('.hotbar-wrap').classList.contains('out')`)));
 
@@ -296,7 +296,7 @@ async function main() {
   await cdp.press('Digit1');
   await sleep(500);
   await shot('18-alder-chosen');
-  check('1 takes the alder, and the strip shows what lies either side', (await js(`canopy.hud.toolbar.option.id`)) === 'seed:speckled_alder' && (await js(`document.querySelector('.hotbar-wrap').className`)).includes('strip out'));
+  check('1 takes the alder, and the strip shows what lies either side', (await js(`canopy.hud.toolbar.option.id`)) === 'seed:speckled_alder' && (await js(`document.querySelector('.hotbar-wrap').matches('.show-kit.out')`)));
   await cdp.press('KeyE');
   await sleep(400);
   check('an alder goes in', (await plants()) === before + 1);

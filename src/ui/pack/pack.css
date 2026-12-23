@@ -123,6 +123,7 @@
 .pk-offer.on { opacity: 1; transition-duration: 0.3s; }
 .pk-offer > :first-child { width: 2.6em !important; height: 2.6em !important; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); }
 .pk-offer .pk-key { margin: 0; font-style: normal; text-shadow: 0 1px 0 rgba(255, 244, 205, 0.6); }
+#hud:has(.tc-prompt:not(.hidden)) .pk-offer { top: calc(50% + 86px); }
 .pack-open .pk-offer, .glasses-rising .pk-offer, .identifying .pk-offer, .tc-near .pk-offer { opacity: 0; }
 
 /* While the pack lies open nothing else is drawn on the lower part of the view. */
