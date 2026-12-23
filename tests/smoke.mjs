@@ -247,10 +247,10 @@ async function main() {
   await cdp.keyDown('KeyV');
   const named = await waitFor(watch, 60000, 'the deer to be noted').catch(() => false);
   const note = await cdp.eval(`(() => { const o = canopy.hud.expedition.sightings.get('white_tailed_deer')?.seen[0]; return o && { means: o.means, distanceM: o.distanceM }; })()`);
-  await cdp.keyUp('KeyV');
   await cdp.screenshot('story-glasses');
   check('G raises the glasses, and through them it can', !!named && note?.means === 'glasses' && note.distanceM > 100, JSON.stringify(note));
   await cdp.eval(`[...document.querySelectorAll('.idn-choices button')].find((b) => /Deer/.test(b.textContent))?.click()`);
+  await cdp.keyUp('KeyV');
   check('naming it from its field marks puts it in the logbook', await cdp.eval(`canopy.hud.expedition.logbook.isFound('white_tailed_deer')`));
   await cdp.press('KeyG');
   await waitFor(() => cdp.eval(`!canopy.scene.binoculars.raised && canopy.scene.camera.fov > 60`), 20000, 'the glasses to come down').catch(() => undefined);

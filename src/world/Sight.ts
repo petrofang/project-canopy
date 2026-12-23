@@ -45,8 +45,13 @@ export class Sight {
       }
     }
     for (const t of this.planted.individuals) {
+      if (Math.hypot(t.x - eye.x, t.z - eye.z) > length + ASIDE) continue;
       const crown = forest.crowns.get(t.id);
-      if (!crown || Math.hypot(t.x - eye.x, t.z - eye.z) > length + ASIDE) continue;
+      if (!crown) {
+        // Alders and other kinds that only the player plants grow as thickets.
+        out.push({ x: t.x, y: this.terrain.heightAt(t.x, t.z), z: t.z, scale: 1, trunk: 0, crown: bush(t.height * 0.42, t.height), leaf: leafOf(looks.get(t.id)) });
+        continue;
+      }
       out.push({ x: t.x, y: this.terrain.heightAt(t.x, t.z), z: t.z, scale: t.height / crown.height, trunk: t.height * 0.009, crown, leaf: leafOf(looks.get(t.id)) });
     }
     this.shrubs.thickets(eye.x, eye.z, dx, dz, length, (x, y, z, radius, height) => out.push({ x, y, z, scale: 1, trunk: 0, crown: bush(radius, height), leaf: 1 }));
