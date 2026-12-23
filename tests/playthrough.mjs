@@ -50,7 +50,7 @@ const HELPERS = `(() => {
   (function loop() { const a = play.aim?.(); if (a) p.lookAt(a.x, a.y, a.z); requestAnimationFrame(loop); })();
   const seen = new Set();
   new MutationObserver(() => { for (const el of document.querySelectorAll('#hud .notice.on, #hud .notice-page.on')) { const t = el.textContent.trim().replace(/\\s+/g, ' '); if (t && !seen.has(t)) { seen.add(t); play.notices.push(t); } } }).observe(document.querySelector('#hud'), { childList: true, subtree: true, characterData: true });
-  play.at = () => ({ x: p.position.x, z: p.position.z });
+  play.here = () => ({ x: p.position.x, z: p.position.z });
   play.ground = (x, z) => s.terrain.heightAt(x, z);
   play.piece = (id, place) => {
     const here = p.position, c = s.terrain.land.place(place);
@@ -79,7 +79,9 @@ const HELPERS = `(() => {
     }
     return { found, count };
   };
-  play.found = (id) => book.isFound(id);
+  // A clue counts where the case is: a logging road by the brook says nothing about one in the sugarbush.
+  play.at = null;
+  play.found = (id) => (play.at ? book.isFound(id, play.at) : book.isFound(id));
   return true;
 })()`;
 
@@ -153,7 +155,7 @@ async function main() {
 
   /** Walks up to something standing still, photographs it as first seen, and looks closely. */
   const approach = async (id, spot, tag, note) => {
-    const from = await js(`play.at()`);
+    const from = await js(`play.here()`);
     // Come from where the player already is, and walk the last stretch.
     const start = Math.max(9, spot.radius * 3 + 8);
     const angle = Math.atan2(from.z - spot.z, from.x - spot.x);
@@ -409,6 +411,7 @@ async function main() {
     row.when = `${want.season} ${await js(`(canopy.scene.day % 15) + 1`)}, ${want.light}`;
 
     const centre = await place(c.place);
+    await js(`play.at = ${centre ? `'${c.place}'` : 'null'}`);
     if (centre) {
       // Arrive from the brook, the side a newcomer comes from.
       const back = Math.atan2(-centre.z * 0.4, -centre.x);
@@ -478,7 +481,9 @@ async function main() {
         }
       }
       row.clues[id] = { ok: !!ok, from, note: note.join('; ') };
-      if (!LUCK.has(id)) check(`${id} can be found and recorded`, !!ok && (from === null || from <= centre.radius), `${from === null ? '' : `${from} m from the middle; `}${note.join('; ')}`);
+      // Animals keep their own hours; what matters is that enough of them turn up to argue from.
+      if (FAUNA.has(id) && !ok) console.log(`  – ${id} did not turn up`);
+      else check(`${id} can be found and recorded`, !!ok && (from === null || from <= centre.radius), `${from === null ? '' : `${from} m from the middle; `}${note.join('; ')}`);
       await js(`play.aim = null`);
     }
 
@@ -503,6 +508,7 @@ async function main() {
       check(`the survey can be done: ${task.text}`, done, finding ?? '');
     }
 
+    check('there is enough here to argue from', (await js(`canopy.hud.expedition.cases.progress('${c.id}').status`)) === 'ready');
     const right = c.hypotheses.find((h) => h.correct);
     // The wrong idea a player would be likeliest to hold: one the clues in hand can answer.
     const wrong = c.hypotheses.find((h) => !h.correct);

@@ -1,12 +1,11 @@
 /**
- * The compass itself: a mirror-sighting baseplate compass of the 1960s pattern, modelled at true size in
- * millimetres. The dial lies in the xy plane, +y is the direction of travel and +z faces the reader.
- * Four meshes: body (lid, hinge, cord), bezel (ring, capsule floor, orienting arrow), needle and glass.
+ * The compass itself: a plain baseplate compass of the 1960s pattern, modelled at true size in millimetres. The dial lies in the xy plane, +y is the direction of travel and +z faces the reader.
+ * Four meshes: body (hand, cord, index mark), bezel (ring, capsule floor, orienting arrow), needle and glass.
  */
 import * as THREE from 'three/webgpu';
 import { rnd, smoothstep as smooth } from '../nature/noise';
 import {
-  Fn, attribute, cameraProjectionMatrix, dot, float, length, max, mix, normalLocal, normalView, normalWorld, positionGeometry, positionLocal, positionView, positionViewDirection, positionWorldDirection,
+  Fn, attribute, cameraProjectionMatrix, dot, float, length, max, mix, normalView, normalWorld, positionGeometry, positionLocal, positionView, positionViewDirection, positionWorldDirection,
   reflect, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 
@@ -16,21 +15,17 @@ const FLOOR_Z = 4.4;
 const NEEDLE_Z = 6.6;
 const NEEDLE_LENGTH = 17.6;
 const NEEDLE_HALF_WIDTH = 2.5;
-const HINGE = { y: 49, z: 4.6 };
-const LID = { width: 62, height: 56, thickness: 3 };
 const PLATE = { half: 32, bottom: -43, top: 47.5, thickness: 3 };
 const SEGMENTS = 72;
 
 /** How a surface behaves, as stored per vertex. */
 const PLAIN = 0;
-const MIRROR = 1;
 const DIAL = 2;
 const FLOOR = 3;
 
 /** Which way parts of a mesh move on their own. */
 const FIXED = 0;
 const SHED = 1;
-const HINGED = 2;
 
 export type V2 = [number, number];
 export type V3 = [number, number, number];
@@ -47,14 +42,13 @@ export interface Look {
 
 /* --------------------------------------------------------------- artwork */
 
-/** Atlas: the dial fills the left square, the lid and a plain worn patch share the right. */
+/** Atlas: the dial fills the left square; glove leather and a plain worn patch share the right. */
 const ATLAS_W = 2048;
 const ATLAS_H = 1024;
 const DIAL_SPAN = 60;
 const dialUv = (x: number, y: number): V2 => [(x / DIAL_SPAN + 0.5) * 0.5, y / DIAL_SPAN + 0.5];
 /** The worn patch, in millimetres. */
 const wornUv = (a: number, b: number): V2 => [0.77 + (((a * 0.0031) % 0.2) + 0.2) % 0.2, 0.05 + (((b * 0.0062) % 0.36) + 0.36) % 0.36];
-const lidUv = (x: number, v: number): V2 => [0.5 + ((x + 32) / 64) * 0.24, 0.02 + (v / 60) * 0.45];
 /** Glove leather: `u` along the finger, `v` round it, with the seam at v = 0. */
 const hideUv = (u: number, v: number): V2 => [0.505 + u * 0.49, 0.505 + v * 0.49];
 const PLATE_W = 768;
@@ -236,24 +230,6 @@ function atlasTexture(): THREE.CanvasTexture {
   drawDial(g);
   grain(g, 0, 0, ATLAS_H, ATLAS_H, 0.07, 3);
 
-  // Lid, inner face: scuffed plastic round the mirror, seen as a tint over the vertex colour.
-  const lx = ATLAS_W * 0.5;
-  const ly = ATLAS_H * (1 - 0.47);
-  const lw = ATLAS_W * 0.24;
-  const lh = ATLAS_H * 0.45;
-  g.fillStyle = '#d8d8d2';
-  g.fillRect(lx, ly, lw, lh);
-  grain(g, lx, ly, lw, lh, 0.16, 11);
-  for (let i = 0; i < 46; i++) {
-    g.strokeStyle = `rgba(255,255,248,${0.1 + rnd(i + 0.3) * 0.32})`;
-    g.lineWidth = 0.6 + rnd(i) * 1.1;
-    const x = lx + rnd(i * 2.1) * lw;
-    const y = ly + rnd(i * 4.7) * lh;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + (rnd(i * 6.1) - 0.5) * 46, y + (rnd(i * 8.3) - 0.5) * 26);
-    g.stroke();
-  }
   // Worn patch for everything else.
   g.fillStyle = '#dcdcd6';
   g.fillRect(ATLAS_W * 0.76, ATLAS_H * 0.5, ATLAS_W * 0.24, ATLAS_H * 0.5);
@@ -547,9 +523,6 @@ function needleGeometry(): THREE.BufferGeometry {
   return m.build();
 }
 
-/** Puts a point of the closed-flat lid (x across, y out from the hinge, z toward the mirror side) at its hinge. */
-const onLid = ([x, y, z]: V3): V3 => [x, HINGE.y + y, HINGE.z + z];
-
 /** A left hand in an old leather glove, cradling the plate from below: thumb over one edge, fingers round the other. */
 function hand(m: Mould): void {
   const leather = (): Look => ({ color: 0x8f7350, roughness: 0.8 });
@@ -564,32 +537,6 @@ function hand(m: Mould): void {
 
 function bodyGeometry(): THREE.BufferGeometry {
   const m = new Mould();
-  const half = LID.width / 2;
-  const lid: Look = { color: 0x33352c, roughness: 0.58, part: HINGED };
-  const outline = roundedRect(-half, 1.5, half, LID.height, 5);
-  // The sighting notch, cut into the far edge between the two top corners.
-  outline.splice(10, 0, [3.4, LID.height], [0, LID.height - 4.6], [-3.4, LID.height]);
-  m.slab(outline, -LID.thickness / 2, LID.thickness / 2, 0.7, lid, lidUv, onLid, { ...lid, color: 0x55564a, roughness: 0.5 });
-  const mirror: Look = { color: 0xffffff, roughness: 0.07, metalness: 0, kind: MIRROR, part: HINGED };
-  const top = LID.thickness / 2;
-  const glass = roundedRect(-half + 5, 6, half - 5, LID.height - 8.5, 2.5, 3);
-  const up: V3 = [0, 0, 1];
-  for (const t of THREE.ShapeUtils.triangulateShape(glass.map((p) => new THREE.Vector2(...p)), [])) {
-    const p = t.map((i): V3 => [glass[i][0], glass[i][1], top + 0.15]);
-    m.tri([onLid(p[0]), onLid(p[1]), onLid(p[2])], [up, up, up], [lidUv(p[0][0], p[0][1]), lidUv(p[1][0], p[1][1]), lidUv(p[2][0], p[2][1])], mirror);
-  }
-  // Sighting line down the mirror, and two glowing dots beside the notch to aim by at night.
-  const mark = (a: V2, b: V2, width: number, look: Look) => {
-    const [x0, y0] = a;
-    const [x1, y1] = b;
-    const w = width / 2;
-    m.quad(onLid([x0 - w, y0, top + 0.3]), onLid([x1 + w, y0, top + 0.3]), onLid([x1 + w, y1, top + 0.3]), onLid([x0 - w, y1, top + 0.3]), { ...look, part: HINGED });
-  };
-  mark([0, 6], [0, LID.height - 8.5], 0.4, { color: 0x14140f, roughness: 0.6 });
-  for (const x of [-5.6, 5.6]) mark([x, LID.height - 5.4], [x, LID.height - 3.2], 1.8, LUME);
-
-  for (const [a, b] of [[-29, -13], [13, 29]]) m.barrel(a, b, HINGE.y, HINGE.z, 2.3, 9, { ...BLACK, color: 0x3a3b33 });
-  m.barrel(-13.4, 13.4, HINGE.y, HINGE.z, 0.95, 7, BRASS);
   // The index mark at which bearings are read.
   m.quad([-1.1, 29.4, 5.6], [1.1, 29.4, 5.6], [0.7, 34.6, 3.6], [-0.7, 34.6, 3.6], LUME);
 
@@ -618,13 +565,9 @@ function glassGeometry(): THREE.BufferGeometry {
 
 /** Values the compass updates every frame. */
 export const createCompassUniforms = () => ({
-  /** Angles of the needle and shed as seen on the bezel (radians, counterclockwise), and the lid from flat open. */
+  /** Angles of the needle and shed as seen on the bezel (radians, counterclockwise). */
   needleOnDial: uniform(0),
   shed: uniform(0),
-  bezel: uniform(0),
-  lid: uniform(1.3),
-  /** The eye, in the compass's own millimetres. */
-  eye: uniform(new THREE.Vector3(0, 0, 200)),
   /** Shift of the needle's shadow on the floor, turned with the bezel (mm). */
   shadow: uniform(new THREE.Vector2(0.8, -1.1)),
   bubble: uniform(new THREE.Vector2(0, 14)),
@@ -671,15 +614,9 @@ function solidMaterial(u: CompassUniforms, atlas: THREE.Texture): THREE.MeshStan
 
   mat.positionNode = Fn(() => {
     const p = positionLocal.toVar();
-    const n = normalLocal.toVar();
-    // The orienting arrow turns with the declination screw; the lid turns about its hinge.
+    // The orienting arrow turns with the declination screw.
     const shed = step(part.sub(SHED).abs(), 0.5);
     p.xy.assign(mix(p.xy, spin(p.xy, u.shed), shed));
-    const lid = step(part.sub(HINGED).abs(), 0.5);
-    const hinge = vec2(HINGE.y, HINGE.z);
-    p.yz.assign(mix(p.yz, spin(p.yz.sub(hinge), u.lid).add(hinge), lid));
-    n.yz.assign(mix(n.yz, spin(n.yz, u.lid), lid));
-    normalLocal.assign(n);
     return p;
   })();
   mat.vertexNode = nearClip();
@@ -692,32 +629,13 @@ function solidMaterial(u: CompassUniforms, atlas: THREE.Texture): THREE.MeshStan
   const half = float(1).sub(reach).max(0).mul(NEEDLE_HALF_WIDTH);
   const shade = under(half.add(0.1), 0.75, onFloor.x.abs()).mul(step(reach, 1)).mul(0.42).mul(is(FLOOR));
   const wall = smoothstep(CAPSULE_RADIUS - 4.5, CAPSULE_RADIUS, length(positionGeometry.xy.add(u.shadow.mul(1.6)))).mul(0.4).mul(is(FLOOR));
-  mat.colorNode = tint.mul(print.rgb).mul(float(1).sub(shade)).mul(float(1).sub(wall)).mul(float(1).sub(is(MIRROR).mul(0.97)));
+  mat.colorNode = tint.mul(print.rgb).mul(float(1).sub(shade)).mul(float(1).sub(wall));
   mat.roughnessNode = surface.x;
   mat.metalnessNode = surface.y;
 
-  // The mirror shows the dial below it, found by following the reflected line of sight down to the bezel.
-  const seen = Fn(() => {
-    const p = positionLocal.toVar();
-    const away = reflect(p.sub(u.eye).normalize(), vec3(0, u.lid.sin().negate(), u.lid.cos()));
-    const t = float(9).sub(p.z).div(away.z.min(-1e-3));
-    const hit = p.xy.add(away.xy.mul(t)).toVar();
-    const on = spin(hit, u.bezel.negate()).toVar();
-    const dial = texture(atlas, vec2(on.x.div(DIAL_SPAN).add(0.5).mul(0.5), on.y.div(DIAL_SPAN).add(0.5))).level(float(1.5)).rgb;
-    const q = spin(on, u.needleOnDial.negate()).toVar();
-    const w = float(1).sub(q.y.abs().div(NEEDLE_LENGTH)).max(0).mul(NEEDLE_HALF_WIDTH);
-    const needle = under(w, 0.25, q.x.abs()).mul(step(q.y.abs(), NEEDLE_LENGTH));
-    const face = mix(dial, mix(vec3(0.05, 0.055, 0.06), vec3(0.45, 0.03, 0.02), step(0, q.y)), needle);
-    const inside = under(float(BEZEL_RADIUS), 0.3, length(hit)).mul(step(away.z, 0));
-    const lit = u.haze.add(u.sky).mul(0.5);
-    const world = skyIn(u, reflect(positionWorldDirection, normalWorld));
-    const plate = mix(world.mul(0.6), world, smoothstep(PLATE.half, PLATE.half + 1, max(hit.x.abs(), hit.y.abs().sub(12))).max(step(0, away.z)));
-    return mix(plate, face.mul(lit).mul(1.1), inside).mul(0.86);
-  })();
-  const silver = mix(float(1), print.r, 0.6);
   const lume = vec3(0.16, 0.85, 0.34);
   const printed = vec3(0.3, 0.8, 0.42).mul(smoothstep(0.12, 0.7, print.r)).mul(is(DIAL).mul(0.14).add(is(FLOOR).mul(0.03)));
-  mat.emissiveNode = seen.mul(is(MIRROR)).mul(silver).add(lume.mul(surface.z).mul(u.night).mul(0.3)).add(printed.mul(u.night));
+  mat.emissiveNode = lume.mul(surface.z).mul(u.night).mul(0.3).add(printed.mul(u.night));
   return mat;
 }
 

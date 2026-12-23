@@ -11,6 +11,9 @@ import { measureAt } from './FieldTools';
 /** How long (s) N must be held before the compass comes close. */
 const HOLD = 0.3;
 const TICK = 0.2;
+/** Degrees by which the needle may miss the outline and still be called home. */
+const LINED_UP = 4;
+const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 /** Degrees per second at which the declination screw turns, and degrees between its clicks. */
 const SCREW_SPEED = 8;
 const SCREW_CLICK = 2;
@@ -59,7 +62,6 @@ export class Orienteering {
   /** Whether the bearing on the ring was read with E, and so is written in the notes. */
   private noted = false;
   private triedClose = false;
-  private triedRing = false;
 
   constructor(root: HTMLElement, scene: SceneManager, expedition: Expedition, hooks: OrienteeringHooks) {
     this.root = root;
@@ -161,6 +163,16 @@ export class Orienteering {
     return true;
   }
 
+  /** Whether the ring and the needle agree, so that the travel arrow can be read. */
+  private get lined(): boolean {
+    return Math.abs(this.scene.compass.off) < LINED_UP;
+  }
+
+  /** Puts the ring back where the player left it. */
+  private settleRing(): void {
+    this.scene.compass.bezel = this.book.bezel;
+  }
+
   /** Lets go of everything, as when the window loses the mouse. */
   release(): void {
     this.held = null;
@@ -175,6 +187,7 @@ export class Orienteering {
       this.scene.compass.close = false;
       this.taking = null;
       this.releaseScrew();
+      this.settleRing();
     }
     this.root.classList.toggle('compass-up', up);
     if (this.scene.sound.started) this.scene.sound.toolSound('leaves');
@@ -185,7 +198,7 @@ export class Orienteering {
   setBearing(dial: number): void {
     const { x, z } = this.scene.player.position;
     this.book.setBearing(dial, x, z);
-    this.scene.compass.bezel = this.book.bezel;
+    this.settleRing();
     this.journey.setCourse(x, z, this.book.bearing!.true);
     this.pace.reset();
     this.noted = false;
@@ -193,7 +206,6 @@ export class Orienteering {
 
   private turnRing(by: number): void {
     this.taking = null;
-    this.triedRing = true;
     this.setBearing(Math.round(this.book.bezel) + by);
     this.click(0.12);
   }
@@ -209,6 +221,7 @@ export class Orienteering {
     }
     const from = this.book.adjustment;
     this.taking = null;
+    this.settleRing();
     this.screw = { from, to: readsTrue(from) ? 0 : DECLINATION, clicks: 0 };
     this.scene.compass.close = true;
   }
@@ -249,7 +262,7 @@ export class Orienteering {
     if (t.calm < 0.35) {
       if (t.time > 6) {
         this.taking = null;
-        compass.bezel = this.book.bezel;
+        this.settleRing();
         this.hooks.toast('The needle will not settle. Stand still, hold level, and try again.', 'warning');
       }
       return;
@@ -350,12 +363,13 @@ export class Orienteering {
       const b = this.bearing;
       if (this.taking) html = '<p>Letting the needle settle…</p>';
       else if (this.screw) html = `<p><b>${Math.round(Math.abs(this.scene.compass.adjustment))}°</b> west</p>`;
-      else if (b && this.noted) html = `<p><b>${bearingText(b.dial)}</b> ${b.reference} <i>back ${bearingText(backBearing(b.dial))}</i></p>`;
+      else if (this.lined) html = `<p><b>${bearingText(this.book.bezel)}</b> ${readsTrue(this.book.adjustment) ? 'true' : 'magnetic'}</p><p>Red is home. The arrow points ${POINTS[Math.round(this.book.bezel / 45) % 8]}.</p>`;
+      else if (b) html = `<p><b>${bearingText(b.dial)}</b> ${b.reference}${this.noted ? ` <i>back ${bearingText(backBearing(b.dial))}</i>` : ''}</p>${this.noted ? '<p>Turn yourself until the red end lies in the red outline.</p>' : ''}`;
       if (b && this.paces > 0 && !this.screw) html += `<p>${this.paces} double paces</p>`;
       const hints = [
+        this.lined || this.noted || this.book.knows('red_in_shed') ? '' : '<kbd>Wheel</kbd> turns the ring. Put its N on the red end, and the letter at the arrow is the way you face',
         this.triedClose ? '' : 'Hold <kbd>N</kbd> to look closer',
-        this.triedRing ? '' : '<kbd>Wheel</kbd> turns the ring',
-        this.book.notes.length ? '' : '<kbd>E</kbd> takes a bearing',
+        this.book.notes.length ? '' : '<kbd>E</kbd> takes a bearing for your notes',
         this.book.knows('declination') && !readsTrue(this.book.adjustment) ? 'Hold <kbd>X</kbd> to turn the brass screw' : '',
       ].filter(Boolean);
       if (hints.length && !this.taking && !this.screw) html += `<span>${hints.slice(0, 2).join('<br>')}</span>`;
@@ -389,7 +403,7 @@ export class Orienteering {
     for (const l of this.lessons) if (l.unlocked) this.expedition.learn(`lesson:${l.id}`, true);
     for (const feat of this.book.feats.keys()) this.expedition.learn(`feat:${feat}`, true);
     this.raise(false);
-    this.scene.compass.bezel = this.book.bezel;
+    this.settleRing();
     this.scene.compass.adjustment = this.book.adjustment;
     this.journey.restart();
     this.apprentice.restart();

@@ -11,12 +11,10 @@ interface Pose {
   y: number;
   z: number;
   tip: number;
-  /** Lid, in degrees from flat open. */
-  lid: number;
 }
-const LOWERED: Pose = { x: 0.03, y: -0.3, z: -0.2, tip: 78, lid: 60 };
-const RAISED: Pose = { x: 0, y: -0.081, z: -0.205, tip: 46, lid: 78 };
-const CLOSE: Pose = { x: 0, y: -0.004, z: -0.114, tip: 14, lid: 22 };
+const LOWERED: Pose = { x: 0.03, y: -0.3, z: -0.2, tip: 78 };
+const RAISED: Pose = { x: 0, y: -0.066, z: -0.2, tip: 34 };
+const CLOSE: Pose = { x: 0, y: -0.004, z: -0.114, tip: 14 };
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -65,7 +63,6 @@ export class Compass {
   private stride = 0;
   private time = 0;
   private readonly bubble = { x: 0, y: 14, vx: 0, vy: 0 };
-  private readonly inverse = new THREE.Matrix4();
   private readonly quat = new THREE.Quaternion();
   private readonly v = new THREE.Vector3();
 
@@ -136,7 +133,6 @@ export class Compass {
     const breath = Math.sin(this.time * 1.5) * 0.0006;
     this.root.position.set(at('x') - this.lag * 0.007 + Math.cos(this.stride) * 0.0032 * sway, at('y') + breath + Math.sin(this.stride * 2) * 0.0036 * sway, at('z'));
     this.root.rotation.set(-at('tip') * RAD + Math.sin(this.stride * 2 + 0.6) * 0.022 * sway, 0, this.lag * 0.05 + Math.cos(this.stride) * 0.02 * sway);
-    this.uniforms.lid.value = at('lid') * RAD;
   }
 
   private turnParts(dt: number, tilt: number): void {
@@ -150,7 +146,6 @@ export class Compass {
     // The red end dips toward the earth, more so when the dial is far from level.
     this.parts.needle.rotateX(-(1.2 + 0.05 * Math.min(60, tilt)) * RAD);
     const u = this.uniforms;
-    u.bezel.value = ring;
     u.needleOnDial.value = needle - ring;
     u.shed.value = -this.shownScrew * RAD;
     const c = Math.cos(ring);
@@ -158,11 +153,10 @@ export class Compass {
     u.shadow.value.set(0.7 * c - 1.2 * s, -0.7 * s - 1.2 * c);
   }
 
-  /** The bubble, the eye and the light the glass reflects. */
+  /** The bubble, and the light the glass reflects. */
   private light(dt: number, sky: CompassLight): void {
     const u = this.uniforms;
     this.root.updateMatrix();
-    u.eye.value.set(0, 0, 0).applyMatrix4(this.inverse.copy(this.root.matrix).invert());
     // Which way is up, seen from the dial.
     this.root.parent!.getWorldQuaternion(this.quat).multiply(this.root.quaternion).invert();
     this.v.set(0, 1, 0).applyQuaternion(this.quat);

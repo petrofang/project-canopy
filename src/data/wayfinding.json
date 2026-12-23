@@ -3,7 +3,7 @@
     {
       "id": "reading_compass",
       "title": "Reading the compass",
-      "body": "The red end of the needle points to magnetic north. Nothing else on the compass knows where north is. Hold it flat in front of you, with the travel arrow pointing where you want to look. Let the needle settle. Then turn the ring until its N meets the red end, and read the number at the index line. That number is your bearing: the direction you face, counted clockwise from north.",
+      "body": "The red end of the needle points to magnetic north. Nothing else on the compass knows where north is. Hold it flat, with the travel arrow pointing away from you, and let the needle settle. Then turn the ring until its N meets the red end. The letter or number at the arrow is now the way you face, counted clockwise from north. Until N is on the red end, the letters tell you nothing.",
       "tryIt": "Press N to raise the compass and hold N to bring it close. Turn on the spot and watch what moves. You turn, and the needle stays.",
       "truth": "Very good. With a steady hand you can read a bearing to within two or three degrees. Walking, running or tilting the compass spoils it.",
       "unlock": "start",

@@ -45,6 +45,23 @@ async function main() {
   const dial = await cdp.eval(`(() => { const c = canopy.scene.compass; const heading = ((-canopy.scene.player.yaw * 180) / Math.PI + 360) % 360; return { reading: c.reading, heading, error: ((c.reading - heading - 14 + 540) % 360) - 180, pull: c.pull }; })()`);
   check('N raises the compass, which reads heading plus declination', Math.abs(dial.error) < 1.5, `heading ${dial.heading.toFixed(1)}, reads ${dial.reading.toFixed(1)}`);
   await cdp.screenshot('fp-compass');
+  // Read it as a player would: turn the ring until N is on the red end, then see which letter stands at the arrow.
+  const letters = [];
+  const ringOf = () => cdp.eval(`canopy.scene.compass.bezel`);
+  const left = await ringOf();
+  for (const [want, dialBearing] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) {
+    await cdp.eval(`canopy.scene.player.yaw = ${(-(dialBearing - 14) * Math.PI) / 180}`);
+    await sleep(400);
+    await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
+    if (want === 'E') check('the ring stays where the hand left it', Math.abs((await ringOf()) - left) < 2);
+    await cdp.eval(`(() => { const w = canopy.hud.wayfinding, c = canopy.scene.compass; w.turnRing(Math.round(((c.reading - c.bezel + 540) % 360) - 180)); })()`);
+    await sleep(900);
+    letters.push(await cdp.eval(`(() => { const c = canopy.scene.compass, deg = (r) => ((r * 180) / Math.PI + 720) % 360, ring = deg(c.parts.bezel.rotation.z), needle = deg(new c.parts.needle.rotation.constructor().setFromQuaternion(c.parts.needle.quaternion, 'ZYX').z); return { want: '${want}', at: 'NESW'[Math.round(ring / 90) % 4], apart: Math.abs(((ring - needle + 540) % 360) - 180) }; })()`));
+  }
+  check('with N turned onto the red end, the letter at the arrow is the way the player faces', letters.every((l) => l.want === l.at && l.apart < 3), letters.map((l) => `${l.want}:${l.at} ${l.apart.toFixed(1)}`).join(', '));
+  await cdp.eval(`canopy.scene.player.yaw = -1.1`);
+  await sleep(300);
+  await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
   await cdp.press('KeyE');
   await waitFor(() => cdp.eval(`canopy.hud.wayfinding.book.notes.length === 1`), 60000, 'the bearing');
   const taken = await cdp.eval(`({ set: canopy.hud.wayfinding.bearing, off: canopy.scene.compass.off })`);
