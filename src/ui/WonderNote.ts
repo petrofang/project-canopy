@@ -22,12 +22,12 @@ export function memoryPage(memory: WonderMemory, record: WonderRecord): HTMLElem
  * they are still looking.
  */
 export class WonderNote {
-  private readonly say: (html: string) => void;
+  private readonly say: (html: string, id: string) => void;
   private readonly director: WonderDirector;
   private readonly waiting: Array<{ memory: WonderMemory; record: WonderRecord; since: number }> = [];
 
   /** @param say puts a page before the player when there is a quiet moment */
-  constructor(director: WonderDirector, say: (html: string) => void) {
+  constructor(director: WonderDirector, say: (html: string, id: string) => void) {
     this.director = director;
     this.say = say;
     const before = director.almanac.onWitness;
@@ -43,6 +43,6 @@ export class WonderNote {
     next.since += dt;
     if (next.since < PATIENCE && (next.since < 4 || this.director.watching === next.record.id)) return;
     this.waiting.shift();
-    this.say(memoryPage(next.memory, next.record).outerHTML);
+    this.say(memoryPage(next.memory, next.record).outerHTML, next.record.id);
   }
 }

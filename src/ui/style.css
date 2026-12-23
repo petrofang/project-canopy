@@ -19,7 +19,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0f0e; }
 #app, #viewport { position: fixed; inset: 0; }
 #viewport canvas { display: block; outline: none; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#hud .soil-card, #hud .pause, #hud .end-modal, #hud .tutorial, #hud .journal-backdrop, #hud .microscope-backdrop { pointer-events: auto; }
+#hud .soil-card, #hud .pause, #hud .end-modal, #hud .tutorial, #hud .microscope-backdrop { pointer-events: auto; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
 .small { font-size: 11px; }
@@ -134,6 +134,16 @@ kbd {
 .settings label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .settings input, .settings select { width: 200px; accent-color: var(--accent); }
 .settings select { background: #1a1d1b; color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; padding: 3px; }
+.pause.with-controls { gap: 28px; }
+.controls-card { width: min(780px, 58vw); max-height: 96vh; overflow-y: auto; padding: 16px 24px 12px; background: rgba(12, 14, 13, 0.9); border-radius: 6px; cursor: auto; }
+.controls-card > div { columns: 2; column-gap: 28px; }
+.controls-card section { break-inside: avoid; margin-bottom: 9px; }
+.controls-card h3 { margin: 0 0 4px; font: italic 16px Georgia, serif; color: var(--accent); }
+.controls-card dl { margin: 0; display: grid; grid-template-columns: 104px 1fr; gap: 3px 8px; align-items: baseline; }
+.controls-card dt { white-space: nowrap; }
+.controls-card dt kbd { margin: 0 2px 0 0; }
+.controls-card dt span { color: var(--muted); font-size: 12px; margin-right: 3px; }
+.controls-card dd { margin: 0; font-size: 12.5px; line-height: 1.32; color: #d8d4c6; }
 .end-card h2 { font: 400 28px Georgia, serif; margin: 0 0 6px; }
 .stars { font-size: 26px; color: var(--accent); letter-spacing: 4px; margin: 4px 0 12px; }
 .end-card p { line-height: 1.55; }
@@ -144,62 +154,6 @@ kbd {
 .tutorial p { margin: 0 0 8px; line-height: 1.5; font-size: 12.5px; color: #d8d4c6; }
 .tutorial-head { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
 .tutorial .next { padding: 4px 10px; font-size: 12px; }
-
-/* ---------- field journal ---------- */
-.journal-backdrop { position: fixed; inset: 0; background: rgba(4, 5, 4, 0.6); display: flex; align-items: center; justify-content: center; z-index: 30; }
-.journal { position: relative; width: min(900px, 92vw); height: min(680px, 88vh); display: flex; flex-direction: column;
-  background: var(--paper); color: var(--paper-ink); border-radius: 4px 10px 10px 4px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 18px 0 30px -18px rgba(60, 40, 20, 0.45);
-  border-left: 14px solid #3d2e22; font-family: Georgia, 'Times New Roman', serif; }
-.journal nav { display: flex; gap: 2px; padding: 12px 22px 0; border-bottom: 1px solid rgba(60, 50, 35, 0.2); }
-.journal nav button { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--paper-muted); font: 15px Georgia, serif; padding: 6px 12px; }
-.journal nav button.active { color: var(--paper-ink); border-bottom-color: #8a5a32; }
-.journal .page { flex: 1; overflow-y: auto; padding: 18px 32px 24px;
-  background-image: repeating-linear-gradient(transparent 0 27px, rgba(80, 110, 140, 0.13) 27px 28px); }
-.journal header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid rgba(60, 50, 35, 0.25); margin-bottom: 12px; }
-.journal header h1 { font: italic 26px Georgia, serif; margin: 0 0 6px; }
-.journal header span { color: var(--paper-muted); font-size: 13px; }
-.journal h2 { font: 400 20px Georgia, serif; margin: 10px 0 8px; }
-.journal h3 { font: italic 15px Georgia, serif; margin: 16px 0 6px; color: #5a4a32; }
-.journal p { line-height: 1.5; margin: 2px 0; }
-.journal .muted { color: var(--paper-muted); }
-.journal-foot { position: absolute; bottom: 6px; right: 18px; font-size: 11px; color: var(--paper-muted); margin: 0; }
-.journal .readings { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; font-size: 14px; }
-.journal .readings dt { color: var(--paper-muted); }
-.journal .readings dd { margin: 0; }
-.journal .readings.keys { grid-template-columns: 160px 1fr; }
-.journal kbd { border-color: rgba(60, 50, 35, 0.4); color: var(--paper-ink); }
-.journal ul { list-style: none; padding: 0; margin: 0; }
-.objective-list li.obj { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px dashed rgba(60, 50, 35, 0.2); }
-.obj .mark { font-size: 18px; width: 20px; color: var(--paper-muted); }
-.obj b { font-size: 16px; font-weight: 400; }
-.obj em { font-size: 12px; color: #8a5a32; }
-.obj > div { flex: 1; }
-.obj .bar { height: 4px; background: rgba(60, 50, 35, 0.12); border-radius: 2px; margin-top: 6px; overflow: hidden; }
-.obj .bar i { display: block; height: 100%; background: #6f8a5a; }
-.obj-complete .mark, .obj-complete b { color: #8a5a32; }
-.obj-complete .bar i { background: #b08a4a; }
-.obj-failed { opacity: 0.55; }
-.survey-grade { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
-.survey-grade b { font: 400 48px Georgia, serif; color: #5a4a32; }
-.species-list li { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dotted rgba(60, 50, 35, 0.2); font-size: 14px; }
-.species-list li span { color: var(--paper-muted); font-size: 13px; }
-.species-list li.unseen b { color: rgba(60, 50, 35, 0.35); font-weight: 400; }
-.species-list li.present.tol-sensitive b { color: #3d6a3a; }
-.species-list li.present.tol-tolerant b { color: #8a3a2a; }
-.journal .entries li { display: flex; justify-content: space-between; padding: 3px 0; }
-.journal .entries span { color: var(--paper-muted); font-size: 13px; }
-.journal .hints li { padding: 5px 0 5px 14px; position: relative; line-height: 1.45; font-size: 14px; }
-.journal .hints li::before { content: '—'; position: absolute; left: 0; color: #8a5a32; }
-.journal-log li { padding: 4px 0; font-size: 14px; line-height: 1.4; border-bottom: 1px dotted rgba(60, 50, 35, 0.15); }
-.journal-log li span { display: inline-block; width: 62px; color: var(--paper-muted); font-size: 12px; }
-.journal-log li.log-spawn { color: #3d5a2c; }
-.journal-log li.log-warning { color: #8a3a2a; }
-.journal-log li.log-goal { color: #8a5a32; }
-.journal-log li.log-event { font-style: italic; }
-.map-modes { display: flex; gap: 4px; margin-bottom: 8px; }
-.map-modes button { background: rgba(60, 50, 35, 0.06); border-color: rgba(60, 50, 35, 0.25); color: var(--paper-ink); padding: 3px 10px; font: 13px Georgia, serif; }
-.map-modes button.active { background: rgba(138, 90, 50, 0.18); border-color: #8a5a32; }
-.map-canvas { width: 420px; height: 420px; border: 1px solid rgba(60, 50, 35, 0.35); box-shadow: 2px 3px 0 rgba(60, 50, 35, 0.1); }
 
 /* ---------- soil core / litmus ---------- */
 .readings { display: grid; grid-template-columns: 82px 1fr; gap: 4px 10px; margin: 8px 0; align-items: center; }
@@ -245,25 +199,6 @@ kbd {
 .wq-good { background: rgba(122, 213, 141, 0.22); color: #b8f5c4; }
 .wq-pristine { background: rgba(90, 200, 250, 0.22); color: #bfeaff; }
 
-/* Field journal: native tree guide */
-.tree-guide { display: grid; grid-template-columns: 190px 1fr; gap: 18px; }
-.tree-tabs { display: flex; flex-direction: column; gap: 1px; }
-.journal .tree-tabs button { text-align: left; background: none; border: none; border-left: 2px solid transparent; border-radius: 0; color: var(--paper-muted); font: 14px Georgia, serif; padding: 5px 8px; }
-.journal .tree-tabs button.active { color: var(--paper-ink); border-left-color: #8a5a32; background: rgba(138, 90, 50, 0.08); }
-.tree-tabs .fit { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
-.tree-tabs .fit-good { background: #4f7a3a; }
-.tree-tabs .fit-fair { background: #b8913a; }
-.tree-tabs .fit-poor { background: #a04a32; }
-.tree-head { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: start; }
-.tree-head .specimen { background: rgba(255, 250, 235, 0.5); border: 1px solid rgba(60, 50, 35, 0.18); border-radius: 3px; }
-.journal .tree-name { font: 400 21px Georgia, serif; color: var(--paper-ink); margin: 0 0 2px; }
-.journal .tree-name i { font-size: 15px; color: var(--paper-muted); }
-.journal .tree-head .readings { grid-template-columns: 120px 1fr; margin-top: 8px; }
-.journal .fit-here { margin-top: 8px; font-style: italic; color: #5a4a32; }
-.journal .verified { color: #4f7a3a; font-size: 11px; }
-.journal .sources { margin-top: 14px; font-size: 12px; }
-.journal .sources a { color: #8a5a32; }
-
 /* ---------- looking closely ---------- */
 .look-ring { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; opacity: 0; transition: opacity 0.2s; transform: rotate(-90deg); }
 .look-ring.on { opacity: 1; }
@@ -282,6 +217,8 @@ kbd {
 .find-card i { color: var(--paper-muted); font-size: 13px; }
 .find-card p { margin: 7px 0 0; font-size: 13px; line-height: 1.42; }
 .find-card .indicates { color: #45603a; }
+.find-card .tip { margin-top: 6px; font-size: 12px; color: #6b5f49; }
+.find-card .tip kbd { color: inherit; border-color: currentColor; margin-right: 5px; }
 .find-card .caution { color: #8a3a2a; font-size: 12px; }
 .lead-question { position: absolute; left: 20px; top: 42px; width: 270px; font: 13px Georgia, serif; color: rgba(240, 232, 212, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .lead-question b { font-weight: 400; font-style: italic; font-size: 15px; color: var(--accent); }
