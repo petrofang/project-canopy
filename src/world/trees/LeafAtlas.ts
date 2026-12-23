@@ -488,7 +488,7 @@ const NEEDLED: Partial<Record<LeafKind, { metres: number; color: [number, number
   tamarack: { metres: 0.4, color: [132, 170, 88] },
 };
 
-/** Botanical specimen for the journal: one natural-coloured leaf, or a needled sprig. */
+/** Botanical specimen for the field book: one natural-coloured leaf, or a needled sprig. */
 export function drawSpecimen(g: CanvasRenderingContext2D, kind: LeafKind, w: number, h: number): void {
   g.clearRect(0, 0, w, h);
   const needled = NEEDLED[kind];

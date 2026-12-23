@@ -1,5 +1,5 @@
 // Photographs every place a map appears, as somebody a few weeks into the valley would find it: the paper map, the
-// logbook's Places page and one of its entries, the stream survey, and the tracing over the reach.
+// field book's Places pages and one of its entries, the page of the brook, and the tracing over the reach.
 // Usage: node tests/onemap-tour.mjs <output dir> [--size=1280x720] [--only=places,entry]   (needs a build)
 import { mkdirSync } from 'node:fs';
 
@@ -44,7 +44,7 @@ const SHOTS = {
   'entry-place': [`canopy.hud.logbook.showEntry('place:farm')`],
   'shut-book': [`canopy.hud.logbook.close()`],
   survey: [`canopy.hud.journal('survey')`],
-  tracing: [`document.querySelector('.survey-sheet button').click()`, settled],
+  tracing: [`document.querySelector('.bk-reach .bk-sheet button').click()`, settled],
   'tracing-land': [`document.querySelector('[data-reading="ph"]').click()`, settled],
   'shut-map': [`canopy.hud.mapDesk.map.close()`],
   'shut-survey': [`canopy.hud.closeJournal()`],

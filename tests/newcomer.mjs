@@ -42,7 +42,7 @@ async function main() {
   console.log('Guessing');
   await cdp.press('Tab');
   await sleep(400);
-  await press('tab', 'cases');
+  await press('tab', 'mysteries');
   await press('case', 'bare_banks');
   await press('idea', 'cut');
   check('nothing can be argued before anything is found', !(await press('argue')), await js(`document.querySelector('.lb-hint')?.textContent`));
@@ -53,7 +53,7 @@ async function main() {
   await js(`(() => { const s = canopy.scene, r = s.terrain.land.place('reach'); canopy.hud.expedition.measure({ act: 'net', value: 25, x: r.x, z: r.z, day: s.day, season: s.season, hour: s.hour, place: 'reach', habitat: 'meadow' }); })()`);
   await cdp.press('Tab');
   await sleep(300);
-  await press('tab', 'cases');
+  await press('tab', 'mysteries');
   await press('case', 'bare_banks');
   await press('pin', 'cut_stump');
   await press('pin', 'logging_road');

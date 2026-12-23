@@ -386,7 +386,7 @@ export class IdentifyPanel {
     q.fresh = null;
     this.page.append(head, sketch, notes);
     if (doubt) this.page.append(el('p', 'idn-margin', doubt.text));
-    if (pencilled) this.page.append(el('p', 'idn-say', 'In pencil for now. Keep watching, or compare them in the logbook.'));
+    if (pencilled) this.page.append(el('p', 'idn-say', 'In pencil for now. Keep watching, or compare them in your field book.'));
     if (q.asking) {
       const list = el('ol', 'idn-choices');
       const row = (n: number, name: string, line: string, cls = '') => {
@@ -401,7 +401,7 @@ export class IdentifyPanel {
         list.append(li);
       };
       choices.forEach((id, i) => row(i + 1, guide.kind(id)!.name, this.check(id, q.id, marks), s!.guess === id ? 'pencilled' : ''));
-      row(choices.length + 1, 'Not sure yet', 'the notes will keep in your logbook', 'unsure');
+      row(choices.length + 1, 'Not sure yet', 'the notes will keep in your field book', 'unsure');
       this.page.append(el('p', 'idn-ask', choices.length === 1 ? 'Nothing else looks like this' : doubt ? 'What is it, then?' : 'What could it be?'), list);
       if (rest.length) this.page.append(el('p', 'idn-say', `To be sure, look at ${partWords(rest)}.`));
     }

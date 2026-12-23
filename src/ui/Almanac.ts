@@ -1,40 +1,32 @@
 /**
- * The survey book's pages on weather and season: signs the player has noticed and what they are worth, Maren's lines on
- * what may be coming, and the great moments witnessed. Also reads out the station's instruments when looked at closely.
+ * Weather and season as the player comes to notice them: the signs met so far, Maren's lines on what may be coming, and
+ * the great moments witnessed, all for the field book. Also reads out the station's instruments when looked at closely.
  */
 import * as THREE from 'three/webgpu';
 import weatherData from '../data/weather.json';
 import { conditionsLine, wonder } from '../nature/Wonders';
 import type { SceneManager } from '../world/SceneManager';
+import type { Witnessed } from './book/Desk';
 import './almanac.css';
 
-interface WeatherLesson {
-  id: string;
-  title: string;
-  body: string;
-  tryIt: string;
-  truth: string;
-}
-
-const LESSONS = new Map((weatherData.lessons as WeatherLesson[]).map((l) => [l.id, l]));
+const LESSONS = new Map(weatherData.lessons.map((l) => [l.id, l]));
 /** Shortest time (s) between two remarks on the weather. */
 const QUIET = 75;
-/** Most of Maren's lines shown at once. */
-const LINES = 4;
 
 export class AlmanacPages {
   /** Told of each sign of the weather the first time the player notices it. */
   onNotice: ((id: string) => void) | null = null;
   private readonly scene: SceneManager;
-  private readonly toast: (message: string, kind: string) => void;
+  private readonly toast: (message: string, kind: string, leads: string) => void;
   private readonly readout: HTMLElement;
-  private readonly noticed = new Set<string>();
+  /** Signs of the weather met so far, in order. */
+  readonly noticed = new Set<string>();
   private readonly eye = new THREE.Vector3();
   private readonly ahead = new THREE.Vector3();
   private timer = 0;
   private quiet = 40;
 
-  constructor(root: HTMLElement, scene: SceneManager, toast: (message: string, kind: string) => void) {
+  constructor(root: HTMLElement, scene: SceneManager, toast: (message: string, kind: string, leads: string) => void) {
     this.scene = scene;
     this.toast = toast;
     this.readout = document.createElement('div');
@@ -72,29 +64,19 @@ export class AlmanacPages {
 
   private remark(id: string): void {
     this.quiet = QUIET;
-    this.toast(`${LESSONS.get(id)!.title}. A page on it is in your survey book (<kbd>J</kbd>, Almanac).`, 'hint');
+    this.toast(`${LESSONS.get(id)!.title}. Press <kbd>Tab</kbd> for the page on it.`, 'hint', `lessons:weather/${id}`);
   }
 
-  /** The page, as HTML. */
-  page(): string {
+  /** What Maren wrote for these days and has not yet come true this year, and everything witnessed. */
+  get pages(): { lines: Array<{ text: string; place: string | null }>; witnessed: Witnessed[] } {
     const { almanac } = this.scene.wonders;
-    const { day, season } = this.scene;
-    const lines = almanac.signs(day).filter((s) => !almanac.witnessed(s.id, Math.floor(day / 60)));
-    const seen = [...almanac.memories].reverse();
-    const lessons = [...this.noticed].map((id) => LESSONS.get(id)!);
-    const list = (items: string[], none: string) => (items.length ? items.join('') : `<p class="almanac-none">${none}</p>`);
-    return `<h2>Maren's almanac</h2>${list(
-      [...new Map(lines.map((l) => [l.id, l])).values()].slice(0, LINES).map((l) => `<p class="almanac-line">${wonder(l.id).maren}</p>`),
-      `She has written nothing for these days of ${season}. Look again in a few.`,
-    )}
-      <h2>What you have witnessed</h2>${list(
-        seen.map((m) => `<details class="almanac-memory"><summary>${wonder(m.id).name}</summary><p>${wonder(m.id).passage}</p><p><small>${conditionsLine(m)}</small></p></details>`),
-        'Nothing yet. The valley keeps its appointments whether anyone comes or not.',
-      )}
-      <h2>Reading the weather</h2><div class="way-lessons">${list(
-        lessons.map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p><p><b>How well this works.</b> ${l.truth}</p></details>`),
-        'Signs you notice in the sky, on the ground and at the station are written here.',
-      )}</div>`;
+    const { day } = this.scene;
+    const coming = new Set(almanac.signs(day).filter((s) => !almanac.witnessed(s.id, Math.floor(day / 60))).map((s) => s.id));
+    const latest = new Map(almanac.memories.map((m) => [m.id, m]));
+    return {
+      lines: [...coming].map((id) => ({ text: wonder(id).maren, place: wonder(id).place ?? null })),
+      witnessed: [...latest.values()].map((m) => ({ id: m.id, name: wonder(m.id).name, passage: wonder(m.id).passage, conditions: conditionsLine(m), day: m.day })),
+    };
   }
 
   serialize(): string {

@@ -34,7 +34,7 @@ export interface OrienteeringHooks {
   /** Whether cloud hides the sun and stars. */
   overcast(): boolean;
   /** Puts a lesson before the player when there is a quiet moment. */
-  lesson(html: string): void;
+  lesson(html: string, id: string): void;
 }
 
 /** Everything the player does with the compass, and the quiet lessons that come of it. */
@@ -278,7 +278,7 @@ export class Orienteering {
     this.book.write({ day: this.scene.day, hour: this.scene.hour, dial, reference, from, toward, x, z });
     this.hooks.cue('write');
     this.expedition.measure(measureAt(this.scene, 'bearing', { x, z }, this.bearing!.true));
-    this.hooks.toast(`Bearing ${bearingText(dial)} ${reference}${toward ? `, to the ${toward.toLowerCase()}` : ''}. Written in your field notes.`, 'action');
+    this.hooks.toast(`Bearing ${bearingText(dial)} ${reference}${toward ? `, to the ${toward.toLowerCase()}` : ''}. Written in your field book.`, 'action');
   }
 
   /* ---------------------------------------------------------------- each frame */
@@ -351,7 +351,7 @@ export class Orienteering {
   learn(id: string): boolean {
     const lesson = this.book.learn(id);
     if (lesson) {
-      this.hooks.lesson(`<small>Finding your way</small><h3>${lesson.title}</h3><p>${lesson.body}</p>`);
+      this.hooks.lesson(`<small>Finding your way</small><h3>${lesson.title}</h3><p>${lesson.body}</p>`, id);
       this.expedition.learn(`lesson:${id}`);
     }
     return !!lesson;
@@ -377,19 +377,13 @@ export class Orienteering {
     if (this.note.innerHTML !== html) this.note.innerHTML = html;
   }
 
-  /** Field notes on finding the way, for the journal. */
-  journalPage(): string {
-    const notes = this.book.notes.slice(-8).reverse();
+  /** Bearings taken, latest first, and places reached by skill, in words. For the field book. */
+  get notes(): { bearings: Array<{ day: number; text: string }>; feats: Array<{ day: number; text: string }> } {
     const clock = (h: number) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 6) * 10).padStart(2, '0')}`;
-    const bearings = notes.map((n) => `<li><span>Day ${n.day}, ${clock(n.hour)}</span>${bearingText(n.dial)} ${n.reference}, from ${n.from}${n.toward ? ` to the ${n.toward.toLowerCase()}` : ''}</li>`).join('');
-    const lessons = this.lessons
-      .filter((l) => l.unlocked)
-      .map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p><p><b>How well this works.</b> ${l.truth}</p></details>`)
-      .join('');
-    const feats = [...this.book.feats]
-      .map(([feat, { place, day }]) => `<li><span>Day ${day}</span>${FEAT_TEXT[feat](this.scene.terrain.land.place(place).name)}</li>`)
-      .join('');
-    return `${feats ? `<h2>Found by skill</h2><ul class="journal-log">${feats}</ul>` : ''}${bearings ? `<h2>Bearings</h2><ul class="journal-log">${bearings}</ul>` : ''}<h2>Finding your way</h2><div class="way-lessons">${lessons}</div>`;
+    return {
+      bearings: [...this.book.notes].reverse().map((n) => ({ day: n.day, text: `${clock(n.hour)}, ${bearingText(n.dial)} ${n.reference}, from ${n.from}${n.toward ? ` to the ${n.toward.toLowerCase()}` : ''}` })),
+      feats: [...this.book.feats].map(([feat, { place, day }]) => ({ day, text: FEAT_TEXT[feat](this.scene.terrain.land.place(place).name) })),
+    };
   }
 
   /* ---------------------------------------------------------------- saving */

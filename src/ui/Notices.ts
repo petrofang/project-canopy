@@ -28,6 +28,8 @@ export interface NoticeOptions {
   fresh?: number;
   /** Something longer, with a heading: drawn on a card of this class instead of across the view. */
   page?: string;
+  /** Page of the field book that says more (see ui/book/route.ts). While the notice is up, the book opens there. */
+  leads?: string;
   /** Called as it is shown, with the element it is written in. */
   onShow?: (el: HTMLElement) => void;
   /** Asked when its turn comes: whether it is still true. */
@@ -45,6 +47,7 @@ export interface Notice {
   group: string | null;
   fresh: number;
   page: string | null;
+  leads: string | null;
   onShow: ((el: HTMLElement) => void) | null;
   still: (() => boolean) | null;
   lines: NoticeLine[];
@@ -95,16 +98,18 @@ export class NoticeQueue {
       if (n === this.current && n.shown > SETTLED && !(same && o.join === undefined)) continue;
       if (same) {
         if (o.join !== undefined && !same.items.includes(o.join)) same.items.push(o.join);
+        n.leads = o.leads ?? n.leads;
         n.shown = Math.min(n.shown, 1);
         return this.raise(n, priority);
       }
       if (group && n.lines.length < MAX_LINES) {
         n.lines.push(line);
+        n.leads ??= o.leads ?? null;
         n.shown = Math.min(n.shown, 1);
         return this.raise(n, priority);
       }
     }
-    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], page: o.page ?? null, onShow: o.onShow ?? null, still: o.still ?? null, lines: [line], waited: 0, shown: 0 };
+    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], page: o.page ?? null, leads: o.leads ?? null, onShow: o.onShow ?? null, still: o.still ?? null, lines: [line], waited: 0, shown: 0 };
     if (priority !== 'answer') {
       this.waiting.push(made);
       if (this.waiting.length > MAX_WAITING) this.waiting.splice(this.waiting.indexOf(this.least()), 1);
