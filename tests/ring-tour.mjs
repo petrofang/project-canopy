@@ -29,7 +29,7 @@ async function main() {
   await waitFor(() => js(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 180000, '3D renderer');
   await js(`document.querySelector('[data-choice="sandbox"]').click()`);
   await waitFor(() => js(`!!window.canopy?.hud`), 60000, 'HUD');
-  await js(`document.querySelector('.pause [data-act="keys"]').click()`);
+  await js(`document.querySelector('.pause [data-act="controls"]').click()`);
   await js(`[...document.querySelectorAll('.pause dt')].find((d) => /Hold still/.test(d.textContent))?.scrollIntoView({ block: 'center' })`);
   await sleep(500);
   await cdp.screenshot('11-key-list');
