@@ -100,19 +100,18 @@ const decayed_stump: Builder = (s) => {
     const inner = i >= 5;
     return {
       p: [Math.cos(a) * r * rough, g + h, Math.sin(a) * r * rough], uv: [(j / 34) * 4, h * 0.7 + (inner ? 0.4 : 0)],
-      paint: { color: inner ? tint('#7a4a2a', i > 6 ? 0.55 : 0.95) : mixC(tint('#74573e'), tint('#8a6a4a'), s.rand()), aux: [inner ? 0.5 - 0.25 * (i > 6 ? 1 : 0) : 0.95 - 0.35 * bump(turn(a, FACING + 0.5), 0.55) * smooth(0.5, 1, i / 4), 0.2, 0, 0.5] },
+      paint: { color: inner ? tint('#76563c', i > 6 ? 0.6 : 1.05) : mixC(tint('#7d6750'), tint('#97806a'), s.rand()), aux: [inner ? 0.5 - 0.25 * (i > 6 ? 1 : 0) : 0.95 - 0.35 * bump(turn(a, FACING + 0.5), 0.55) * smooth(0.5, 1, i / 4), 0.2, 0, 0.5] },
     };
   });
   for (let i = 0; i < 26; i++) {
     const a = s.rand() * TAU;
     const r = s.range(0.55, 0.9);
     const L = s.range(0.05, 0.13);
-    s.stone(s.on(Math.cos(a) * r, Math.sin(a) * r, 0.05), [L * 1.4, L * 0.7, L], { detail: 1, cuts: 1, round: 0.1, layer: 'wood', rotation: [s.jit(0.5), s.jit(3), s.jit(0.5)], paint: () => ({ color: tint('#8a5230', s.range(0.6, 1)), aux: [0.2, 0, 0, 0.5] }) });
+    s.stone(s.on(Math.cos(a) * r, Math.sin(a) * r, 0.05), [L * 1.4, L * 0.7, L], { detail: 1, cuts: 1, round: 0.1, layer: 'wood', rotation: [s.jit(0.5), s.jit(3), s.jit(0.5)], paint: () => ({ color: tint('#80583c', s.range(0.7, 1.05)), aux: [0.2, 0, 0, 0.5] }) });
   }
   s.disc(0, 0, 1.1, 4, 22, (r) => 0.2 * (1 - smooth(0.35, 0.95, r)) - 0.01, (r) => ({ color: mixC(tint('#6b4326'), tint(LITTER), smooth(0.4, 0.8, r)), aux: [0.62 * (1 - smooth(0.5, 0.95, r)), 1 - smooth(0.6, 1, r), 0.35 * (1 - r), 0.1] }));
   seedling(s, TREES.hemlock, [-0.33, g + top(2.9) - 0.04, 0.08], 0.42, 9);
   seedling(s, TREES.hemlock, [0.05, g + 0.16, -0.05], 0.3, 6);
-  fern(s, s.on(0.66, 0.42, 0.05), 0.36);
   return { x: 0, y: g + 0.35, z: 0, radius: 0.65 };
 };
 
@@ -216,9 +215,8 @@ const fire_scar: Builder = (s) => {
 };
 
 const charcoal_soil: Builder = (s) => {
-  const up = s.uphill();
-  const [bx, bz] = up.slope ? [up.x, up.z] : [0, -1];
-  // Local axes: `side` along the bank, `back` into the hill.
+  // The plan turns the bare face (+Z) toward whoever climbs up here. Local axes: `side` along the bank, `back` into it.
+  const [bx, bz] = [0, -1];
   const at = (side: number, back: number): [number, number] => [-bz * side + bx * back, bx * side + bz * back];
   const HALF = 2.1;
   const height = (x: number) => 1.12 * (1 - smooth(0.55, 1, Math.abs(x) / HALF)) * (0.95 + 0.05 * Math.sin(x * 3));
@@ -241,7 +239,7 @@ const charcoal_soil: Builder = (s) => {
     const back = -0.09 + v * 2.7;
     const [wx, wz] = at(x, back);
     const h = height(x) * (1 - smooth(0.3, 1, v)) + 0.02 + (v === 0 ? -0.05 : 0.015);
-    return { p: s.on(wx, wz, h - (v === 1 ? 0.05 : 0)), paint: { color: tint(LITTER), aux: [0.45, v < 0.9 ? 1 - smooth(0.93, 1, Math.abs(u * 2 - 1)) : 0, 0, 0.05] } };
+    return { p: s.on(wx, wz, h - (v === 1 ? 0.05 : 0)), paint: { color: tint(LITTER), aux: [0.12, v < 0.9 ? 1 - smooth(0.93, 1, Math.abs(u * 2 - 1)) : 0, 0, 0.05] } };
   });
   for (let i = 0; i < 90; i++) {
     const x = s.jit(HALF * 0.78);
@@ -314,7 +312,17 @@ const ice_storm_crown: Builder = (s) => {
   // A birch bowed to the ground by ice when young, and never able to straighten.
   const path: V3[] = [[-3.1, g, 0], [-2.75, g + 2.1, 0.05], [-1.5, g + 4.1, 0.12], [0.3, lerp(g, tipY, 0.55) + 4.75, 0.2], [2.0, lerp(g, tipY, 0.8) + 3.6, 0.32], [3.0, tipY + 1.8, 0.42], [3.35, tipY + 0.35, 0.5]];
   const H = 12;
-  const b = bole(s, TREES.birch, { x: -3.1, z: 0, dbh: 0.24, height: H, path, cols: 10, rows: 26, bias: 1.1, tip: 0.1 });
+  const b = bole(s, TREES.birch, { x: -3.1, z: 0, dbh: 0.27, height: H, path, cols: 10, rows: 26, bias: 1.1, tip: 0.12 });
+  // Its younger neighbours went over too, each its own way: hoops with their heads in the moss.
+  for (const [x, z, a, reach, top] of [[-1.3, 3.4, 5.5, 3.6, 3.1], [3.4, 2.7, 3.5, 3.0, 2.5], [-4.2, -2.4, 0.9, 3.3, 2.7]]) {
+    const [c, n] = [Math.cos(a), Math.sin(a)];
+    const foot = s.ground(x, z);
+    const end = s.ground(x + c * reach, z + n * reach);
+    const at = (k: number, h: number): V3 => [x + c * reach * k, lerp(foot, end, k) + h, z + n * reach * k];
+    const arc = bole(s, TREES.birch, { x, z, dbh: 0.15, height: reach + top * 1.6, path: [at(0, 0), at(0.08, top * 0.5), at(0.28, top * 0.92), at(0.55, top), at(0.8, top * 0.66), at(0.95, top * 0.24), at(1, 0.1)], cols: 8, rows: 16, bias: 1.1, tip: 0.16, flare: 0.35 });
+    for (let i = 0; i < 4; i++) branch(s, TREES.birch, arc.tube.frame(lerp(0.35, 0.72, i / 3)).p, [s.jit(0.2), 1, s.jit(0.2)], { length: s.range(0.7, 1.3), radius: 0.016, twigs: 2, sprays: 2, size: 0.45, rise: 0.05, cols: 3, rows: 2 });
+    for (let i = 0; i < 4; i++) branch(s, TREES.birch, arc.tube.frame(lerp(0.75, 0.98, i / 3)).p, [c * 0.4 + s.jit(0.4), -0.5, n * 0.4 + s.jit(0.6)], { length: s.range(0.3, 0.6), radius: 0.008, twigs: 2, sprays: 2, size: 0.4, rise: 0, cols: 3, rows: 2 });
+  }
   for (let i = 0; i < 8; i++) {
     // Side branches along the arch have turned up and become little trees of their own.
     const f = b.tube.frame(lerp(0.36, 0.82, i / 7));
@@ -531,67 +539,55 @@ const beaver_stump: Builder = (s) => {
 
 const beaver_dam: Builder = (s) => {
   const HALF = 7;
-  const bow = (x: number) => 1.5 * (1 - (x / HALF) ** 2); // bowed upstream (−Z)
-  const crest = s.ground(0, -bow(0)) + 1.3;
-  const heightAt = (x: number) => {
-    const z = -bow(x);
-    const end = 1 - smooth(0.86, 1, Math.abs(x) / HALF);
-    return Math.max(0.12, Math.min(1.7, crest - s.ground(x, z))) * lerp(0.25, 1, end) * (0.95 + 0.05 * Math.sin(x * 2.1));
-  };
-  // Cross-section from the muddy upstream face over the crest to the long stick-laced downstream face.
-  const section: Array<[number, number]> = [[-1.15, -0.06], [-0.8, 0.42], [-0.42, 0.88], [-0.12, 1], [0.25, 0.86], [0.8, 0.45], [1.35, 0.12], [1.7, -0.06]];
-  s.patch(section.length - 1, 34, (u, v) => {
-    const x = (u * 2 - 1) * HALF;
-    const k = Math.round(v * (section.length - 1));
-    const [o, h] = section[k];
-    const H = heightAt(x);
-    const z = -bow(x) + o * lerp(0.55, 1, Math.min(1, H));
-    const lump = 0.05 * Math.sin(x * 3.7 + k * 1.9) + 0.04 * Math.sin(x * 7.1 - k);
-    return { p: s.on(x, z, h > 0 ? Math.max(0.02, H * h + lump) : -0.06), paint: { color: tint(k < 4 ? '#4b3d2c' : '#54462f', 0.9), aux: [k >= 2 && k <= 4 ? 0.34 : 0.1, 1, 0.85, k < 3 ? 0.6 : 0.3] } };
-  });
-  const lift = (x: number, o: number) => {
-    const H = heightAt(x);
-    const w = o / lerp(0.55, 1, Math.min(1, H));
-    for (let k = 1; k < section.length; k++) {
-      if (w > section[k][0]) continue;
-      const t = (w - section[k - 1][0]) / (section[k][0] - section[k - 1][0]);
-      return Math.max(0, H * lerp(section[k - 1][1], section[k][1], clamp01(t)));
-    }
-    return 0;
-  };
-  const surface = (x: number, o: number, h = 0) => s.on(x, -bow(x) + o, lift(x, o) + h);
-  for (let i = 0; i < 410; i++) {
-    const x = s.jit(HALF * 0.95);
-    const peeled = s.rand() < 0.38;
-    const r = s.range(0.012, 0.032) * (i % 9 === 0 ? 1.9 : 1);
-    let a: V3;
-    let b: V3;
-    if (i % 5 < 3) {
-      // Braces: butt on the stream bed below the dam, tip at the crest, all leaning into the pressure.
-      const o0 = s.range(0.5, 1.75);
-      const o1 = o0 - s.range(0.7, 1.4);
-      const skew = s.jit(0.55);
-      a = surface(x, o0, s.range(0, 0.1));
-      b = surface(x + skew, Math.max(-0.35, o1), s.range(0.02, 0.24));
-    } else {
-      // Woven lengthwise through the crest and faces.
-      const o = s.range(-0.5, 1.0);
-      const L = s.range(0.5, 1.3);
-      a = surface(x - L * 0.6, o + s.jit(0.15), s.range(0.01, 0.09));
-      b = surface(x + L * 0.6, o + s.jit(0.3), s.range(0.01, 0.12));
-    }
-    const tone = s.range(0.7, 1.1);
-    const end: Paint = { color: tint('#cdb083'), aux: [0, 0, 1, 0.84] };
-    s.tube([a, add(mixC(a, b, 0.5), [0, s.range(0, 0.05), 0]), b], (t) => r * (1 - t * 0.45), {
-      layer: peeled ? 'wood' : 'scaly', cols: 4, rows: 1, paint: () => ({ color: peeled ? tint('#b3a78f', tone) : tint('#6a5b4a', tone), aux: [0, 0.2, 0, 0.5] }), capStart: { layer: 'wood', paint: end },
+  // The mud core is part of the land itself; where there is none (a bare stage), one is heaped up here.
+  const heaped = s.ground(0, 0) - Math.max(s.ground(0, 2.6), s.ground(0, -2.6)) > 0.12;
+  const core = (z: number) => Math.max(0, 1.35 - Math.max(0, -z - 0.4) * 0.95 - Math.max(0, z - 0.5) * 0.75);
+  const at = (x: number, z: number, h = 0): V3 => s.on(x, z, h + (heaped ? 0 : core(z)));
+  if (!heaped) {
+    s.patch(10, 22, (u, v) => {
+      const [x, z] = [(u * 2 - 1) * HALF, lerp(-1.9, 2.4, v)];
+      return { p: at(x, z, v === 0 || v === 1 ? -0.05 : 0), paint: { color: tint('#54462f', 0.9), aux: [0.1, 1, 0.85, 0.5] } };
     });
   }
-  // Grass and seedlings root in the mud of an old, maintained crest.
-  for (let i = 0; i < 40; i++) {
-    const a = s.rand() * TAU;
-    s.spray('needles', 'sedge', surface(s.jit(6.2), s.range(-0.55, 0.15), -0.02), [s.jit(0.25), 1, s.jit(0.25)], [Math.cos(a), 0.3, Math.sin(a)], s.range(0.35, 0.65), tint('#71803f', s.range(0.8, 1.2)));
+  const CUT: Paint = { color: tint('#cdb083'), aux: [0, 0, 1, 0.84] };
+  const stick = (a: V3, b: V3, r: number, peeled: boolean, sag = 0.03) => {
+    const tone = s.range(0.55, 1.1);
+    s.tube([a, add(mixC(a, b, 0.5), [s.jit(0.04), s.jit(sag), s.jit(0.04)]), b], (t) => r * (1 - t * 0.45), {
+      layer: peeled ? 'wood' : 'scaly', cols: r > 0.045 ? 6 : 4, rows: 1, paint: () => ({ color: peeled ? tint('#b9ad97', tone) : tint('#6f6157', tone), aux: [0, 0.2, 0, 0.5] }), capStart: { layer: 'wood', paint: CUT },
+    });
+  };
+  // The dry side: poles leaned up against the push of the water, butts on the ground, tips standing over the crest.
+  for (let i = 0; i < 150; i++) {
+    const x = s.jit(HALF);
+    const top = s.range(0.05, 0.32) * (i % 7 ? 1 : 1.7);
+    const foot = s.range(1.1, 2.5);
+    stick(at(x + s.jit(0.5), foot, s.range(0.0, 0.1)), at(x + s.jit(0.35), s.range(-0.25, 0.45), top), s.range(0.014, 0.038) * (i % 9 ? 1 : 1.6), s.rand() < 0.42);
   }
-  return { x: 0, y: s.ground(0, 0) + 0.6, z: -bow(0) + 0.5, radius: 3.6 };
+  // Woven lengthwise through the crest and down both faces, layer over layer.
+  for (let i = 0; i < 225; i++) {
+    const x = s.jit(HALF * 0.96);
+    const z = i % 3 ? s.range(-0.55, 0.7) : s.range(0.6, 2.1);
+    const L = s.range(0.45, 1.25);
+    stick(at(x - L * 0.6, z + s.jit(0.16), s.range(0.01, 0.13)), at(x + L * 0.6, z + s.jit(0.32), s.range(0.01, 0.15)), s.range(0.011, 0.03), s.rand() < 0.4);
+  }
+  // Along the waterline lie the latest repairs, stripped white and plastered with mud.
+  for (let i = 0; i < 42; i++) {
+    const x = s.jit(HALF * 0.96);
+    const L = s.range(0.35, 0.95);
+    stick(at(x - L * 0.6, -s.range(0.45, 0.78), s.range(0.04, 0.12)), at(x + L * 0.6, -s.range(0.4, 0.78), s.range(0.04, 0.12)), s.range(0.012, 0.024), s.rand() < 0.75);
+  }
+  // A few whole trunks, as thick as a leg, that took a night to drag here.
+  for (let i = 0; i < 5; i++) {
+    const x = lerp(-HALF * 0.75, HALF * 0.75, i / 4) + s.jit(0.7);
+    const L = s.range(0.9, 1.5);
+    stick(at(x - L, s.range(0.1, 1.5), 0.08), at(x + L, s.range(-0.1, 1.1), 0.12), s.range(0.055, 0.085), i % 2 === 0, 0);
+  }
+  // Sedge roots in the mud of an old, much mended crest.
+  for (let i = 0; i < 26; i++) {
+    const a = s.rand() * TAU;
+    s.spray('needles', 'sedge', at(s.jit(6.6), s.range(-0.5, 0.5), -0.02), [s.jit(0.25), 1, s.jit(0.25)], [Math.cos(a), 0.3, Math.sin(a)], s.range(0.3, 0.5), tint('#71803f', s.range(0.8, 1.2)));
+  }
+  return { x: 0, y: at(0, 0)[1] + 0.05, z: 0.3, radius: 3 };
 };
 
 const drowned_snags: Builder = (s) => {

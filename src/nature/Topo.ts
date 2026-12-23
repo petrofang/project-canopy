@@ -262,8 +262,8 @@ function pondOutline(land: Land, w: WaterBody): Pond[] {
       const x = -half + (i * half * 2) / (n - 1);
       const z = -half + (j * half * 2) / (n - 1);
       const r = Math.hypot(x / w.rx, z / w.rz);
-      // The brook leaves its pond below the same level; stop the outline at the basin.
-      f[j * n + i] = Math.min(w.level - land.height(w.x + x, w.z + z), (1.24 - r) * 2);
+      // The brook leaves its pond below the same level; stop the outline at the basin, or at the dam.
+      f[j * n + i] = Math.min(w.level - land.height(w.x + x, w.z + z), (1.24 - r) * 2, w.id === 'beaver_pond' ? -land.damAt(w.x + x, w.z + z).below : Infinity);
     }
   }
   const ring = isolines(f, n, half, [0]).filter((l) => l.closed).sort((a, b) => b.points.length - a.points.length)[0];

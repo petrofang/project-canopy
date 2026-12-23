@@ -12,6 +12,9 @@ const hooved =
 
 /* ---------------------------------------------------------------- white-tailed deer */
 
+/** Where the head is carried, from where its outline was drawn (m). */
+const HEAD = { y: -0.075, z: -0.04 };
+
 /** Adult doe, or a buck with hard antlers; reddish in summer, grey-brown from autumn. */
 export function deer(look: { grey: boolean; buck: boolean }): QuadSpec {
   const coat = rgb(look.grey ? 0x83735f : 0x9a7150);
@@ -27,17 +30,21 @@ export function deer(look: { grey: boolean; buck: boolean }): QuadSpec {
     [0.12, 0.932, 0.11, 0.508, 0.163],
     [0.28, 0.957, 0.27, 0.482, 0.15],
     [0.4, 0.985, 0.44, 0.54, 0.12],
-    [0.475, 1.032, 0.555, 0.7, 0.088 * thick],
-    [0.55, 1.132, 0.65, 0.9, 0.067 * thick],
-    [0.62, 1.25, 0.712, 1.06, 0.055 * thick],
-    [0.682, 1.333, 0.765, 1.12, 0.056],
-    [0.752, 1.355, 0.815, 1.132, 0.0635],
-    [0.825, 1.327, 0.862, 1.133, 0.056],
-    [0.895, 1.268, 0.912, 1.13, 0.0385],
-    [0.962, 1.219, 0.957, 1.118, 0.0315],
-    [1.014, 1.184, 0.994, 1.109, 0.0285],
-    [1.035, 1.158, 1.018, 1.121, 0.014],
-  ].map((s, i) => (look.buck && i >= 8 && i <= 10 ? [s[0], s[1] + 0.012, s[2] + 0.02, s[3] - 0.03, s[4]] : s));
+    // A slim neck, about a third as long as the trunk and little more than a hand deep behind the jaw.
+    [0.468, 1.022, 0.54, 0.715, 0.08 * thick],
+    [0.532, 1.094, 0.618, 0.886, 0.058 * thick],
+    [0.592, 1.182, 0.666, 1.03, 0.046 * thick],
+    ...[
+      [0.678, 1.33, 0.755, 1.138, 0.051],
+      [0.752, 1.355, 0.815, 1.132, 0.0615],
+      [0.825, 1.327, 0.862, 1.133, 0.056],
+      [0.895, 1.268, 0.912, 1.13, 0.0385],
+      [0.962, 1.219, 0.957, 1.118, 0.0315],
+      [1.014, 1.184, 0.994, 1.109, 0.0285],
+      [1.035, 1.158, 1.018, 1.121, 0.014],
+    ].map(([z, y, z1, y1, w]) => [z + HEAD.z, y + HEAD.y, z1 + HEAD.z, y1 + HEAD.y, w]),
+    // Swollen with the rut in autumn.
+  ].map((s, i) => (look.buck && i >= 8 && i <= 10 ? [s[0], s[1] + 0.014, s[2] + 0.02, s[3] - 0.032, s[4]] : s));
   return {
     ref: 166,
     tile: 0.24,
@@ -61,7 +68,7 @@ export function deer(look: { grey: boolean; buck: boolean }): QuadSpec {
     },
     mounds: [
       { c: [0.105, 0.72, 0.13], r: [0.062, 0.17, 0.24], k: 0.09 },
-      { c: [0.036, 1.19, 0.79], r: [0.03, 0.05, 0.055], k: 0.03 },
+      { c: [0.036, 1.19 + HEAD.y, 0.79 + HEAD.z], r: [0.03, 0.05, 0.055], k: 0.03 },
     ],
     fore: {
       x: 0.09,
@@ -109,8 +116,8 @@ export function deer(look: { grey: boolean; buck: boolean }): QuadSpec {
       // Brown above, white below: the flag only shows when it is raised.
       paint: (p) => fur(back, { m: white, d: (p.s - 0.42) * 0.1 }),
     },
-    ear: { at: [0.042, 1.335, 0.716], h: 0.19, w: 0.05, out: 1.02, back: 0.34, turn: 0.35, round: 0.2, outer: back, inner: rgb(0xc9bca8) },
-    eye: { at: [0.842, 1.262], r: 0.0148, ring: mixRgb(coat, white, 0.35), lift: 0.002 },
+    ear: { at: [0.042, 1.335 + HEAD.y, 0.716 + HEAD.z], h: 0.19, w: 0.05, out: 1.02, back: 0.34, turn: 0.35, round: 0.2, outer: back, inner: rgb(0xc9bca8) },
+    eye: { at: [0.842 + HEAD.z, 1.262 + HEAD.y], r: 0.0148, ring: mixRgb(coat, white, 0.35), lift: 0.002 },
     extra: look.buck ? buckAntlers : undefined,
   };
 }
@@ -130,7 +137,7 @@ function buckAntlers(k: MeshKit): void {
         [s * 0.225, 1.585, 0.83, 0.0125],
         [s * 0.195, 1.6, 0.93, 0.008],
         [s * 0.16, 1.62, 0.985, 0.002],
-      ],
+      ].map(([x, y, z, r]) => [x, y + HEAD.y, z + HEAD.z, r] as const),
       'head',
       6,
       paint,
@@ -141,7 +148,8 @@ function buckAntlers(k: MeshKit): void {
       [[s * 0.21, 1.57, 0.755], [s * 0.215, 1.715, 0.82], 0.0125],
       [[s * 0.222, 1.588, 0.865], [s * 0.205, 1.7, 0.9], 0.01],
     ];
-    for (const [a, b, r] of tines) k.spike(a, b, r, 'head', { c: mixRgb(base, ivory, 0.5), gloss: 0.12 }, 0, { c: ivory, gloss: 0.15 });
+    const on = ([x, y, z]: V3): V3 => [x, y + HEAD.y, z + HEAD.z];
+    for (const [a, b, r] of tines) k.spike(on(a), on(b), r, 'head', { c: mixRgb(base, ivory, 0.5), gloss: 0.12 }, 0, { c: ivory, gloss: 0.15 });
   }
 }
 

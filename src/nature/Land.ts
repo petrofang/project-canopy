@@ -69,7 +69,27 @@ export interface WaterBody {
   depth: number;
 }
 
+/** The dam's crest stands this far (m) above the water it holds, and the wet meadow below lies this far under it. */
+const DAM_FREEBOARD = 0.4;
+const DAM_DROP = 1.1;
+const DAM_HALF = 33;
+
 const FARM = { x: 320, z: 170, level: 27 };
+/**
+ * The cellar of the vanished farmhouse, squared to the compass: half its width and breadth inside the walls, how deep it
+ * still is, and the steps that led down into it from the south.
+ */
+export const CELLAR = { x: FARM.x - 14, z: FARM.z - 26, ax: 2.8, az: 2.3, depth: 1.55, steps: { x: 1.45, half: 0.6, run: 2.3 } };
+/** Pasture and woodlot over the farm's east wall, where no plough ever went. */
+const UNPLOUGHED = { x0: FARM.x + 53, x1: FARM.x + 104, z0: FARM.z - 34, z1: FARM.z + 70 };
+
+/** Ground too finely shaped for the ordinary grid, and the spacing (m) it needs. Edges lie on even metres. */
+export const FINE_GROUND: ReadonlyArray<{ x0: number; z0: number; x1: number; z1: number; dx: number; dz: number }> = [
+  { x0: CELLAR.x - 6, z0: CELLAR.z - 6, x1: CELLAR.x + 6, z1: CELLAR.z + 8, dx: 0.25, dz: 0.25 },
+  { x0: -32, z0: DAM_Z - 12, x1: 40, z1: DAM_Z + 6, dx: 1, dz: 0.5 },
+  { x0: UNPLOUGHED.x0 - 1, z0: UNPLOUGHED.z0 + 28, x1: UNPLOUGHED.x0 + 25, z1: UNPLOUGHED.z0 + 84, dx: 1, dz: 1 },
+];
+
 const BOG = { x: -380, z: 360, level: 44 };
 const SUMMIT = { x: -520, z: -500, height: 140, spread: 190 };
 const RIDGE = { x: 480, z: -330 };
@@ -189,7 +209,7 @@ export class Land {
       const d = Math.hypot(x - b.x, z - b.z);
       if (d < b.outer) h = lerp(b.level, h, smoothstep(b.inner, b.outer, d));
     }
-    return h + this.tipUps(x, z);
+    return h + this.tipUps(x, z) + this.oldPits(x, z);
   }
 
   private level(h: number, x: number, z: number, cx: number, cz: number, target: number, inner: number, outer: number): number {
@@ -218,13 +238,89 @@ export class Land {
         const pz = (j + 0.2 + hash2(j + 3, i) * 0.6) * cell;
         const dx = x - px;
         const dz = z - pz;
-        h -= 0.6 * Math.exp(-(dx * dx + dz * dz) / 1.7);
-        const mx = dx + 1.35;
-        const mz = dz + 1.35;
-        h += 0.75 * Math.exp(-(mx * mx + mz * mz) / 1.9);
+        h -= 0.68 * Math.exp(-(dx * dx + dz * dz) / 3.2);
+        const mx = dx + 1.75;
+        const mz = dz + 1.75;
+        h += 0.85 * Math.exp(-(mx * mx + mz * mz) / 3.4);
       }
     }
     return h * fade;
+  }
+
+  /**
+   * Humps and hollows left by centuries of single falls, each its own way, worn down by hooves and never ploughed.
+   */
+  private oldPits(x: number, z: number): number {
+    const { x0, x1, z0, z1 } = UNPLOUGHED;
+    if (x < x0 || x > x1 || z < z0 || z > z1) return 0;
+    const fade = smoothstep(x0, x0 + 2.5, x) * (1 - smoothstep(x1 - 16, x1, x)) * smoothstep(z0, z0 + 12, z) * (1 - smoothstep(z1 - 12, z1, z));
+    const cell = 7.4;
+    const ci = Math.floor(x / cell);
+    const cj = Math.floor(z / cell);
+    let h = 0;
+    for (let j = cj - 1; j <= cj + 1; j++) {
+      for (let i = ci - 1; i <= ci + 1; i++) {
+        if (hash2(i + 11.5, j + 4.5) < 0.1) continue;
+        const px = x - (i + 0.15 + hash2(i + 3, j) * 0.7) * cell;
+        const pz = z - (j + 0.15 + hash2(j, i + 9) * 0.7) * cell;
+        const a = hash2(i - 5, j + 2) * 6.283;
+        const size = 0.7 + hash2(i + 1, j + 8) * 0.6;
+        h -= 0.55 * size * Math.exp(-(px * px + pz * pz) / (4 * size));
+        const mx = px - Math.cos(a) * 2.7 * size;
+        const mz = pz - Math.sin(a) * 2.7 * size;
+        h += 0.72 * size * Math.exp(-(mx * mx + mz * mz) / (4.4 * size));
+      }
+    }
+    return h * fade;
+  }
+
+  /** How far (m) the ground stands above (+) or below (−) its general lie, where trees have torn it up. */
+  relief(x: number, z: number): number {
+    return this.tipUps(x, z) + this.oldPits(x, z);
+  }
+
+  /** The home field inside the small-stone walls: turned every spring for a lifetime, its stones picked and carried off. */
+  ploughed(x: number, z: number): boolean {
+    return x > FARM.x - 9 && x < FARM.x + 49.5 && z > FARM.z - 7.5 && z < FARM.z + 41.5;
+  }
+
+  /** Loose stone lies thick over the wall, where none was ever cleared. */
+  unploughed(x: number, z: number): boolean {
+    return x > UNPLOUGHED.x0 && x < UNPLOUGHED.x1 && z > UNPLOUGHED.z0 && z < UNPLOUGHED.z1;
+  }
+
+  /** Depth (m) of the farmhouse cellar at a point: sheer behind its stone lining, with a flight of steps on the south side. */
+  cellarAt(x: number, z: number): number {
+    const { ax, az, depth, steps } = CELLAR;
+    const lx = x - CELLAR.x;
+    const lz = z - CELLAR.z;
+    if (Math.abs(lx) > ax + 1 || Math.abs(lz) > az + steps.run + 0.5) return 0;
+    const out = Math.max(Math.abs(lx) - ax, Math.abs(lz) - az);
+    // Leaves and fallen stone have rounded the floor up toward the walls.
+    const floor = depth - 0.2 * smoothstep(-1.3, 0, out) - 0.07 * Math.sin(lx * 2.1 + 1) * Math.sin(lz * 1.7);
+    const pit = floor * (1 - smoothstep(0.02, 0.24, out));
+    const slot = 1 - smoothstep(steps.half, steps.half + 0.2, Math.abs(lx - steps.x));
+    return Math.max(pit, lz > az - 0.2 ? depth * 0.88 * slot * clamp01(1 - (lz - az) / steps.run) : 0);
+  }
+
+  /** Where a point lies against the beaver dam: metres below (+) or above (−) its crest line, and along it from the middle. */
+  damAt(x: number, z: number): { below: number; along: number } {
+    const along = x - this.axisX(DAM_Z);
+    return { below: z - (DAM_Z - 1 - 4 * (along / DAM_HALF) ** 2), along };
+  }
+
+  /** Raises the dam, deepens the water behind it and lets the old brook meadow lie low below it. */
+  private dammed(h: number, raw: number, x: number, z: number): number {
+    if (z < DAM_Z - 32 || z > DAM_Z + 36) return h;
+    const { below, along } = this.damAt(x, z);
+    const side = Math.abs(along);
+    if (side > 46) return h;
+    const rough = (fbm(x * 0.6 + 7, z * 0.6) - 0.47) * 0.16;
+    if (below < 0) h = Math.min(h, lerp(h, POND_LEVEL + lerp(-0.85, 0.3, smoothstep(18, DAM_HALF, side)), smoothstep(-26, -14, below)));
+    else h = lerp(h, Math.min(raw, POND_LEVEL - DAM_DROP - (z - DAM_Z) * 0.004 + rough), (1 - smoothstep(18, DAM_HALF - 1, side)) * (1 - smoothstep(18, 36, below)));
+    // Mud packed steep against the water and laid long down the dry side.
+    const crest = POND_LEVEL + DAM_FREEBOARD + rough - 0.8 * smoothstep(DAM_HALF - 4, DAM_HALF + 5, side);
+    return Math.max(h, crest - Math.max(0, -below - 0.4) * 0.95 - Math.max(0, below - 0.5) * 0.7);
   }
 
   /** Metres to the stream's centreline. */
@@ -248,6 +344,7 @@ export class Land {
     if (d < 10) h = lerp(valleyGrade(z), h, smoothstep(4, 10, d));
     h += -1.3 * (1 - smoothstep(0, 3.4, d)) + 0.8 * smoothstep(2.6, 9, d);
     h += (fbm(x * 0.35, z * 0.35) - 0.47) * 0.22;
+    const raw = h;
     for (const w of this.waters) {
       const s = this.shore(w, x, z);
       if (s > 1.7) continue;
@@ -256,17 +353,25 @@ export class Land {
       const bank = lerp(bed, Math.max(h, w.level + 0.12), smoothstep(0.98, 1.3, s));
       h = s < 1 ? Math.min(h, bed) : lerp(bank, h, smoothstep(1.3, 1.7, s));
     }
-    return h;
+    return this.dammed(h, raw, x, z) - this.cellarAt(x, z);
+  }
+
+  /** 1 close behind the dam, where water stands up to the sticks; −1 below it, where none does; 0 anywhere else. */
+  private sideOfDam(x: number, z: number): -1 | 0 | 1 {
+    if (z < DAM_Z - 30 || z > DAM_Z + 12) return 0;
+    const { below, along } = this.damAt(x, z);
+    return Math.abs(along) > DAM_HALF + 3 ? 0 : below > 0 ? -1 : 1;
   }
 
   /** Water surface at a point, or null where it is dry. */
   waterAt(x: number, z: number, d = this.streamDistance(x, z)): number | null {
     for (const w of this.waters) {
-      if (this.shore(w, x, z) > 1.12) continue;
+      const side = w.id === 'beaver_pond' ? this.sideOfDam(x, z) : 0;
+      if (side < 0 || (side === 0 && this.shore(w, x, z) > 1.12)) continue;
       const level = w.id === 'vernal_pool' ? w.level - (1 - this.vernalFill) * (w.depth + 0.1) : w.level;
       if (this.height(x, z, d) < level) return level;
     }
-    if (d < 2.6) return streamLevel(z);
+    if (d < 2.6) return streamLevel(this.sideOfDam(x, z) < 0 ? Math.max(z, DAM_Z + 0.01) : z);
     return null;
   }
 

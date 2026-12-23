@@ -1,4 +1,5 @@
 import { Sculpt, add, clamp01, lerp, mixC, norm, smooth, tint, type Paint, type V3 } from './Sculpt';
+import { CELLAR } from '../../nature/Land';
 import { FACING, LITTER, TAU, TREES, bole, branch, bump, crown, fern, jagged, leafScatter, rock, turn, type Builder } from './EvidenceParts';
 
 /** Dry-stone wall about 12 m along X, slumped and gapped, its courses laid two stones thick. */
@@ -118,66 +119,80 @@ const barbed_wire_tree: Builder = (s) => {
 };
 
 const cellar_hole: Builder = (s) => {
-  const [AX, AZ] = [2.35, 1.95];
-  // Rounded rectangle, d metres outside the lining.
-  const ring = (u: number, d: number): [number, number] => {
-    const [c, n] = [Math.cos(u * TAU), Math.sin(u * TAU)];
-    return [Math.sign(c) * Math.abs(c) ** 0.24 * (AX + d), Math.sign(n) * Math.abs(n) ** 0.24 * (AZ + d)];
-  };
-  // The ground can't be cut, so the hole is framed by its thrown-up bank; a bulkhead entry breaks the near side.
-  const entry = (x: number, z: number) => (z > AZ - 0.3 ? bump(x - 1.35, 0.62) : 0);
-  const rim = (x: number, z: number) => 0.82 * (1 - 0.82 * entry(x, z)) * (0.92 + 0.1 * Math.sin(x * 1.3 + z)) * (1 - 0.24 * smooth(0.5, 2, z));
-  const steps = [[0, 0.16], [0.35, 0.03], [0.6, 0], [1.1, -0.38], [1.7, -0.82], [2.3, -1.02]];
-  s.patch(steps.length - 1, 44, (u, v) => {
-    const [d, drop] = steps[Math.round(v * (steps.length - 1))];
-    const [x, z] = ring(-u, d);
-    const h = Math.max(rim(x, z) * (1 + drop) - (d === 0 ? 0.22 : 0), d > 2.2 ? -0.05 : 0.02);
-    return { p: s.on(x, z, h), paint: { color: tint(LITTER), aux: [d < 1.3 ? 0.5 : 0.3, d > 2.2 ? 0 : 1, d === 0 ? 0.6 : 0, 0.05] } };
-  }, true);
-  s.patch(4, 5, (u, v) => {
-    const [a, b] = [u * 2 - 1, 1 - v * 2];
-    return { p: s.on(a * (AX + 0.1), b * (AZ + 0.1), 0.03 + 0.12 * Math.max(Math.abs(a), Math.abs(b)) ** 4), paint: { color: tint(LITTER, 0.62), aux: [0.2, 1, 0.15, 0.25] } };
-  });
-  // Laid fieldstone lining, faces flush to the inside.
+  const { ax: AX, az: AZ, depth, steps } = CELLAR;
+  const floor = s.ground(0, 0);
+  // The land has the hole in it. Where it has not (a bare stage), the walls stand up from the ground instead.
+  const dug = s.ground(0, -AZ - 1.2) - floor > depth * 0.5;
+  const rim = (x: number, z: number) => (dug ? s.ground(x * 1.35, z * 1.4) : s.ground(x, z) + 1.3);
+  const bottom = (x: number, z: number) => (dug ? floor - 0.05 : s.ground(x, z) - 0.05);
+  const entry = (x: number, z: number) => z > AZ - 0.4 && Math.abs(x - steps.x) < steps.half + 0.12;
+  // Where one corner has come down, its stones lie in the hole.
+  const fallen = (x: number, z: number) => smooth(1.6, 0.2, Math.hypot(x + AX, z - AZ));
+
+  // Laid fieldstone, faces flush to the inside; the sill course stands a hand above the grass.
   const walls: Array<[V3, V3, V3]> = [
     [[-AX, 0, -AZ], [AX, 0, -AZ], [0, 0, -1]], [[AX, 0, -AZ], [AX, 0, AZ], [1, 0, 0]],
     [[AX, 0, AZ], [-AX, 0, AZ], [0, 0, 1]], [[-AX, 0, AZ], [-AX, 0, -AZ], [-1, 0, 0]],
   ];
   walls.forEach(([a, b, out], w) => {
     const L = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    for (let course = 0; course < 3; course++) {
-      let d = -s.rand() * 0.3;
+    const mid = mixC(a, b, 0.5);
+    const courses = Math.round((rim(mid[0], mid[2]) - bottom(mid[0], mid[2]) + 0.2) / 0.3);
+    for (let course = 0; course < courses; course++) {
+      const high = course >= courses - 2;
+      let d = -s.rand() * 0.35;
       while (d < L) {
-        const len = s.range(0.55, 1.0);
-        const h = s.range(0.29, 0.34);
+        const len = high ? s.range(0.55, 1.0) : s.range(0.7, 1.15);
         const p = mixC(a, b, clamp01((d + len / 2) / L));
-        d += len * 0.99;
-        const depth = s.range(0.38, 0.5);
-        const y = course * 0.29 + h / 2;
-        if (y > rim(p[0], p[2]) + 0.06 || (course === 2 && s.rand() < 0.14)) continue;
-        s.stone(add(s.on(p[0], p[2], y), out, depth * 0.36 + s.jit(0.04)), w % 2 ? [depth, h * 1.22, len * 1.1] : [len * 1.1, h * 1.22, depth], {
-          round: 0.22, cuts: 4, rotation: [s.jit(0.05), s.jit(0.1), s.jit(0.05)], paint: rock(s, course === 2 ? 0.7 : 0.35, 0.65, course === 0 ? 0.8 : 1),
+        d += len * 0.98;
+        const h = s.range(0.3, 0.35);
+        const y = bottom(p[0], p[2]) + course * 0.3 + h / 2;
+        if (entry(p[0], p[2]) || y > rim(p[0], p[2]) + 0.2 - 1.5 * fallen(p[0], p[2]) || (course === courses - 1 && s.rand() < 0.22)) continue;
+        const thick = s.range(0.4, 0.52);
+        const at = add([p[0], y, p[2]], out, thick * 0.36 + s.jit(0.035));
+        s.stone(at, w % 2 ? [thick, h * 1.2, len * 1.1] : [len * 1.1, h * 1.2, thick], {
+          detail: high ? 2 : 1, round: high ? 0.24 : 0.1, cuts: high ? 4 : 1, rotation: [s.jit(0.05), s.jit(0.08), s.jit(0.05)], paint: rock(s, course === courses - 1 ? 0.6 : 0.3, 0.6, 0.72 + 0.28 * (course / courses)),
         });
       }
     }
   });
-  s.stone(s.on(1.35, AZ + 0.35, 0.1), [0.95, 0.2, 0.45], { round: 0.1, cuts: 2, paint: rock(s, 0.6, 0.6) });
-  s.stone(s.on(1.35, AZ + 0.85, 0.3), [1.0, 0.2, 0.45], { round: 0.1, cuts: 2, paint: rock(s, 0.6, 0.6) });
-  for (let i = 0; i < 7; i++) {
-    const L = s.range(0.3, 0.55);
-    s.stone(s.on(s.jit(1.7), -s.range(0.2, 1.5), 0.12), [L, L * 0.6, L * 0.8], { rotation: [s.jit(0.4), s.rand() * 6, s.jit(0.4)], paint: rock(s, 0.8, 0.4) });
+  // Broad slabs for steps, down through the gap in the south wall.
+  for (let i = 0; i < 5; i++) {
+    const z = AZ + steps.run * ((i + 0.6) / 5);
+    s.stone(s.on(steps.x + s.jit(0.04), z, 0.02), [1.2, 0.2, 0.52], { detail: 1, round: 0.06, cuts: 1, rotation: [s.jit(0.05), s.jit(0.06), s.jit(0.04)], paint: rock(s, 0.4, 0.5) });
   }
-  const birch = bole(s, TREES.birch, { x: -0.75, z: 0.1, dbh: 0.24, height: 11, lean: [0.5, 0.4], cols: 9, rows: 9 });
-  crown(s, birch, { from: 5.5, count: 9, reach: [2, 0.7], twigs: 2 });
-  for (let i = 0; i < 6; i++) fern(s, s.on(s.jit(1.9), s.jit(1.4), 0.05), 0.45, 4);
-  leafScatter(s, 60, () => {
-    const d = s.range(0.4, 1.75);
-    const [x, z] = ring(s.rand(), d);
-    const k = steps.findIndex(([edge]) => edge > d);
-    const [[d0, h0], [d1, h1]] = [steps[k - 1], steps[k]];
-    return [x, rim(x, z) * (1 + lerp(h0, h1, (d - d0) / (d1 - d0))), z];
-  });
-  return { x: 0, y: s.ground(0, 0) + 0.7, z: 0, radius: 3.2 };
+  // The foot of the great chimney still stands against the north wall, its top a jumble above the grass.
+  const [cx, cz] = [-0.55, -AZ + 0.75];
+  const top = rim(0, -AZ) + 0.55;
+  const levels = Math.round((top - floor) / 0.3);
+  for (let k = 0; k < levels; k++) {
+    const shrink = 1 - 0.3 * smooth(0.6, 1, k / levels);
+    for (let i = 0; i < 5; i++) {
+      const [dx, dz] = ([[-0.45, -0.3], [0.45, -0.3], [-0.45, 0.35], [0.45, 0.35], [0, 0.42]] as const)[i];
+      if (k === levels - 1 && i % 2) continue;
+      s.stone([cx + dx * shrink + s.jit(0.05), floor + 0.1 + k * 0.3, cz + dz * shrink + s.jit(0.05)], [s.range(0.5, 0.9), s.range(0.32, 0.42), s.range(0.45, 0.7)], {
+        detail: k > levels - 3 ? 2 : 1, round: k > levels - 3 ? 0.3 : 0.1, cuts: 3, rotation: [s.jit(0.12), s.jit(0.55), s.jit(0.12)], paint: rock(s, k > levels - 3 ? 0.4 : 0.15, 0.55),
+      });
+    }
+  }
+  // A few of its bricks, and wall stones that have rolled in.
+  for (let i = 0; i < 12; i++) {
+    const [x, z] = [cx + s.range(-0.9, 1.3), cz + s.range(0.8, 1.7)];
+    const a = s.rand() * TAU;
+    const p = s.on(x, z, s.range(0.03, 0.08));
+    s.board(p, add(p, [Math.cos(a) * 0.2, s.jit(0.04), Math.sin(a) * 0.2]), 0.1, 0.06, [0, 1, 0], { color: tint('#8f5a45', s.range(0.8, 1.1)), aux: [0.3, 0.3, 0, 0.5] }, 'smooth');
+  }
+  for (let i = 0; i < 9; i++) {
+    const L = s.range(0.3, 0.6);
+    const [x, z] = i < 6 ? [-AX + s.range(0.3, 1.5), AZ - s.range(0.3, 1.4)] : [s.range(0.4, 2.2), s.jit(1.4)];
+    s.stone(s.on(x, z, 0.12), [L, L * 0.6, L * 0.8], { detail: 1, cuts: 2, rotation: [s.jit(0.4), s.rand() * 6, s.jit(0.4)], paint: rock(s, 0.7, 0.4) });
+  }
+  // A birch has had time to grow up out of the floor.
+  const birch = bole(s, TREES.birch, { x: 1.5, z: -0.5, dbh: 0.24, height: 12, lean: [0.4, 0.5], cols: 9, rows: 9 });
+  crown(s, birch, { from: 7, count: 8, reach: [2, 0.7], twigs: 2 });
+  for (let i = 0; i < 5; i++) fern(s, s.on(s.jit(1.9), s.range(-0.6, 1.5), 0.03), 0.42, 4);
+  leafScatter(s, 40, () => [s.jit(AX * 0.85), 0.03, s.jit(AZ * 0.85)]);
+  return { x: 0, y: rim(0, -AZ) - 0.1, z: 0, radius: 3 };
 };
 
 const dooryard_lilac: Builder = (s) => {
@@ -338,29 +353,25 @@ const weeviled_pine: Builder = (s) => {
 };
 
 const smooth_forest_floor: Builder = (s) => {
-  const R = 3.4;
-  s.disc(0, 0, R, 6, 28, (r) => 0.035 * (1 - r) + 0.012, (r) => ({ color: tint(LITTER, 1.05), aux: [0.12, 1 - smooth(0.62, 1, r), 0, 0.05] }));
-  leafScatter(s, 210, () => {
+  // Nothing here but level ground and what likes it: princess pine creeping out in rings over an old field's even soil. Its tops
+  // make a second floor, as flat as the first.
+  const rings: Array<[number, number, number]> = [[-1.2, 0.5, 1.7], [1.7, -0.9, 1.3], [0.9, 1.9, 0.9], [-2.1, -2.0, 0.9]];
+  for (let i = 0; i < 330; i++) {
+    const [cx, cz, r] = rings[i % 8 < 4 ? 0 : i % 8 < 6 ? 1 : i % 8 < 7 ? 2 : 3];
     const a = s.rand() * TAU;
-    const r = R * Math.sqrt(s.rand()) * 0.95;
-    return [Math.cos(a) * r, 0.02, Math.sin(a) * r];
-  });
-  // A level string between two stakes shows the ground beneath it has no pits or mounds left.
-  const ends: V3[] = [s.on(-2.5, -0.5), s.on(2.5, -0.5)];
-  for (const p of ends) {
-    s.board(add(p, [0, -0.2, 0]), add(p, [0.01, 0.62, 0]), 0.045, 0.045, [0, 0, 1], { color: tint('#b59a6c'), aux: [0, 0, 1, 0.85] });
-    s.board(add(p, [0.02, 0.56, 0.035]), add(p, [0.1, 0.4, 0.05]), 0.035, 0.002, [0, 0, 1], { color: tint('#e0581c', 1.2) }, 'smooth');
+    const d = r * (0.45 + 0.6 * Math.sqrt(s.rand()));
+    const p = s.on(cx + Math.cos(a) * d, cz + Math.sin(a) * d, -0.01);
+    const tall = s.range(0.11, 0.17);
+    const green = tint('#5f8c3e', s.range(0.8, 1.35));
+    const b = s.rand() * TAU;
+    for (const q of [b, b + 1.57]) s.spray('needles', 'spruce', p, [s.jit(0.12), 1, s.jit(0.12)], [Math.cos(q), 0.25, Math.sin(q)], tall, green, 0.3, 0.8);
   }
-  s.tube([add(ends[0], [0, 0.36, 0.03]), add(mixC(ends[0], ends[1], 0.5), [0, 0.355, 0.03]), add(ends[1], [0, 0.36, 0.03])], () => 0.0045, { layer: 'smooth', cols: 3, rows: 6, paint: () => ({ color: tint('#e6d9a8', 1.3) }) });
-  // Soil probe standing in the ground, and the core it pulled: even brown plough layer, abrupt base.
-  const p = s.on(0.35, 0.55);
-  s.tube([add(p, [0, -0.1, 0]), add(p, [0.02, 0.5, 0]), add(p, [0.05, 1.02, 0])], () => 0.013, { layer: 'smooth', cols: 7, rows: 2, paint: () => ({ color: tint('#a3a6a6') }) });
-  s.tube([add(p, [-0.17, 1.03, 0]), add(p, [0.05, 1.03, 0]), add(p, [0.27, 1.03, 0])], () => 0.019, { layer: 'smooth', cols: 7, rows: 2, paint: () => ({ color: tint('#b2472a') }) });
-  const c0 = s.on(-0.75, 0.95, 0.055);
-  const c1 = s.on(0.0, 1.12, 0.055);
-  s.board(add(c0, [-0.06, -0.03, 0]), add(c1, [0.06, -0.03, 0]), 0.13, 0.015, [0, 1, 0], { color: tint('#d8d2c2', 1.1) }, 'smooth');
-  s.tube([c0, mixC(c0, c1, 0.5), c1], () => 0.026, { layer: 'scaly', cols: 7, rows: 24, paint: (_, __, t) => ({ color: t < 0.07 ? tint('#2a2119') : t < 0.6 ? tint('#5a4229') : tint('#b07a3c') }) });
-  return { x: -0.1, y: s.ground(0, 0.4) + 0.3, z: 0.4, radius: 2.4 };
+  leafScatter(s, 160, () => {
+    const a = s.rand() * TAU;
+    const r = 3.4 * Math.sqrt(s.rand());
+    return [Math.cos(a) * r, 0.01, Math.sin(a) * r];
+  });
+  return { x: -0.3, y: s.ground(-0.3, 0) + 0.12, z: 0, radius: 2.4 };
 };
 
 export const FARM = {

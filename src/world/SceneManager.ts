@@ -3,7 +3,8 @@ import type { WatershedSim } from '../sim/WatershedSim';
 import type { Season, Tile } from '../sim/Types';
 import { Atmosphere, type TimePreset } from './Atmosphere';
 import { Camp } from './Camp';
-import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
+import { evidenceClearings, evidenceOpenings, planEvidence } from '../nature/EvidencePlan';
+import { tendStands } from '../nature/EvenStand';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
@@ -207,7 +208,7 @@ export class SceneManager {
     this.evidencePlan = evidence;
     this.evidence = new EvidenceField(this.terrain.land, evidence);
     this.evidence.coverAt = (x, z, out, corners) => this.terrain.coverAt(x, z, out) ?? this.landscape.wild.coverAt(x, z, out, corners);
-    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
+    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && tendStands(loadForest(forest, this.terrain.land), this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
       this.camp.setConditions(this.siteConditions());
@@ -224,6 +225,8 @@ export class SceneManager {
     this.understory = new UnderstoryRenderer(FLORA_RECORDS, this.landscape.query);
     this.foliage.tread = this.understory.tread = (x, z) => this.trails.treadAt(x, z);
     this.understory.setBareGround(this.camp.bareGround);
+    this.understory.openings = evidenceOpenings(evidence);
+    this.understory.stony = (x, z) => !this.terrain.land.ploughed(x, z);
     this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.passage.group, this.understory.group, this.trails.group);
     this.scene.add(this.terrain.createOverlay());
 

@@ -14,13 +14,16 @@ function rockTripe(s: Sculpt, p: V3, n: V3, size: number): void {
   const l = s.layer('smooth');
   const u = norm(cross(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
   const v = cross(n, u);
-  const top = tint('#57523f', s.range(0.7, 1.25));
-  const lip = tint('#2a2019');
+  const top = tint('#766d57', s.range(0.75, 1.25));
+  const lip = tint('#2f261e');
   const at = (a: number, r: number, h: number, c: V3) => l.vertex(add(add(add(p, u, Math.cos(a) * r), v, Math.sin(a) * r), n, h), norm(add(add(n, u, Math.cos(a) * 0.3), v, Math.sin(a) * 0.3)), c, Math.cos(a) * r, Math.sin(a) * r, [0, 0, 0, 0.5]);
-  const mid = at(0, 0, 0.022, tint('#6b6654'));
-  const k = 6;
-  const inner = Array.from({ length: k }, (_, i) => at((i / k) * TAU, size * 0.6, 0.024, top));
-  const outer = Array.from({ length: k }, (_, i) => at((i / k) * TAU, size * s.range(0.85, 1.2), s.range(-0.004, 0.03), s.rand() < 0.4 ? lip : top));
+  const mid = at(0, 0, 0.018, tint('#8b836e'));
+  // Ragged lobes, cupped and torn, the black underside curling up at the edge.
+  const k = 7;
+  const a0 = s.rand() * TAU;
+  const lobe = Array.from({ length: k }, () => s.range(0.68, 1.2));
+  const inner = lobe.map((r, i) => at(a0 + (i / k) * TAU, size * r * 0.62, 0.016 + 0.01 * (i % 2), top));
+  const outer = lobe.map((r, i) => at(a0 + ((i + s.jit(0.25)) / k) * TAU, size * r, i % 3 ? s.range(0.012, 0.034) : -0.004, i % 3 ? mixC(top, lip, s.range(0.3, 0.9)) : top));
   for (let i = 0; i < k; i++) {
     const j = (i + 1) % k;
     l.idx.push(mid, inner[i], inner[j], inner[i], outer[i], inner[j], inner[j], outer[i], outer[j]);

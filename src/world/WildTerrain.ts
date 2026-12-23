@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { LAND_HALF, type Land } from '../nature/Land';
+import { FINE_GROUND, LAND_HALF, type Land } from '../nature/Land';
 import { clamp01, fbm, lerp, smoothstep } from '../nature/noise';
 import { gridGround, groundPoint, type GroundCover, type GroundPoint } from '../nature/GroundCover';
 import { GroundAttributes, distantMaterial, groundMaterial } from './GroundMaterial';
@@ -101,6 +101,14 @@ export class WildTerrain {
     }
   }
 
+  /** The parts of FINE_GROUND that fall in a chunk. `edge` is where a whole plot ends, as against where the chunk cuts it. */
+  private plots(x0: number, z0: number) {
+    return FINE_GROUND.flatMap((q) => {
+      const cut = { x0: Math.max(q.x0, x0), z0: Math.max(q.z0, z0), x1: Math.min(q.x1, x0 + CHUNK), z1: Math.min(q.z1, z0 + CHUNK) };
+      return cut.x1 > cut.x0 && cut.z1 > cut.z0 ? [{ ...cut, dx: q.dx, dz: q.dz, nx: (cut.x1 - cut.x0) / q.dx, nz: (cut.z1 - cut.z0) / q.dz, edge: q }] : [];
+    });
+  }
+
   private build(x0: number, z0: number, step: number): THREE.BufferGeometry {
     const work = this.shape(x0, z0, step);
     for (;;) {
@@ -120,7 +128,10 @@ export class WildTerrain {
       yield;
     }
     const side = n + 1;
-    const count = side * side + side * 4;
+    // Pieces of ground shaped too finely for this grid are laid into it as plots of their own.
+    const plots = step === LEVELS[0].step ? this.plots(x0, z0) : [];
+    const extra = plots.reduce((sum, q) => sum + (q.nx + 1) * (q.nz + 1), 0);
+    const count = side * side + side * 4 + extra;
     const pos = new Float32Array(count * 3);
     const nrm = new Float32Array(count * 3);
     const ground = new GroundAttributes(count);
@@ -144,6 +155,8 @@ export class WildTerrain {
     const index: number[] = [];
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
+        const [cx, cz] = [x0 + (i + 0.5) * step, z0 + (j + 0.5) * step];
+        if (plots.some((q) => cx > q.x0 && cx < q.x1 && cz > q.z0 && cz < q.z1)) continue;
         const a = j * side + i;
         index.push(a, a + side, a + 1, a + 1, a + side, a + side + 1);
       }
@@ -163,6 +176,41 @@ export class WildTerrain {
         nrm.set(nrm.subarray(k * 3, k * 3 + 3), v * 3);
         ground.copy(k, v);
         if (i < n) index.push(k, edge(i + 1), v, v, edge(i + 1), v + 1);
+      }
+    }
+    // Heights along a plot's edge follow the coarse grid's straight lines, so that no crack opens.
+    const coarse = (x: number, z: number): number => {
+      const fx = (x - x0) / step;
+      const fz = (z - z0) / step;
+      const [i, j] = [Math.min(n - 1, Math.floor(fx)), Math.min(n - 1, Math.floor(fz))];
+      const at = (a: number, b: number) => h[(b + 1) * r + a + 1];
+      return lerp(lerp(at(i, j), at(i + 1, j), fx - i), lerp(at(i, j + 1), at(i + 1, j + 1), fx - i), fz - j);
+    };
+    for (const q of plots) {
+      const w = q.nx + 3;
+      const f = new Float32Array(w * (q.nz + 3));
+      for (let j = 0; j < q.nz + 3; j++) {
+        for (let i = 0; i < w; i++) f[j * w + i] = this.land.height(q.x0 + (i - 1) * q.dx, q.z0 + (j - 1) * q.dz);
+        yield;
+      }
+      const first = v;
+      for (let j = 0; j <= q.nz; j++) {
+        for (let i = 0; i <= q.nx; i++, v++) {
+          const g = (j + 1) * w + i + 1;
+          const [x, z] = [q.x0 + i * q.dx, q.z0 + j * q.dz];
+          const edge = x === q.edge.x0 || x === q.edge.x1 || z === q.edge.z0 || z === q.edge.z1;
+          pos.set([x, edge ? coarse(x, z) : f[g], z], v * 3);
+          const [nx, nz] = [(f[g - 1] - f[g + 1]) / (2 * q.dx), (f[g - w] - f[g + w]) / (2 * q.dz)];
+          const len = Math.hypot(nx, 1, nz);
+          nrm.set([nx / len, 1 / len, nz / len], v * 3);
+          // The walls of a hole are earth like the rest, not bedrock.
+          ground.write(v, this.cover.at(x, z, f[g], Math.max(0.9, 1 / len), p));
+          if (i < q.nx && j < q.nz) {
+            const a = first + j * (q.nx + 1) + i;
+            index.push(a, a + q.nx + 1, a + 1, a + 1, a + q.nx + 1, a + q.nx + 2);
+          }
+        }
+        yield;
       }
     }
     const geo = new THREE.BufferGeometry();
