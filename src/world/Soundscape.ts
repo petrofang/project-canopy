@@ -11,37 +11,28 @@ export interface SoundParams {
   fallsDist: number;
   /** Metres to the campfire. */
   campDist: number;
-  /** ~1 breeze, ~2.6 storm. */
-  wind: number;
-  daylight: number;
-  golden: number;
-  night: number;
-  /** 0–1 watershed health; more life, more song. */
-  health: number;
   storm: number;
-  season: 'spring' | 'summer' | 'autumn' | 'winter';
 }
 
 type Surface = 'grass' | 'water' | 'gravel';
 
-/** Procedural WebAudio ambience: no audio files, everything synthesised from noise and oscillators. */
+/**
+ * Water, weather, campfire, footsteps and tools, all synthesised. Wind, insects and animal voices live in
+ * src/sound and join through `onStart`.
+ */
 export class Soundscape {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private noise!: AudioBuffer;
-  private wind!: GainNode;
-  private windFilter!: BiquadFilterNode;
   private stream!: GainNode;
   private riffle!: GainNode;
   private falls!: GainNode;
   private rain!: GainNode;
-  private crickets!: GainNode;
-  private birdTimer = 1;
-  private frogTimer = 2;
   private crackleTimer = 0;
-  private gust = 0;
-  private gustTarget = 0;
   private volume = 0.8;
+
+  /** Called once audio may play, so animal voices and ambience can join the same output. */
+  onStart: ((ctx: AudioContext, output: AudioNode) => void) | null = null;
 
   get started(): boolean {
     return this.ctx !== null;
@@ -89,30 +80,12 @@ export class Soundscape {
       src.start(0, Math.random() * 3);
       return { gain: g, filter: f };
     };
-    const w = bed('lowpass', 420, 0.5);
-    this.wind = w.gain;
-    this.windFilter = w.filter;
     this.stream = bed('bandpass', 1100, 0.6).gain;
     this.riffle = bed('highpass', 2600, 0.4).gain;
     this.falls = bed('lowpass', 900, 0.3).gain;
     this.rain = bed('highpass', 1800, 0.3).gain;
 
-    // Crickets: a high carrier gated by a fast pulse train.
-    const carrier = ctx.createOscillator();
-    carrier.frequency.value = 4400;
-    const gate = ctx.createGain();
-    gate.gain.value = 0;
-    const pulse = ctx.createOscillator();
-    pulse.type = 'square';
-    pulse.frequency.value = 28;
-    const pulseDepth = ctx.createGain();
-    pulseDepth.gain.value = 0.5;
-    pulse.connect(pulseDepth).connect(gate.gain);
-    this.crickets = ctx.createGain();
-    this.crickets.gain.value = 0;
-    carrier.connect(gate).connect(this.crickets).connect(this.master);
-    carrier.start();
-    pulse.start();
+    this.onStart?.(ctx, this.master);
   }
 
   setVolume(v: number): void {
@@ -131,35 +104,11 @@ export class Soundscape {
   update(p: SoundParams): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
-    if (Math.random() < p.dt * 0.4) this.gustTarget = Math.random();
-    this.gust += (this.gustTarget - this.gust) * Math.min(1, p.dt * 0.8);
-    this.ramp(this.wind, (0.05 + 0.1 * this.gust) * p.wind * (0.6 + 0.4 * p.daylight), 0.6);
-    this.windFilter.frequency.setTargetAtTime(300 + 500 * this.gust * p.wind, ctx.currentTime, 0.5);
-
     const near = Math.exp(-Math.max(0, p.streamDist - 2) / 8);
     this.ramp(this.stream, near * (0.12 + 0.35 * p.flow));
     this.ramp(this.riffle, near * p.riffle * 0.22);
     this.ramp(this.falls, Math.exp(-p.fallsDist / 35) * 0.9, 0.6);
     this.ramp(this.rain, p.storm * 0.35, 1.2);
-    const insects = p.season === 'winter' ? 0 : p.night * (0.2 + p.health) * 0.012;
-    this.ramp(this.crickets, insects, 1.5);
-
-    // Birdsong: richer and more frequent as the watershed recovers, peaking at the dawn chorus.
-    if (p.season !== 'winter' || Math.random() < 0.3) {
-      const rate = p.daylight * (0.12 + p.health * 1.1) * (1 + p.golden * 2) * (1 - p.storm * 0.8);
-      this.birdTimer -= p.dt * rate;
-      if (this.birdTimer <= 0) {
-        this.birdTimer = 0.6 + Math.random() * 2.5;
-        this.bird(p.health);
-      }
-    }
-    if (p.night > 0.5 && p.season === 'spring' && p.streamDist < 40) {
-      this.frogTimer -= p.dt * (0.5 + p.health * 2);
-      if (this.frogTimer <= 0) {
-        this.frogTimer = 0.3 + Math.random() * 1.2;
-        this.peeper(Math.exp(-p.streamDist / 20));
-      }
-    }
     if (p.campDist < 15) {
       this.crackleTimer -= p.dt * 9;
       if (this.crackleTimer <= 0) {
@@ -180,47 +129,6 @@ export class Soundscape {
     panner.pan.value = pan;
     g.connect(panner).connect(this.master);
     return g;
-  }
-
-  private bird(health: number): void {
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const pan = Math.random() * 2 - 1;
-    const loud = 0.03 + Math.random() * 0.05;
-    const kind = Math.floor(Math.random() * (health > 0.5 ? 4 : 2));
-    const notes = kind === 0 ? 1 : kind === 1 ? 3 + Math.floor(Math.random() * 4) : kind === 2 ? 2 : 8;
-    const base = 2200 + Math.random() * 2200;
-    for (let n = 0; n < notes; n++) {
-      const start = t + n * (kind === 3 ? 0.05 : 0.14 + Math.random() * 0.06);
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      const len = kind === 3 ? 0.04 : 0.09 + Math.random() * 0.12;
-      const f0 = base * (kind === 2 ? 1.3 : 1 + (Math.random() - 0.5) * 0.25);
-      osc.frequency.setValueAtTime(f0, start);
-      // Whistles slur down, warbles wobble.
-      if (kind === 2) osc.frequency.exponentialRampToValueAtTime(f0 * 0.72, start + len);
-      else osc.frequency.exponentialRampToValueAtTime(f0 * (0.85 + Math.random() * 0.4), start + len);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0, start);
-      g.gain.linearRampToValueAtTime(loud, start + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + len);
-      const panner = ctx.createStereoPanner();
-      panner.pan.value = pan;
-      osc.connect(g).connect(panner).connect(this.master);
-      osc.start(start);
-      osc.stop(start + len + 0.02);
-    }
-  }
-
-  private peeper(level: number): void {
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.frequency.setValueAtTime(2700, t);
-    osc.frequency.linearRampToValueAtTime(3150, t + 0.12);
-    osc.connect(this.envelope(0.02 * level, 0.02, 0.12, Math.random() * 2 - 1));
-    osc.start(t);
-    osc.stop(t + 0.2);
   }
 
   private burst(filterType: BiquadFilterType, freq: number, peak: number, attack: number, release: number, pan = 0, rate = 1): void {

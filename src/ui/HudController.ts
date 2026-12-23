@@ -107,7 +107,14 @@ export class HudController {
     this.study = new FieldStudy(root, scene, this.expedition, {
       subjects: () => this.subjects(),
       toast: (m, k) => this.toast(m, k),
-      cue: () => undefined,
+      cue: (kind) => {
+        const c = this.scene.cues;
+        if (kind === 'write') c?.pencil();
+        else if (kind === 'discover') c?.discovery();
+        else if (kind === 'solved') c?.caseSolved();
+        else if (kind === 'page') c?.newPage();
+        else c?.loupe();
+      },
       progress: (e) => this.tutorial.notify(e),
     });
     this.expedition.load(options.field);

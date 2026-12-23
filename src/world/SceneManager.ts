@@ -22,8 +22,11 @@ import { WildlifeRenderer } from './WildlifeRenderer';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH, dayOfSeason } from '../sim/Seasons';
-import { snowLine, vernalFillAt } from '../nature/Land';
-import type { Observable } from '../nature/types';
+import { snowAt, snowLine, vernalFillAt } from '../nature/Land';
+import { Ambience } from '../sound/Ambience';
+import { CallSynth } from '../sound/CallSynth';
+import { Cues } from '../sound/Cues';
+import type { HabitatId, Observable } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
 
@@ -100,6 +103,14 @@ export class SceneManager {
   private healthCache = 0;
   private healthTimer = 0;
   private lightningTimer = 12;
+  private voices: CallSynth | null = null;
+  private ambience: Ambience | null = null;
+  /** Interface sounds; null until audio has started. */
+  cues: Cues | null = null;
+  private listenTimer = 0;
+  private here: HabitatId = 'meadow';
+  private pondDistance = Infinity;
+  private callSeed = 1;
   private canopyTimer = 0;
   private canopyTarget = 0;
   private readonly view = new ViewDetail();
@@ -147,6 +158,12 @@ export class SceneManager {
     this.scene.add(this.highlight);
 
     this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
+    this.sound.onStart = (ctx, output) => {
+      this.voices = new CallSynth(ctx, output);
+      this.ambience = new Ambience(ctx, output);
+      this.cues = new Cues(ctx, output);
+    };
+    this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z)];
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
     const camp = this.landscape.camp;
@@ -359,6 +376,36 @@ export class SceneManager {
     return { dist, flow, riffle };
   }
 
+  /** Animal voices and the sound of the place itself, heard from where the player stands. */
+  private updateVoices(dt: number, waterDistance: number, storm: boolean): void {
+    if (!this.voices || !this.ambience) return;
+    const { x, z } = this.player.position;
+    const ahead = this.player.forward();
+    const land = this.terrain.land;
+    this.listenTimer -= dt;
+    if (this.listenTimer <= 0) {
+      this.listenTimer = 0.5;
+      this.here = land.habitatAt(x, z);
+      this.voices.setHabitat(this.here);
+      this.pondDistance = Math.min(...land.waters.map((w) => Math.max(0, Math.hypot(w.x - x, w.z - z) - Math.min(w.rx, w.rz))));
+    }
+    this.voices.setListener(x, this.camera.position.y, z, ahead.x, ahead.z);
+    this.ambience.update({
+      dt,
+      habitat: this.here,
+      canopy: this.atmosphere.canopy,
+      season: this.season,
+      dayPart: dayPart(this.hour),
+      wind: windStrength.value,
+      storm: storm ? 1 : 0,
+      waterDistance,
+      pondDistance: this.pondDistance,
+      elevation: Math.min(1, Math.max(0, this.player.position.y / 260)),
+      snow: snowAt(this.player.position.y, this.yearPhase),
+      health: this.healthCache,
+    });
+  }
+
   private resize(): void {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
@@ -492,14 +539,9 @@ export class SceneManager {
       riffle: reach.riffle,
       fallsDist: this.camera.position.distanceTo(this.falls),
       campDist: this.campDistance,
-      wind: windStrength.value,
-      daylight: this.atmosphere.daylight,
-      golden: this.atmosphere.golden,
-      night: this.atmosphere.night,
-      health: this.healthCache,
       storm: storm ? 1 : 0,
-      season: this.sim.seasonInfo().season,
     });
+    this.updateVoices(dt, reach.dist, storm);
 
     this.landscape.forest.detailScale = 1 - 0.3 * this.atmosphere.canopy;
     this.onFrame?.(dt);
