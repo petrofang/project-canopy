@@ -38,7 +38,7 @@ const GAME = {
   screw: { place: 'erratic', heading: 0, light: 'noon', bezel: 14, script: `w.book.learn('declination')`, hold: 'KeyX' },
   directions: { place: 'vernal', offset: [60, 60], heading: 200, light: 'noon', down: true },
   guided: { place: 'vernal', offset: [60, 60], heading: 200, light: 'noon', down: true, script: `(() => { const s = document.querySelector('[data-set="wayfinding"]'); s.value = 'guided'; s.dispatchEvent(new Event('input')); })()` },
-  journal: { place: 'farm', heading: 0, light: 'noon', down: true, script: `hud.journal('log'); document.querySelectorAll('.way-lessons details')[1].open = true` },
+  journal: { place: 'farm', heading: 0, light: 'noon', down: true, script: `hud.journal('log'); document.querySelectorAll('.notice-pages details')[1].open = true` },
 };
 const game = process.argv.includes('--game');
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -60,7 +60,7 @@ async function inTheValley(cdp) {
   await waitFor(() => cdp.eval(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 180000, '3D renderer');
   await cdp.eval(`document.querySelector('[data-choice="sandbox"]').click()`);
   await waitFor(() => cdp.eval(`!!window.canopy?.hud`), 60000, 'HUD');
-  await cdp.eval(`canopy.hud.hidePause(); canopy.scene.adaptive = false; canopy.sim.day = 20; document.querySelector('.way-lesson').style.visibility = '${process.argv.includes('--clean') ? 'hidden' : 'visible'}'; canopy.scene.syncFromSim(); document.querySelector('.tutorial')?.classList.add('hidden')`);
+  await cdp.eval(`canopy.hud.hidePause(); canopy.scene.adaptive = false; canopy.sim.day = 20; document.querySelector('.notice-page').style.visibility = '${process.argv.includes('--clean') ? 'hidden' : 'visible'}'; canopy.scene.syncFromSim(); document.querySelector('.tutorial')?.classList.add('hidden')`);
   await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 120000, 'first frames');
   for (const [name, s] of Object.entries(GAME)) {
     if (wanted.length && !wanted.includes(name)) continue;

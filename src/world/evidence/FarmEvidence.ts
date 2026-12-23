@@ -24,7 +24,7 @@ function wall(s: Sculpt, rubble: boolean) {
         const mid = x + len / 2;
         x += len * (rubble ? s.range(0.95, 1.25) : s.range(0.92, 1.02));
         const base = course * 0.29;
-        if (base + h * 0.55 > profile(mid) || (rubble && s.rand() < [0, 0.12, 0.7][course])) continue;
+        if (base + h * 0.55 > profile(mid) || (rubble && s.rand() < [0.06, 0.38, 0.92][course])) continue;
         const z = cz(mid) + face * (0.3 - course * 0.06) + s.jit(0.05);
         const deep = s.range(0.44, 0.62);
         laid.push({ x: mid, z, rx: len * 0.52, rz: deep * 0.5, top: base + h * 0.93 });
@@ -43,7 +43,7 @@ function wall(s: Sculpt, rubble: boolean) {
   }
   if (rubble) {
     // Fist-size stones a plough turned up every spring: tossed on top and spilling from every gap.
-    for (let i = 0; i < 104; i++) {
+    for (let i = 0; i < 146; i++) {
       const x = s.jit(HALF);
       const L = s.range(0.08, 0.2);
       const side = s.rand() < 0.62 ? 1 : -1;

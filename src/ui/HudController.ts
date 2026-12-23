@@ -31,9 +31,11 @@ import { SightingsPage } from './logbook/SightingsPage';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
+import { Calm } from './Calm';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
+import { Notices, type Attention, type NoticeOptions, type Priority } from './Notices';
 import { Orienteering } from './Orienteering';
 import { Wayfinding as MapDesk } from './map/Wayfinding';
 import { SaveStore } from './SaveStore';
@@ -53,6 +55,8 @@ interface Action {
   tutorial?: string;
 }
 
+/** How much each kind of notice matters. Anything not listed is an ordinary note. */
+const PRIORITY: Record<string, Priority> = { action: 'answer', warning: 'answer', info: 'answer', spawn: 'whisper', despawn: 'whisper', goal: 'news', tool: 'gift', morning: 'answer', find: 'answer', 'take-in': 'answer', voice: 'whisper' };
 const TORCH_LABEL: Record<TorchMode, string> = { off: 'Flashlight', white: 'White light', red: 'Red light' };
 /** Shown the first time each light is used. */
 const TORCH_NOTE: Record<TorchMode, string> = {
@@ -80,6 +84,9 @@ export class HudController {
   private readonly microscope: MicroscopeModal;
   private readonly journal: Journal;
   private readonly tutorial: Tutorial;
+  /** The one way for any system to tell the player something: `notices.say(text, priority)`. */
+  readonly notices: Notices;
+  private readonly calm: Calm;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
   private readonly logbook: LogbookView;
@@ -109,6 +116,7 @@ export class HudController {
   private moved = 0;
   private lastPos: { x: number; z: number } | null = null;
   private sleeping = false;
+  private lastFrame = performance.now();
   private readonly wonderNote: WonderNote;
   private readonly el: Record<string, HTMLElement>;
 
@@ -125,7 +133,6 @@ export class HudController {
       hotbar: q('.hotbar'),
       torch: q('.torch'),
       option: q('.option-name'),
-      toasts: q('.toasts'),
       lens: q('.lens-legend'),
       soil: q('.soil-card'),
       soilBody: q('.soil-card .body'),
@@ -140,6 +147,8 @@ export class HudController {
     this.journal = new Journal(root, sim, scene);
     this.journal.onClose = () => this.scene.lockPointer();
     this.tutorial = new Tutorial(root);
+    this.notices = new Notices(q('.hud-foot'));
+    this.calm = new Calm(root, scene);
     this.expedition = new Expedition(scene.terrain.land);
     this.trackCard = new TrackCard(root, {
       tracks: () => scene.tracks,
@@ -152,7 +161,8 @@ export class HudController {
     this.study = new FieldStudy(root, scene, this.expedition, {
       sign: this.trackCard,
       subjects: () => this.subjects(),
-      toast: (m, k) => this.toast(m, k),
+      toast: (m, k, o) => this.toast(m, k, o),
+      retract: (item) => this.notices.queue.retract(item),
       cue: (kind) => {
         const c = this.scene.cues;
         if (kind === 'write') c?.pencil();
@@ -181,13 +191,17 @@ export class HudController {
     this.glasses = new Glasses(root, scene, this.expedition, { clearHands: () => this.wayfinding.raise(false) });
     this.toolbar = new Toolbar(this.el.hotbar, this.el.option, this.expedition);
     this.toolbar.onChange = () => {
+      this.calm.reach();
       const kind = this.handKind();
       if (this.toolbar.selected === 'kit' && kind) this.scene.held.set(kind);
       this.pickTimer = 0;
     };
     this.study.notes.keyFor = (tool) => this.toolbar.keyFor(tool);
-    this.study.notes.toast = (m, k) => this.toast(m, k);
-    this.study.onTool = (tool) => this.toolbar.welcome(tool);
+    this.study.onTool = (tool) => {
+      this.toolbar.welcome(tool);
+      this.calm.reach(14);
+    };
+    q('.hud-margin').append(q('.status'), q('.lead-question'), q('.trip-slip'), q('.tutorial'));
     const land = scene.terrain.land;
     const chart = valleyChart(land);
     const summit = land.place('summit');
@@ -232,6 +246,7 @@ export class HudController {
       cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
       ahead: () => this.knownSubject(),
       overcast: () => this.scene.weather.hidesSky,
+      lesson: (html) => this.page(html),
     });
     this.wayfinding.sky = () => this.skyView();
     this.trailcam = new TrailCamera(root, scene, this.expedition, {
@@ -249,11 +264,12 @@ export class HudController {
       measure: (act, at, value, id) => this.expedition.measure(measureAt(this.scene, act, at, value, id)),
     });
     this.trackCard.expert = (f) => this.study.insights.sign(f.maker, f.state, f.ageDays, f.substrate);
-    this.wonderNote = new WonderNote(root, scene.wonders);
-    this.wonderNote.onShow = () => this.scene.cues?.pencil();
+    this.wonderNote = new WonderNote(scene.wonders, (html) => this.page(html));
     scene.wonders.almanac.load(options.field ? SaveStore.read()?.wonders : null);
     scene.fauna.onHint = (id, text) => {
-      if (SaveStore.firstTime(`fauna-${id}`)) this.toast(text, 'info');
+      if (!SaveStore.firstTime(`fauna-${id}`)) return;
+      // Two of them are about what the animal is doing this very moment.
+      this.notices.say(text, id === 'noticed' || id === 'dazzled' ? 'answer' : 'note', { kind: 'hint' });
     };
     this.almanac = new AlmanacPages(root, scene, (m, k) => this.toast(m, k));
     this.almanac.onNotice = (id) => this.expedition.learn(`sign:${id}`);
@@ -285,17 +301,17 @@ export class HudController {
     scene.weather.onScent = (line) => this.toast(line, 'event');
     this.el.backend.textContent = scene.backend;
     if (options.startTutorial) this.tutorial.start(sim.mode === 'naturalist');
+    else if (options.field) this.tutorial.resume(sim.mode === 'naturalist');
     this.showPause(true);
   }
 
   private template(): string {
     return `
-      <div class="status"></div>
+      <div class="hud-margin"><div class="status"></div></div>
       <div class="compass hidden"><div class="compass-strip"></div><i class="compass-tick"></i></div>
       <div class="reticle"></div>
       <div class="prompt hidden"></div>
-      <div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days<span class="pack"> <kbd>K</kbd> Pack up</span></div>
-      <div class="toasts"></div>
+      <div class="hud-foot"><div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days<span class="pack"> <kbd>K</kbd> Pack up</span></div></div>
       <div class="lens-legend hidden"></div>
       <aside class="soil-card hidden"><button class="close" title="Close">✕</button><div class="body"></div></aside>
       <div class="hotbar-wrap">
@@ -312,6 +328,7 @@ export class HudController {
             <button data-act="journal">Stream survey</button>
             <button data-act="save">Save</button>
             <button data-act="load">Load last save</button>
+            <button data-act="skip" class="hidden">Skip the opening lessons</button>
             <button data-act="naturalist">Begin a new logbook</button>
             <button data-act="expedition">New restoration challenge</button>
             <button data-act="sandbox">New sandbox</button>
@@ -401,7 +418,7 @@ export class HudController {
       if (!this.sleeping && this.tent.keyDown(e)) return;
       if (!this.sleeping && this.glasses.keyDown(e)) return;
       if (!this.sleeping && this.wayfinding.keyDown(e)) return;
-      if (e.code === 'Enter') this.tutorial.next();
+      if (e.code === 'Enter' && !this.tutorial.next() && !this.notices.dismiss()) this.study.showLead();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
         e.preventDefault();
         this.toast(this.sim.undo() ? 'Undid your last action.' : 'Nothing to undo.', 'info');
@@ -467,6 +484,7 @@ export class HudController {
 
   private showPause(show: boolean): void {
     this.el.pause.classList.toggle('hidden', !show);
+    this.el.pause.querySelector('[data-act="skip"]')!.classList.toggle('hidden', !this.tutorial.active);
     if (show) this.scene.sound.suspend();
   }
 
@@ -474,6 +492,10 @@ export class HudController {
     if (act === 'resume') this.scene.lockPointer();
     else if (act === 'logbook') this.openLogbook();
     else if (act === 'journal') this.openJournal();
+    else if (act === 'skip') {
+      this.tutorial.finish();
+      this.scene.lockPointer();
+    }
     else if (act === 'save') this.toast(this.save() ? 'Expedition saved.' : 'Saving failed — storage unavailable.', 'info');
     else if (act === 'load') {
       const save = SaveStore.read();
@@ -482,6 +504,7 @@ export class HudController {
         this.sim.load(save.sim);
         this.expedition.load(save.field, this.sim.mode);
         this.study.notes.clear();
+        this.notices.queue.clear();
         this.toolbar.sync();
         this.wayfinding.load(save.wayfinding);
         this.trailcam.load(save.trailcam);
@@ -514,6 +537,7 @@ export class HudController {
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
     this.closeSoil();
+    this.notices.queue.clear();
     this.el.modal.classList.add('hidden');
     this.toast(mode === 'naturalist' ? 'A clean page. The first line is yours.' : mode === 'expedition' ? 'A new expedition begins at dawn.' : 'Sandbox: no deadlines, no disturbances.', 'info');
   }
@@ -659,6 +683,7 @@ export class HudController {
     if (this.tent.previewing) return this.tent.confirm();
     if (this.glasses.up) return this.glasses.use();
     if (this.wayfinding.use()) return;
+    this.calm.reach();
     if (this.trailcam.use()) return;
     // Empty hands: looking closely is all there is to do.
     if (!this.toolbar.tool) {
@@ -817,7 +842,7 @@ export class HudController {
     if (this.sim.status !== 'playing') return;
     this.pass(() => {
       const quality = this.scene.sleep(nights);
-      for (const line of this.tent.morning(quality)) this.toast(line, 'morning');
+      for (const line of this.tent.morning(quality)) this.toast(line, 'morning', { group: 'morning' });
       this.tutorial.notify('sleep');
     });
   }
@@ -829,6 +854,7 @@ export class HudController {
     this.el.fade.classList.toggle('brief', brief);
     this.el.fade.classList.add('on');
     setTimeout(() => {
+      if (!brief) this.notices.queue.settle();
       change();
       setTimeout(() => {
         this.el.fade.classList.remove('on');
@@ -839,15 +865,21 @@ export class HudController {
 
   private dawn(): void {
     const s = this.sim.seasonInfo();
-    this.toast(`Day ${this.sim.day} — ${SEASON[s.season]}. ${this.sim.health().grade === 'A' ? 'The valley is thriving.' : ''}`, 'day');
+    const text = `Day ${this.sim.day}, ${s.season}.${this.sim.health().grade === 'A' ? ' The valley is thriving.' : ''}`;
+    // On waking, the morning comes before any other news.
+    this.notices.say(text, this.sleeping ? 'answer' : 'note', { kind: 'day', group: 'morning' });
     const line = this.scene.wonders.morning();
-    if (line) this.toast(`<i>From Maren's almanac.</i> ${line}`, 'morning');
+    if (line) this.notices.say(`<i>From Maren's almanac.</i> ${line}`, this.sleeping ? 'answer' : 'note', { kind: 'almanac', group: 'morning' });
     this.save();
   }
 
   // ---------------------------------------------------------------- per-frame
 
   private frame(dt: number): void {
+    // Reading takes as long as it takes, however slow the frames.
+    const now = performance.now();
+    const wall = Math.min(1, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
     const p = this.scene.player.position;
     if (this.lastPos) {
       this.moved += Math.hypot(p.x - this.lastPos.x, p.z - this.lastPos.z);
@@ -864,7 +896,7 @@ export class HudController {
       const a = this.tent.previewing ? null : this.action;
       const held = this.tent.previewing || this.wayfinding.up ? null : (this.toolbar.tool?.prompt?.() ?? null);
       const bore = this.toolbar.selected === 'borer' && this.boreable();
-      this.el.prompt.classList.toggle('hidden', !a && !bore && !held);
+      this.el.prompt.classList.toggle('hidden', !bore && !((held || a) && this.worthPrompting((held ?? a)!)));
       if (bore) {
         this.el.prompt.innerHTML = '<kbd>E</kbd> Take a core from this tree';
         this.el.prompt.classList.remove('dim');
@@ -880,13 +912,22 @@ export class HudController {
       this.el.reticle.classList.toggle('sky', this.scene.player.pitch > 0.12 && this.scene.atmosphere.night > 0.7);
       const showTile = !!a && this.toolbar.selected === 'kit';
       this.scene.showTile(showTile && !this.target?.wild ? (a.tile ?? this.target?.tile ?? null) : null);
-      this.el.camp.classList.toggle('hidden', this.scene.campDistance > CAMP_RANGE || this.tent.previewing);
+      this.el.camp.classList.toggle('hidden', !this.calm.campKeys || this.tent.previewing || this.wayfinding.up);
       this.el.camp.classList.toggle('at-tent', this.scene.camp.nearest(p.x, p.z).at === 'tent');
       this.renderStatus();
-      if (this.scene.atmosphere.night > 0.6 && !this.scene.flashlight.on && !this.sleeping && this.el.pause.classList.contains('hidden') && SaveStore.firstTime('torch-dark')) this.toast('It is getting dark. There is a flashlight in your pack: press <kbd>L</kbd>.', 'info');
+      if (this.scene.atmosphere.night > 0.6 && !this.scene.flashlight.on && !this.sleeping && this.el.pause.classList.contains('hidden') && SaveStore.firstTime('torch-dark')) this.toast('It is getting dark. There is a flashlight in your pack: press <kbd>L</kbd>.', 'hint');
     }
     if (this.wayfinding.guided) this.renderCompass();
-    this.study.update(dt);
+    this.study.hushed = this.tutorial.hushes || this.calm.stargazing;
+    this.study.update(dt, wall);
+    this.calm.update(wall, CAMP_RANGE);
+    if (this.tutorial.needsTools) this.calm.reach(1);
+    const attention = this.attention;
+    const speaking = this.notices.queue.current;
+    // A lesson need not blink for every bird that crosses the view.
+    const elsewhere = attention === 'covered' || attention === 'glassing' || this.study.looking || this.calm.stargazing;
+    this.tutorial.update(wall, elsewhere || (!!speaking && (speaking.priority !== 'answer' || !!speaking.page)));
+    this.notices.update(attention);
     this.tent.update(dt);
     this.mapDesk.update(dt);
     this.wayfinding.update(dt);
@@ -906,7 +947,7 @@ export class HudController {
   private renderStatus(): void {
     const s = this.sim.seasonInfo();
     const weather = this.scene.weather.words;
-    this.el.status.innerHTML = `<b>Day ${this.sim.day}</b> · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}${weather ? ` · <span class="weather">${weather}</span>` : ''}`;
+    this.el.status.innerHTML = `<b>Day ${this.sim.day}</b> · ${SEASON[s.season]}, ${dayOfSeason(this.sim.day)} of ${SEASON_LENGTH} · ${this.scene.clock}${weather ? ` · <span class="weather">${weather}</span>` : ''}`;
   }
 
   private renderCompass(): void {
@@ -950,15 +991,31 @@ export class HudController {
     }
   }
 
-  private toast(message: string, kind: string): void {
-    const el = document.createElement('div');
-    el.className = `toast-line t-${kind}`;
-    el.innerHTML = message;
-    const stay = kind === 'action' || kind === 'warning' ? 3500 : kind === 'morning' ? 16000 : 7000;
-    this.el.toasts.prepend(el);
-    while (this.el.toasts.children.length > 4) this.el.toasts.lastElementChild!.remove();
-    setTimeout(() => el.classList.add('out'), stay);
-    setTimeout(() => el.remove(), stay + 1000);
+  /** Says plainly that a save was lost, rather than opening an empty logbook without a word. */
+  warnDamagedSave(copied: boolean): void {
+    this.toast(`Your saved logbook could not be read, so this is a fresh one.${copied ? ' The damaged file is kept in this browser as <b>canopy.save.damaged</b>.' : ''}`, 'warning');
+  }
+
+  private toast(message: string, kind: string, options: NoticeOptions = {}): void {
+    this.notices.say(message, PRIORITY[kind] ?? 'note', { kind, ...options });
+  }
+
+  /** A lesson, or a page about something just witnessed. It keeps until there is a quiet moment. */
+  private page(html: string): void {
+    this.notices.say(html, 'note', { page: 'lesson', fresh: Infinity, onShow: () => this.scene.cues?.pencil() });
+  }
+
+  /** Whether the player has eyes to spare for a notice. */
+  private get attention(): Attention {
+    if (this.modalOpen || !this.el.pause.classList.contains('hidden')) return 'covered';
+    if (this.glasses.up) return 'glassing';
+    return this.study.watching || this.study.naming || this.calm.stargazing ? 'busy' : 'free';
+  }
+
+  /** A tool that works anywhere, or not here, need only say so while it is in use. */
+  private worthPrompting(a: { valid: boolean }): boolean {
+    const kind = this.handKind() ?? this.toolbar.selected;
+    return this.calm.toolsOut || (a.valid && (kind === 'net' || kind === 'cobble' || kind === 'clear' || kind === 'tracks'));
   }
 
   private showEndModal(): void {
@@ -1011,6 +1068,8 @@ export class HudController {
       look: (on: boolean) => (this.study.looking = on),
       trackCard: this.trackCard,
       subject: () => this.study.subject,
+      notices: this.notices,
+      calm: this.calm,
     };
   }
 }

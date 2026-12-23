@@ -30,6 +30,9 @@ async function main(): Promise<void> {
   }
   if (!restored) sim.reset(choice === 'continue' ? 'naturalist' : choice);
 
+  const damaged = choice === 'continue' && !(restored && SaveStore.legible(save));
+  const setAside = damaged && SaveStore.setAside();
+
   const loading = document.createElement('div');
   loading.className = 'loading';
   loading.textContent = 'Walking down to the valley…';
@@ -45,6 +48,7 @@ async function main(): Promise<void> {
     field: restored ? save?.field : undefined,
     startTutorial: !restored && choice !== 'sandbox' && !SaveStore.tutorialDone,
   });
+  if (damaged) hud.warnDamagedSave(setAside);
 
   // Exposed for debugging and the smoke test.
   Object.assign(window, { canopy: { sim, scene, hud: hud.debug } });

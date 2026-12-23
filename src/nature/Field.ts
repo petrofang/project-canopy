@@ -18,7 +18,7 @@ export interface Eye {
 }
 
 /** Why a subject cannot be recorded yet; null means it can. */
-export type Obstacle = 'too_far' | 'needs_loupe' | 'hidden' | 'too_dark';
+export type Obstacle = 'too_far' | 'needs_loupe' | 'hidden' | 'too_dark' | 'wrong_side';
 
 export interface FocusTarget {
   subject: Observable;
@@ -90,6 +90,8 @@ export function pickSubject(
     else if (needsLens && !tools.has('loupe')) obstacle = 'needs_loupe';
     else if (distance > range) obstacle = 'too_far';
     else if (distance > sightRange(light(s)) * seeing.power) obstacle = 'too_dark';
+    // Marks on one side of a trunk, or lichen on a rock face, cannot be read from behind it.
+    if (!obstacle && s.kind !== 'fauna' && s.facing && x * s.facing.x + z * s.facing.z > 0) obstacle = 'wrong_side';
     const heard = obstacle !== null && byEar;
     if (heard) obstacle = null;
     // Prefer what is centred and small in front of what is large and behind.
@@ -112,5 +114,6 @@ export const OBSTACLE_TEXT: Record<Obstacle, string> = {
   too_far: 'Too far off to be sure. Move closer, slowly.',
   needs_loupe: 'Too small to tell apart by eye. A hand lens would do it.',
   hidden: 'Something is in the way.',
+  wrong_side: 'Whatever it is, it is on the other side. Walk round.',
   too_dark: 'Too dark to be sure. Try your flashlight.',
 };

@@ -2,8 +2,6 @@ import { conditionsLine, type WonderMemory, type WonderRecord } from '../nature/
 import type { WonderDirector } from '../world/wonders/WonderDirector';
 import './wonders.css';
 
-/** Seconds a note stays: long enough to read twice, unhurried. */
-const STAYS = 26;
 /** Longest it holds its tongue while the moment is still going on. */
 const PATIENCE = 40;
 
@@ -24,17 +22,14 @@ export function memoryPage(memory: WonderMemory, record: WonderRecord): HTMLElem
  * they are still looking.
  */
 export class WonderNote {
-  /** Called as the note is written, for the scratch of a pencil. */
-  onShow: (() => void) | null = null;
-  private readonly root = document.createElement('aside');
+  private readonly say: (html: string) => void;
   private readonly director: WonderDirector;
   private readonly waiting: Array<{ memory: WonderMemory; record: WonderRecord; since: number }> = [];
-  private left = 0;
 
-  constructor(parent: HTMLElement, director: WonderDirector) {
+  /** @param say puts a page before the player when there is a quiet moment */
+  constructor(director: WonderDirector, say: (html: string) => void) {
     this.director = director;
-    this.root.className = 'wonder-note';
-    parent.append(this.root);
+    this.say = say;
     const before = director.almanac.onWitness;
     director.almanac.onWitness = (memory, record, first) => {
       before?.(memory, record, first);
@@ -43,19 +38,11 @@ export class WonderNote {
   }
 
   update(dt: number): void {
-    if (this.left > 0) {
-      this.left -= dt;
-      if (this.left <= 0) this.root.classList.remove('on');
-      return;
-    }
     const next = this.waiting[0];
     if (!next) return;
     next.since += dt;
     if (next.since < PATIENCE && (next.since < 4 || this.director.watching === next.record.id)) return;
     this.waiting.shift();
-    this.root.replaceChildren(memoryPage(next.memory, next.record));
-    this.root.classList.add('on');
-    this.left = STAYS;
-    this.onShow?.();
+    this.say(memoryPage(next.memory, next.record).outerHTML);
   }
 }

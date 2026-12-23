@@ -356,6 +356,7 @@ export class Journal {
       ['Wheel / Q', 'In the planting kit: next choice / next kind of work'],
       ['E / Left click', 'Use tool'],
       ['V / right mouse', 'Look closely'],
+      ['Enter', 'Put a message away, or open the question in hand'],
       ['N', 'Raise or lower the compass; hold to look closer'],
       ['Wheel / [ ]', 'With the compass up: turn the ring'],
       ['E', 'With the compass up: take a bearing'],

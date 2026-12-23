@@ -9,14 +9,12 @@ import { ageInWords, type Substrate } from '../nature/TrackGround';
 import type { FaunaRecord, Observable } from '../nature/types';
 import { sunDirection, sunTimes } from '../sky/Astronomy';
 import type { SceneManager } from '../world/SceneManager';
+import type { FieldStudyHooks } from './FieldStudy';
 import treesData from '../data/trees.json';
 import './progress.css';
 
 /** Seconds of looking at nothing in particular before the place begins to speak. */
 const TAKE_IN = 0.9;
-/** Seconds a line stays once the look is over. */
-const LINGER = 5;
-const VOICE_LINGER = 5;
 /** Seconds before the same kind of bird is named by voice again. */
 const VOICE_REST = 40;
 const VOICE_RANGE = 90;
@@ -50,20 +48,15 @@ export interface Glance {
 export class Insights {
   private readonly scene: SceneManager;
   private readonly expedition: Expedition;
-  private readonly line: HTMLElement;
+  private readonly toast: FieldStudyHooks['toast'];
   private readonly heard = new Map<string, number>();
   private held = 0;
-  /** Whether this look has had something to say. */
-  private taken = false;
-  private stay = 0;
   private clock = 0;
 
-  constructor(host: HTMLElement, scene: SceneManager, expedition: Expedition) {
+  constructor(scene: SceneManager, expedition: Expedition, toast: FieldStudyHooks['toast']) {
     this.scene = scene;
     this.expedition = expedition;
-    this.line = document.createElement('div');
-    this.line.className = 'take-in';
-    host.appendChild(this.line);
+    this.toast = toast;
     const before = scene.fauna.onCall;
     scene.fauna.onCall = (record, at, volume) => {
       before?.(record, at, volume);
@@ -105,19 +98,9 @@ export class Insights {
     if (idle) {
       if (before < TAKE_IN && this.held >= TAKE_IN) {
         const text = this.takeIn().join(' ');
-        this.taken = !!text;
-        this.show(text, LINGER);
+        if (text) this.toast(text, 'take-in');
       }
-      if (this.held >= TAKE_IN && this.taken) this.stay = Math.max(this.stay, LINGER * 0.6);
     }
-    if (this.stay > 0 && (this.stay -= dt) <= 0) this.line.classList.remove('on');
-  }
-
-  private show(text: string, seconds: number): void {
-    if (!text) return;
-    this.line.textContent = text;
-    this.line.classList.add('on');
-    this.stay = seconds;
   }
 
   /* ---------------------------------------------------------------- one thing */
@@ -248,7 +231,7 @@ export class Insights {
   private voice(record: FaunaRecord, at: { x: number; y: number; z: number }): void {
     const { player } = this.scene;
     // One thing at a time: a voice waits its turn behind what is being taken in.
-    if (player.speed > 0.4 || this.held > 0 || this.stay > 0) return;
+    if (player.speed > 0.4 || this.held > 0) return;
     const { x, z } = player.position;
     const d = Math.hypot(at.x - x, at.z - z);
     if (d > VOICE_RANGE || this.clock < (this.heard.get(record.id) ?? 0)) return;
@@ -259,12 +242,12 @@ export class Insights {
       const hunter = this.scene.fauna.observables().find((o) => HUNTERS.has(o.id) && Math.hypot(o.x - at.x, o.z - at.z) < HUNTER_RANGE);
       if (hunter) {
         this.heard.set(record.id, this.clock + VOICE_REST);
-        this.show(`That ${plainName(e.name)} is scolding. Something it fears is close by, ${side}.`, VOICE_LINGER * 1.5);
+        this.toast(`That ${plainName(e.name)} is scolding. Something it fears is close by, ${side}.`, 'voice', { fresh: 6 });
         return;
       }
     }
     if (!this.has('bird_by_voice') || record.group !== 'bird') return;
     this.heard.set(record.id, this.clock + VOICE_REST);
-    this.show(`${insight.capital(plainName(e.name))}, ${side}.`, VOICE_LINGER);
+    this.toast(`${insight.capital(plainName(e.name))}, ${side}.`, 'voice', { fresh: 6 });
   }
 }

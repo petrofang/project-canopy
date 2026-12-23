@@ -238,16 +238,17 @@ export class Expedition {
     if (events.length) this.review();
   }
 
-  /** The question most worth pursuing: something ready to answer, else the nearest open one. */
+  /**
+   * The question most worth pursuing: one asked by the place the player is in, else something ready to answer,
+   * else one for the tool most lately earned, which is where Maren's page has just pointed, else the next in the story.
+   */
   leadCase(x: number, z: number): StoryCase | null {
     const open = this.openCases.filter((c) => !this.cases.state(c.id).solved);
     const ready = open.filter((c) => this.cases.progress(c.id).status === 'ready');
-    const pool = ready.length ? ready : open;
-    const distance = (c: StoryCase) => {
-      const p = this.land.places.find((q) => q.id === c.place);
-      return p ? Math.hypot(p.x - x, p.z - z) : 0;
-    };
-    return pool.reduce<StoryCase | null>((best, c) => (!best || distance(c) < distance(best) ? c : best), null);
+    const here = this.land.placeAt(x, z)?.id;
+    const local = (list: StoryCase[]) => list.filter((c) => c.place === here);
+    const pointed = [...this.tools].reverse().map((t) => open.filter((c) => c.requires?.tools?.includes(t)));
+    return ([local(ready), local(open), ready, ...pointed, open].find((list) => list.length) ?? [])[0] ?? null;
   }
 
   observe(o: Observation): RecordResult | null {
