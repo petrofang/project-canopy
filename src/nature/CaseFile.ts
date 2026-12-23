@@ -43,7 +43,7 @@ export interface CaseRecord {
   core?: CaseCore;
   hypotheses: Hypothesis[];
   explanation: string;
-  reward: { tool?: string; reveals?: string[]; page?: string; /** Added to the page when the tool comes with it. */ toolPage?: string };
+  reward: { tool?: string; reveals?: string[]; page?: string };
   /** Clues needed before an answer may be offered. Default: 60 % of them. */
   enough?: number;
   /** Clues without which there is no answering at all. */

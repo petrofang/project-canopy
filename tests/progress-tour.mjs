@@ -40,6 +40,7 @@ const solve = `(id, day = 3, wrongFirst = false) => {
   for (const { task } of e.survey(id)) {
     const q = land.places.find((o) => o.id === (task.at ?? c.place)) ?? p;
     if (task.act === 'core') e.readCore(id);
+    else if (task.act === 'camera') e.observe({ ...at(q, 22), kind: 'fauna', id: task.ids[0], means: 'camera', state: 'walking' });
     else if (task.act === 'listen') for (let i = 0; i < 30; i++) e.pass(1, { ...at(q, 21), season: 'spring' });
     else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) e.measure({ ...at(q), x: q.x + i * 6, act: task.act, value: task.aim ?? { net: q.id === 'reach' ? 19.4 : 9.1, corer: task.id === 'poor' ? 4.9 : 6.7, bore: 1894 + i * 9, girth: 31 + i * 40, height: 11 + i * 2, slope: 31, ruler: 11 }[task.act], id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means, habitat: task.habitats?.[0] ?? at(q).habitat });
   }
@@ -173,9 +174,9 @@ async function main() {
   for (const id of ['ridge_fire', 'vanishing_pool', 'beech_climber', 'lost_lake', 'never_cut', 'closing_pond', 'rockfall', 'broken_tops', 'leaning_trees', 'why_the_stream_died']) check(id, (await cdp.eval(`(${solve})('${id}', 40, ${id === 'rockfall'})`)) === 'solved');
   for (const id of ['one_tree', 'big_night', 'winter_count', 'star_walk', 'stone_by_stone']) check(`trip ${id}`, (await cdp.eval(`(${trip})('${id}', 0)`)) === 'done');
   await cdp.eval(`(() => { const e = canopy.hud.expedition, land = canopy.scene.terrain.land; for (const l of ['polaris', 'noon_sun', 'watch', 'pacing']) e.learn('lesson:' + l); for (const p of land.places) e.arrive(p.id, { day: 50, season: 'winter', hour: 12, habitat: land.habitatAt(p.x, p.z), elevationM: 400, x: p.x, z: p.z }); })()`);
-  await cdp.eval(`(() => { const e = canopy.hud.expedition; ['waxing crescent', 'full', 'last quarter'].forEach((state, i) => e.observe({ kind: 'sky', id: 'moon', state, day: 2 + i * 7, season: 'spring', hour: 21, habitat: 'meadow', elevationM: 300, x: 0, z: 0 })); })()`);
+  await cdp.eval(`(() => { const e = canopy.hud.expedition; ['red_fox', 'moose', 'white_tailed_deer', 'fisher', 'bobcat', 'american_mink'].forEach((id, i) => e.observe({ kind: 'fauna', id, state: 'tracks', means: 'sign', day: 46, season: 'winter', hour: 11, habitat: 'spruce_fir', elevationM: 700, x: i * 60, z: 400 })); ['waxing crescent', 'full', 'last quarter'].forEach((state, i) => e.observe({ kind: 'sky', id: 'moon', state, day: 2 + i * 7, season: 'spring', hour: 21, habitat: 'meadow', elevationM: 300, x: 0, z: 0 })); })()`);
   await cdp.eval(`canopy.hud.toolbar.sync()`);
-  check('the bar is full but for what does not exist yet', (await toolbar()).split(' ').length >= 9, await toolbar());
+  check('the bar is full, with the tenth tool on 0', /^1.* 0\w+$/.test(await toolbar()) && (await toolbar()).split(' ').length === 10, await toolbar());
   await sleep(1200);
   await shot('toolbar-full-720');
   await cdp.eval(`canopy.hud.toolbar.select('kit')`);

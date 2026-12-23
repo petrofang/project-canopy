@@ -68,8 +68,8 @@ async function main() {
       await cdp.eval(`(() => { const s = canopy.scene, p = ${p}; s.setTimeOfDay('dusk'); s.player.teleport(p.x + Math.min(24, p.radius * 0.9), p.z + 8); })()`);
       ok = await until(t, 120000);
       await cdp.eval(`canopy.scene.setTimeOfDay('noon')`);
-    } else if (t.act === 'plant' || t.act === 'riffle') {
-      note = 'planting and riffles are covered by smoke.mjs';
+    } else if (t.act === 'plant' || t.act === 'riffle' || t.act === 'camera') {
+      note = t.act === 'camera' ? 'nights with the camera are covered by trailcam-play.mjs' : 'planting and riffles are covered by smoke.mjs';
       ok = true;
     } else {
       // Tools used on the ground, the water or a trunk: walk about until it works.

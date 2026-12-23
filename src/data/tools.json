@@ -8,7 +8,7 @@
     { "id": "tape", "name": "Tape and clinometer", "gives": "Put the tape round a trunk, sight the top of a tree, or lay the clinometer on a slope.", "notice": "How big, how tall and how steep, instead of a guess." },
     { "id": "ear", "name": "Listening horn", "gives": "Hold it toward a sound and wait. Singing birds and calling frogs can be named without being seen.", "notice": "Who is about after dark, and in the leaves." },
     { "id": "tracks", "name": "Measuring card and plaster", "gives": "Lay the card beside a print, a claw mark or a gnawed stump to get its true size.", "notice": "Whose mark it is. Size and spacing settle most arguments." },
-    { "id": "camera", "name": "Trail camera", "awaits": "camera", "gives": "Strap it to a trunk where something passes, and come back in the morning.", "notice": "Who comes when you are not there." },
+    { "id": "camera", "name": "Trail camera", "gives": "Stand close to a trunk and press E or H to strap it there, looking back past you. Then go away until tomorrow.", "notice": "Who comes when you are not there." },
     { "id": "kit", "name": "Planting kit", "gives": "Seedlings, river cobbles, lime and leaf mould, and a spade. The wheel changes what is in your hand, Q the kind of thing.", "notice": "What the brook does when somebody helps it." }
   ],
   "start": {

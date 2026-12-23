@@ -1,3 +1,4 @@
+import { NEIGHBOUR_VOICES } from './neighbourVoices';
 import { seededRng, Take, type Note } from './Score';
 
 /** How one species sounds. */
@@ -756,6 +757,8 @@ export const VOICES: Readonly<Record<string, Voice>> = {
       }
     },
   },
+
+  ...NEIGHBOUR_VOICES,
 };
 
 /**

@@ -45,8 +45,6 @@ export interface CraftStep {
   /** How people who are good at it do it. */
   how: string;
   needs: Need[];
-  /** A system that must exist before this step is offered. Remove it from crafts.json once it does. */
-  awaits?: string;
 }
 
 export interface Craft {
@@ -72,12 +70,8 @@ export interface Learning {
   trips: ReadonlySet<string>;
 }
 
-const ALL = craftsData.crafts as unknown as Craft[];
-/** Every craft with the steps that can be earned in this version of the game. */
-export const CRAFTS: readonly Craft[] = ALL.map((c) => ({ ...c, steps: c.steps.filter((s) => !s.awaits) }));
+export const CRAFTS = craftsData.crafts as unknown as readonly Craft[];
 export const STEP_COUNT = CRAFTS.reduce((n, c) => n + c.steps.length, 0);
-/** Steps written but waiting for another system, by what they wait for. */
-export const AWAITING: ReadonlyArray<{ ability: AbilityId; system: string }> = ALL.flatMap((c) => c.steps.flatMap((s) => (s.awaits ? [{ ability: s.id, system: s.awaits }] : [])));
 
 const keys = (r: Partial<Record<string, number>>) => Object.keys(r).filter((k) => r[k]);
 

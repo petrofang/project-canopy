@@ -1,0 +1,1274 @@
+{
+  "about": "Field marks for each animal, most telling first. seenFrom lists the sides a mark shows from; when limits it to behaviours, seasons, hours, or a sex or age. In lookalikes, tell says how THIS animal differs, and by lists the marks that settle it. shows is the sex or age the game draws where that matters. strangers are true look-alikes, offered as wrong answers until the valley has them. Checked against Wikipedia, Animal Diversity Web, Audubon and state agencies; All About Birds could not be opened.",
+  "fieldmarks": [
+    {
+      "id": "hermit_thrush",
+      "marks": [
+        {"id":"tail","part":"tail","text":"rusty tail, redder than the brown back","sizeCm":6,"seenFrom":["side","back","above"]},
+        {"id":"breast","part":"breast","text":"bold dark spots on a pale breast","sizeCm":3.5,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"thin, complete white eye-ring","sizeCm":1.1,"seenFrom":["front","side"]},
+        {"id":"back","part":"back","text":"plain olive-brown back","sizeCm":6,"seenFrom":["side","back","above"]},
+        {"id":"voice","part":"voice","text":"one long clear note, then a shimmering, echoing swirl","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"plump, a bit smaller than a robin","sizeCm":17,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"wood_thrush","tell":"This one is rusty at the tail, not at the crown.","by":["tail","back"]},
+        {"id":"veery","tell":"This tail is redder than the back, and the breast spots are bold.","by":["tail","breast","back"]},
+        {"id":"bicknells_thrush","tell":"The eye-ring here is clean and white, and each phrase of the song begins with one long note.","by":["eye"]},
+        {"id":"swainsons_thrush","tell":"This tail is redder than the back. A Swainson’s is olive-brown all the way down.","by":["tail"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Hermit_thrush","https://animaldiversity.org/accounts/Catharus_guttatus/","https://www.audubon.org/field-guide/bird/hermit-thrush"],
+      "verified": true
+    },
+    {
+      "id": "wood_thrush",
+      "marks": [
+        {"id":"crown","part":"crown","text":"cinnamon crown, brighter than the back","sizeCm":3,"seenFrom":["front","side","back","above"]},
+        {"id":"breast","part":"breast","text":"large round dark spots on clean white","sizeCm":4.5,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"bold white eye-ring","sizeCm":1.1,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"a liquid ee-oh-lay, ending in a glassy trill","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"tail","part":"tail","text":"tail no redder than the back","sizeCm":5.5,"seenFrom":["side","back","above"]},
+        {"id":"size","part":"size","text":"pot-bellied, nearly robin-sized","sizeCm":20,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"hermit_thrush","tell":"The rust is on this one’s crown, and the tail is no redder than the back.","by":["crown","tail"]},
+        {"id":"veery","tell":"These spots are large, round and dark on clean white.","by":["breast","eye"]},
+        {"id":"ovenbird","tell":"This crown is plain cinnamon, with no black-edged stripe.","by":["crown","size"]},
+        {"id":"bicknells_thrush","tell":"This crown is warm cinnamon, and the breast spots are large and round.","by":["crown","breast"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Wood_thrush","https://animaldiversity.org/accounts/Hylocichla_mustelina/","https://www.audubon.org/field-guide/bird/wood-thrush"],
+      "verified": true
+    },
+    {
+      "id": "veery",
+      "marks": [
+        {"id":"back","part":"back","text":"one even tawny colour, head to tail","sizeCm":9,"seenFrom":["side","back","above"]},
+        {"id":"breast","part":"breast","text":"faint, blurry spots on a tawny breast","sizeCm":3.5,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"hardly any eye-ring","sizeCm":1.1,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"a breezy spiral, rolling downward","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"slim, a bit smaller than a robin","sizeCm":18,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"hermit_thrush","tell":"The tail matches the back here, and the breast spots are only faint.","by":["back","breast","eye"]},
+        {"id":"wood_thrush","tell":"These breast spots are faint and blurry, not large and dark.","by":["breast","eye"]},
+        {"id":"bicknells_thrush","tell":"This back is warm and tawny all over, and the song falls.","by":["back","breast"]},
+        {"id":"swainsons_thrush","tell":"This back is tawny rather than olive, and the song spirals down, not up.","by":["back","eye"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Veery","https://www.audubon.org/field-guide/bird/veery"],
+      "verified": true
+    },
+    {
+      "id": "bicknells_thrush",
+      "marks": [
+        {"id":"cheek","part":"cheek","text":"grey cheeks","sizeCm":1.6,"seenFrom":["front","side"]},
+        {"id":"bill","part":"bill","text":"lower half of the bill mostly yellow","sizeCm":1.7,"seenFrom":["front","side"]},
+        {"id":"tail","part":"tail","text":"chestnut tinge to the tail","sizeCm":6,"seenFrom":["side","back","above"]},
+        {"id":"breast","part":"breast","text":"dusky spots that blur toward the sides","sizeCm":3.5,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"only a faint grey eye-ring","sizeCm":1.1,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"thin, wiry and nasal, level or rising at the end","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"slim, a bit smaller than a robin","sizeCm":17,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"hermit_thrush","tell":"The cheeks are grey here, and there is only a faint eye-ring.","by":["cheek","eye","bill"]},
+        {"id":"veery","tell":"This back is olive-brown, not tawny, and the song lifts at the end.","by":["cheek","tail","breast"]},
+        {"id":"swainsons_thrush","tell":"The cheeks are grey here, without buffy spectacles.","by":["cheek","eye","tail"]},
+        {"id":"wood_thrush","tell":"This crown is plain olive-brown, and the breast spots are small and dusky.","by":["breast","cheek","eye"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Bicknell%27s_thrush","https://www.audubon.org/field-guide/bird/bicknells-thrush"],
+      "verified": true
+    },
+    {
+      "id": "black_throated_blue_warbler",
+      "marks": [
+        {"id":"wing","part":"wing","text":"small white patch on the folded wing","sizeCm":0.9,"seenFrom":["side","back"]},
+        {"id":"face","part":"face","text":"black face, throat and sides","sizeCm":3.5,"seenFrom":["front","side"],"when":"male"},
+        {"id":"back","part":"back","text":"deep blue above","sizeCm":6,"seenFrom":["side","back","above"],"when":"male"},
+        {"id":"belly","part":"belly","text":"clean white belly","sizeCm":3.5,"seenFrom":["front","side","below"]},
+        {"id":"voice","part":"voice","text":"a few slow, husky buzzes, the last sliding up","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"tiny, thin-billed, smaller than a sparrow","sizeCm":13,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"black_throated_green_warbler","tell":"This face is dark, with no yellow, and one white patch marks the wing instead of bars.","by":["wing","face","back"]},
+        {"id":"dark_eyed_junco","tell":"The bill here is thin and dark, and the back is blue.","by":["wing","back","size"]},
+        {"id":"black_capped_chickadee","tell":"The cheeks are black here, not white.","by":["face","back"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Black-throated_blue_warbler","https://www.audubon.org/field-guide/bird/black-throated-blue-warbler"],
+      "verified": true
+    },
+    {
+      "id": "black_throated_green_warbler",
+      "marks": [
+        {"id":"face","part":"face","text":"bright yellow face","sizeCm":2,"seenFrom":["front","side"]},
+        {"id":"throat","part":"throat","text":"black throat and upper breast","sizeCm":2.5,"seenFrom":["front","side"],"when":"male"},
+        {"id":"wing","part":"wing","text":"two white wingbars","sizeCm":1.8,"seenFrom":["side","back"]},
+        {"id":"back","part":"back","text":"moss-green back and crown","sizeCm":6,"seenFrom":["side","back","above"]},
+        {"id":"side","part":"side","text":"black streaks down the sides","sizeCm":3,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"dreamy and buzzy: zee-zee-zee-zoo-zee","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"tiny, thin-billed, smaller than a sparrow","sizeCm":12,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"black_throated_blue_warbler","tell":"This face is yellow, and there are two bars on the wing.","by":["face","wing","back"]},
+        {"id":"black_capped_chickadee","tell":"The cheeks are yellow here, not white.","by":["face","back"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Black-throated_green_warbler","https://www.audubon.org/field-guide/bird/black-throated-green-warbler"],
+      "verified": true
+    },
+    {
+      "id": "ovenbird",
+      "marks": [
+        {"id":"crown","part":"crown","text":"orange stripe on the crown, edged in black","sizeCm":1.6,"seenFrom":["front","side","above"]},
+        {"id":"breast","part":"breast","text":"rows of black streaks on a white breast","sizeCm":4,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"bold white eye-ring","sizeCm":1,"seenFrom":["front","side"]},
+        {"id":"legs","part":"legs","text":"long pink legs","sizeCm":2.2,"seenFrom":["front","side","back"]},
+        {"id":"back","part":"back","text":"plain olive back and tail","sizeCm":7,"seenFrom":["side","back","above"]},
+        {"id":"voice","part":"voice","text":"two notes, repeated faster and louder each time","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"about sparrow-sized","sizeCm":14,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"hermit_thrush","tell":"An orange stripe runs over this crown, and the tail is olive.","by":["crown","back","size"]},
+        {"id":"wood_thrush","tell":"This one is sparrow-sized, with an orange stripe edged in black on the crown.","by":["crown","size","back"]},
+        {"id":"veery","tell":"The breast is boldly streaked here, and the eye-ring is strong.","by":["crown","breast","eye"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Ovenbird","https://animaldiversity.org/accounts/Seiurus_aurocapilla/","https://www.audubon.org/field-guide/bird/ovenbird"],
+      "verified": true
+    },
+    {
+      "id": "winter_wren",
+      "marks": [
+        {"id":"tail","part":"tail","text":"stubby tail, cocked straight up","sizeCm":2.5,"seenFrom":["side","back"]},
+        {"id":"shape","part":"size","text":"a small brown ball of a bird","sizeCm":9,"seenFrom":["front","side","back","above","below"]},
+        {"id":"eye","part":"eye","text":"pale line over the eye","sizeCm":1.2,"seenFrom":["front","side"]},
+        {"id":"wing","part":"wing","text":"dark barring on wings and tail","sizeCm":3,"seenFrom":["side","back","above"]},
+        {"id":"voice","part":"voice","text":"a very long, fast cascade of tinkling trills","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [
+        {"id":"ovenbird","tell":"This breast has no streaks, and the tail stands straight up.","by":["tail","shape","eye"]},
+        {"id":"boreal_chickadee","tell":"There is no black throat here, and the tail is short and cocked.","by":["tail","eye","wing"]},
+        {"id":"dark_eyed_junco","tell":"This one is brown and barred all over, with a stub of a tail.","by":["tail","shape","wing"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Winter_wren","https://www.audubon.org/field-guide/bird/winter-wren"],
+      "verified": true
+    },
+    {
+      "id": "white_throated_sparrow",
+      "marks": [
+        {"id":"throat","part":"throat","text":"crisp white throat, sharply edged","sizeCm":1.6,"seenFrom":["front","side"]},
+        {"id":"lore","part":"face","text":"yellow spot between eye and bill","sizeCm":0.7,"seenFrom":["front","side"]},
+        {"id":"crown","part":"crown","text":"striped crown, dark and pale","sizeCm":2.2,"seenFrom":["front","side","back","above"]},
+        {"id":"wing","part":"wing","text":"two white wingbars on rusty-brown wings","sizeCm":2.5,"seenFrom":["side","back"]},
+        {"id":"breast","part":"breast","text":"plain grey breast","sizeCm":3.5,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"pure wavering whistles, then quivering triplets","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"stocky, a bit smaller than a robin","sizeCm":17,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"dark_eyed_junco","tell":"This back is brown and streaked, and the crown is striped.","by":["crown","throat","wing","lore"]},
+        {"id":"american_pipit","tell":"This breast is plain grey, and the bill is thick.","by":["throat","crown","breast"]},
+        {"id":"ovenbird","tell":"The breast has no streaks here, and the throat is a clean white bib.","by":["throat","breast","lore"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/White-throated_sparrow","https://animaldiversity.org/accounts/Zonotrichia_albicollis/","https://www.audubon.org/field-guide/bird/white-throated-sparrow"],
+      "verified": true
+    },
+    {
+      "id": "dark_eyed_junco",
+      "marks": [
+        {"id":"tail","part":"tail","text":"white outer tail feathers flash","sizeCm":6,"seenFrom":["back","above","below"],"when":"in flight"},
+        {"id":"hood","part":"head","text":"slate-grey head, breast and back","sizeCm":7,"seenFrom":["front","side","back","above"]},
+        {"id":"belly","part":"belly","text":"white belly, cut off sharply from the grey","sizeCm":4,"seenFrom":["front","side","below"]},
+        {"id":"bill","part":"bill","text":"small pink bill","sizeCm":1.1,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"one simple musical trill, all on one pitch","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"sparrow-sized","sizeCm":15,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"white_throated_sparrow","tell":"This one is plain slate-grey above, with a pink bill and no stripes.","by":["hood","bill","belly"]},
+        {"id":"american_pipit","tell":"This one is unstreaked slate above a white belly.","by":["hood","belly","bill"]},
+        {"id":"black_throated_blue_warbler","tell":"The bill here is pink and thick at the base, and the back is grey, not blue.","by":["bill","tail","hood"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Dark-eyed_junco","https://animaldiversity.org/accounts/Junco_hyemalis/","https://www.audubon.org/field-guide/bird/dark-eyed-junco"],
+      "verified": true
+    },
+    {
+      "id": "boreal_chickadee",
+      "marks": [
+        {"id":"cap","part":"crown","text":"brown cap, not black","sizeCm":2,"seenFrom":["front","side","back","above"]},
+        {"id":"flank","part":"side","text":"rich brown flanks","sizeCm":3,"seenFrom":["front","side"]},
+        {"id":"cheek","part":"cheek","text":"cheeks washed with grey","sizeCm":1.4,"seenFrom":["front","side"]},
+        {"id":"throat","part":"throat","text":"small black throat","sizeCm":1.3,"seenFrom":["front"]},
+        {"id":"voice","part":"voice","text":"a slow, husky, nasal tsee-day-day","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"tiny, round-headed, short-billed","sizeCm":13,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"black_capped_chickadee","tell":"This cap is brown, and the flanks are brown too.","by":["cap","flank","cheek"]},
+        {"id":"winter_wren","tell":"This one has a black throat and a long tail held level.","by":["throat","cap","size"]},
+        {"id":"dark_eyed_junco","tell":"This one has a brown cap over a dark throat, and brown sides.","by":["cap","flank","throat"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Boreal_chickadee","https://www.audubon.org/field-guide/bird/boreal-chickadee"],
+      "verified": true
+    },
+    {
+      "id": "black_capped_chickadee",
+      "marks": [
+        {"id":"cap","part":"crown","text":"solid black cap","sizeCm":2,"seenFrom":["front","side","back","above"]},
+        {"id":"cheek","part":"cheek","text":"bright white cheeks","sizeCm":1.6,"seenFrom":["front","side"]},
+        {"id":"throat","part":"throat","text":"black bib under the bill","sizeCm":1.4,"seenFrom":["front","side"]},
+        {"id":"flank","part":"side","text":"pale buff sides","sizeCm":3,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"a scratchy chick-a-dee-dee-dee","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"tiny, round-headed, short-billed","sizeCm":13,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"boreal_chickadee","tell":"This cap is black, not brown, and the cheeks are clean white.","by":["cap","cheek","flank"]},
+        {"id":"dark_eyed_junco","tell":"The cheeks are white here, between a black cap and a black bib.","by":["cheek","cap","throat"]},
+        {"id":"black_throated_blue_warbler","tell":"The cheeks are white here, not black.","by":["cheek","flank"]},
+        {"id":"black_throated_green_warbler","tell":"The cheeks are white here, not yellow.","by":["cheek","cap"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Black-capped_chickadee","https://www.audubon.org/field-guide/bird/black-capped-chickadee"],
+      "verified": true
+    },
+    {
+      "id": "canada_jay",
+      "marks": [
+        {"id":"head","part":"head","text":"white face with a dark nape","sizeCm":4,"seenFrom":["front","side","back"]},
+        {"id":"crest","part":"crown","text":"round head, no crest","sizeCm":4,"seenFrom":["front","side"]},
+        {"id":"back","part":"back","text":"soft plain grey all over","sizeCm":14,"seenFrom":["front","side","back","above"]},
+        {"id":"bill","part":"bill","text":"short black bill","sizeCm":1.8,"seenFrom":["front","side"]},
+        {"id":"tail","part":"tail","text":"long grey tail with pale tips","sizeCm":13,"seenFrom":["side","back","above","below"]},
+        {"id":"voice","part":"voice","text":"soft whistled quee-oo, clicks and chuckles","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"bigger than a robin, smaller than a crow","sizeCm":29,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"belted_kingfisher","tell":"This head is round and the bill is short.","by":["crest","bill","head"]},
+        {"id":"boreal_chickadee","tell":"This one is bigger than a robin.","by":["size","head"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Canada_jay","https://animaldiversity.org/accounts/Perisoreus_canadensis/","https://www.audubon.org/field-guide/bird/canada-jay"],
+      "verified": true
+    },
+    {
+      "id": "spruce_grouse",
+      "marks": [
+        {"id":"brow","part":"eye","text":"red comb of bare skin over the eye","sizeCm":1.4,"seenFrom":["front","side"],"when":"male"},
+        {"id":"tail","part":"tail","text":"dark tail with a pale band at the tip","sizeCm":11,"seenFrom":["back","side","above","below"]},
+        {"id":"breast","part":"breast","text":"black breast, edged with white spots","sizeCm":9,"seenFrom":["front","side"],"when":"male"},
+        {"id":"back","part":"back","text":"grey, finely barred back","sizeCm":14,"seenFrom":["side","back","above"],"when":"male"},
+        {"id":"size","part":"size","text":"a plump, chicken-like bird","sizeCm":40,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"ruffed_grouse","tell":"This tail is dark with a pale tip. A ruffed grouse has it the other way round.","by":["tail","brow","breast"]},
+        {"id":"wild_turkey","tell":"This one is only as big as a small hen.","by":["size","brow"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Spruce_grouse","https://animaldiversity.org/accounts/Falcipennis_canadensis/","https://www.audubon.org/field-guide/bird/spruce-grouse"],
+      "verified": true
+    },
+    {
+      "id": "ruffed_grouse",
+      "marks": [
+        {"id":"tail","part":"tail","text":"fanned tail with a broad black band near the tip","sizeCm":13,"seenFrom":["back","side","above","below"]},
+        {"id":"crest","part":"crown","text":"small pointed crest","sizeCm":2.5,"seenFrom":["front","side","back"]},
+        {"id":"neck","part":"neck","text":"dark ruffs on the sides of the neck","sizeCm":4,"seenFrom":["front","side"]},
+        {"id":"belly","part":"belly","text":"pale underside with dark bars","sizeCm":11,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"deep thumps, slow at first, blurring into a whir","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"a plump, chicken-like bird","sizeCm":43,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"spruce_grouse","tell":"This tail is pale with a dark band near the end, and the head has a small crest.","by":["tail","crest","neck","belly"]},
+        {"id":"american_woodcock","tell":"This one has a short bill and a broad, banded tail.","by":["tail","crest","size"]},
+        {"id":"wild_turkey","tell":"This head is feathered, and the bird is only hen-sized.","by":["size","crest"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Ruffed_grouse","https://animaldiversity.org/accounts/Bonasa_umbellus/","https://www.audubon.org/field-guide/bird/ruffed-grouse"],
+      "verified": true
+    },
+    {
+      "id": "american_woodcock",
+      "marks": [
+        {"id":"bill","part":"bill","text":"very long, straight bill","sizeCm":6.8,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"large eyes set far back on the head","sizeCm":1.4,"seenFrom":["front","side","back","above"]},
+        {"id":"crown","part":"crown","text":"dark bars running across the crown","sizeCm":2.5,"seenFrom":["back","above"]},
+        {"id":"belly","part":"belly","text":"orange-buff underside","sizeCm":9,"seenFrom":["front","side"]},
+        {"id":"shape","part":"size","text":"plump, neckless, short-legged","sizeCm":28,"seenFrom":["front","side","back","above","below"]},
+        {"id":"voice","part":"voice","text":"a short nasal buzz, every few seconds","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [
+        {"id":"ruffed_grouse","tell":"This bill is very long and straight, and there is hardly any tail.","by":["bill","shape","belly"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/American_woodcock","https://animaldiversity.org/accounts/Scolopax_minor/","https://www.audubon.org/field-guide/bird/american-woodcock"],
+      "verified": true
+    },
+    {
+      "id": "bobolink",
+      "marks": [
+        {"id":"nape","part":"nape","text":"creamy yellow back of the head","sizeCm":2.4,"seenFrom":["side","back","above"],"when":"male"},
+        {"id":"belly","part":"belly","text":"black below, all the way down","sizeCm":8,"seenFrom":["front","side","below"],"when":"male"},
+        {"id":"back","part":"back","text":"white patches on wings, back and rump","sizeCm":5,"seenFrom":["side","back","above"],"when":"male"},
+        {"id":"voice","part":"voice","text":"a bubbling, jangling jumble, often on the wing","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"bill","part":"bill","text":"short, cone-shaped bill","sizeCm":1.5,"seenFrom":["front","side"]},
+        {"id":"size","part":"size","text":"between a sparrow and a robin","sizeCm":17,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"dark_eyed_junco","tell":"This one is black underneath, with a creamy nape.","by":["nape","belly","back"]},
+        {"id":"white_throated_sparrow","tell":"This one is black below and pale on the back.","by":["nape","belly","back"]},
+        {"id":"american_pipit","tell":"This bill is a thick cone, and the underparts are black.","by":["belly","nape","bill"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Bobolink","https://animaldiversity.org/accounts/Dolichonyx_oryzivorus/","https://www.audubon.org/field-guide/bird/bobolink"],
+      "verified": true
+    },
+    {
+      "id": "barred_owl",
+      "marks": [
+        {"id":"eye","part":"eye","text":"dark brown eyes","sizeCm":2.2,"seenFrom":["front","side"]},
+        {"id":"head","part":"head","text":"smooth round head, no ear tufts","sizeCm":13,"seenFrom":["front","side","back"]},
+        {"id":"breast","part":"breast","text":"bars across the neck, streaks down the belly","sizeCm":16,"seenFrom":["front","side"]},
+        {"id":"bill","part":"bill","text":"small straw-yellow bill","sizeCm":2.2,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"eight or nine deep hoots: who-cooks-for-you","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"big and upright, some twenty inches tall","sizeCm":50,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"great_horned_owl","tell":"This head is round, with no tufts, and the eyes are dark.","by":["eye","head","breast"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Barred_owl","https://animaldiversity.org/accounts/Strix_varia/","https://www.audubon.org/field-guide/bird/barred-owl"],
+      "verified": true
+    },
+    {
+      "id": "pileated_woodpecker", "unmistakable": true,
+      "marks": [
+        {"id":"crest","part":"crown","text":"flaming red pointed crest","sizeCm":5,"seenFrom":["front","side","back"]},
+        {"id":"neck","part":"neck","text":"white stripe down a black neck","sizeCm":7,"seenFrom":["front","side"]},
+        {"id":"back","part":"back","text":"black back, wings and tail","sizeCm":25,"seenFrom":["side","back","above"]},
+        {"id":"wing","part":"wing","text":"white under the wings flashes","sizeCm":14,"seenFrom":["front","side","below"],"when":"in flight"},
+        {"id":"voice","part":"voice","text":"loud ringing kuk-kuk-kuk, rising and falling","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"as big as a crow, clinging to a trunk","sizeCm":45,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Pileated_woodpecker","https://animaldiversity.org/accounts/Dryocopus_pileatus/","https://www.audubon.org/field-guide/bird/pileated-woodpecker"],
+      "verified": true
+    },
+    {
+      "id": "yellow_bellied_sapsucker",
+      "marks": [
+        {"id":"wing","part":"wing","text":"long white stripe down the folded wing","sizeCm":6,"seenFrom":["side","back"]},
+        {"id":"crown","part":"crown","text":"red forehead","sizeCm":1.7,"seenFrom":["front","side"]},
+        {"id":"throat","part":"throat","text":"red throat, edged with black","sizeCm":1.6,"seenFrom":["front"],"when":"male"},
+        {"id":"belly","part":"belly","text":"pale yellow wash on the belly","sizeCm":5,"seenFrom":["front"]},
+        {"id":"back","part":"back","text":"back mottled black and white","sizeCm":6,"seenFrom":["back","above"]},
+        {"id":"voice","part":"voice","text":"an uneven drumroll that stutters to a stop","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"robin-sized, upright on a trunk","sizeCm":20,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"hairy_woodpecker","tell":"A long white stripe runs down the edge of this folded wing, and the forehead is red.","by":["wing","crown","throat"]},
+        {"id":"pileated_woodpecker","tell":"This one is only robin-sized, with no crest.","by":["size","wing"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Yellow-bellied_sapsucker","https://animaldiversity.org/accounts/Sphyrapicus_varius/","https://www.audubon.org/field-guide/bird/yellow-bellied-sapsucker"],
+      "verified": true
+    },
+    {
+      "id": "belted_kingfisher", "unmistakable": true, "shows": "female",
+      "marks": [
+        {"id":"head","part":"head","text":"big head with a shaggy crest","sizeCm":8,"seenFrom":["front","side","back"]},
+        {"id":"bill","part":"bill","text":"long, heavy, dagger-like bill","sizeCm":5.5,"seenFrom":["front","side"]},
+        {"id":"breast","part":"breast","text":"blue band across a white breast","sizeCm":4,"seenFrom":["front","side"]},
+        {"id":"belly","part":"belly","text":"second band, rusty, below the blue","sizeCm":3,"seenFrom":["front","side"],"when":"female"},
+        {"id":"neck","part":"neck","text":"white collar","sizeCm":3,"seenFrom":["front","side","back"]},
+        {"id":"voice","part":"voice","text":"a loud, dry, mechanical rattle","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"bigger than a robin, top-heavy","sizeCm":31,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Belted_kingfisher","https://animaldiversity.org/accounts/Megaceryle_alcyon/","https://www.audubon.org/field-guide/bird/belted-kingfisher"],
+      "verified": true
+    },
+    {
+      "id": "great_blue_heron", "unmistakable": true,
+      "marks": [
+        {"id":"size","part":"size","text":"enormous, as tall as a child","sizeCm":115,"seenFrom":["front","side","back","above","below"]},
+        {"id":"neck","part":"neck","text":"long neck, folded into an S","sizeCm":45,"seenFrom":["front","side","back"]},
+        {"id":"plume","part":"head","text":"black plume running back from the eye","sizeCm":14,"seenFrom":["front","side"]},
+        {"id":"bill","part":"bill","text":"heavy yellow dagger of a bill","sizeCm":14,"seenFrom":["front","side"]},
+        {"id":"back","part":"back","text":"blue-grey back and wings","sizeCm":50,"seenFrom":["side","back","above","below"]},
+        {"id":"voice","part":"voice","text":"a harsh, drawn-out squawk","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Great_blue_heron","https://animaldiversity.org/accounts/Ardea_herodias/","https://www.audubon.org/field-guide/bird/great-blue-heron"],
+      "verified": true
+    },
+    {
+      "id": "wood_duck",
+      "marks": [
+        {"id":"head","part":"head","text":"swept-back crest","sizeCm":6,"seenFrom":["side","back"]},
+        {"id":"throat","part":"throat","text":"white throat flaring up the cheek","sizeCm":5,"seenFrom":["front","side"],"when":"male"},
+        {"id":"breast","part":"breast","text":"chestnut breast, flecked with white","sizeCm":8,"seenFrom":["front","side"],"when":"male"},
+        {"id":"eye","part":"eye","text":"red eye","sizeCm":1.1,"seenFrom":["front","side"],"when":"male"},
+        {"id":"tail","part":"tail","text":"long, square tail","sizeCm":10,"seenFrom":["side","back","below"]},
+        {"id":"voice","part":"voice","text":"a rising squeal, not a quack","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"smaller than a mallard","sizeCm":50,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"mallard","tell":"The head has a swept-back crest here, and white runs up from the throat.","by":["head","throat","breast","tail"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Wood_duck","https://animaldiversity.org/accounts/Aix_sponsa/","https://www.audubon.org/field-guide/bird/wood-duck"],
+      "verified": true
+    },
+    {
+      "id": "common_raven",
+      "marks": [
+        {"id":"tail","part":"tail","text":"wedge-shaped tail","sizeCm":22,"seenFrom":["back","above","below"],"when":"in flight"},
+        {"id":"bill","part":"bill","text":"very heavy, curved bill","sizeCm":7,"seenFrom":["front","side"]},
+        {"id":"throat","part":"throat","text":"shaggy throat feathers","sizeCm":6,"seenFrom":["front","side"]},
+        {"id":"soar","part":"behaviour","text":"soars and glides more than it flaps","sizeCm":110,"seenFrom":["front","side","back","above","below"],"when":"in flight"},
+        {"id":"voice","part":"voice","text":"a deep, rolling croak","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"all black and much larger than a crow","sizeCm":62,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"american_crow","tell":"This tail is a wedge, and the voice is a croak. A crow’s tail is squared off, and it caws.","by":["tail","throat","bill","soar"]},
+        {"id":"broad_winged_hawk","tell":"This one is black all over, with a wedge of a tail.","by":["tail","size","bill"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Common_raven","https://animaldiversity.org/accounts/Corvus_corax/","https://www.audubon.org/field-guide/bird/common-raven"],
+      "verified": true
+    },
+    {
+      "id": "american_pipit",
+      "marks": [
+        {"id":"bob","part":"behaviour","text":"tail bobs up and down","sizeCm":6,"seenFrom":["side","back"],"when":"perched or foraging or walking or resting"},
+        {"id":"tail","part":"tail","text":"white outer tail feathers","sizeCm":6,"seenFrom":["back","above","below"],"when":"in flight"},
+        {"id":"breast","part":"breast","text":"buff breast with fine streaks","sizeCm":4,"seenFrom":["front","side"]},
+        {"id":"bill","part":"bill","text":"thin, dark bill","sizeCm":1.4,"seenFrom":["front","side"]},
+        {"id":"voice","part":"voice","text":"a quick, thin pi-pit","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"slim, sparrow-sized, runs on the ground","sizeCm":16,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"dark_eyed_junco","tell":"This breast is buff and streaked, and the bill is thin.","by":["breast","bill","bob"]},
+        {"id":"white_throated_sparrow","tell":"This bill is thin, and the breast is finely streaked.","by":["bill","breast","bob"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/American_pipit","https://www.audubon.org/field-guide/bird/american-pipit"],
+      "verified": true
+    },
+    {
+      "id": "broad_winged_hawk",
+      "marks": [
+        {"id":"tail","part":"tail","text":"broad black and white bands on the tail","sizeCm":16,"seenFrom":["back","above","below"]},
+        {"id":"wing","part":"wing","text":"pale underwings with a dark edge","sizeCm":38,"seenFrom":["below"],"when":"in flight"},
+        {"id":"breast","part":"breast","text":"reddish-brown bars across the breast","sizeCm":14,"seenFrom":["front","side"]},
+        {"id":"back","part":"back","text":"plain dark brown back","sizeCm":24,"seenFrom":["side","back","above"]},
+        {"id":"voice","part":"voice","text":"one thin, high whistle in two parts","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"stocky, about as big as a crow","sizeCm":39,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"red_tailed_hawk","tell":"This tail is banded in black and white, not brick red.","by":["tail","breast"]},
+        {"id":"common_raven","tell":"The underwings are pale here, and the tail is banded.","by":["wing","tail","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Broad-winged_hawk","https://animaldiversity.org/accounts/Buteo_platypterus/","https://www.audubon.org/field-guide/bird/broad-winged-hawk"],
+      "verified": true
+    },
+    {
+      "id": "wild_turkey", "unmistakable": true,
+      "marks": [
+        {"id":"head","part":"head","text":"bare, reddish head and neck","sizeCm":14,"seenFrom":["front","side"]},
+        {"id":"size","part":"size","text":"huge, dark, long-legged ground bird","sizeCm":110,"seenFrom":["front","side","back","above","below"]},
+        {"id":"tail","part":"tail","text":"long tail that opens into a fan","sizeCm":35,"seenFrom":["back","side"]},
+        {"id":"back","part":"back","text":"bronze gloss on dark feathers","sizeCm":40,"seenFrom":["side","back","above"]},
+        {"id":"beard","part":"breast","text":"tuft of dark bristles on the breast","sizeCm":14,"seenFrom":["front","side"],"when":"male"},
+        {"id":"voice","part":"voice","text":"a tumbling, throaty gobble","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Wild_turkey","https://animaldiversity.org/accounts/Meleagris_gallopavo/","https://www.audubon.org/field-guide/bird/wild-turkey"],
+      "verified": true
+    },
+    {
+      "id": "moose", "unmistakable": true,
+      "marks": [
+        {"id":"size","part":"size","text":"huge, dark and heavy-shouldered","sizeCm":220,"seenFrom":["front","side","back","above","below"]},
+        {"id":"nose","part":"head","text":"long, drooping nose","sizeCm":30,"seenFrom":["front","side"]},
+        {"id":"legs","part":"legs","text":"very long legs","sizeCm":100,"seenFrom":["front","side","back"]},
+        {"id":"dewlap","part":"throat","text":"flap of skin under the throat","sizeCm":20,"seenFrom":["front","side"]},
+        {"id":"antlers","part":"antlers","text":"broad, flat antlers","sizeCm":90,"seenFrom":["front","side","back"],"when":"male, summer or autumn"},
+        {"id":"shoulder","part":"back","text":"high hump over the shoulders","sizeCm":45,"seenFrom":["side"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Moose","https://animaldiversity.org/accounts/Alces_americanus/"],
+      "verified": true
+    },
+    {
+      "id": "white_tailed_deer", "unmistakable": true,
+      "marks": [
+        {"id":"tail","part":"tail","text":"big white tail, raised like a flag","sizeCm":25,"seenFrom":["back","side"],"when":"running"},
+        {"id":"coat_summer","part":"coat","text":"reddish-brown coat","sizeCm":90,"seenFrom":["front","side","back","above"],"when":"spring or summer"},
+        {"id":"coat_winter","part":"coat","text":"grey-brown coat","sizeCm":90,"seenFrom":["front","side","back","above"],"when":"autumn or winter"},
+        {"id":"throat","part":"throat","text":"white throat, and a white band behind the nose","sizeCm":9,"seenFrom":["front","side"]},
+        {"id":"shape","part":"size","text":"slender, long-legged, waist-high","sizeCm":110,"seenFrom":["front","side","back","above","below"]},
+        {"id":"voice","part":"voice","text":"a sharp, blowing snort","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/White-tailed_deer","https://animaldiversity.org/accounts/Odocoileus_virginianus/","https://vtfishandwildlife.com/learn-more/vermont-critters/mammals/white-tailed-deer"],
+      "verified": true
+    },
+    {
+      "id": "black_bear", "unmistakable": true,
+      "marks": [
+        {"id":"size","part":"size","text":"big, heavy and black all over","sizeCm":150,"seenFrom":["front","side","back","above","below"]},
+        {"id":"muzzle","part":"face","text":"tan muzzle","sizeCm":14,"seenFrom":["front","side"]},
+        {"id":"ears","part":"ears","text":"small, rounded ears","sizeCm":10,"seenFrom":["front","side","back"]},
+        {"id":"back","part":"back","text":"level back, no hump at the shoulder","sizeCm":90,"seenFrom":["side"]},
+        {"id":"walk","part":"behaviour","text":"walks flat-footed","sizeCm":25,"seenFrom":["front","side","back"],"when":"walking or running"}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/American_black_bear","https://animaldiversity.org/accounts/Ursus_americanus/"],
+      "verified": true
+    },
+    {
+      "id": "american_beaver",
+      "marks": [
+        {"id":"tail","part":"tail","text":"broad, flat, scaly tail","sizeCm":26,"seenFrom":["side","back","above"]},
+        {"id":"teeth","part":"face","text":"big orange front teeth","sizeCm":2.5,"seenFrom":["front"]},
+        {"id":"head","part":"head","text":"blunt head, low in the water","sizeCm":14,"seenFrom":["front","side","back"],"when":"swimming"},
+        {"id":"back","part":"back","text":"high, rounded rump","sizeCm":35,"seenFrom":["side","back"],"when":"walking or foraging or resting"},
+        {"id":"size","part":"size","text":"heavy-bodied, as big as a stout dog","sizeCm":80,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"muskrat","tell":"This tail is a broad paddle, and the animal is as big as a dog.","by":["tail","size"]},
+        {"id":"river_otter","tell":"This tail is flat and scaly, and the body is stout.","by":["tail","size","teeth"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/North_American_beaver","https://animaldiversity.org/accounts/Castor_canadensis/"],
+      "verified": true
+    },
+    {
+      "id": "river_otter",
+      "marks": [
+        {"id":"tail","part":"tail","text":"long tail, thick at the base and tapering","sizeCm":36,"seenFrom":["side","back","above"]},
+        {"id":"shape","part":"size","text":"long, sleek body on short legs","sizeCm":75,"seenFrom":["front","side","back","above","below"]},
+        {"id":"throat","part":"throat","text":"paler, golden-brown throat","sizeCm":12,"seenFrom":["front","side"]},
+        {"id":"face","part":"face","text":"broad, whiskered muzzle","sizeCm":9,"seenFrom":["front"]},
+        {"id":"ears","part":"ears","text":"very small ears","sizeCm":2.5,"seenFrom":["front","side"]}
+      ],
+      "lookalikes": [
+        {"id":"american_mink","tell":"This one is as long as a dog, with a thick tail that tapers to a point.","by":["tail","shape","throat","face"]},
+        {"id":"american_beaver","tell":"This tail is round and tapering, not flat.","by":["tail","shape"]},
+        {"id":"fisher","tell":"This tail is smooth and thick, not bushy.","by":["tail","throat","face"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/North_American_river_otter","https://animaldiversity.org/accounts/Lontra_canadensis/"],
+      "verified": true
+    },
+    {
+      "id": "american_mink",
+      "marks": [
+        {"id":"chin","part":"throat","text":"white patch on the chin","sizeCm":3,"seenFrom":["front"]},
+        {"id":"coat","part":"coat","text":"glossy dark brown all over","sizeCm":34,"seenFrom":["front","side","back","above"]},
+        {"id":"tail","part":"tail","text":"somewhat bushy tail, half as long as the body","sizeCm":17,"seenFrom":["side","back","above"]},
+        {"id":"face","part":"face","text":"pointed, flattish face","sizeCm":5,"seenFrom":["front","side"]},
+        {"id":"size","part":"size","text":"slim and small, a foot or so without the tail","sizeCm":38,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"american_marten","tell":"The patch is white and only on the chin here, and the ears hardly show.","by":["chin","coat","face"]},
+        {"id":"fisher","tell":"This one is far smaller than a cat, with a white chin.","by":["size","chin"]},
+        {"id":"river_otter","tell":"This one is small and slim, with a slightly bushy tail.","by":["size","tail","chin"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/American_mink","https://animaldiversity.org/accounts/Neovison_vison/"],
+      "verified": true
+    },
+    {
+      "id": "fisher",
+      "marks": [
+        {"id":"size","part":"size","text":"long and low, as big as a large cat","sizeCm":60,"seenFrom":["front","side","back","above","below"]},
+        {"id":"head","part":"head","text":"grizzled, silvery head and shoulders","sizeCm":20,"seenFrom":["front","side","back"]},
+        {"id":"tail","part":"tail","text":"long, dark, bushy tail","sizeCm":36,"seenFrom":["side","back","above"]},
+        {"id":"coat","part":"coat","text":"dark brown coat with black legs","sizeCm":50,"seenFrom":["front","side","back"]}
+      ],
+      "lookalikes": [
+        {"id":"american_marten","tell":"This one is cat-sized and dark, with no orange on the throat.","by":["size","head","coat"]},
+        {"id":"american_mink","tell":"This one is as big as a cat, with a long bushy tail.","by":["size","head","tail"]},
+        {"id":"river_otter","tell":"This tail is bushy, and the shoulders are grizzled.","by":["tail","head"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Fisher_(animal)","https://animaldiversity.org/accounts/Martes_pennanti/"],
+      "verified": true
+    },
+    {
+      "id": "american_marten",
+      "marks": [
+        {"id":"throat","part":"throat","text":"cream to orange patch on the throat","sizeCm":8,"seenFrom":["front","side"]},
+        {"id":"ears","part":"ears","text":"large, rounded ears","sizeCm":3.8,"seenFrom":["front","side","back"]},
+        {"id":"coat","part":"coat","text":"golden-brown body with darker legs","sizeCm":32,"seenFrom":["front","side","back"]},
+        {"id":"head","part":"head","text":"pale, fox-like face","sizeCm":7,"seenFrom":["front","side"]},
+        {"id":"tail","part":"tail","text":"bushy tail","sizeCm":18,"seenFrom":["side","back","above"]},
+        {"id":"size","part":"size","text":"slim, smaller than a cat","sizeCm":40,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"fisher","tell":"This one has an orange throat, a pale head and big ears.","by":["throat","ears","coat","size"]},
+        {"id":"american_mink","tell":"The throat patch is large and orange here, and the ears stand up.","by":["throat","ears","coat"]},
+        {"id":"red_squirrel","tell":"This one is long and low, with a patch on the throat.","by":["size","throat","head"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/American_marten","https://animaldiversity.org/accounts/Martes_americana/"],
+      "verified": true
+    },
+    {
+      "id": "snowshoe_hare",
+      "marks": [
+        {"id":"ears","part":"ears","text":"black tips to the ears","sizeCm":1.6,"seenFrom":["front","side","back"]},
+        {"id":"feet","part":"legs","text":"very large hind feet","sizeCm":13,"seenFrom":["side","back"]},
+        {"id":"coat_winter","part":"coat","text":"white coat","sizeCm":40,"seenFrom":["front","side","back","above"],"when":"winter"},
+        {"id":"coat_summer","part":"coat","text":"grizzled rusty-brown coat","sizeCm":40,"seenFrom":["front","side","back","above"],"when":"spring or summer or autumn"},
+        {"id":"size","part":"size","text":"larger and leggier than a rabbit","sizeCm":46,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"eastern_cottontail","tell":"These ears are tipped with black, and the hind feet are huge.","by":["ears","feet","coat_winter","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Snowshoe_hare","https://animaldiversity.org/accounts/Lepus_americanus/"],
+      "verified": true
+    },
+    {
+      "id": "red_fox",
+      "marks": [
+        {"id":"tail","part":"tail","text":"full tail with a white tip","sizeCm":9,"seenFrom":["side","back","above"]},
+        {"id":"legs","part":"legs","text":"black lower legs","sizeCm":18,"seenFrom":["front","side","back"]},
+        {"id":"coat","part":"coat","text":"rusty red coat","sizeCm":55,"seenFrom":["front","side","back","above"]},
+        {"id":"ears","part":"ears","text":"black backs to the ears","sizeCm":8,"seenFrom":["back"]},
+        {"id":"size","part":"size","text":"light and slim, like a small dog","sizeCm":65,"seenFrom":["front","side","back","above","below"]},
+        {"id":"voice","part":"voice","text":"a hoarse, screaming bark","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [
+        {"id":"coyote","tell":"This one is rusty red on black legs, with a white tip to the tail.","by":["tail","legs","coat","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Red_fox","https://animaldiversity.org/accounts/Vulpes_vulpes/","https://vtfishandwildlife.com/learn-more/vermont-critters/mammals/red-fox"],
+      "verified": true
+    },
+    {
+      "id": "bobcat",
+      "marks": [
+        {"id":"tail","part":"tail","text":"short tail, black only on top of the tip","sizeCm":14,"seenFrom":["back","side"]},
+        {"id":"coat","part":"coat","text":"tan coat with dark spots and bars","sizeCm":60,"seenFrom":["front","side","back"]},
+        {"id":"face","part":"face","text":"ruffs of fur on the cheeks","sizeCm":15,"seenFrom":["front"]},
+        {"id":"ears","part":"ears","text":"small black ear tufts","sizeCm":2,"seenFrom":["front","side","back"]},
+        {"id":"size","part":"size","text":"a cat, clearly bigger than a house cat","sizeCm":80,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"canada_lynx","tell":"This coat is spotted, and only the top of the tail tip is black.","by":["tail","coat","ears"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Bobcat","https://animaldiversity.org/accounts/Lynx_rufus/","https://vtfishandwildlife.com/learn-more/vermont-critters/mammals/eastern-bobcat"],
+      "verified": true
+    },
+    {
+      "id": "porcupine", "unmistakable": true,
+      "marks": [
+        {"id":"quills","part":"back","text":"pale-tipped quills from head to tail","sizeCm":45,"seenFrom":["side","back","above"]},
+        {"id":"shape","part":"size","text":"stout and round, as big as a small dog","sizeCm":70,"seenFrom":["front","side","back","above","below"]},
+        {"id":"tail","part":"tail","text":"short, thick tail","sizeCm":20,"seenFrom":["side","back","above"]},
+        {"id":"walk","part":"behaviour","text":"slow, lumbering walk","sizeCm":60,"seenFrom":["front","side","back","above","below"],"when":"walking or climbing or running"},
+        {"id":"face","part":"face","text":"small, blunt, quill-free face","sizeCm":9,"seenFrom":["front","side"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/North_American_porcupine","https://animaldiversity.org/accounts/Erethizon_dorsatum/"],
+      "verified": true
+    },
+    {
+      "id": "red_squirrel",
+      "marks": [
+        {"id":"belly","part":"belly","text":"white belly","sizeCm":7,"seenFrom":["front","side"]},
+        {"id":"eye","part":"eye","text":"white ring around the eye","sizeCm":1.2,"seenFrom":["front","side"]},
+        {"id":"coat","part":"coat","text":"reddish back and tail","sizeCm":15,"seenFrom":["side","back","above"]},
+        {"id":"side","part":"side","text":"dark line along the side","sizeCm":7,"seenFrom":["side"],"when":"summer"},
+        {"id":"voice","part":"voice","text":"a long ratcheting rattle, with chirps and barks","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"small enough to sit in your hand","sizeCm":19,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"eastern_chipmunk","tell":"There are no stripes on this back or face.","by":["coat","eye","belly"]},
+        {"id":"gray_squirrel","tell":"This one is small and reddish, not grey.","by":["coat","size","eye"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/American_red_squirrel","https://animaldiversity.org/accounts/Tamiasciurus_hudsonicus/"],
+      "verified": true
+    },
+    {
+      "id": "eastern_chipmunk",
+      "marks": [
+        {"id":"stripes","part":"back","text":"dark and light stripes down the back","sizeCm":9,"seenFrom":["side","back","above"]},
+        {"id":"face","part":"face","text":"pale stripes on the face","sizeCm":2.2,"seenFrom":["front","side"]},
+        {"id":"tail","part":"tail","text":"tail carried straight up as it runs","sizeCm":8,"seenFrom":["side","back"],"when":"running"},
+        {"id":"rump","part":"rump","text":"plain reddish rump, where the stripes stop","sizeCm":4,"seenFrom":["back","above"]},
+        {"id":"voice","part":"voice","text":"sharp chips, on and on","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"smaller than any squirrel here","sizeCm":15,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"red_squirrel","tell":"This back and face are striped.","by":["stripes","face","rump"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Eastern_chipmunk","https://animaldiversity.org/accounts/Tamias_striatus/","https://vtfishandwildlife.com/learn-more/vermont-critters/mammals/eastern-chipmunk"],
+      "verified": true
+    },
+    {
+      "id": "little_brown_bat",
+      "marks": [
+        {"id":"flight","part":"behaviour","text":"fast, fluttering flight, low over water","sizeCm":24,"seenFrom":["front","side","back","above","below"],"when":"in flight"},
+        {"id":"fur","part":"coat","text":"glossy brown fur, paler below","sizeCm":6,"seenFrom":["front","side","back","below"]},
+        {"id":"ears","part":"ears","text":"plain dark ears, not long","sizeCm":1.3,"seenFrom":["front","side"]},
+        {"id":"size","part":"size","text":"small, about nine inches from wingtip to wingtip","sizeCm":24,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"big_brown_bat","tell":"This one is small, only about nine inches from wingtip to wingtip.","by":["size","fur"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Little_brown_bat","https://animaldiversity.org/accounts/Myotis_lucifugus/"],
+      "verified": false,
+      "note": "Several small brown bats cannot be told apart on the wing in real life; size and habit only suggest this one."
+    },
+    {
+      "id": "spotted_salamander",
+      "marks": [
+        {"id":"spots","part":"back","text":"two uneven rows of round yellow spots","sizeCm":1,"seenFrom":["side","back","above"]},
+        {"id":"coat","part":"coat","text":"dark, almost black skin","sizeCm":12,"seenFrom":["front","side","back","above"]},
+        {"id":"shape","part":"size","text":"stout, longer than your hand","sizeCm":18,"seenFrom":["front","side","back","above","below"]},
+        {"id":"belly","part":"belly","text":"slate-grey underside","sizeCm":6,"seenFrom":["side","below"]}
+      ],
+      "lookalikes": [
+        {"id":"eastern_newt","tell":"This one is dark and stout, with large yellow spots in two rows.","by":["spots","coat","shape"]},
+        {"id":"red_backed_salamander","tell":"This one is thick-bodied, with separate round spots.","by":["spots","shape"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Spotted_salamander","https://animaldiversity.org/accounts/Ambystoma_maculatum/"],
+      "verified": true
+    },
+    {
+      "id": "red_backed_salamander",
+      "marks": [
+        {"id":"stripe","part":"back","text":"red-orange stripe down the back","sizeCm":5,"seenFrom":["side","back","above"]},
+        {"id":"shape","part":"size","text":"thin as a pencil, with tiny legs","sizeCm":8,"seenFrom":["front","side","back","above","below"]},
+        {"id":"side","part":"side","text":"dark grey sides below the stripe","sizeCm":4,"seenFrom":["side"]},
+        {"id":"belly","part":"belly","text":"salt-and-pepper belly","sizeCm":3,"seenFrom":["side","below"]}
+      ],
+      "lookalikes": [
+        {"id":"eastern_newt","tell":"The red is one unbroken stripe here, on smooth skin.","by":["stripe","side"]},
+        {"id":"spotted_salamander","tell":"This one is slender, with a stripe and no spots.","by":["stripe","shape"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Red-backed_salamander","https://animaldiversity.org/accounts/Plethodon_cinereus/"],
+      "verified": true
+    },
+    {
+      "id": "eastern_newt", "shows": "young",
+      "marks": [
+        {"id":"spots","part":"back","text":"red spots ringed with black","sizeCm":0.35,"seenFrom":["side","back","above"]},
+        {"id":"coat","part":"coat","text":"orange-red all over","sizeCm":7,"seenFrom":["front","side","back","above"],"when":"young"},
+        {"id":"texture","part":"surface","text":"dry, rough skin","sizeCm":5,"seenFrom":["front","side","back","above"]},
+        {"id":"shape","part":"size","text":"about as long as a finger","sizeCm":10,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"red_backed_salamander","tell":"This one is orange-red all over, with ringed spots and no stripe.","by":["spots","coat","texture"]},
+        {"id":"spotted_salamander","tell":"These spots are small, red and ringed with black.","by":["spots","coat","shape"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Eastern_newt","https://animaldiversity.org/accounts/Notophthalmus_viridescens/"],
+      "verified": true
+    },
+    {
+      "id": "wood_frog",
+      "marks": [
+        {"id":"mask","part":"face","text":"dark robber’s mask through the eye","sizeCm":1.5,"seenFrom":["front","side"]},
+        {"id":"lip","part":"mouth","text":"white line along the upper lip","sizeCm":1.2,"seenFrom":["front","side"]},
+        {"id":"coat","part":"coat","text":"brown to rusty, no green","sizeCm":5,"seenFrom":["front","side","back","above"]},
+        {"id":"voice","part":"voice","text":"a rough, clucking quack, like ducks","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"as long as your thumb","sizeCm":6,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"spring_peeper","tell":"This face wears a dark mask, and there is no cross on the back.","by":["mask","lip","size"]},
+        {"id":"green_frog","tell":"This one is brown, with a dark mask through the eye.","by":["mask","coat","lip"]},
+        {"id":"gray_treefrog","tell":"This skin is smooth and brown, and the face is masked.","by":["mask","coat"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Wood_frog","https://animaldiversity.org/accounts/Lithobates_sylvaticus/"],
+      "verified": true
+    },
+    {
+      "id": "spring_peeper",
+      "marks": [
+        {"id":"cross","part":"back","text":"dark X on the back","sizeCm":1,"seenFrom":["back","above"]},
+        {"id":"size","part":"size","text":"tiny, the size of a thumbnail","sizeCm":2.5,"seenFrom":["front","side","back","above","below"]},
+        {"id":"toes","part":"legs","text":"small round pads on the toes","sizeCm":0.25,"seenFrom":["front","side","above"]},
+        {"id":"coat","part":"coat","text":"tan or grey-brown skin","sizeCm":2.2,"seenFrom":["front","side","back","above"]},
+        {"id":"voice","part":"voice","text":"one clear, piercing, rising peep","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"}
+      ],
+      "lookalikes": [
+        {"id":"gray_treefrog","tell":"This one is thumbnail-sized, with an X on its back.","by":["cross","size","coat"]},
+        {"id":"wood_frog","tell":"There is no dark mask here, but an X on the back.","by":["cross","size","toes"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Spring_peeper","https://animaldiversity.org/accounts/Pseudacris_crucifer/"],
+      "verified": true
+    },
+    {
+      "id": "gray_treefrog",
+      "marks": [
+        {"id":"coat","part":"coat","text":"warty grey or green skin with dark blotches","sizeCm":3.8,"seenFrom":["side","back","above"]},
+        {"id":"toes","part":"legs","text":"large sticky toe pads","sizeCm":0.6,"seenFrom":["front","side","above","back"]},
+        {"id":"mark","part":"face","text":"pale mark just below the eye","sizeCm":0.5,"seenFrom":["front","side"]},
+        {"id":"thigh","part":"thigh","text":"yellow-orange inside the thighs","sizeCm":1.2,"seenFrom":["back","below"],"when":"climbing or running"},
+        {"id":"voice","part":"voice","text":"a short, musical, fluttering trill","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"no longer than two inches","sizeCm":4.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"spring_peeper","tell":"This skin is warty and blotched, with a pale mark under the eye.","by":["coat","mark","size"]},
+        {"id":"green_frog","tell":"This one has big sticky toe pads and warty skin.","by":["toes","coat","mark"]},
+        {"id":"wood_frog","tell":"There is no mask here, and the skin is warty.","by":["coat","toes","mark"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Gray_treefrog","https://animaldiversity.org/accounts/Hyla_versicolor/"],
+      "verified": true
+    },
+    {
+      "id": "green_frog",
+      "marks": [
+        {"id":"ridge","part":"back","text":"raised ridges part-way down the back","sizeCm":3.5,"seenFrom":["side","back","above"]},
+        {"id":"lip","part":"mouth","text":"green upper lip","sizeCm":1.8,"seenFrom":["front","side"]},
+        {"id":"ear","part":"face","text":"eardrum bigger than the eye","sizeCm":1,"seenFrom":["side"],"when":"male"},
+        {"id":"throat","part":"throat","text":"yellow throat","sizeCm":1.8,"seenFrom":["front"],"when":"male"},
+        {"id":"voice","part":"voice","text":"one twangy note, like a loose banjo string","sizeCm":0,"seenFrom":[],"when":"singing or calling or drumming"},
+        {"id":"size","part":"size","text":"about three inches long","sizeCm":8,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"bullfrog","tell":"Ridges run down the sides of this back. A bullfrog has none.","by":["ridge","size"]},
+        {"id":"wood_frog","tell":"The lip is green here, and there is no mask.","by":["lip","ear","throat"]},
+        {"id":"gray_treefrog","tell":"The toes have no pads here, and ridges run down the back.","by":["ridge","lip","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Lithobates_clamitans","https://animaldiversity.org/accounts/Lithobates_clamitans/"],
+      "verified": true
+    },
+    {
+      "id": "wood_turtle",
+      "marks": [
+        {"id":"shell","part":"back","text":"rough shell, every plate a little pyramid","sizeCm":14,"seenFrom":["side","back","above"]},
+        {"id":"skin","part":"legs","text":"orange skin on neck and legs","sizeCm":5,"seenFrom":["front","side"]},
+        {"id":"head","part":"head","text":"black head","sizeCm":3,"seenFrom":["front","side","above"]},
+        {"id":"size","part":"size","text":"about as long as a hand","sizeCm":19,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"painted_turtle","tell":"This shell is rough and sculpted, not smooth.","by":["shell","skin","head"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Wood_turtle","https://animaldiversity.org/accounts/Glyptemys_insculpta/"],
+      "verified": true
+    },
+    {
+      "id": "garter_snake", "unmistakable": true,
+      "marks": [
+        {"id":"stripes","part":"back","text":"three pale stripes along a dark body","sizeCm":25,"seenFrom":["side","back","above"]},
+        {"id":"checks","part":"side","text":"checkered pattern between the stripes","sizeCm":1.5,"seenFrom":["side","above"]},
+        {"id":"belly","part":"belly","text":"pale, plain chin and belly","sizeCm":4,"seenFrom":["front","side","below"]},
+        {"id":"size","part":"size","text":"slim, about two feet long","sizeCm":60,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Common_garter_snake","https://animaldiversity.org/accounts/Thamnophis_sirtalis/"],
+      "verified": true,
+      "note": "Other striped snakes are not in the valley."
+    },
+    {
+      "id": "blacknose_dace",
+      "marks": [
+        {"id":"stripe","part":"side","text":"bold dark stripe from snout to tail","sizeCm":6,"seenFrom":["side","front","above"]},
+        {"id":"back","part":"back","text":"olive-brown back, pale belly","sizeCm":5,"seenFrom":["side","above"]},
+        {"id":"tail","part":"tail","text":"forked tail","sizeCm":1.3,"seenFrom":["side","back","above"]},
+        {"id":"size","part":"size","text":"slim, finger-length, in a small school","sizeCm":7,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"slimy_sculpin","tell":"This one is slim and striped, and swims in open water.","by":["stripe","tail","back"]},
+        {"id":"brook_trout","tell":"This one is no longer than a finger, with one dark stripe.","by":["stripe","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Eastern_blacknose_dace"],
+      "verified": true
+    },
+    {
+      "id": "slimy_sculpin",
+      "marks": [
+        {"id":"head","part":"head","text":"big, flat, wide-mouthed head","sizeCm":2,"seenFrom":["front","side","above"]},
+        {"id":"fins","part":"fins","text":"fan-shaped fins behind the head","sizeCm":1.8,"seenFrom":["front","side","above"]},
+        {"id":"coat","part":"coat","text":"mottled brown, like the gravel","sizeCm":5,"seenFrom":["side","back","above"]},
+        {"id":"size","part":"size","text":"finger-length, tapering to a thin tail","sizeCm":7,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"blacknose_dace","tell":"There is no stripe here, and the head is broad and flat.","by":["head","fins","coat"]},
+        {"id":"brook_trout","tell":"This one is finger-length, with a flat head and fins like fans.","by":["head","fins","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Slimy_sculpin"],
+      "verified": true
+    },
+    {
+      "id": "brook_trout",
+      "marks": [
+        {"id":"fins","part":"fins","text":"white front edges on the lower fins","sizeCm":2,"seenFrom":["side","front","below"]},
+        {"id":"back","part":"back","text":"pale, worm-like squiggles over a dark back","sizeCm":9,"seenFrom":["side","back","above"]},
+        {"id":"spots","part":"side","text":"small red spots with blue halos","sizeCm":0.6,"seenFrom":["side"]},
+        {"id":"belly","part":"belly","text":"reddish belly","sizeCm":7,"seenFrom":["side","below"],"when":"autumn"},
+        {"id":"size","part":"size","text":"as long as your hand, or longer","sizeCm":22,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"blacknose_dace","tell":"This one is much bigger, with white-edged fins.","by":["fins","size","back"]},
+        {"id":"slimy_sculpin","tell":"This one is long and deep-bodied, and its lower fins are edged with white.","by":["fins","back","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Brook_trout","https://animaldiversity.org/accounts/Salvelinus_fontinalis/"],
+      "verified": true
+    },
+    {
+      "id": "mourning_cloak",
+      "marks": [
+        {"id":"edge","part":"wing_edge","text":"ragged, cream-yellow border to the wings","sizeCm":1,"seenFrom":["above","back","side"]},
+        {"id":"wing","part":"wing","text":"dark, velvety maroon wings","sizeCm":6,"seenFrom":["above","back"]},
+        {"id":"spots","part":"wing_spots","text":"row of blue spots inside the border","sizeCm":0.35,"seenFrom":["above","back"]},
+        {"id":"under","part":"underwing","text":"grey-black, finely lined underside","sizeCm":4,"seenFrom":["side","below"]},
+        {"id":"size","part":"size","text":"up to three or four inches across","sizeCm":8,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"canadian_tiger_swallowtail","tell":"These wings are dark, with a pale border and no tails.","by":["wing","edge"]},
+        {"id":"white_mountain_arctic","tell":"A cream border runs round these wings.","by":["edge","spots","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Nymphalis_antiopa","https://animaldiversity.org/accounts/Nymphalis_antiopa/"],
+      "verified": true
+    },
+    {
+      "id": "canadian_tiger_swallowtail",
+      "marks": [
+        {"id":"wing","part":"wing","text":"yellow wings with black tiger stripes","sizeCm":6,"seenFrom":["above","back","side","below"]},
+        {"id":"tails","part":"hindwing","text":"a short tail on each hindwing","sizeCm":1,"seenFrom":["above","back","side"]},
+        {"id":"band","part":"underwing","text":"unbroken yellow band under the forewing edge","sizeCm":2.5,"seenFrom":["side","below"]},
+        {"id":"size","part":"size","text":"large, about three inches across","sizeCm":7.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"monarch_butterfly","tell":"These wings are yellow and striped, and they end in tails.","by":["wing","tails"]},
+        {"id":"great_spangled_fritillary","tell":"These wings are yellow with long black stripes, not spots.","by":["wing","tails"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Papilio_canadensis"],
+      "verified": true
+    },
+    {
+      "id": "white_mountain_arctic",
+      "marks": [
+        {"id":"under","part":"underwing","text":"mottled underside, just like lichen on rock","sizeCm":2.3,"seenFrom":["side","below"]},
+        {"id":"wing","part":"wing","text":"smoky grey-brown, thin-looking wings","sizeCm":4,"seenFrom":["above","back","side"]},
+        {"id":"place","part":"behaviour","text":"sits low on bare summit rock","sizeCm":4.5,"seenFrom":["front","side","back","above","below"],"when":"perched or resting or basking"},
+        {"id":"size","part":"size","text":"under two inches across","sizeCm":4.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"bog_copper","tell":"This one is larger, plain grey-brown, and lives above the trees.","by":["size","wing","under"]},
+        {"id":"mourning_cloak","tell":"There is no pale border here, and the wings are grey-brown.","by":["wing","size","under"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Oeneis_melissa","https://doi.org/10.1007/s10592-015-0736-y"],
+      "verified": false,
+      "note": "Size checked. The underside pattern and habits come from the earlier entry; the field guides with full descriptions could not be opened."
+    },
+    {
+      "id": "bog_copper",
+      "marks": [
+        {"id":"wing","part":"wing","text":"brown above with a purple sheen","sizeCm":2,"seenFrom":["above","back"]},
+        {"id":"edge","part":"wing_edge","text":"orange zigzag on the hindwing edge","sizeCm":0.5,"seenFrom":["above","back","side","below"]},
+        {"id":"under","part":"underwing","text":"pale whitish to tan underside","sizeCm":1.3,"seenFrom":["side","below"]},
+        {"id":"size","part":"size","text":"tiny, about an inch across","sizeCm":2.4,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"white_mountain_arctic","tell":"This one is tiny, with a purple sheen, and it keeps to the bog.","by":["size","wing","edge"]},
+        {"id":"great_spangled_fritillary","tell":"This one is barely an inch across, with a purple sheen.","by":["size","wing"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Lycaena_epixanthe"],
+      "verified": true
+    },
+    {
+      "id": "monarch_butterfly",
+      "marks": [
+        {"id":"wing","part":"wing","text":"orange wings with black veins","sizeCm":7,"seenFrom":["above","back","side","below"]},
+        {"id":"edge","part":"wing_edge","text":"black border with white dots","sizeCm":1,"seenFrom":["above","back","side","below"]},
+        {"id":"hindwing","part":"hindwing","text":"no black line crossing the hindwing veins","sizeCm":3.5,"seenFrom":["above","back","below"]},
+        {"id":"size","part":"size","text":"large, nearly four inches across","sizeCm":9.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"viceroy","tell":"No black line cuts across the hindwing here, and the wings span nearly four inches.","by":["hindwing","size"]},
+        {"id":"great_spangled_fritillary","tell":"These wings are veined in black, not spotted.","by":["wing","edge"]},
+        {"id":"canadian_tiger_swallowtail","tell":"These wings are orange, with no tails.","by":["wing","hindwing"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Monarch_butterfly","https://animaldiversity.org/accounts/Danaus_plexippus/"],
+      "verified": true
+    },
+    {
+      "id": "great_spangled_fritillary",
+      "marks": [
+        {"id":"under","part":"underwing","text":"silver spots under the hindwing","sizeCm":0.4,"seenFrom":["side","below"]},
+        {"id":"band","part":"hindwing","text":"broad pale band under the hindwing","sizeCm":1,"seenFrom":["side","below"]},
+        {"id":"wing","part":"wing","text":"orange with rows of black dashes","sizeCm":6,"seenFrom":["above","back"]},
+        {"id":"size","part":"size","text":"large, up to three and a half inches across","sizeCm":7.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"monarch_butterfly","tell":"There are black dashes here instead of black veins, and silver spots below.","by":["wing","under","band"]},
+        {"id":"viceroy","tell":"These wings have dashes and silver spots, not veins.","by":["wing","under","band"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Great_spangled_fritillary","https://animaldiversity.org/accounts/Speyeria_cybele/"],
+      "verified": true
+    },
+    {
+      "id": "ebony_jewelwing",
+      "marks": [
+        {"id":"wing","part":"wing","text":"solid black wings","sizeCm":3.5,"seenFrom":["above","back","side","below"],"when":"male"},
+        {"id":"body","part":"body","text":"metallic blue-green body, thin as a needle","sizeCm":4,"seenFrom":["above","back","side","below"],"when":"male"},
+        {"id":"fold","part":"behaviour","text":"wings closed over the back at rest","sizeCm":4,"seenFrom":["side","back","above"],"when":"perched or resting or basking"},
+        {"id":"flight","part":"behaviour","text":"fluttering, butterfly-like flight","sizeCm":6,"seenFrom":["front","side","back","above","below"],"when":"in flight"},
+        {"id":"size","part":"size","text":"about two inches long","sizeCm":5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"common_green_darner","tell":"This one is slender, with black wings.","by":["wing","body","fold"]},
+        {"id":"eastern_clubtail","tell":"These wings are black, and they fold over the back.","by":["wing","body","fold"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Ebony_jewelwing"],
+      "verified": false,
+      "note": "Colours checked. The folded wings and fluttering flight are general damselfly habits, not in the page consulted."
+    },
+    {
+      "id": "common_green_darner",
+      "marks": [
+        {"id":"thorax","part":"thorax","text":"plain green thorax, no stripes","sizeCm":1.4,"seenFrom":["above","back","side","front"]},
+        {"id":"abdomen","part":"abdomen","text":"blue abdomen with a dark line down the top","sizeCm":5,"seenFrom":["above","back","side"],"when":"male"},
+        {"id":"face","part":"face","text":"black bull’s-eye on the forehead","sizeCm":0.3,"seenFrom":["front","above"]},
+        {"id":"wing","part":"wing","text":"clear wings held out flat","sizeCm":10,"seenFrom":["above","back","side","below"]},
+        {"id":"size","part":"size","text":"very large, about three inches long","sizeCm":7.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"eastern_clubtail","tell":"This thorax is plain green, and the tail end does not swell.","by":["thorax","abdomen","size"]},
+        {"id":"ebony_jewelwing","tell":"These wings are clear and held out flat.","by":["wing","thorax","size"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Green_darner","https://animaldiversity.org/accounts/Anax_junius/"],
+      "verified": true
+    },
+    {
+      "id": "eastern_clubtail",
+      "marks": [
+        {"id":"tip","part":"abdomen","text":"tail end swollen like a club","sizeCm":1.2,"seenFrom":["above","back","side","below"]},
+        {"id":"thorax","part":"thorax","text":"yellow-green thorax with dark stripes","sizeCm":1.3,"seenFrom":["above","back","side","front"]},
+        {"id":"eye","part":"eye","text":"eyes set apart, not touching","sizeCm":0.8,"seenFrom":["front","above"]},
+        {"id":"wing","part":"wing","text":"clear wings held out flat","sizeCm":7,"seenFrom":["above","back","side","below"]},
+        {"id":"size","part":"size","text":"about two inches long","sizeCm":5.5,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [
+        {"id":"common_green_darner","tell":"This thorax is striped, and the tail end is swollen.","by":["tip","thorax","eye","size"]},
+        {"id":"ebony_jewelwing","tell":"These wings are clear and held out flat.","by":["wing","tip"]}
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Gomphidae"],
+      "verified": false,
+      "note": "Marks are those of the family as a whole; no open species page could be found to check this one."
+    },
+    {
+      "id": "luna_moth", "unmistakable": true,
+      "marks": [
+        {"id":"wing","part":"wing","text":"pale green wings","sizeCm":8,"seenFrom":["above","back","side","below"]},
+        {"id":"tails","part":"hindwing","text":"long trailing tails on the hindwings","sizeCm":4,"seenFrom":["above","back","side","below"]},
+        {"id":"spots","part":"wing_spots","text":"an eyespot on each wing","sizeCm":0.8,"seenFrom":["above","back"]},
+        {"id":"body","part":"body","text":"white, furry body","sizeCm":2.2,"seenFrom":["above","front","side"]},
+        {"id":"size","part":"size","text":"as wide as your hand","sizeCm":10,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Luna_moth","https://animaldiversity.org/accounts/Actias_luna/"],
+      "verified": true
+    },
+    {
+      "id": "eastern_firefly", "unmistakable": true,
+      "marks": [
+        {"id":"light","part":"light","text":"amber flicker, not yellow-green","sizeCm":1,"seenFrom":["front","side","back","above","below"],"when":"in flight, night or dusk"},
+        {"id":"shield","part":"head","text":"pale shield behind the head, dark in the middle","sizeCm":0.35,"seenFrom":["above","front"]},
+        {"id":"wing","part":"wing","text":"soft dark wing covers with pale edges","sizeCm":1,"seenFrom":["above","side","back"]},
+        {"id":"size","part":"size","text":"a slim beetle, half an inch long","sizeCm":1.3,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Pyractomena_angulata","https://en.wikipedia.org/wiki/Firefly","https://www.gbif.org/species/1162782"],
+      "verified": false,
+      "note": "From the earlier entry; no open page with a full description was found to check against. Others of its family are not in the valley."
+    },
+    {
+      "id": "six_spotted_tiger_beetle", "unmistakable": true,
+      "marks": [
+        {"id":"coat","part":"coat","text":"brilliant metallic green","sizeCm":1.1,"seenFrom":["above","side","back","front"]},
+        {"id":"spots","part":"wing_spots","text":"small white spots on the wing covers","sizeCm":0.15,"seenFrom":["above","back"]},
+        {"id":"jaws","part":"face","text":"big pale jaws","sizeCm":0.3,"seenFrom":["front","above"]},
+        {"id":"legs","part":"legs","text":"long, slender legs","sizeCm":1,"seenFrom":["above","side","front"]},
+        {"id":"size","part":"size","text":"half an inch long","sizeCm":1.3,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Cicindela_sexguttata"],
+      "verified": true
+    },
+    {
+      "id": "tricolored_bumble_bee", "unmistakable": true,
+      "marks": [
+        {"id":"belt","part":"abdomen","text":"orange belt between yellow bands","sizeCm":0.6,"seenFrom":["above","side","back"]},
+        {"id":"tip","part":"tail","text":"black tail end","sizeCm":0.3,"seenFrom":["above","side","back"]},
+        {"id":"coat","part":"coat","text":"fuzzy yellow shoulders","sizeCm":0.5,"seenFrom":["above","side","front"]},
+        {"id":"size","part":"size","text":"small, round and furry","sizeCm":1.2,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Bombus_ternarius"],
+      "verified": true,
+      "note": "Others of its family are not in the valley."
+    },
+    {
+      "id": "water_strider", "unmistakable": true,
+      "marks": [
+        {"id":"walk","part":"behaviour","text":"stands on the water, a dimple under each foot","sizeCm":5,"seenFrom":["front","side","back","above","below"],"when":"swimming or resting or walking"},
+        {"id":"legs","part":"legs","text":"four long, spread legs","sizeCm":5,"seenFrom":["above","side","front","back"]},
+        {"id":"body","part":"body","text":"slim dark body","sizeCm":1.4,"seenFrom":["above","side","back"]},
+        {"id":"size","part":"size","text":"half an inch long, without the legs","sizeCm":1.4,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Aquarius_remigis","https://en.wikipedia.org/wiki/Gerridae"],
+      "verified": true
+    },
+    {
+      "id": "fairy_shrimp", "unmistakable": true,
+      "marks": [
+        {"id":"swim","part":"behaviour","text":"swims on its back, legs rippling","sizeCm":2,"seenFrom":["front","side","back","above","below"],"when":"swimming or resting"},
+        {"id":"coat","part":"coat","text":"see-through, pinkish-orange","sizeCm":1.8,"seenFrom":["above","side","back","front"]},
+        {"id":"shell","part":"back","text":"no shell at all","sizeCm":1.5,"seenFrom":["above","side","back"]},
+        {"id":"size","part":"size","text":"up to an inch long","sizeCm":2,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Anostraca","https://val.vtecostudies.org/projects/vermont-vernal-pool-atlas/fairy-shrimp/"],
+      "verified": true
+    },
+    {
+      "id": "march_brown_mayfly", "unmistakable": true,
+      "marks": [
+        {"id":"wing","part":"wing","text":"tall, mottled brown wings held upright","sizeCm":1.6,"seenFrom":["side","back","front"]},
+        {"id":"tails","part":"tail","text":"two long tails","sizeCm":2,"seenFrom":["above","side","back"]},
+        {"id":"legs","part":"legs","text":"banded legs","sizeCm":0.8,"seenFrom":["side","front"]},
+        {"id":"size","part":"size","text":"over half an inch long","sizeCm":1.4,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Mayfly","https://en.wikipedia.org/wiki/Maccaffertium_vicarium"],
+      "verified": true,
+      "note": "Others of its family are not in the valley."
+    },
+    {
+      "id": "garden_orbweaver", "unmistakable": true,
+      "marks": [
+        {"id":"abdomen","part":"abdomen","text":"bright yellow patches on black","sizeCm":1.8,"seenFrom":["above","back","side","front"]},
+        {"id":"front","part":"thorax","text":"silvery front half","sizeCm":0.7,"seenFrom":["above","front"]},
+        {"id":"legs","part":"legs","text":"long banded legs","sizeCm":3,"seenFrom":["front","side","back","above","below"]},
+        {"id":"web","part":"behaviour","text":"hangs in the middle of a big round web","sizeCm":20,"seenFrom":["front","side","back","above","below"],"when":"resting or perched"},
+        {"id":"size","part":"size","text":"a large spider, nearly an inch without the legs","sizeCm":2.3,"seenFrom":["front","side","back","above","below"]}
+      ],
+      "lookalikes": [],
+      "sources": ["https://en.wikipedia.org/wiki/Argiope_aurantia","https://animaldiversity.org/accounts/Argiope_aurantia/"],
+      "verified": true
+    }
+  ],
+  "strangers": [
+    {
+      "id":"american_crow","name":"American Crow","latin":"Corvus brachyrhynchos","group":"bird","lengthCm":45,"colors":{"main":"#1b1b1f","second":"#232329","accent":"#2c2c36"},"habitats":["meadow","old_field","hardwood","oak_ridge","spruce_fir","beaver_pond","alpine","krummholz"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/American_crow","https://animaldiversity.org/accounts/Corvus_brachyrhynchos/","https://www.audubon.org/field-guide/bird/american-crow"],"verified":true,
+      "marks": [
+        {"id":"tail","part":"tail","text":"fairly short, square-tipped tail","sizeCm":0,"seenFrom":[]},
+        {"id":"bill","part":"bill","text":"strong bill, but not massive","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"all black, much smaller than a raven","sizeCm":0,"seenFrom":[]},
+        {"id":"voice","part":"voice","text":"a flat, familiar caw-caw","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"hairy_woodpecker","name":"Hairy Woodpecker","latin":"Leuconotopicus villosus","group":"bird","lengthCm":23,"colors":{"main":"#232224","second":"#f0eee6","accent":"#b9322b"},"habitats":["hardwood","rich_cove","hemlock_ravine","oak_ridge","old_field"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Hairy_woodpecker","https://www.audubon.org/field-guide/bird/hairy-woodpecker"],"verified":true,
+      "marks": [
+        {"id":"back","part":"back","text":"white or pale back","sizeCm":0,"seenFrom":[]},
+        {"id":"wing","part":"wing","text":"black wings, spotted with white","sizeCm":0,"seenFrom":[]},
+        {"id":"bill","part":"bill","text":"bill nearly as long as the head","sizeCm":0,"seenFrom":[]},
+        {"id":"tail","part":"tail","text":"clean white outer tail feathers","sizeCm":0,"seenFrom":[]},
+        {"id":"crown","part":"crown","text":"red only at the back of the head, if at all","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"about robin-sized","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"great_horned_owl","name":"Great Horned Owl","latin":"Bubo virginianus","group":"bird","lengthCm":55,"colors":{"main":"#6d5a45","second":"#c9b697","accent":"#2f241a"},"habitats":["hardwood","hemlock_ravine","oak_ridge","old_field","beaver_pond","rich_cove","vernal_pool"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Great_horned_owl","https://animaldiversity.org/accounts/Bubo_virginianus/","https://www.audubon.org/field-guide/bird/great-horned-owl"],"verified":true,
+      "marks": [
+        {"id":"head","part":"head","text":"two tufts, like ears","sizeCm":0,"seenFrom":[]},
+        {"id":"eye","part":"eye","text":"yellow eyes","sizeCm":0,"seenFrom":[]},
+        {"id":"breast","part":"breast","text":"fine bars across the belly","sizeCm":0,"seenFrom":[]},
+        {"id":"throat","part":"throat","text":"white throat patch","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"a very big owl","sizeCm":0,"seenFrom":[]},
+        {"id":"voice","part":"voice","text":"deep, slow hoots","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"red_tailed_hawk","name":"Red-tailed Hawk","latin":"Buteo jamaicensis","group":"bird","lengthCm":52,"colors":{"main":"#5b4636","second":"#ece2d2","accent":"#a8552f"},"habitats":["meadow","old_field","oak_ridge","hardwood","beaver_pond","rich_cove"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Red-tailed_hawk","https://animaldiversity.org/accounts/Buteo_jamaicensis/","https://www.audubon.org/field-guide/bird/red-tailed-hawk"],"verified":true,
+      "marks": [
+        {"id":"tail","part":"tail","text":"brick-red tail","sizeCm":0,"seenFrom":[]},
+        {"id":"breast","part":"breast","text":"band of dark streaks across a pale belly","sizeCm":0,"seenFrom":[]},
+        {"id":"wing","part":"wing","text":"broad, rounded wings","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"clearly bigger than a crow","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"mallard","name":"Mallard","latin":"Anas platyrhynchos","group":"bird","lengthCm":58,"colors":{"main":"#8a8172","second":"#d3c9b4","accent":"#2f6b4c"},"habitats":["beaver_pond","stream","vernal_pool","bog"],"seasons":["spring","summer","autumn"],"sources":["https://en.wikipedia.org/wiki/Mallard","https://animaldiversity.org/accounts/Anas_platyrhynchos/","https://www.audubon.org/field-guide/bird/mallard"],"verified":true,
+      "marks": [
+        {"id":"head","part":"head","text":"smooth head, glossy green in the male","sizeCm":0,"seenFrom":[]},
+        {"id":"wing","part":"wing","text":"blue patch edged with white","sizeCm":0,"seenFrom":[]},
+        {"id":"bill","part":"bill","text":"yellow or orange bill","sizeCm":0,"seenFrom":[]},
+        {"id":"tail","part":"tail","text":"curled black feathers on the tail (male)","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"swainsons_thrush","name":"Swainson’s Thrush","latin":"Catharus ustulatus","group":"bird","lengthCm":18,"colors":{"main":"#77694f","second":"#e9e0cc","accent":"#74664c"},"habitats":["spruce_fir","krummholz","hemlock_ravine","alder_bank","hardwood"],"seasons":["spring","summer","autumn"],"sources":["https://en.wikipedia.org/wiki/Swainson%27s_thrush","https://animaldiversity.org/accounts/Catharus_ustulatus/","https://www.audubon.org/field-guide/bird/swainsons-thrush"],"verified":true,
+      "marks": [
+        {"id":"eye","part":"eye","text":"buffy ring around the eye","sizeCm":0,"seenFrom":[]},
+        {"id":"tail","part":"tail","text":"tail much like the back","sizeCm":0,"seenFrom":[]},
+        {"id":"back","part":"back","text":"olive-brown back","sizeCm":0,"seenFrom":[]},
+        {"id":"breast","part":"breast","text":"dark spots on a light brown breast","sizeCm":0,"seenFrom":[]},
+        {"id":"voice","part":"voice","text":"reedy spirals that climb upward","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"muskrat","name":"Muskrat","latin":"Ondatra zibethicus","group":"mammal","lengthCm":28,"colors":{"main":"#5b4330","second":"#8a7358","accent":"#2f2620"},"habitats":["beaver_pond","stream","bog","alder_bank"],"seasons":["spring","summer","autumn","winter"],"sources":["https://animaldiversity.org/accounts/Ondatra_zibethicus/"],"verified":true,
+      "marks": [
+        {"id":"tail","part":"tail","text":"long, narrow, scaly tail","sizeCm":0,"seenFrom":[]},
+        {"id":"ears","part":"ears","text":"ears hidden in the fur","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"far smaller than a beaver","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"eastern_cottontail","name":"Eastern Cottontail","latin":"Sylvilagus floridanus","group":"mammal","lengthCm":41,"colors":{"main":"#8f7a5f","second":"#ece6da","accent":"#a5683d"},"habitats":["meadow","old_field","alder_bank","hardwood","spruce_fir","bog"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Eastern_cottontail","https://animaldiversity.org/accounts/Sylvilagus_floridanus/"],"verified":true,
+      "marks": [
+        {"id":"coat","part":"coat","text":"brown all year, greyer in winter","sizeCm":0,"seenFrom":[]},
+        {"id":"tail","part":"tail","text":"white, fluffy underside to the tail","sizeCm":0,"seenFrom":[]},
+        {"id":"nape","part":"nape","text":"rusty patch on the nape","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"smaller than a hare","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"gray_squirrel","name":"Eastern Gray Squirrel","latin":"Sciurus carolinensis","group":"mammal","lengthCm":26,"colors":{"main":"#8b8881","second":"#efece4","accent":"#c9c5ba"},"habitats":["hardwood","oak_ridge","hemlock_ravine","rich_cove"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Eastern_gray_squirrel","https://animaldiversity.org/accounts/Sciurus_carolinensis/"],"verified":true,
+      "marks": [
+        {"id":"coat","part":"coat","text":"mostly grey fur","sizeCm":0,"seenFrom":[]},
+        {"id":"tail","part":"tail","text":"large, bushy, pale tail","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"half as big again as a red squirrel","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"coyote","name":"Eastern Coyote","latin":"Canis latrans","group":"mammal","lengthCm":95,"colors":{"main":"#8b7a63","second":"#d8cbb2","accent":"#3a322a"},"habitats":["meadow","old_field","hardwood","oak_ridge","spruce_fir","alpine"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Coyote"],"verified":false,
+      "marks": [
+        {"id":"coat","part":"coat","text":"grizzled grey-brown coat","sizeCm":0,"seenFrom":[]},
+        {"id":"face","part":"face","text":"whitish mask on the face","sizeCm":0,"seenFrom":[]},
+        {"id":"tail","part":"tail","text":"bushy tail with no white tip","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"as big as a shepherd dog","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"canada_lynx","name":"Canada Lynx","latin":"Lynx canadensis","group":"mammal","lengthCm":90,"colors":{"main":"#9a8f7d","second":"#ded6c6","accent":"#231f1c"},"habitats":["spruce_fir","krummholz","hardwood","hemlock_ravine","oak_ridge","old_field"],"seasons":["spring","summer","autumn","winter"],"sources":["https://en.wikipedia.org/wiki/Canada_lynx"],"verified":true,
+      "marks": [
+        {"id":"tail","part":"tail","text":"tail tip black all the way round","sizeCm":0,"seenFrom":[]},
+        {"id":"ears","part":"ears","text":"long black ear tufts","sizeCm":0,"seenFrom":[]},
+        {"id":"coat","part":"coat","text":"greyer coat with few markings","sizeCm":0,"seenFrom":[]},
+        {"id":"legs","part":"legs","text":"long legs and broad, snowshoe-like paws","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"big_brown_bat","name":"Big Brown Bat","latin":"Eptesicus fuscus","group":"mammal","lengthCm":12,"colors":{"main":"#6a4630","second":"#a88f6f","accent":"#1f1a18"},"habitats":["beaver_pond","stream","meadow","hardwood"],"seasons":["spring","summer","autumn"],"sources":["https://animaldiversity.org/accounts/Eptesicus_fuscus/"],"verified":true,
+      "marks": [
+        {"id":"size","part":"size","text":"thirteen inches from wingtip to wingtip","sizeCm":0,"seenFrom":[]},
+        {"id":"ears","part":"ears","text":"rounded black ears","sizeCm":0,"seenFrom":[]},
+        {"id":"coat","part":"coat","text":"tan to rich brown fur","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"bullfrog","name":"American Bullfrog","latin":"Lithobates catesbeianus","group":"amphibian","lengthCm":13,"colors":{"main":"#6f7a45","second":"#e6e2c8","accent":"#8f9a4a"},"habitats":["beaver_pond","stream","bog"],"seasons":["spring","summer","autumn"],"sources":["https://en.wikipedia.org/wiki/American_bullfrog","https://animaldiversity.org/accounts/Lithobates_catesbeianus/","https://en.wikipedia.org/wiki/Lithobates_clamitans"],"verified":true,
+      "marks": [
+        {"id":"back","part":"back","text":"no ridges down the back","sizeCm":0,"seenFrom":[]},
+        {"id":"face","part":"face","text":"fold of skin curls round the eardrum","sizeCm":0,"seenFrom":[]},
+        {"id":"throat","part":"throat","text":"yellow throat (male)","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"the biggest frog in the pond","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"painted_turtle","name":"Painted Turtle","latin":"Chrysemys picta","group":"reptile","lengthCm":15,"colors":{"main":"#3c4038","second":"#d8b84a","accent":"#b5402c"},"habitats":["beaver_pond","stream","bog","alder_bank","meadow"],"seasons":["spring","summer","autumn"],"sources":["https://en.wikipedia.org/wiki/Painted_turtle","https://animaldiversity.org/accounts/Chrysemys_picta/"],"verified":true,
+      "marks": [
+        {"id":"back","part":"back","text":"smooth, low, olive to black shell","sizeCm":0,"seenFrom":[]},
+        {"id":"legs","part":"legs","text":"red and yellow stripes on neck and legs","sizeCm":0,"seenFrom":[]},
+        {"id":"head","part":"head","text":"yellow stripes on the face","sizeCm":0,"seenFrom":[]}
+      ]
+    },
+    {
+      "id":"viceroy","name":"Viceroy","latin":"Limenitis archippus","group":"insect","lengthCm":7,"colors":{"main":"#c06f2c","second":"#cf8a4a","accent":"#1f1a18"},"habitats":["meadow","alder_bank","old_field","stream"],"seasons":["spring","summer","autumn"],"sources":["https://en.wikipedia.org/wiki/Viceroy_(butterfly)","https://animaldiversity.org/accounts/Limenitis_archippus/"],"verified":true,
+      "marks": [
+        {"id":"hindwing","part":"hindwing","text":"black line crossing the hindwing","sizeCm":0,"seenFrom":[]},
+        {"id":"wing","part":"wing","text":"orange with black veins","sizeCm":0,"seenFrom":[]},
+        {"id":"wing_edge","part":"wing_edge","text":"single row of white dots in the border","sizeCm":0,"seenFrom":[]},
+        {"id":"size","part":"size","text":"two to three inches across","sizeCm":0,"seenFrom":[]}
+      ]
+    }
+  ]
+}

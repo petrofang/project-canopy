@@ -8,7 +8,7 @@ import type { SceneManager } from '../world/SceneManager';
 import { OVERLAYS, overlayColor, type OverlayMode } from '../world/OverlayRamps';
 import { HALF_EXTENT, TILE_SIZE, tileAt, tileCenterXZ } from '../world/TerrainMesh';
 
-export type JournalPage = 'objectives' | 'survey' | 'here' | 'trees' | 'map' | 'log' | 'controls';
+export type JournalPage = 'objectives' | 'survey' | 'here' | 'trees' | 'map' | 'almanac' | 'log' | 'controls';
 
 const PAGES: Array<[JournalPage, string]> = [
   ['objectives', 'Objectives'],
@@ -16,6 +16,7 @@ const PAGES: Array<[JournalPage, string]> = [
   ['here', 'Here'],
   ['trees', 'Trees'],
   ['map', 'Map'],
+  ['almanac', 'Almanac'],
   ['log', 'Log'],
   ['controls', 'Controls'],
 ];
@@ -34,6 +35,8 @@ export class Journal {
   onClose: (() => void) | null = null;
   /** Field notes on finding the way, shown under the log. */
   wayfinding: (() => string) | null = null;
+  /** Weather, season and the great moments of the year. */
+  almanac: (() => string) | null = null;
 
   constructor(parent: HTMLElement, sim: WatershedSim, scene: SceneManager) {
     this.sim = sim;
@@ -99,6 +102,9 @@ export class Journal {
         break;
       case 'map':
         content = this.mapPage();
+        break;
+      case 'almanac':
+        content = this.almanac?.() ?? '';
         break;
       case 'log':
         content = `<h2>Notes</h2><ul class="journal-log">${this.sim.log

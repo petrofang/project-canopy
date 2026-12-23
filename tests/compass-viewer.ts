@@ -87,7 +87,7 @@ async function show(o: CompassShot = {}) {
 }
 
 await renderer.init();
-atmosphere = new Atmosphere(scene, renderer, []);
+atmosphere = new Atmosphere(scene, renderer);
 atmosphere.ready = true;
 atmosphere.cycleSeconds = 1e9;
 atmosphere.sun.castShadow = false;

@@ -8,6 +8,7 @@ import type { SceneManager } from '../world/SceneManager';
 import { SPECIES_HEIGHT } from '../world/Landscape';
 import type { Glasses } from './Glasses';
 import type { Toolbar, ToolOption } from './Toolbar';
+import type { HandTool } from './TrailCamera';
 
 /** Everything in the planting kit, one ring of choices. The part before the colon says what kind of work it is. */
 export const KIT_OPTIONS: readonly ToolOption[] = [
@@ -41,7 +42,8 @@ const SIGHT = 45;
 const TALL_EVIDENCE = new Set(['ice_storm_crown', 'snapped_trunk', 'flag_trees', 'wolf_tree', 'drowned_snags', 'weeviled_pine']);
 
 /** Gives the toolbar's own tools their behaviour. Other systems register over these with something better. */
-export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition: Expedition, glasses: Glasses, hooks: FieldToolHooks): void {
+export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition: Expedition, own: { glasses: Glasses; camera: HandTool; ruler: HandTool }, hooks: FieldToolHooks): void {
+  const { glasses, camera, ruler } = own;
   const { land } = scene.terrain;
   const eyes = { use: () => hooks.look(true), release: () => hooks.look(false), deselect: () => hooks.look(false) };
   const hold = (kind: Parameters<SceneManager['held']['set']>[0]) => ({ select: () => scene.held.set(kind) });
@@ -63,6 +65,14 @@ export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition
   bar.register({
     id: 'borer', ...hold('borer'), use: hooks.takeCore,
     prompt: () => (hooks.trunk() ? null : { label: 'Stand close to a good-sized trunk', valid: false }),
+  });
+
+  bar.register({
+    id: 'camera', use: () => camera.use(), deselect: () => camera.deselect(),
+    select: () => {
+      scene.held.set(null);
+      camera.select();
+    },
   });
 
   /** What the tape and clinometer would measure now. */
@@ -113,9 +123,17 @@ export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition
     return s && s.id in MARKS && near(s) < CARD_REACH ? s : null;
   };
   bar.register({
-    id: 'tracks', ...hold('tracks'),
-    prompt: () => (mark() ? { label: 'Lay the card beside it', valid: true } : { label: 'Nothing here to lay the card beside', valid: false }),
+    id: 'tracks',
+    select: () => {
+      scene.held.set('tracks');
+      ruler.select();
+    },
+    deselect: () => ruler.deselect(),
+    // Prints and droppings say for themselves what can be done with them.
+    prompt: () => (mark() ? { label: 'Lay the card beside it', valid: true } : null),
     use: () => {
+      // A print or a sign on the ground gets a page of its own.
+      if (ruler.use()) return;
       const s = mark();
       if (!s) return;
       scene.held.trigger();

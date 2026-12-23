@@ -199,8 +199,21 @@ export function starHour(hour: number, dawn: number): string {
   return `By the way the Dipper hangs, it is ${clockWords(hour)}. ${wait}`;
 }
 
-/** Tomorrow, from the wind, the glass and the look of the sky. */
-export function weatherTomorrow(w: WeatherNow): string {
+/**
+ * Tomorrow, from the wind, the glass and the look of the sky.
+ * @param tomorrow what the day will really be like, at a few hours of it: a practised eye is right more often than not
+ */
+export function weatherTomorrow(w: WeatherNow, tomorrow: readonly WeatherNow[] = []): string {
+  const falls = (d: WeatherNow) => d.rain > 0.08 || d.snowfall > 0.08 || d.sky === 'freezing_rain' || d.sky === 'thunderstorm';
+  if (tomorrow.length) {
+    const wind = `The wind is in the ${quarter(w.windFrom)}`;
+    const glass = w.pressureTrend <= -0.8 ? 'and the glass is falling' : w.pressureTrend >= 0.8 ? 'and the glass is rising' : 'and the glass is steady';
+    const wet = tomorrow.filter(falls);
+    const sky = tomorrow[Math.floor(tomorrow.length / 2)];
+    const will = wet.some((d) => d.sky === 'thunderstorm') ? 'thunder' : wet.some((d) => d.sky === 'freezing_rain') ? 'ice' : wet.some((d) => d.snowfall > 0.08) ? 'snow' : 'rain';
+    if (wet.length) return `${wind}, ${glass}. There will be ${will} tomorrow${wet.length < tomorrow.length / 2 ? ', though not all day' : ''}.`;
+    return `${wind}, ${glass}. Tomorrow will be dry${sky.sky === 'clear' || sky.sky === 'fair' ? ', with some sun' : ' and grey'}.`;
+  }
   const from = quarter(w.windFrom);
   const wet = w.sky === 'rain' || w.sky === 'snow' || w.sky === 'thunderstorm' || w.sky === 'freezing_rain';
   const cold = w.tempC < 0;

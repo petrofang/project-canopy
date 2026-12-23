@@ -7,6 +7,8 @@ import type { SceneManager } from '../world/SceneManager';
 import { Insights } from './Insights';
 import { ProgressNotes } from './ProgressNotes';
 import placesData from '../data/places.json';
+import { SIGN_STATES } from '../nature/TrackReading';
+import type { TrackCard } from './TrackCard';
 
 const PICK_INTERVAL = 0.12;
 const CARD_SECONDS = 11;
@@ -30,6 +32,10 @@ export interface FieldStudyHooks {
   progress(event: 'look' | 'answer'): void;
   cue(kind: 'write' | 'discover' | 'solved' | 'page' | 'tool'): void;
   sketch?(entry: CatalogueEntry): HTMLCanvasElement | null;
+  /** Tracks and sign are worked out on a page of their own before they are written down. */
+  sign?: Pick<TrackCard, 'label' | 'study'>;
+  /** Takes over animals that have no name yet; see IdentifyPanel. */
+  watch?: { update(dt: number, t: FocusTarget | null, looking: boolean): number | null; nameFor(id: string): string | null };
 }
 
 /**
@@ -56,7 +62,7 @@ export class FieldStudy {
   private slowTimer = 0;
   private cardTimer = 0;
   private doneId: string | null = null;
-  private readonly insights: Insights;
+  readonly insights: Insights;
   readonly notes: ProgressNotes;
   /** Called when a tool has just been earned. */
   onTool: ((tool: FieldTool) => void) | null = null;
@@ -114,7 +120,8 @@ export class FieldStudy {
   note(subject: Observable, how: Partial<Observation> = {}): RecordResult | null {
     const p = this.scene.player.position;
     const at = subject.kind === 'sky' ? this.moment(p.x, p.z) : this.moment(subject.x, subject.z);
-    return this.expedition.observe({ ...at, ...how, kind: subject.kind, id: subject.id, state: subject.state });
+    const means = SIGN_STATES.has(subject.state ?? '') ? 'sign' : how.means;
+    return this.expedition.observe({ ...at, ...how, means, kind: subject.kind, id: subject.id, state: subject.state });
   }
 
   update(dt: number): void {
@@ -129,7 +136,7 @@ export class FieldStudy {
       const p = this.scene.player.position;
       const place = this.scene.terrain.land.placeAt(p.x, p.z);
       if (place) this.expedition.arrive(place.id as PlaceId, this.moment(p.x, p.z));
-      this.expedition.pass(1, this.moment(p.x, p.z), this.scene.compass.up);
+      this.expedition.pass(1, this.moment(p.x, p.z), this.scene.compass.up, this.scene.weatherNow.sky);
       this.renderLead();
       this.notes.update(1);
     }
@@ -147,7 +154,9 @@ export class FieldStudy {
     // Known figures show their lines at a glance; new ones are traced as you study them.
     this.scene.atmosphere.nightSky.showFigure(stars ? t.subject.id : null, this.isNewSky(t) ? this.progress : 0.5);
 
-    if (!this.looking || !t || t.obstacle || t.subject.id === this.doneId) {
+    const watched = this.hooks.watch?.update(dt, t, this.looking) ?? null;
+    if (watched !== null) this.progress = watched;
+    else if (!this.looking || !t || t.obstacle || t.subject.id === this.doneId) {
       this.progress = Math.max(0, this.progress - dt * 3);
       if (!this.looking) this.doneId = null;
     } else {
@@ -206,6 +215,11 @@ export class FieldStudy {
 
   private renderLabel(): void {
     const t = this.target;
+    const sign = t && this.hooks.sign?.label(t.subject, t.obstacle);
+    if (sign) {
+      if (this.label.innerHTML !== sign) this.label.innerHTML = sign;
+      return;
+    }
     const entry = t ? this.expedition.logbook.entry(t.subject.id, t.subject.kind) : undefined;
     if (!t || !entry) {
       this.label.textContent = '';
@@ -213,7 +227,7 @@ export class FieldStudy {
     }
     const level = this.expedition.logbook.level(entry);
     const glance = this.insights.glance(t, entry, level);
-    const name = glance.name ?? (level === 'unknown' ? (UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name);
+    const name = glance.name ?? (level === 'unknown' ? (this.hooks.watch?.nameFor(entry.id) ?? UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name);
     const state = t.subject.state && !t.byEar ? ` · ${t.subject.state}` : '';
     const help = glance.sure && !glance.name && !this.looking ? '' : t.obstacle
       ? t.obstacle === 'too_dark' && this.scene.flashlight.on
@@ -231,6 +245,7 @@ export class FieldStudy {
   private finish(t: FocusTarget): void {
     this.progress = 0;
     this.doneId = t.subject.id;
+    if (this.hooks.sign?.study(t.subject)) return;
     const state = t.byEar ? 'heard' : t.subject.state;
     const result = this.note({ ...t.subject, state }, this.how(t));
     if (result?.suppressed) this.hooks.toast(`${result.entry.name}: already noted here.`, 'info');

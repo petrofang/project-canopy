@@ -13,9 +13,10 @@ import type { ProgressPages } from './ProgressPages';
 import { drawSketch } from './Sketches';
 import { seedOf } from './sketch/pen';
 import { elevationBar, hourDial, seasonWheel } from './charts';
+import type { SightingsPage } from './SightingsPage';
 import './logbook.css';
 
-export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'progress' | 'letters' | 'glossary';
+export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'progress' | 'letters' | 'glossary' | 'sightings';
 
 export interface LogbookViewOptions {
   /** Where and when the player is, for "worth looking for now". */
@@ -35,6 +36,8 @@ export interface LogbookViewOptions {
   /** Letters found so far. */
   pages?: () => ReadonlyArray<{ id: string; title: string; text: string }>;
   glossary?: ReadonlyArray<{ term: string; meaning: string }>;
+  /** Animals seen but not yet named. */
+  sightings?: SightingsPage;
   /** Places marked on the map though not yet visited. */
   revealedPlaces?: () => Iterable<string>;
   /** Half the width of the mapped world (m). Default: fitted to places and sightings. */
@@ -43,6 +46,8 @@ export interface LogbookViewOptions {
   drawMap?: (ctx: CanvasRenderingContext2D, size: number, toMap: (x: number, z: number) => [number, number]) => void;
   /** Lowest and highest ground (m), for the elevation chart. */
   elevationRange?: [number, number];
+  /** Prints glued in beside an entry, as HTML. */
+  prints?: (id: string) => string;
   /** Keys that close the book, as KeyboardEvent.code. Default: Tab. */
   closeKeys?: readonly string[];
 }
@@ -63,6 +68,7 @@ const TABS: ReadonlyArray<[LogbookPage, string]> = [
   ['progress', 'Crafts & trips'],
   ['letters', 'Maren’s pages'],
   ['glossary', 'Glossary'],
+  ['sightings', 'To name'],
 ];
 
 const LEVEL_LABEL: Record<EntryLevel, string> = { unknown: 'Not yet found', found: 'Found', studied: 'Studied', known: 'Known' };
@@ -119,7 +125,7 @@ export class LogbookView {
     this.logbook = logbook;
     this.cases = cases;
     this.options = options;
-    this.tabs = TABS.filter(([id]) => id !== 'progress' || options.progress);
+    this.tabs = TABS.filter(([id]) => (id !== 'progress' || options.progress) && (id !== 'sightings' || options.sightings));
     this.root = document.createElement('div');
     this.root.className = 'lb-backdrop hidden';
     this.root.innerHTML = `
@@ -213,6 +219,7 @@ export class LogbookView {
     this.root.querySelectorAll<HTMLElement>('.lb-tabs [data-act]').forEach((b) => b.classList.toggle('active', b.dataset.arg === this.page));
     this.body.innerHTML = this.detail ? this.entryPage(this.detail) : this.pageHtml();
     this.paintSketches();
+    this.options.sightings?.paint(this.root);
     const map = this.body.querySelector<HTMLCanvasElement>('canvas.lb-map');
     if (map) this.paintMap(map, this.detail);
     this.threadBoard();
@@ -231,6 +238,7 @@ export class LogbookView {
       case 'progress': return this.options.progress!.html();
       case 'letters': return this.lettersPage();
       case 'glossary': return this.glossaryPage();
+      case 'sightings': return this.options.sightings?.html() ?? '';
     }
   }
 
@@ -372,6 +380,7 @@ export class LogbookView {
         <p class="lb-marks">${esc(e.fieldMarks)}</p>
         ${caution}
         ${e.indicates ? `<h3>${found}</h3><p>${esc(e.indicates)}</p>` : ''}
+        ${e.kind === 'fauna' ? (this.options.prints?.(e.id) ?? '') : ''}
       </section>
       <section class="lb-page lb-own">
         <header class="lb-head"><ol class="lb-ladder">${ladder}</ol><span class="lb-quiet">${plural(d.count, 'record')} · ${plural(d.days, 'day')}</span></header>
@@ -384,7 +393,7 @@ export class LogbookView {
         ${e.kind === 'place' || !e.habitats.length ? '' : this.habitatChips(e)}
         <dl class="lb-dates"><dt>First</dt><dd>${esc(when(d.first))}, ${esc(HABITAT_LABEL[d.first.habitat].toLowerCase())}</dd>
           <dt>Last</dt><dd>${esc(when(d.last))}, ${esc(HABITAT_LABEL[d.last.habitat].toLowerCase())}</dd>
-          ${states ? `<dt>Noted</dt><dd>${states}</dd>` : ''}</dl>
+          ${states ? `<dt>Noted</dt><dd>${states}</dd>` : ''}${this.options.sightings?.history(e) ?? ''}</dl>
         ${unlocks}
         ${req.next ? `<div class="lb-next"><i class="lb-meter"><i style="width:${Math.round(req.progress * 100)}%"></i></i><p><b>To know it better.</b> ${esc(req.advice.slice(0, 2).join(' '))}</p></div>` : ''}
         ${sources || check ? `<p class="lb-sources">${[check, sources].filter(Boolean).join(' · ')}</p>` : ''}
@@ -773,6 +782,7 @@ export class LogbookView {
       return true;
     }
     if (this.detail) this.detail = null;
+    else if (this.page === 'sightings' && this.options.sightings?.back()) return this.render(), true;
     else if (this.caseId) this.caseId = null;
     else if (this.query) {
       this.query = '';
@@ -823,14 +833,21 @@ export class LogbookView {
         d.verdict = null;
         break;
       }
-      default:
-        if (b.dataset.act === 'pp-craft' || b.dataset.act === 'pp-trip') this.turnTo('progress');
-        if (!this.options.progress?.act(b.dataset.act!, arg)) return;
-        // Her last pages turn up when the book is finished.
-        if (b.dataset.act === 'pp-shelve') {
+      default: {
+        const act = b.dataset.act!;
+        if (act === 'pp-craft' || act === 'pp-trip') this.turnTo('progress');
+        if (this.options.progress?.act(act, arg)) {
+          // Her last pages turn up when the book is finished.
+          if (act !== 'pp-shelve') break;
           this.turnTo('letters');
           this.letter = 'closing_promise';
+          break;
         }
+        const done = this.options.sightings?.act(act, arg);
+        if (!done) return;
+        // A right answer turns straight to the animal's own page.
+        if (typeof done === 'string') this.showEntry(done);
+      }
     }
     this.render();
   };

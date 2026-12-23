@@ -5,6 +5,7 @@ import type { Expedition } from '../nature/Expedition';
 import type { FocusTarget } from '../nature/Field';
 import { plainName } from '../nature/FieldBook';
 import * as insight from '../nature/Insight';
+import { ageInWords, type Substrate } from '../nature/TrackGround';
 import type { FaunaRecord, Observable } from '../nature/types';
 import { sunDirection, sunTimes } from '../sky/Astronomy';
 import type { SceneManager } from '../world/SceneManager';
@@ -72,6 +73,15 @@ export class Insights {
 
   private has(a: Parameters<Expedition['crafts']['has']>[0]): boolean {
     return this.expedition.crafts.has(a);
+  }
+
+  /** What a tracker sees in a print or sign without kneeling, or null for anybody else. */
+  sign(maker: string, state: string, ageDays: number, substrate: Substrate): string | null {
+    const e = this.expedition.logbook.entry(maker, 'fauna');
+    const named = this.has('track_name') && !!e && this.expedition.logbook.level(e) !== 'unknown';
+    const age = this.has('track_age') ? ageInWords(ageDays, substrate) : '';
+    if (!named && !age) return null;
+    return `<b class="${named ? 'found' : 'unknown'}">${named ? e!.name : insight.capital(state)}</b>${named ? ` · ${state}` : ''}${age ? `<span class="remark">${age}</span>` : ''}`;
   }
 
   private get heading(): number {
@@ -157,7 +167,7 @@ export class Insights {
     const sun = sunDirection(scene.yearDay);
     const north = this.skyGuide;
     return [
-      this.has('weather_tomorrow') ? insight.weatherTomorrow(scene.weatherNow) : null,
+      this.has('weather_tomorrow') ? insight.weatherTomorrow(scene.weatherNow, [3, 6, 9, 12].map((h) => scene.weather.model.at(Math.floor(scene.yearDay) + 1 + h / 24))) : null,
       this.has('light_left') && north !== 'stars' ? insight.lightLeft(scene.yearDay, scene.hour, sun.altitude) : null,
       this.has('sun_and_star_north') && north ? insight.facingWords(this.heading, north) : null,
     ];

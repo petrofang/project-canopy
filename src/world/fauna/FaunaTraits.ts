@@ -141,6 +141,43 @@ const TRAITS: Record<string, Partial<Traits>> = {
   water_strider: { niche: 'surface', swim: 0.45, escape: 'run', wary: 1.4, group: [2, 5], near: 24, float: 0.02, rain: 0.2, roosts: 0.2, waterNeed: 0.4 },
   fairy_shrimp: swimmer({ swim: 0.06, wary: 0.5, group: [3, 6], waterNeed: 0.6 }),
   garden_orbweaver: { niche: 'web', escape: 'freeze', wary: 1, height: [0.55, 0.8], near: 24, rain: 0.6, roosts: 0.6 },
+
+  blue_jay: songbird({ groundFeeder: true, height: [2.5, 9], group: [1, 4], wary: 13, fly: 8, near: 65 }),
+  american_robin: songbird({ groundFeeder: true, height: [2, 8], group: [1, 3], wary: 8, near: 60 }),
+  american_goldfinch: songbird({ niche: 'stem', height: [0.7, 1.3], group: [2, 5], wary: 7 }),
+  white_breasted_nuthatch: songbird({ niche: 'trunk', height: [1.4, 7], group: [1, 2], wary: 4.5, near: 50 }),
+  red_breasted_nuthatch: songbird({ niche: 'trunk', height: [1.5, 9], group: [1, 2], wary: 3 }),
+  downy_woodpecker: songbird({ niche: 'trunk', height: [1.2, 6], wary: 5, near: 50 }),
+  hairy_woodpecker: songbird({ niche: 'trunk', height: [1.6, 9], wary: 9, near: 60 }),
+  red_winged_blackbird: songbird({ niche: 'stem', height: [0.9, 1.3], group: [1, 4], wary: 12, fly: 9, near: 65 }),
+  song_sparrow: songbird({ groundFeeder: true, height: [0.8, 2.6], wary: 6 }),
+  american_crow: songbird({ groundFeeder: true, height: [6, 14], group: [2, 5], wary: 32, walk: 0.5, fly: 10, near: 90, rain: 0.7 }),
+  red_tailed_hawk: songbird({ niche: 'sky', fly: 9, height: [32, 60], wary: 34, near: 95, rain: 0.05 }),
+  bald_eagle: songbird({ niche: 'sky', fly: 11, height: [35, 65], wary: 60, near: 95, rain: 0.2 }),
+  turkey_vulture: songbird({ niche: 'sky', fly: 9, height: [22, 50], group: [1, 3], wary: 30, near: 95, rain: 0, sings: false }),
+  // It needs a lake deeper and longer than any pond here, so it is only ever heard far off or seen passing over (see Passage).
+  common_loon: groundBird({ niche: 'surface', swim: 0.8, fly: 28, wary: 40, float: 99, near: 90, waterNeed: 0.6 }),
+  great_horned_owl: songbird({ height: [5, 11], wary: 16, fly: 8, near: 75, rain: 0.35, roosts: 0.3 }),
+  northern_saw_whet_owl: songbird({ height: [1.6, 4], wary: 2.6, fly: 6, near: 50, rain: 0.3, roosts: 0.4 }),
+  mallard: groundBird({ niche: 'surface', swim: 0.5, wary: 24, fly: 16, group: [2, 5], waterNeed: 0.5, float: 0.12, near: 85, rain: 1 }),
+  canada_goose: groundBird({ niche: 'surface', swim: 0.5, wary: 20, fly: 15, group: [2, 6], waterNeed: 0.3, float: 0.2, near: 95, rain: 1 }),
+  ruby_throated_hummingbird: flutterer({ fly: 5, height: [0.7, 2.3], wary: 2.6, near: 34, rain: 0.1, sings: true }),
+  mourning_dove: songbird({ groundFeeder: true, height: [2.5, 8], group: [1, 3], wary: 13, fly: 13, near: 60 }),
+
+  coyote: mammal({ walk: 1.5, run: 11, wary: 42, group: [1, 2], near: 95 }),
+  eastern_gray_squirrel: mammal({ walk: 0.9, run: 5, wary: 9, escape: 'climb', sings: true, near: 55 }),
+  woodchuck: mammal({ walk: 0.5, run: 3.6, wary: 22, sings: true, near: 75, rain: 0.4 }),
+  raccoon: mammal({ niche: 'shore', walk: 0.7, run: 4.5, swim: 0.8, wary: 14, escape: 'climb', amphibious: true, float: 0.22, near: 70 }),
+  striped_skunk: mammal({ walk: 0.45, run: 2.2, wary: 5, near: 60 }),
+  ermine: mammal({ walk: 1.2, run: 4.5, wary: 8, near: 45 }),
+  northern_flying_squirrel: mammal({ niche: 'tree', walk: 0.6, run: 2.5, fly: 7, escape: 'fly', wary: 5, height: [3, 9], group: [1, 3], near: 50, sings: true, rain: 0.4, roosts: 0 }),
+  deer_mouse: mammal({ walk: 0.5, run: 2.8, wary: 3, near: 26, roosts: 0.02 }),
+  meadow_vole: mammal({ walk: 0.4, run: 1.9, wary: 2.6, near: 26 }),
+  star_nosed_mole: mammal({ niche: 'shore', walk: 0.3, run: 0.9, swim: 0.5, wary: 1.6, amphibious: true, float: 0.05, near: 26, waterNeed: 0.5, rain: 1.4 }),
+
+  american_toad: frog({ walk: 0.25, run: 0.8, swim: 0.35, wary: 1.6, group: [1, 3], waterNeed: 0.3 }),
+  painted_turtle: { niche: 'shore', walk: 0.08, run: 0.3, swim: 0.3, escape: 'leap', wary: 7, group: [1, 4], amphibious: true, float: 0.12, near: 40, waterNeed: 0.5, rain: 0.2, roosts: 0.02 },
+  viceroy: flutterer({ fly: 2.3, height: [0.4, 1.6], wary: 2 }),
 };
 
 /** Sensible habits for a species nobody has described yet. */

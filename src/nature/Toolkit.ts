@@ -13,18 +13,14 @@ export interface ToolRecord {
   gives: string;
   /** What it lets a person notice. */
   notice: string;
-  /** A system that must exist before anybody is handed this tool. Remove it from tools.json once it does. */
-  awaits?: string;
 }
 
-const ALL = toolsData.tools as ToolRecord[];
-/** The tools that work in this version of the game. */
-export const TOOLS: readonly ToolRecord[] = ALL.filter((t) => !t.awaits);
-export const isLive = (id: string): id is FieldTool => TOOLS.some((t) => t.id === id);
-export const toolRecord = (id: string): ToolRecord | undefined => ALL.find((t) => t.id === id);
+export const TOOLS = toolsData.tools as readonly ToolRecord[];
+export const toolRecord = (id: string): ToolRecord | undefined => TOOLS.find((t) => t.id === id);
+export const isTool = (id: string): id is FieldTool => !!toolRecord(id);
 
 /** What the player sets out with. The sandbox keeps nothing back. */
 export function startingTools(mode: GameMode = 'naturalist'): FieldTool[] {
   const { start } = toolsData;
-  return (mode === 'naturalist' ? start.naturalist : mode === 'expedition' || mode === 'campaign' ? start.expedition : start.sandbox).filter(isLive);
+  return (mode === 'naturalist' ? start.naturalist : mode === 'expedition' || mode === 'campaign' ? start.expedition : start.sandbox) as FieldTool[];
 }

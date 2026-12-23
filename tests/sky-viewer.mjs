@@ -45,7 +45,23 @@ const SHOTS = {
   'moon-day18-morning': { day: 18, hour: 5.9, moon: true, fov: 3, clouds: 0 },
   'moon-by-day': { day: 5, hour: 16, look: 120, up: 34, clouds: 0.1 },
   pointers: { day: 6, hour: 20.9, look: 5, up: 58, clouds: 0 },
-  overcast: { day: 12, hour: 14, look: 200, up: 20, storm: 1 },
+  overcast: { day: 12, hour: 14, look: 200, up: 20, weather: 'overcast' },
+  // Weather: every kind of sky the lessons ask one to read.
+  'w-mares_tails': { day: 22, hour: 15, look: 250, up: 32, weather: 'mares_tails' },
+  'w-mackerel': { day: 22, hour: 10, look: 150, up: 36, weather: 'mackerel' },
+  'w-halo': { day: 22, hour: 12, look: 180, up: 44, weather: 'halo' },
+  'w-altostratus': { day: 22, hour: 14, look: 215, up: 34, weather: 'altostratus' },
+  'w-overcast': { day: 22, hour: 13, look: 200, up: 22, weather: 'overcast' },
+  'w-fair': { day: 22, hour: 13.5, look: 320, up: 24, weather: 'fair' },
+  'w-towering': { day: 22, hour: 15, look: 285, up: 18, weather: 'towering' },
+  'w-lenticular': { day: 22, hour: 16, look: 310, up: 18, weather: 'lenticular' },
+  'w-rain': { day: 22, hour: 12, look: 200, up: 16, weather: 'rain' },
+  'w-thunderstorm': { day: 22, hour: 16, look: 265, up: 16, weather: 'thunderstorm' },
+  'w-clearing': { day: 22, hour: 18, look: 95, up: 20, weather: 'clearing' },
+  'w-snow': { day: 22, hour: 12, look: 200, up: 16, weather: 'snow' },
+  'w-halo-moon': { day: 41, hour: 21, look: 105, up: 36, weather: 'halo' },
+  'w-fair-dusk': { day: 30, hour: 18.3, look: 262, up: 14, weather: 'fair' },
+  'w-mackerel-dusk': { day: 30, hour: 18.1, look: 262, up: 20, weather: 'mackerel' },
 };
 
 const args = process.argv.slice(2);
@@ -66,7 +82,7 @@ try {
       const text = await cdp.eval(`(() => {
         const o = ${JSON.stringify(o)}, s = canopy.scene, a = s.atmosphere, p = s.player, rad = Math.PI / 180;
         canopy.sim.day = Math.floor(o.day); s.syncFromSim();
-        a.preset = 'noon'; a.yearDay = o.day; a.phase = o.hour / 24; a.clouds = o.clouds ?? 0.12; a.setStorm(o.storm ?? 0); a.nightSky.aurora = o.aurora ?? null;
+        a.preset = 'noon'; a.yearDay = o.day; a.phase = o.hour / 24; a.clouds = o.weather ? null : (o.clouds ?? 0.12); s.weather?.force(o.weather ?? null); a.nightSky.aurora = o.aurora ?? null;
         const at = ${JSON.stringify(flags.place ?? '')} ? s.terrain.land.place(${JSON.stringify(flags.place ?? '')}) : { x: -20, z: -60 };
         p.teleport(at.x, at.z); p.update(0);
         const up = (o.up ?? 20) * rad, az = o.look * rad, c = s.camera.position;

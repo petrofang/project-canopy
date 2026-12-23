@@ -162,7 +162,8 @@ function salamander(pen: Pen, r: FaunaRecord): void {
 
 function turtle(pen: Pen, r: FaunaRecord): void {
   const { main, second, accent } = r.colors;
-  const limbColor = /painted/.test(r.id) ? '#3a3c30' : mix(accent, main, 0.2);
+  const painted = /painted/.test(r.id);
+  const limbColor = painted ? '#3a3c30' : mix(accent, main, 0.2);
   pen.ground(240, 60, 340);
   pen.limb([[172, 194, 16], [160, 220, 11], [150, 238, 9]], dark(limbColor, 0.35), { openTop: false });
   pen.limb([[270, 194, 15], [276, 220, 10], [268, 238, 8]], dark(limbColor, 0.35), { openTop: false });
@@ -171,7 +172,10 @@ function turtle(pen: Pen, r: FaunaRecord): void {
   pen.detail(() => pen.clip(neck, () => { for (let i = 0; i < 5; i++) pen.ink(pen.curve([[112 + i * 8, 134 + i * 4], [116 + i * 8, 154 + i * 5], [108 + i * 8, 176 + i * 4]]), 1, INK, 0.4); }));
   const head = pen.shape([[62, 142], [68, 128], [84, 120], [104, 122], [118, 134], [116, 150], [98, 160], [78, 158], [64, 152]], dark(main, 0.6), { line: 1.4, glow: 0.6 });
   pen.detail(() => {
-    pen.clip(head, () => pen.blush(96, 160, 26, 8, accent, 0.9));
+    pen.clip(head, () => {
+      if (painted) for (const y of [128, 142, 154]) pen.ink(pen.curve([[62, y + 6], [88, y], [120, y + 4]]), 3, '#dcb83c', 0.95);
+      else pen.blush(96, 160, 26, 8, accent, 0.9);
+    });
     pen.fill(pen.ellipse(82, 134, 5.4, 5), '#c8a24a', 1);
     pen.eye(82, 134, 3.4);
     pen.ink(pen.curve([[63, 147], [78, 149], [96, 144]]), 1.2, INK, 0.85);
@@ -193,7 +197,8 @@ function turtle(pen: Pen, r: FaunaRecord): void {
       const cx = p.reduce((s, q) => s + q[0], 0) / p.length;
       const cy = p.reduce((s, q) => s + q[1], 0) / p.length;
       const poly = pen.curve(p, true);
-      pen.outline(poly, 1.6, INK, 0.8);
+      pen.outline(poly, painted ? 3 : 1.6, painted ? '#a5a376' : INK, 0.8);
+      if (painted) continue;
       for (const k of [0.8, 0.62, 0.45, 0.28]) pen.outline(poly.map(([x, y]) => [cx + (x - cx) * k, cy - 3 + (y - cy) * k] as Pt), 0.9, k > 0.5 ? dark(main, 0.6) : light(second, 0.1), 0.65);
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * 6.28;
@@ -201,13 +206,14 @@ function turtle(pen: Pen, r: FaunaRecord): void {
       }
     }
     pen.ink(pen.curve([[134, 182], [180, 182], [226, 186], [290, 186], [322, 184]]), 1.5, INK, 0.75);
-    for (let i = 0; i < 11; i++) pen.line(146 + i * 16, 183, 142 + i * 17, 206, 1.2, INK, 0.65);
+    for (let i = 0; i < 11; i++) pen.line(146 + i * 16, 183, 142 + i * 17, 206, painted ? 6 : 1.2, painted ? accent : INK, painted ? 0.9 : 0.65);
   }));
   pen.outline(shell, 1.7);
   for (const [x, dir] of [[160, -1], [286, 1]] as Pt[]) {
     const leg = pen.limb([[x, 200, 16], [x + dir * 10, 220, 12], [x + dir * 12, 238, 11]], limbColor, { openTop: false, line: 1.3 });
     pen.detail(() => {
-      pen.clip(leg, () => { for (let i = 0; i < 22; i++) pen.outline(pen.ellipse(x + dir * 6 + pen.jit(18), 200 + pen.range(0, 40), 3.4, 2.6, 0, 7), 0.7, dark(limbColor, 0.6), 0.6); });
+      if (painted) pen.clip(leg, () => pen.ink(pen.curve([[x - 4, 200], [x + dir * 8, 220], [x + dir * 10, 240]]), 4, accent, 0.95));
+      else pen.clip(leg, () => { for (let i = 0; i < 22; i++) pen.outline(pen.ellipse(x + dir * 6 + pen.jit(18), 200 + pen.range(0, 40), 3.4, 2.6, 0, 7), 0.7, dark(limbColor, 0.6), 0.6); });
       for (const d of [-9, -3, 3, 9]) pen.ink([[x + dir * 12 + d, 236], [x + dir * 12 + d - 2, 241], [x + dir * 12 + d - 4, 245]], 2.4, INK, 0.9);
     });
   }
@@ -398,7 +404,8 @@ function butterfly(pen: Pen, r: FaunaRecord): void {
   const luna = /luna/.test(t);
   const tiger = /swallowtail/.test(t);
   const cloak = /cloak/.test(t);
-  const monarch = /monarch/.test(t);
+  const viceroy = /viceroy/.test(t);
+  const monarch = viceroy || /monarch/.test(t);
   const frit = /fritillary/.test(t);
   const copper = /copper/.test(t);
   const arctic = /arctic/.test(t);
@@ -492,6 +499,8 @@ function butterfly(pen: Pen, r: FaunaRecord): void {
           pen.dot(cx + s * p[0], p[1], 1.6, '#f4eee0', 1);
           pen.dot(cx + s * (p[0] - 5), p[1] + 1, 1.3, '#f4eee0', 1);
         }
+        // The line across the hindwing that no monarch has.
+        if (viceroy && !isFore) pen.ink(pen.curve(mirror([[66, 144], [78, 166], [78, 190], [60, 208], [34, 210]], cx, s)), 4, accent, 1, false);
         if (luna) {
           const [ex, ey]: Pt = isFore ? [92, 98] : [56, 180];
           pen.fill(pen.ellipse(cx + s * ex, ey, 7, 5.4, s * -0.4), '#e8d27a', 1);
@@ -977,7 +986,7 @@ export function smallPlan(r: FaunaRecord): SmallPlan {
   if (/mayfly/.test(t)) return 'mayfly';
   if (/larva|midge|worm|caterpillar|leech/.test(t)) return 'larva';
   if (/dragonfly|damsel|jewelwing|darner|clubtail|skimmer|bluet|meadowhawk/.test(t)) return 'dragonfly';
-  if (/butterfly|moth|swallowtail|fritillary|cloak|copper|arctic|admiral|monarch|azure|skipper/.test(t)) return 'butterfly';
+  if (/butterfly|moth|swallowtail|fritillary|cloak|copper|arctic|admiral|monarch|viceroy|azure|skipper/.test(t)) return 'butterfly';
   if (/\bbee\b|bumble|wasp|hornet/.test(t)) return 'bee';
   if (/strider/.test(t)) return 'strider';
   if (/shrimp|crayfish|scud|amphipod/.test(t)) return 'shrimp';

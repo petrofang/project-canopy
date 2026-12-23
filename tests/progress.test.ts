@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import evidenceData from '../src/data/evidence.json';
-import { CRAFTS, AWAITING, STEP_COUNT } from '../src/nature/Crafts';
+import { CRAFTS, STEP_COUNT } from '../src/nature/Crafts';
 import { Expedition, type ExpeditionEvent } from '../src/nature/Expedition';
 import { TRIPS_FOR_BOOK, assemble } from '../src/nature/FieldBook';
 import { planEvidence } from '../src/nature/EvidencePlan';
@@ -10,7 +10,7 @@ import { createValley } from '../src/nature/StreamLine';
 import { suggest, type Now } from '../src/nature/Suggest';
 import { TRIPS, suits } from '../src/nature/Trips';
 import type { Act } from '../src/nature/Survey';
-import type { HabitatId, Means, Observation } from '../src/nature/types';
+import type { HabitatId, Means, Observation, WeatherNow } from '../src/nature/types';
 import { dayOfSeason, seasonOf } from '../src/sim/Seasons';
 
 const { land } = createValley();
@@ -31,6 +31,7 @@ class Walker {
   at: PlaceId = 'reach';
   x = 0;
   z = 0;
+  sky: WeatherNow['sky'] = 'fair';
   private readonly rings = new Set<string>();
 
   constructor() {
@@ -56,7 +57,7 @@ class Walker {
 
   stand(seconds = 28): void {
     const here = this.moment();
-    for (let i = 0; i < seconds; i++) this.e.pass(1, here);
+    for (let i = 0; i < seconds; i++) this.e.pass(1, here, false, this.sky);
   }
 
   /** Everything that could be looked at near here at this hour. */
@@ -108,6 +109,8 @@ class Walker {
           }
         } else if (task.act === 'ruler' || task.act === 'height') {
           for (const q of pieces) this.use(task.act, 8, q, q.id);
+        } else if (task.act === 'camera') {
+          this.e.observe({ ...this.moment(p.x, p.z), kind: 'fauna', id: task.ids![0], means: 'camera', state: 'walking' });
         } else if (task.act === 'listen') this.stand();
         else {
           // Try spots in and just outside the place, as somebody walking about with the tool would.
@@ -233,6 +236,9 @@ describe('a whole game, walked through', () => {
       if (!assemble(w.e).wants.length) mark('book');
     }
     // Lessons of finding the way come from walking, not from the logbook.
+    // So do prints in the mud, and weather.
+    if (w.day % 5 === 2) for (const id of ['red_fox', 'moose', 'white_tailed_deer', 'fisher', 'bobcat', 'snowshoe_hare', 'american_mink'].slice(0, 1 + w.day / 5)) w.e.observe({ ...w.moment(), kind: 'fauna', id, state: 'tracks', means: 'sign' });
+    w.sky = (['fair', 'rain', 'overcast', 'fog', 'clear'] as const)[w.day % 5];
     if (w.day === 6) for (const l of ['handrail', 'pacing', 'noon_sun', 'polaris']) w.e.learn(`lesson:${l}`);
     if (w.e.solvedCount === w.e.cases.cases.length && w.e.trips.done.size === TRIPS.length && w.e.crafts.stepsEarned === STEP_COUNT) break;
   }
@@ -316,10 +322,6 @@ describe('field crafts', () => {
       expect(f.bookDay).toBeNull();
     }
     expect(f.trips.got('dawn_count', 'stops')).toEqual(['0,0']);
-  });
-
-  it('says which abilities wait for which system', () => {
-    for (const a of AWAITING) expect(CRAFTS.flatMap((c) => c.steps.map((s) => s.id))).not.toContain(a.ability);
   });
 });
 

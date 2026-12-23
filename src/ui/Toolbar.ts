@@ -146,7 +146,7 @@ export class Toolbar {
   sync(): void {
     const { carried } = this;
     if (this.current && !carried.includes(this.current)) this.select(null);
-    this.render();
+    if (carried.join() !== this.shown) this.render();
   }
 
   /** A tool has just been earned: it slides into the bar, and stays lit for a while. */

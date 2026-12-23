@@ -2,7 +2,7 @@ import { mixRgb, ramp, rgb, shade, type Paint, type SheetPaint, type Station } f
 import { bird, foldPaint, girth, INK, openTop, openUnder, plain, type BirdMotion, type BirdSpec } from './birdKit';
 import type { AnimalModel } from './Rig';
 
-const SONG: Station[] = [
+export const SONG: Station[] = [
   [-0.27, 0.202, -0.25, 0.164, 0.022],
   [-0.17, 0.282, -0.15, 0.126, 0.07],
   [-0.06, 0.37, -0.005, 0.096, 0.108],
@@ -14,7 +14,7 @@ const SONG: Station[] = [
   [0.292, 0.482, 0.297, 0.431, 0.022],
 ];
 
-const THRUSH: Station[] = [
+export const THRUSH: Station[] = [
   [-0.225, 0.208, -0.205, 0.17, 0.022],
   [-0.145, 0.298, -0.12, 0.148, 0.063],
   [-0.055, 0.388, 0.005, 0.128, 0.098],
@@ -29,7 +29,7 @@ const THRUSH: Station[] = [
 const WHITE = rgb(0xe2dfd6);
 const BAR_ROWS = [0, 0.1, 0.2, 0.27, 0.34, 0.41, 0.6, 0.85, 1] as const;
 
-interface SongOpts {
+export interface SongOpts {
   st?: readonly Station[];
   back: number;
   belly: number;
@@ -61,7 +61,7 @@ interface SongOpts {
   pitch?: number;
 }
 
-function song(o: SongOpts): BirdSpec {
+export function song(o: SongOpts): BirdSpec {
   const st = o.st ?? SONG;
   const isThrush = st === THRUSH;
   const back = rgb(o.back);
@@ -108,7 +108,7 @@ function song(o: SongOpts): BirdSpec {
   };
 }
 
-const motion = (extra: Partial<BirdMotion> = {}): BirdMotion => ({ pitch: 40, hz: 13, amp: 0.95, glide: 0.25, hop: true, forage: [0.75, 0.35, 0.3], ...extra });
+export const motion = (extra: Partial<BirdMotion> = {}): BirdMotion => ({ pitch: 40, hz: 13, amp: 0.95, glide: 0.25, hop: true, forage: [0.75, 0.35, 0.3], ...extra });
 
 /** Forest thrushes: spotted breast, plain back, thin legs, large eye. */
 function thrush(back: number, tail: number, crown: number, spots: number, flank: number, extra: Partial<SongOpts> = {}): BirdSpec {

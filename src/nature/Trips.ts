@@ -240,7 +240,8 @@ export class TripBook {
     const out: TripEvent[] = [];
     this.today = o.day;
     for (const [trip, s, step] of [...this.open()]) {
-      if (step.kind !== 'record' || !suits(step, { ...o, place })) continue;
+      // An animal named today may have been seen before the trip was taken on.
+      if (step.kind !== 'record' || o.day < s.begun || !suits(step, { ...o, place })) continue;
       if (step.kinds && !step.kinds.includes(o.kind)) continue;
       if (step.not?.includes(o.id)) continue;
       if ((step.groups || step.ids) && !step.groups?.includes(group) && !step.ids?.includes(o.id)) continue;

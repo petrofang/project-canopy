@@ -13,13 +13,15 @@ import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
 import { Crafts, type Craft, type CraftStep } from './Crafts';
 import type { FieldTool } from './Field';
+import { fieldGuide } from './FieldMarks';
+import { Sightings, type Answer, type FieldGuide } from './Identify';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, dayPartOf, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
 import { SurveyBook, findingId, isFinding, withSurveys, type Measure, type SurveyEvent, type SurveyTask } from './Survey';
-import { isLive, startingTools } from './Toolkit';
+import { isTool, startingTools } from './Toolkit';
 import { CLOSING_PAGES, TripBook, type Trip, type TripContext, type TripEvent } from './Trips';
 import type { GameMode } from '../sim/Types';
-import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord } from './types';
+import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord, WeatherNow } from './types';
 
 export const FAUNA_RECORDS = faunaData.fauna as unknown as FaunaRecord[];
 export const FLORA_RECORDS = floraData.flora as unknown as FloraRecord[];
@@ -85,6 +87,9 @@ export class Expedition {
   /** In the order they were earned, which is their order on the toolbar. */
   readonly tools = new Set<FieldTool>(startingTools());
   readonly surveys: SurveyBook;
+  /** What each animal looks like, and the ones seen but not yet named. */
+  readonly guide: FieldGuide;
+  readonly sightings: Sightings;
   /** Places marked on the compass and map. */
   readonly revealed = new Set<PlaceId>(FIRST_PLACES);
   readonly visited = new Set<PlaceId>();
@@ -98,6 +103,8 @@ export class Expedition {
   private readonly told = new Set<string>();
   private readonly teased = new Set<string>();
   private mode: GameMode = 'naturalist';
+  /** The sky the player is out under. */
+  private weather: WeatherNow['sky'] | null = null;
   private rankTitle = placesData.ranks[0].title;
 
   constructor(land: Land) {
@@ -129,6 +136,8 @@ export class Expedition {
     });
     const { logbook, cases, visited, trips } = this;
     this.crafts = new Crafts({ logbook, cases, visited, get trips() { return trips.done; } });
+    this.guide = fieldGuide(this.logbook.entries.flatMap((e) => (e.subject.kind === 'fauna' ? [e.subject.record] : [])));
+    this.sightings = new Sightings(this.guide);
   }
 
   /** Cases the player may know about, in story order. */
@@ -148,7 +157,7 @@ export class Expedition {
 
   /** Tools a case needs that the player does not carry. */
   lacking(c: StoryCase): FieldTool[] {
-    return (c.requires?.tools ?? []).filter((t) => isLive(t) && !this.tools.has(t));
+    return (c.requires?.tools ?? []).filter((t) => !this.tools.has(t));
   }
 
   /** Unsolved cases, known or not, in which a tool is of use. */
@@ -179,16 +188,10 @@ export class Expedition {
     return this.cases.cases.filter((c) => this.cases.state(c.id).solved).length;
   }
 
-  /** A page as found: the part about a tool is only there if the tool is. */
-  private pageOf(c: StoryCase): string | undefined {
-    const { page, tool, toolPage } = c.reward;
-    return page && toolPage && tool && isLive(tool) ? page.replace(/ - M\.T\.$/, ` ${toolPage} - M.T.`) : page;
-  }
-
   /** Pages of Maren's found so far. */
   get pages(): Array<{ id: string; title: string; text: string }> {
     return [
-      ...this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: this.pageOf(c as StoryCase)! }] : [])),
+      ...this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: c.reward.page }] : [])),
       ...this.trips.records().map(({ trip }) => ({ id: trip.id, title: trip.title, text: trip.after })),
       ...(this.bookDay === null ? [] : CLOSING_PAGES),
     ];
@@ -213,7 +216,8 @@ export class Expedition {
   }
 
   /** Call about once a second with where the player is, so that standing still and listening can count. */
-  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false): void {
+  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false, weather?: WeatherNow['sky']): void {
+    this.weather = weather ?? null;
     const heard = this.surveys.pass(dt, o, this.tools);
     for (const e of heard) this.onEvent?.(e);
     if (heard.length) this.review();
@@ -246,14 +250,36 @@ export class Expedition {
   observe(o: Observation): RecordResult | null {
     const result = this.logbook.record(o);
     if (!result) return null;
+    if (result.entry.kind === 'fauna') this.sightings.settle(result.entry.id);
     if (!result.suppressed) this.onEvent?.({ type: 'recorded', result });
-    const { id, group } = result.entry;
-    if (dayPartOf(o.hour) === 'dusk') this.crafts.mark('dusk', String(o.day));
-    if (o.unaware && group === 'mammal') this.crafts.mark('unaware', id);
-    if (o.kind !== 'sky' && o.kind !== 'place') this.measure({ ...o, id, act: o.means === 'camera' ? 'camera' : 'look' });
-    this.tell(this.trips.note({ ...o, id }, group, this.land.placeAt(o.x, o.z)?.id ?? null));
+    this.weigh(o, result);
     this.review();
     return result;
+  }
+
+  /** Lets the crafts, surveys and field trips learn from something that has gone into the logbook. */
+  private weigh(o: Observation, { entry: { id, group } }: RecordResult): void {
+    if (dayPartOf(o.hour) === 'dusk') this.crafts.mark('dusk', String(o.day));
+    if (o.unaware && group === 'mammal') this.crafts.mark('unaware', id);
+    if (o.means === 'sign') this.crafts.mark('track', id);
+    if (this.weather && o.means !== 'camera') this.crafts.mark('weather', this.weather === 'fair' ? 'clear' : this.weather);
+    if (o.kind !== 'sky' && o.kind !== 'place') this.measure({ ...o, id, act: o.means === 'camera' ? 'camera' : 'look' });
+    this.tell(this.trips.note({ ...o, id }, group, this.land.placeAt(o.x, o.z)?.id ?? null));
+  }
+
+  /** Names an animal seen earlier, or with null leaves it open. The right name puts every sighting of it on record. */
+  identify(id: string, guess: string | null): Answer {
+    const answer = this.sightings.answer(id, guess);
+    const [first, ...rest] = answer.record;
+    if (!first) return answer;
+    // One find is news; the other places it was met go in quietly, and cases see them all.
+    const result = this.logbook.record(first);
+    for (const o of rest) this.logbook.record(o);
+    if (result) this.onEvent?.({ type: 'recorded', result });
+    // What was watched before it had a name counts now that it has one.
+    if (result) for (const o of answer.record) this.weigh(o, result);
+    this.review();
+    return answer;
   }
 
   /** Marks arrival at a place. Call as often as convenient; it only acts once per visit worth noting. */
@@ -275,8 +301,8 @@ export class Expedition {
     const c = this.cases.get(caseId) as StoryCase | undefined;
     if (verdict.outcome !== 'solved' || before || !c) return verdict;
     this.onEvent?.({ type: 'case_solved', case: c, verdict });
-    const { tool, reveals } = c.reward;
-    if (tool && isLive(tool) && !this.tools.has(tool)) {
+    const { tool, reveals, page } = c.reward;
+    if (tool && isTool(tool) && !this.tools.has(tool)) {
       this.tools.add(tool);
       this.onEvent?.({ type: 'tool', tool });
     }
@@ -285,7 +311,6 @@ export class Expedition {
       this.revealed.add(id);
       this.onEvent?.({ type: 'place_revealed', place: id, name: this.land.place(id).name });
     }
-    const page = this.pageOf(c);
     if (page) this.onEvent?.({ type: 'page', case: c, text: page });
     this.review();
     return verdict;
@@ -343,6 +368,7 @@ export class Expedition {
     return JSON.stringify({
       version: SAVE_VERSION,
       logbook: this.logbook.serialize(),
+      sightings: this.sightings.serialize(),
       cases: this.cases.serialize(),
       tools: [...this.tools],
       surveys: this.surveys.serialize(),
@@ -360,13 +386,14 @@ export class Expedition {
    */
   load(saved: string | null | undefined, mode: GameMode = this.mode): void {
     this.mode = mode;
-    let raw: { version?: unknown; surveys?: unknown; logbook?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
+    let raw: { version?: unknown; surveys?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
       // Unreadable: start fresh.
     }
     this.logbook.load(raw.logbook ?? '{"version":1,"entries":{}}');
+    this.sightings.load(raw.sightings);
     this.cases.load(raw.cases ?? '{"version":1,"cases":{}}');
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
     const known = (id: string): id is PlaceId => this.land.places.some((p) => p.id === id);
@@ -374,7 +401,7 @@ export class Expedition {
     const old = saved && raw.logbook && !(Number(raw.version) >= 2);
     // Nothing ever earned is taken away: not by the save's age, nor by a case that now rewards something else.
     const earned = (this.cases.cases as StoryCase[]).flatMap((c) => (this.cases.state(c.id).solved && c.reward.tool ? [c.reward.tool] : []));
-    for (const t of [...ids(raw.tools), ...startingTools(mode), ...(old ? ONCE_FREE : []), ...earned]) if (isLive(t)) this.tools.add(t);
+    for (const t of [...ids(raw.tools), ...startingTools(mode), ...(old ? ONCE_FREE : []), ...earned]) if (isTool(t)) this.tools.add(t);
     this.revealed.clear();
     for (const p of [...FIRST_PLACES, ...ids(raw.revealed)]) if (known(p)) this.revealed.add(p);
     this.visited.clear();

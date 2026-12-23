@@ -170,19 +170,19 @@
           ]
         },
         {
-          "id": "track_name", "title": "Whose foot", "awaits": "tracks",
-          "gives": "A print of an animal you know can be named at a glance, without kneeling.",
+          "id": "track_name", "title": "Whose foot",
+          "gives": "Prints and other sign of animals you have tracked before can be named at a glance, without kneeling.",
           "how": "Count the toes, look for claws, then look at the pattern of the whole trail. How an animal moves is often plainer than the shape of its foot.",
           "needs": [
-            { "kind": "mark", "id": "track", "n": 4, "text": "Name the maker of four kinds of track." }
+            { "kind": "mark", "id": "track", "n": 4, "text": "Work out the makers of four different tracks or other signs." }
           ]
         },
         {
-          "id": "track_age", "title": "How long ago", "awaits": "tracks",
-          "gives": "You can tell a fresh print from an old one.",
+          "id": "track_age", "title": "How long ago",
+          "gives": "You can tell at a glance how old a print is, and whether its maker may still be close.",
           "how": "Edges crumble, dew settles, leaves blow in, and snow goes grainy. Trackers learn it by making a print of their own and coming back to look at it.",
           "needs": [
-            { "kind": "mark", "id": "track", "n": 6, "text": "Name the maker of six kinds of track." },
+            { "kind": "mark", "id": "track", "n": 6, "text": "Work out the makers of six different tracks or other signs." },
             { "kind": "trip", "ids": ["snow_line"], "n": 1, "text": "Walk the snow line." }
           ]
         }
@@ -266,11 +266,11 @@
           ]
         },
         {
-          "id": "weather_tomorrow", "title": "Tomorrow in the clouds", "awaits": "weather",
+          "id": "weather_tomorrow", "title": "Tomorrow in the clouds",
           "gives": "Look at the open sky and you have a fair idea of what the next day will bring.",
           "how": "High thin cloud that thickens from the west, a wind that backs into the south and a falling glass mean rain within a day or so. Wind going round to the northwest means it is over.",
           "needs": [
-            { "kind": "mark", "id": "weather", "n": 4, "text": "Be out and writing things down in four kinds of weather." }
+            { "kind": "mark", "id": "weather", "n": 4, "text": "Be out and writing things down in four kinds of weather: clear, clouded over, fog, rain, thunder, snow or ice." }
           ]
         }
       ]

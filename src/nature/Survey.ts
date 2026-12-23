@@ -8,7 +8,6 @@ import type { FieldTool } from './Field';
 import { turn } from './Bearing';
 import { quarter } from './Insight';
 import type { Land, PlaceId } from './Land';
-import { isLive } from './Toolkit';
 import { suits } from './Trips';
 import type { HabitatId, Means, Observation } from './types';
 import type { Season } from '../sim/Types';
@@ -85,22 +84,21 @@ const STILL = 2.5;
 
 /**
  * Makes the surveys part of the cases: measurements join the clues and bear on the ideas, and `key` tasks must be
- * done before an answer is offered. Tasks whose tool does not exist yet are left out.
+ * done before an answer is offered.
  */
 export function withSurveys<T extends SurveyCase>(cases: readonly T[]): T[] {
   return cases.map((c) => {
     if (!c.survey) return c;
-    const survey = c.survey.filter((t) => !t.tool || isLive(t.tool));
+    const { survey } = c;
     const findings = survey.filter((t) => t.finding);
     const id = (t: SurveyTask) => findingId(c.id, t.id);
-    const key = (c.key ?? []).flatMap((k) => {
-      const t = survey.find((x) => x.id === k);
-      return !t ? [] : [t.act === 'core' ? 'core' : (t.clue ?? id(t))];
+    const key = (c.key ?? []).map((k) => {
+      const t = survey.find((x) => x.id === k)!;
+      return t.act === 'core' ? 'core' : (t.clue ?? id(t));
     });
     const keyed = findings.filter((t) => c.key?.includes(t.id)).length;
     return {
       ...c,
-      survey,
       key,
       clues: [...c.clues, ...findings.map(id)],
       enough: (c.enough ?? Math.ceil(c.clues.length * 0.6)) + keyed,

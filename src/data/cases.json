@@ -93,7 +93,7 @@
         { "id": "old", "text": "Ancient forest that was never cut.", "correct": false, "process": "old_growth", "contradictedBy": ["stone_wall_large", "wolf_tree", "pasture_juniper", "weeviled_pine", "barbed_wire_tree"], "feedback": "In old forest there are trees of every age and fallen giants at every stage of rot. Here there is one old tree and a crowd of the same generation." }
       ],
       "explanation": "By the 1830s these hills were cleared and crowded with sheep, more than a million of them in Vermont alone. In the 1840s wool prices collapsed, better land was opening out west, and over the next decades farms emptied. The forest walked back in, often juniper and pine first, with hardwoods beneath them. A great many of the woods you walk through here were once a view.",
-      "reward": { "reveals": ["beaver", "ridge"], "page": "I used to eat lunch under the big one. The old word for it is a wolf tree, because foresters thought it took more than its share. I think it is the only one who remembers the sheep. Bring your field glasses and sit with your back to the trunk. Stay still, let the birds forget you, and they will come back in about ten minutes. - M.T." },
+      "reward": { "tool": "camera", "reveals": ["beaver", "ridge"], "page": "I used to eat lunch under the big one. The old word for it is a wolf tree, because foresters thought it took more than its share. I think it is the only one who remembers the sheep. I strapped a camera to it the year my knees went, so that somebody would still be sitting there at night. The case is cracked and something has been at the strap, but it wakes when a warm animal walks by. Most of what it saw was grass. Hang it where they have a reason to walk, turn it away from the low sun, and then do the hard part, which is to leave. I had walked these woods half my life before I saw who else was using them. - M.T." },
       "requires": { "tools": ["borer"] },
       "tease": "One old giant and a crowd of young trees, all much of an age. What age? You would need to see inside one.",
       "survey": [
@@ -249,7 +249,7 @@
         { "id": "chains", "text": "Logging chains.", "correct": false, "contradictedBy": ["bear_claw_marks"], "feedback": "A chain would bite in one band, low down, not climb twelve metres." }
       ],
       "explanation": "A beech is a diary written by bears. Follow the freshest marks to the best nut trees, and leave those trees standing.",
-      "reward": { "tool": "camera", "reveals": ["beaver"], "page": "She was up there a full hour one October, dropping twigs on my hat. I have never felt so politely ignored. - M.T.", "toolPage": "There is a camera in the tin box with a strap on it. It is for when you cannot be there, which is most of the time. It has no better manners than you have, but it does not smell of sandwiches." },
+      "reward": { "reveals": ["beaver"], "page": "She was up there a full hour one October, dropping twigs on my hat. I have never felt so politely ignored. - M.T." },
       "requires": { "tools": ["tracks"] },
       "tease": "Rows of marks, all the way up. The span of them would tell you whose they are. You would need something to measure with.",
       "survey": [
@@ -277,14 +277,14 @@
       ],
       "explanation": "Trapping for fur, and then clearing for farms, had all but emptied Vermont of beavers by the middle of the 1800s. For generations the brooks ran without them: faster, straighter, emptier. Now they are back. Their ponds catch silt, hold water through dry summers and feed everything from herons to moose.",
       "reward": { "tool": "kit", "reveals": ["bog", "ravine"], "page": "The spring they came back I sat up three nights to see them. Half my neighbours wanted them gone. I told them they were looking at the best engineers in the county, working for bark. What they want is alder, and there is none left on the reach to want. The spade, the seedlings and the sack are in the shed. I got as far as buying them. - M.T." },
-      "requires": { "tools": ["tracks", "ear"] },
+      "requires": { "tools": ["tracks", "ear", "camera"] },
       "tease": "Dead trees in open water, and a dam still in repair. By day there is nobody about. You would need to measure the cuts, and to listen after dark.",
       "survey": [
         { "id": "dam", "clue": "beaver_dam", "text": "Walk the length of the dam." },
         { "id": "trees", "clue": "drowned_snags", "text": "Look at the dead trees, and at the line of the water." },
         { "id": "teeth", "act": "ruler", "tool": "tracks", "ids": ["beaver_stump"], "text": "Lay the measuring card against a cut stump.", "finding": { "name": "Grooves in pairs, all the way round", "means": "Two front teeth, side by side, and the animal walking round the tree. An axe leaves flat faces. Water leaves nothing." }, "for": ["beaver"], "against": ["flood", "disease", "millpond"] },
         { "id": "evening", "act": "listen", "tool": "ear", "seconds": 15, "hours": [17.5, 5], "text": "Stand by the pond at dusk or later with the listening horn.", "finding": { "name": "Somebody at work after dark", "means": "The dam is not a ruin. It is being kept up, by somebody who works nights." }, "for": ["beaver"], "against": ["flood", "millpond"] },
-        { "id": "night", "act": "camera", "tool": "camera", "text": "Leave the camera watching the dam overnight.", "finding": { "name": "A photograph from the dam", "means": "You do not have to be here to see who is." }, "for": ["beaver"], "against": ["flood", "millpond"] }
+        { "id": "night", "act": "camera", "tool": "camera", "ids": ["american_beaver"], "text": "Leave the camera watching the dam overnight, until it has caught whoever mends it.", "finding": { "name": "A photograph of the builder", "means": "Alive, at work, and living here now. You did not have to be there to see it." }, "for": ["beaver"], "against": ["flood", "millpond"] }
       ],
       "key": ["teeth", "evening", "night"],
       "surveySources": ["https://en.wikipedia.org/wiki/North_American_beaver"]
@@ -394,9 +394,9 @@
         { "id": "browse", "clue": "moose_browse", "text": "Find what the moose have been doing." },
         { "id": "heights", "act": "height", "tool": "tape", "ids": ["ice_storm_crown", "snapped_trunk"], "n": 3, "text": "Stand back and measure how high three trunks are broken.", "finding": { "name": "Broken between {min} and {max} m up", "means": "No animal reaches that high, and wind strong enough to break them would have laid them all one way." }, "for": ["ice"], "against": ["moose", "hurricane"] },
         { "id": "core", "act": "core", "tool": "borer", "text": "Core a survivor and find the year its growth changed." },
-        { "id": "reach", "act": "camera", "tool": "camera", "text": "Leave the camera on the browsed saplings and see how high a moose can reach.", "finding": { "name": "A photograph of who was browsing", "means": "Now you know how high it can reach, and it is nowhere near the breaks." }, "for": ["ice"], "against": ["moose"] }
+        { "id": "reach", "act": "camera", "tool": "camera", "ids": ["moose"], "text": "Leave the camera on the browsed saplings, for as long as it takes to see how high a moose can reach.", "finding": { "name": "A photograph of who was browsing", "means": "Now you know how high it can reach, and it is nowhere near the breaks." }, "for": ["ice"], "against": ["moose"] }
       ],
-      "key": ["heights", "core", "reach"]
+      "key": ["heights", "core"]
     },
     {
       "id": "leaning_trees",
