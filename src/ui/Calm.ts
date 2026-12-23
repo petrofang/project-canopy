@@ -29,7 +29,7 @@ export class Calm {
     this.root = root;
     this.scene = scene;
     const tools = (e: KeyboardEvent) => {
-      if (e.code.startsWith('Digit') || e.code === 'KeyQ' || e.code === 'KeyE' || e.code === 'KeyL') this.reach();
+      if (e.code.startsWith('Digit') || e.code === 'KeyQ' || e.code.startsWith('Bracket') || e.code === 'KeyE' || e.code === 'KeyL') this.reach();
     };
     window.addEventListener('keydown', tools);
     document.addEventListener('wheel', () => this.reach(), { passive: true });

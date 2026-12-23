@@ -27,7 +27,7 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | Click | Capture the mouse / resume |
 | `W A S D`, `Shift`, `C` | Walk, stride, crouch (you wade slowly through the stream) |
 | `1`–`9`, `0` | The tools you carry, in the order you earned them. You begin with empty hands, field glasses and a kick-net; each place you work out gives you what the next one needs |
-| Mouse wheel / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
+| Scroll or `[` `]` / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
 | `E` / left click | Use the tool in your hands |
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `Enter` | Put a message away, or open the question in hand again |
