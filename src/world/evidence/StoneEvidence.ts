@@ -139,7 +139,7 @@ const talus_slope: Builder = (s) => {
     const side = (u * 2 - 1) * W;
     const back = (v * 2 - 1) * D;
     const [x, z] = at(side, back);
-    return { p: s.on(x, z, Math.max(-0.05, pile(side, back) - 0.42)), paint: { color: tint('#4a463e'), aux: [0.1, 1, 1, 0.3] } };
+    return { p: s.on(x, z, v === 1 ? -0.1 : Math.max(-0.05, pile(side, back) - 0.42)), paint: { color: tint('#5c564a'), aux: [0.45, 1 - smooth(0.85, 1, Math.max(Math.abs(u * 2 - 1), 1 - v)), 0.55, 0.2] } };
   });
   const place = (side: number, back: number, L: number, sit: number) => {
     const [x, z] = at(side, back);

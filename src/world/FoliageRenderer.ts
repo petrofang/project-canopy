@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { instanceColor, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
+import { instanceColor, normalViewGeometry, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLORA, GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { FloraForm, Season, Tile } from '../sim/Types';
@@ -8,6 +8,7 @@ import type { FloraForm, Season, Tile } from '../sim/Types';
 const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
 import type { HabitatId, Observable } from '../nature/types';
 import { snowLineUniform } from './GroundMaterial';
+import { MatteMaterial } from './MatteMaterial';
 import { TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from './ViewDetail';
 
@@ -35,8 +36,8 @@ export const windStrength = uniform(1);
  * Smooth-shaded vertex-coloured material whose vertices sway on the GPU.
  * Sway grows with height², so stems stay planted while tips move.
  */
-export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, side });
+export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide, mat = new THREE.MeshStandardNodeMaterial()): THREE.MeshStandardNodeMaterial {
+  mat.setValues({ vertexColors: true, roughness: 0.85, side });
   // Height above the plant's own base. positionLocal is already instance-transformed (world
   // elevation), which made trees on high ridges whip tens of metres.
   const h = positionGeometry.y.max(0);
@@ -402,7 +403,10 @@ export class FoliageRenderer {
       const meshes = this.herbMeshes([model.near.base, model.near.bloom], [model.far.base, model.far.bloom], mat, capacity, model.castShadow);
       this.batches.set(sp.id, { model, meshes, colonies: new Map() });
     }
-    this.grass = makeInstanced(grassTuftGeometry(), windMaterial(0.35), MAX_GRASS);
+    // Blades are lit as the turf they stand in, from both sides alike: a turned-over normal would leave them black.
+    const blades = windMaterial(0.35, THREE.DoubleSide, new MatteMaterial());
+    blades.normalNode = normalViewGeometry;
+    this.grass = makeInstanced(grassTuftGeometry(), blades, MAX_GRASS);
     this.grass.receiveShadow = true;
     this.group.add(this.grass);
     this.knotweed = this.herbMeshes([knotweedGeometry()], [knotweedGeometry(true)], windMaterial(0.04), MAX_KNOTWEED, true);

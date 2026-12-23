@@ -15,7 +15,7 @@ class MatteLightingModel extends THREE.PhongLightingModel {
     let sum = diffuseColor.rgb.mul(light).mul(sunNode as never).mul(1 / Math.PI);
     if (glossNode) {
       const half = positionViewDirection.add(lightDirection as never).normalize();
-      sum = sum.add(light.mul(normalView.dot(half).clamp().pow(60)).mul(glossNode as never).mul(0.35));
+      sum = sum.add(light.mul(normalView.dot(half).clamp().pow(60)).mul(glossNode as never).mul(0.12));
     }
     (reflectedLight.directDiffuse as unknown as Adds).addAssign(sum);
   }
@@ -26,8 +26,8 @@ class MatteLightingModel extends THREE.PhongLightingModel {
     let sum = diffuseColor.rgb.mul(irradiance).mul(skyNode as never).mul(ambientOcclusion).mul(1 / Math.PI);
     if (glossNode) {
       // Water lying on the ground mirrors the sky at a low angle.
-      const grazing = float(1).sub(normalView.dot(positionViewDirection).clamp()).pow(4);
-      sum = sum.add(vec3(irradiance).mul(grazing).mul(glossNode as never).mul(0.3));
+      const grazing = float(1).sub(normalView.dot(positionViewDirection).clamp()).pow(5);
+      sum = sum.add(vec3(irradiance).mul(grazing).mul(glossNode as never).mul(0.12));
     }
     reflectedLight.indirectDiffuse.addAssign(sum);
   }

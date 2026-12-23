@@ -25,12 +25,15 @@ export const COVER_TINT: Record<Season, [number, number, number]> = {
 };
 
 type Tints = Partial<Record<GroundId, [number, number, number]>>;
+/** Daylight brings out more red in these than real ones show. */
+const DUFF: [number, number, number] = [0.84, 0.93, 1];
+const SOIL: [number, number, number] = [0.88, 0.96, 1.02];
 /** How each cover turns with the year. Fresh leaves lie bright in autumn and are matted grey-brown by spring. */
 const SEASON_TINT: Record<Season, Tints> = {
-  spring: { hardwood_litter: [0.8, 0.8, 0.84], meadow_turf: [0.98, 1.16, 0.8], alpine_turf: [0.95, 0.95, 0.85], feather_moss: [0.95, 1.12, 0.85], sphagnum: [0.95, 1.1, 0.85] },
-  summer: { hardwood_litter: [0.86, 0.83, 0.8], meadow_turf: [1, 1.1, 0.8], alpine_turf: [0.92, 1, 0.8], feather_moss: [0.95, 1.05, 0.9] },
-  autumn: { hardwood_litter: [1.32, 1.02, 0.72], needle_duff: [1.12, 1.02, 0.86], meadow_turf: [1.5, 1.14, 0.86], alpine_turf: [1.45, 0.98, 0.68], sphagnum: [1.25, 0.86, 0.8] },
-  winter: { hardwood_litter: [0.95, 0.88, 0.82], meadow_turf: [1.75, 1.3, 1.1], alpine_turf: [1.3, 1.08, 0.92], sphagnum: [1.1, 0.85, 0.8] },
+  spring: { hardwood_litter: [0.78, 0.8, 0.86], needle_duff: DUFF, farm_soil: SOIL, meadow_turf: [1.1, 1.36, 0.84], alpine_turf: [0.95, 0.95, 0.85], feather_moss: [0.86, 1.14, 0.85], sphagnum: [0.95, 1.1, 0.85] },
+  summer: { hardwood_litter: [0.8, 0.82, 0.84], needle_duff: DUFF, farm_soil: SOIL, meadow_turf: [1.16, 1.3, 0.86], alpine_turf: [0.92, 1, 0.8], feather_moss: [0.82, 1.06, 0.88] },
+  autumn: { hardwood_litter: [1.32, 1.02, 0.72], needle_duff: [1.02, 0.96, 0.9], farm_soil: SOIL, feather_moss: [0.86, 1.04, 0.88], meadow_turf: [1.5, 1.14, 0.86], alpine_turf: [1.45, 0.98, 0.68], sphagnum: [1.25, 0.86, 0.8] },
+  winter: { hardwood_litter: [0.88, 0.86, 0.85], needle_duff: DUFF, farm_soil: SOIL, feather_moss: [0.86, 1, 0.88], meadow_turf: [1.75, 1.3, 1.1], alpine_turf: [1.3, 1.08, 0.92], sphagnum: [1.1, 0.85, 0.8] },
 };
 const tintNow = GROUND_IDS.map(() => new THREE.Vector3(1, 1, 1));
 
@@ -191,10 +194,10 @@ export function blendGround({ weights, position = positionWorld.xz as Vec2Node, 
 const attr4 = (name: string) => attribute(name, 'vec4');
 
 /** Light on ground under trees: how much sky and scattered light reaches it, and how much sun once shadows are no longer drawn. */
-function canopyLight(shade: THREE.Node<'vec4'>): { sky: FloatNode; sun: FloatNode } {
+function canopyLight(shade: THREE.Node<'vec4'>): { sky: FloatNode; sun: FloatNode; beyond: FloatNode } {
   const roof = clamp(shade.x.add(shade.y.mul(leafShade)), 0, 1).toVar();
-  const beyond = smoothstep(34, 54, positionView.z.negate());
-  return { sky: mix(float(1.35), float(2.7), roof), sun: roof.mul(beyond).mul(-0.74).add(1) };
+  const beyond = smoothstep(30, 54, positionView.z.negate()).toVar();
+  return { sky: mix(float(1.35), float(2.7), roof), sun: roof.mul(beyond).mul(-0.74).add(1), beyond };
 }
 
 /** Coarse dither that lets one surface dissolve into another without blending. */
@@ -223,13 +226,13 @@ export function groundMaterial(frayed = false): MatteMaterial {
     return [id, id === 'farm_soil' ? w.mul(kept).add(wear.mul(snow.oneMinus()).mul(1.3)) : w.mul(kept)];
   })) as Partial<Record<GroundId, FloatNode>>;
   weights.snow = snow.mul(1.25) as FloatNode;
-  // On walls and banks the height above the ground stands in for the missing distance, or the cover would smear.
-  const position = frayed ? positionWorld.xz.add(vec2(shade.w.mul(2), shade.w.mul(1.2))) : positionWorld.xz;
-  const nodes = blendGround({ weights, position: position as Vec2Node });
+  const nodes = blendGround({ weights });
   const soak = clamp(tint.w.add(groundWetness.mul(0.75)), 0, 1).mul(snow.oneMinus());
-  mat.colorNode = nodes.color.mul(mix(tint.rgb.mul(2), vec3(1), snow)).mul(soak.mul(-0.45).add(1));
-  mat.normalNode = nodes.normal;
   const light = canopyLight(shade);
+  // Far off, seedlings and ferns too small to draw still hide much of the forest floor in summer.
+  const undergrowth = light.beyond.mul(shade.y.mul(leafShade).mul(0.8).add(shade.x.mul(0.4)).min(0.8)).mul(snow.oneMinus());
+  mat.colorNode = mix(nodes.color.mul(mix(tint.rgb.mul(2), vec3(1), snow)).mul(soak.mul(-0.45).add(1)), vec3(0.052, 0.068, 0.022), undergrowth);
+  mat.normalNode = nodes.normal;
   mat.skyNode = light.sky;
   mat.sunNode = light.sun;
   mat.glossNode = soak.mul(soak);
@@ -257,8 +260,8 @@ export class GroundAttributes {
     this.shade = new Uint8Array(count * 4);
   }
 
-  /** @param cover how much of a frayed piece is there, 0 – 1. @param rise metres it stands above the land */
-  write(i: number, p: GroundPoint, cover = 1, rise = 0): void {
+  /** @param cover how much of a frayed piece is there, 0 – 1 */
+  write(i: number, p: GroundPoint, cover = 1): void {
     const o = i * 4;
     const byte = (v: number) => Math.max(0, Math.min(255, v * 255 + 0.5));
     let top = 1;
@@ -269,7 +272,6 @@ export class GroundAttributes {
     this.shade[o] = byte(p.evergreen);
     this.shade[o + 1] = byte(p.deciduous);
     this.shade[o + 2] = byte(cover);
-    this.shade[o + 3] = byte(rise * 0.5);
   }
 
   read(i: number, out: GroundPoint): GroundPoint {

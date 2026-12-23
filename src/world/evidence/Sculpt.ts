@@ -656,7 +656,7 @@ export class Sculpt {
     const plain = luminance(tint('#7b6a55'));
     const paint = () => {
       for (let i = 0; i < l.pos.length / 3; i++) {
-        const [x, y, z] = [l.pos[i * 3], l.pos[i * 3 + 1], l.pos[i * 3 + 2]];
+        const [x, z] = [l.pos[i * 3], l.pos[i * 3 + 2]];
         const [moss, there, bare, wet] = l.aux.slice(i * 4, i * 4 + 4);
         cover(x, z, p);
         const known = smooth(0, 0.6, there);
@@ -667,7 +667,7 @@ export class Sculpt {
         p.wet = Math.max(p.wet, wet * known);
         const shade = lerp(1, Math.min(1.2, Math.max(0.35, luminance([l.col[i * 3], l.col[i * 3 + 1], l.col[i * 3 + 2]]) / plain)), known);
         for (let k = 0; k < 3; k++) p.tint[k] *= shade;
-        ground.write(i, p, there, Math.max(0, y - this.ground(x, z)));
+        ground.write(i, p, there);
       }
     };
     paint();

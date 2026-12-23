@@ -140,6 +140,11 @@ export class Landscape {
   private buildRocks(): void {
     const land = this.terrain.land;
     const meshes = [0, 1, 2].map((k) => makeInstanced(boulderGeometry(k * 4.7), boulderMaterial(), ROCKS));
+    const stones = meshes.map((mesh) => {
+      const stone = new THREE.InstancedBufferAttribute(new Float32Array(ROCKS * 2), 2);
+      mesh.geometry.setAttribute('stone', stone);
+      return stone;
+    });
     const counts = [0, 0, 0];
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -165,9 +170,7 @@ export class Landscape {
       m.compose(new THREE.Vector3(wx, land.height(wx, wz) - s * 0.35, wz), q, new THREE.Vector3(s, s, s));
       meshes[k].setMatrixAt(counts[k], m);
       this.litter.push({ x: wx, z: wz, radius: s * 0.8 });
-      // Red carries the stone's own shade, blue how mossy it is.
-      c.setRGB(0.78 + rnd(i + 6) * 0.36, 1, (MOSSY[habitat] ?? 0.45) * (0.6 + rnd(i + 7) * 0.5));
-      meshes[k].setColorAt(counts[k]++, c);
+      stones[k].setXY(counts[k]++, 0.78 + rnd(i + 6) * 0.36, (MOSSY[habitat] ?? 0.45) * (0.6 + rnd(i + 7) * 0.5));
     }
     meshes.forEach((mesh, k) => {
       mesh.count = counts[k];
@@ -205,7 +208,7 @@ export class Landscape {
         span.setXYZW(i, bark ? barkUv(bark, r, 1, 1)[0] : 1, l.length, 2 * Math.PI * r, damp * (0.35 + 0.75 * l.decay));
         // Wood goes from silver to the red-brown of rot.
         if (bark) logs.setColorAt(i, c.setScalar(0.95 - l.decay * 0.35));
-        else logs.setColorAt(i, c.setHSL(0.075, 0.12 + l.decay * 0.3, 0.27 - l.decay * 0.12));
+        else logs.setColorAt(i, c.setHSL(0.075, 0.1 + l.decay * 0.28, 0.56 - l.decay * 0.2));
         for (let t = 0.1; t < 1; t += 0.2) this.litter.push({ x: l.x + Math.cos(l.angle) * l.length * t, z: l.z + Math.sin(l.angle) * l.length * t, radius: 0.6 });
       });
       logs.count = list.length;

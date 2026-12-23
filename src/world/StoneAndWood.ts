@@ -1,7 +1,7 @@
 /** Stone and dead wood: boulders, logs and snags, wearing the same granite, bark and moss as everything around them. */
 import * as THREE from 'three/webgpu';
 import {
-  Fn, If, attribute, cameraViewMatrix, dFdx, dFdy, float, instanceColor, int, mix, normalGeometry, normalWorldGeometry, normalize, positionView, positionWorld, select,
+  Fn, If, attribute, cameraViewMatrix, dFdx, dFdy, float, int, mix, normalGeometry, normalWorldGeometry, normalize, positionView, positionWorld, select,
   smoothstep, texture, uniformArray, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { snowMask } from './GroundMaterial';
@@ -41,7 +41,10 @@ export function mossOver(under: Vec3Node, amount: FloatNode, metres: Vec2Node, p
 
 let stone: MatteMaterial | null = null;
 
-/** Lichened granite for loose boulders, mapped straight from the world so it needs no coordinates of its own. */
+/**
+ * Lichened granite for loose boulders, mapped straight from the world so it needs no coordinates of its own. The
+ * geometry's `stone` holds each boulder's shade and how mossy it is. (Instance colours multiply in by themselves.)
+ */
 export function boulderMaterial(): MatteMaterial {
   if (stone) return stone;
   stone = new MatteMaterial();
@@ -61,8 +64,9 @@ export function boulderMaterial(): MatteMaterial {
   const lod = px.add(scale.log2()).add(10).toVar();
   const skin = texture(textures().ground.albedo, at.mul(scale)).depth(layers.element(which) as never).level(lod).rgb;
   const damp = smoothstep(-0.5, 0.35, n.y).mul(0.4).add(0.6);
-  const mossy = instanceColor.b.mul(0.62).add(n.y.mul(0.24)).add(cloud.y.sub(0.5).mul(0.55));
-  const bare = skin.mul(instanceColor.r).mul(damp) as Vec3Node;
+  const own = attribute('stone', 'vec2');
+  const mossy = own.y.mul(0.72).add(n.y.sub(0.5).mul(0.3)).add(cloud.y.sub(0.5).mul(0.5)).sub(0.04);
+  const bare = skin.mul(own.x).mul(damp) as Vec3Node;
   stone.colorNode = mix(mossOver(bare, mossy as FloatNode, at as Vec2Node, px), SNOW, snowMask().mul(0.94));
   const relief = Fn(() => {
     const out = n.toVar();
@@ -104,10 +108,10 @@ export function logMaterial(bark: BarkId | null, tile: readonly [number, number]
     skin = texture(textures().bark[bark].albedo, st).rgb;
     mat.normalNode = reliefNormal(textures().bark[bark].detail, st);
   }
-  const face = select(cut, vec3(0.2, 0.145, 0.09), skin.mul(instanceColor)) as Vec3Node;
+  const face = select(cut, vec3(0.2, 0.145, 0.09), skin) as Vec3Node;
   const up = normalWorldGeometry.y;
   const damp = smoothstep(-0.7, 0.3, up).mul(0.45).add(0.55);
-  const mossy = span.w.mul(0.75).add(up.mul(0.2)).add(cloud.x.sub(0.5).mul(0.5));
+  const mossy = span.w.mul(0.7).add(up.mul(0.2)).add(cloud.x.sub(0.5).mul(0.5)).sub(0.08);
   mat.colorNode = mix(mossOver(face.mul(damp) as Vec3Node, mossy as FloatNode, positionWorld.xz.add(positionWorld.y) as Vec2Node, px), SNOW, snowMask().mul(0.94));
   mat.skyNode = float(2.6);
   return mat;
@@ -116,7 +120,7 @@ export function logMaterial(bark: BarkId | null, tile: readonly [number, number]
 /** Standing dead wood. */
 export function snagMaterial(): MatteMaterial {
   const mat = new MatteMaterial({ side: THREE.DoubleSide });
-  mat.colorNode = instanceColor.mul(wood(vec2(uv().x.mul(1.4), positionWorld.y) as Vec2Node));
+  mat.colorNode = wood(vec2(uv().x.mul(1.4), positionWorld.y) as Vec2Node);
   mat.skyNode = float(2.6);
   return mat;
 }
