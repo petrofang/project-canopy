@@ -316,8 +316,12 @@ export class Land {
     const side = Math.abs(along);
     if (side > 46) return h;
     const rough = (fbm(x * 0.6 + 7, z * 0.6) - 0.47) * 0.16;
-    if (below < 0) h = Math.min(h, lerp(h, POND_LEVEL + lerp(-0.85, 0.3, smoothstep(18, DAM_HALF, side)), smoothstep(-26, -14, below)));
-    else h = lerp(h, Math.min(raw, POND_LEVEL - DAM_DROP - (z - DAM_Z) * 0.004 + rough), (1 - smoothstep(18, DAM_HALF - 1, side)) * (1 - smoothstep(18, 36, below)));
+    if (below < 0) {
+      const near = smoothstep(-26, -14, below);
+      h = Math.min(h, lerp(h, POND_LEVEL + lerp(-0.85, 0.3, smoothstep(18, DAM_HALF, side)), near));
+      // Still water has dropped its silt here and filled the old channel, so the dam can be waded up to.
+      h = Math.max(h, lerp(h, POND_LEVEL - 1.02 + rough, near));
+    } else h = lerp(h, Math.min(raw, POND_LEVEL - DAM_DROP - (z - DAM_Z) * 0.004 + rough), (1 - smoothstep(18, DAM_HALF - 1, side)) * (1 - smoothstep(18, 36, below)));
     // Mud packed steep against the water and laid long down the dry side.
     const crest = POND_LEVEL + DAM_FREEBOARD + rough - 0.8 * smoothstep(DAM_HALF - 4, DAM_HALF + 5, side);
     return Math.max(h, crest - Math.max(0, -below - 0.4) * 0.95 - Math.max(0, below - 0.5) * 0.7);
