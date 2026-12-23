@@ -18,7 +18,7 @@ npm run dev        # http://localhost:5173 (headphones recommended)
 
 ## Playing
 
-You start at a camp at the head of the valley at dawn. Days pass in real time (about 8 minutes each); at each dawn the ecosystem advances one simulated day. Sleep by the fire to skip ahead.
+You start at the field station at the head of the valley at dawn. Days pass in real time (about 8 minutes each); at each dawn the ecosystem advances one simulated day. Sleep by the fire to skip ahead. You also carry a light camp: press `K` to choose a spot for it, and wake among a different habitat's animals. The preview explains what makes a good, low-impact site.
 
 | Input | Action |
 | --- | --- |
@@ -27,7 +27,8 @@ You start at a camp at the head of the valley at dawn. Days pass in real time (a
 | `1`–`6` | Soil corer, kick-net, river cobbles, seedlings, amendments, spade |
 | Mouse wheel / `Q` | Choose a species or amendment |
 | `E` / left click | Use the tool on the ground or water you're looking at |
-| `R` | Sleep until dawn (at camp) |
+| `R` | Sleep until dawn (at the station or your tent) |
+| `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
 | `F` / `M` | Journal straight to "Here" / "Map" |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
@@ -79,7 +80,7 @@ src/
   data/    species.json, trees.json (researched native trees), amendments.json, objectives.json, economy.json
   sim/     WatershedSim (engine, persistence, undo), TreeSpecies, Seasons, Disturbances, Diagnostics, Rng, Types
   world/   SceneManager (frame loop, picking, quality), Player (first-person controller), HeldTool,
-           Atmosphere, Soundscape, TerrainMesh, Landscape (far terrain, rocks, camp), Waterfall,
+           Atmosphere, Soundscape, TerrainMesh, Landscape (far terrain, rocks), Camp (station and tent), Waterfall,
            WaterSystem, FoliageRenderer (herbs, grass), WildlifeRenderer, OverlayRamps
     trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
            TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)

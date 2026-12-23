@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { WatershedSim } from '../sim/WatershedSim';
 import type { Season, Tile } from '../sim/Types';
 import { Atmosphere, type TimePreset } from './Atmosphere';
+import { Camp } from './Camp';
 import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
@@ -18,7 +19,9 @@ import { WildlifeRenderer } from './WildlifeRenderer';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH } from '../sim/Seasons';
-import { snowLine, vernalFillAt } from '../nature/Land';
+import { lingering, siteReport, type SiteConditions, type SiteReport } from '../nature/Campsite';
+import { snowAt, snowLine, vernalFillAt } from '../nature/Land';
+import type { PlacedEvidence } from '../nature/EvidencePlan';
 import type { Observable } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
@@ -26,6 +29,8 @@ import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
 const DAWN = 0.25;
+/** After a good night the morning lingers until about eight o'clock. */
+const MORNING_ENDS = 0.33;
 const BASE_FOV = 68;
 
 export type Quality = 'low' | 'medium' | 'high';
@@ -61,6 +66,7 @@ export class SceneManager {
   readonly trees: TreeRenderer;
   readonly wildlife: WildlifeRenderer;
   readonly landscape: Landscape;
+  readonly camp: Camp;
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
   readonly atmosphere: Atmosphere;
@@ -98,6 +104,9 @@ export class SceneManager {
   private readonly view = new ViewDetail();
   private targetFov = BASE_FOV;
   private readonly falls: THREE.Vector3;
+  private readonly evidencePlan: readonly PlacedEvidence[];
+  /** How much slower than usual this morning passes. */
+  private linger = 1;
 
   private constructor(container: HTMLElement, sim: WatershedSim) {
     this.sim = sim;
@@ -121,6 +130,14 @@ export class SceneManager {
     const evidence = planEvidence(this.terrain.land, (z) => this.terrain.axisX(z));
     this.evidence = new EvidenceField(this.terrain.land, evidence);
     this.landscape = new Landscape(this.terrain, evidenceClearings(evidence));
+    this.evidencePlan = evidence;
+    this.camp = new Camp(this.terrain, this.landscape.camp);
+    this.camp.onChange = () => {
+      this.camp.setConditions(this.siteConditions());
+      this.foliage.setBareGround(this.camp.bareGround);
+    };
+    this.foliage.setBareGround(this.camp.bareGround);
+    this.scene.add(this.camp.group);
     this.waterfall = new Waterfall(this.terrain);
     this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group);
     this.scene.add(this.terrain.createOverlay());
@@ -138,7 +155,7 @@ export class SceneManager {
     this.scene.add(this.highlight);
 
     this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
-    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z)];
+    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
@@ -161,12 +178,14 @@ export class SceneManager {
     while (sm.evidence.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
+    const conceal = sm.camp.reveal();
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     applySeason(sm.yearPhase);
     sm.landscape.forest.applySeason();
     await sm.renderer.compileAsync(sm.scene, sm.camera);
+    conceal();
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
   }
@@ -242,16 +261,37 @@ export class SceneManager {
     return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   }
 
+  /** Metres to the nearer camp. */
   get campDistance(): number {
-    return Math.hypot(this.player.position.x - this.landscape.camp.x, this.player.position.z - this.landscape.camp.z);
+    return this.camp.nearest(this.player.position.x, this.player.position.z).distance;
   }
 
-  /** Sleeps through to the next dawn (or several), advancing the simulation. */
-  sleep(nights = 1): void {
+  private siteConditions(x = this.camp.spot?.x ?? 0, z = this.camp.spot?.z ?? 0): SiteConditions {
+    const { heatDays, stormDays } = this.sim.weather;
+    const snow = this.sim.flags.seasons ? snowAt(this.terrain.heightAt(x, z), this.yearPhase) : 0;
+    return { season: this.season, heat: heatDays > 0, storm: stormDays > 0, snow, station: this.landscape.camp };
+  }
+
+  /** Judges a spot for the light camp from everything that stands around it. */
+  siteReport(x: number, z: number): SiteReport {
+    const within = (range: number) => (o: { x: number; z: number }) => (o.x - x) ** 2 + (o.z - z) ** 2 < range * range;
+    const planted = this.trees.individuals.filter(within(25)).map((t) => ({ x: t.x, z: t.z, scale: t.height / 20 }));
+    const near = [...this.landscape.trees.near(x, z, 25), ...planted, ...this.landscape.litter.filter(within(8))];
+    return siteReport(this.terrain.land, x, z, near, this.evidencePlan.filter(within(75)), this.terrain.distanceToStream(x, z), this.siteConditions(x, z));
+  }
+
+  /** Sleeps through to the next dawn (or several), advancing the simulation. Returns how good a night it was, 0 – 1. */
+  sleep(nights = 1): number {
+    const { x, z } = this.player.position;
+    const { spot } = this.camp;
+    // The station's cot is dry and dull; a well-chosen site is better.
+    const quality = spot && this.camp.nearest(x, z).at === 'tent' ? this.siteReport(spot.x, spot.z).quality : 0.6;
     this.sim.advanceDay(nights);
     this.atmosphere.preset = 'cycle';
     this.atmosphere.phase = DAWN + 0.012;
+    this.linger = lingering(quality);
     this.onDawn?.();
+    return quality;
   }
 
   /** Lets the day run on to evening, or from evening into full night. Returns the hour reached. */
@@ -320,6 +360,7 @@ export class SceneManager {
     this.trees.sync();
     this.wildlife.sync();
     this.atmosphere.setStorm(this.sim.weather.stormDays > 0 ? 1 : 0);
+    this.camp.setConditions(this.siteConditions());
   }
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
@@ -420,6 +461,8 @@ export class SceneManager {
       this.canopyTarget = Math.min(1, near.filter((t) => t.scale > 0.35).length / 4);
     }
     this.atmosphere.canopy += (this.canopyTarget - this.atmosphere.canopy) * (1 - Math.exp(-dt * 0.9));
+    if (this.atmosphere.phase < DAWN || this.atmosphere.phase > MORNING_ENDS) this.linger = 1;
+    this.atmosphere.cycleSeconds = DAY_SECONDS * this.linger;
     this.atmosphere.update(dt, this.camera.position);
     // Real-time days: each dawn the watershed advances one simulated day.
     if (this.atmosphere.preset === 'cycle' && before < DAWN && this.atmosphere.phase >= DAWN && this.sim.status === 'playing') {
@@ -448,7 +491,7 @@ export class SceneManager {
     this.landscape.wild.update(this.camera.position);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
-    this.landscape.tick(this.elapsed, this.atmosphere.night);
+    this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
 
     this.healthTimer -= dt;
@@ -463,7 +506,7 @@ export class SceneManager {
       flow: reach.flow,
       riffle: reach.riffle,
       fallsDist: this.camera.position.distanceTo(this.falls),
-      campDist: this.campDistance,
+      campDist: this.camp.fireDistance(this.player.position.x, this.player.position.z),
       wind: windStrength.value,
       daylight: this.atmosphere.daylight,
       golden: this.atmosphere.golden,

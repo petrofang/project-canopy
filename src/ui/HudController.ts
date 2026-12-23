@@ -1,12 +1,14 @@
 import { AMENDMENTS, FLORA, getFauna, getFlora, type WatershedSim } from '../sim/WatershedSim';
 import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
 import type { ActionResult, ChangeKind, GameMode, Tile } from '../sim/Types';
+import { CAMP_RANGE } from '../world/Camp';
 import type { GroundTarget, SceneManager } from '../world/SceneManager';
 import type { ToolKind } from '../world/HeldTool';
 import { OVERLAYS, type OverlayMode } from '../world/OverlayRamps';
 import { Expedition } from '../nature/Expedition';
 import { HABITAT_LABEL } from '../nature/Logbook';
 import type { Observable } from '../nature/types';
+import { CampSetup } from './CampSetup';
 import { FieldStudy } from './FieldStudy';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
@@ -61,6 +63,7 @@ export class HudController {
   private readonly tutorial: Tutorial;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
+  private readonly tent: CampSetup;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -110,6 +113,7 @@ export class HudController {
       cue: () => undefined,
       progress: (e) => this.tutorial.notify(e),
     });
+    this.tent = new CampSetup(root, scene, { toast: (m, k) => this.toast(m, k), fade: (change) => this.pass(change, true), changed: () => this.save() });
     this.expedition.load(options.field);
     this.applySettings();
     this.bind();
@@ -133,7 +137,7 @@ export class HudController {
       <div class="compass"><div class="compass-strip"></div><i class="compass-tick"></i></div>
       <div class="reticle"></div>
       <div class="prompt hidden"></div>
-      <div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days</div>
+      <div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days<span class="pack"> <kbd>K</kbd> Pack up</span></div>
       <div class="toasts"></div>
       <div class="lens-legend hidden"></div>
       <aside class="soil-card hidden"><button class="close" title="Close">✕</button><div class="body"></div></aside>
@@ -181,6 +185,7 @@ export class HudController {
     document.addEventListener('pointerlockchange', () => {
       const locked = this.scene.pointerLocked;
       this.scene.player.enabled = locked;
+      if (!locked) this.tent.cancel();
       this.showPause(!locked && !this.modalOpen);
     });
     document.addEventListener('mousedown', (e) => {
@@ -194,6 +199,7 @@ export class HudController {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyV') this.study.looking = false;
+      this.tent.keyUp(e.code);
     });
     window.addEventListener('blur', () => (this.study.looking = false));
     document.addEventListener(
@@ -217,6 +223,7 @@ export class HudController {
         return;
       }
       if (this.microscope.isOpen) return;
+      if (!this.sleeping && this.tent.keyDown(e)) return;
       if (e.code === 'Enter') this.tutorial.next();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
         e.preventDefault();
@@ -285,6 +292,7 @@ export class HudController {
         this.expedition.load(save.field);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
+        this.scene.camp.load(save.camp);
         this.toast(`Loaded day ${this.sim.day}.`, 'info');
       } catch (err) {
         this.toast(`Could not load save: ${(err as Error).message}`, 'warning');
@@ -295,6 +303,8 @@ export class HudController {
   newGame(mode: GameMode): void {
     this.sim.reset(mode);
     this.expedition.load(null);
+    this.tent.cancel();
+    this.scene.camp.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
@@ -305,7 +315,7 @@ export class HudController {
 
   save(): boolean {
     const p = this.scene.player;
-    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize() });
+    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize(), camp: this.scene.camp.save() });
   }
 
   /** Everything near the player that can be looked at closely. */
@@ -427,6 +437,7 @@ export class HudController {
 
   use(): void {
     if (this.sleeping) return;
+    if (this.tent.previewing) return this.tent.confirm();
     this.target = this.scene.pickGround();
     const action = this.resolveAction(this.target);
     if (!action) return;
@@ -480,31 +491,33 @@ export class HudController {
   }
 
   private waitForEvening(): void {
-    if (this.scene.campDistance > 6) return this.toast('Sit by the campfire to let time pass.', 'warning');
+    if (this.scene.campDistance > CAMP_RANGE) return this.toast('Sit down at camp to let time pass. Press K to pitch your tent.', 'warning');
     this.pass(() => this.toast(this.scene.waitForEvening() < 20 ? 'The light goes long and gold.' : 'Dark now. The woods sound different.', 'event'));
   }
 
   private trySleep(nights = 1): void {
-    if (this.scene.campDistance > 6) return this.toast('You can only sleep back at camp.', 'warning');
+    if (this.scene.campDistance > CAMP_RANGE) return this.toast('You can sleep at the station, or in your tent. Press K to pitch it.', 'warning');
     if (this.sim.status !== 'playing') return;
     this.pass(() => {
-      this.scene.sleep(nights);
+      const quality = this.scene.sleep(nights);
+      for (const line of this.tent.morning(quality)) this.toast(line, 'morning');
       this.tutorial.notify('sleep');
     });
   }
 
   /** Fades out, lets time pass, and fades back in. */
-  private pass(change: () => void): void {
+  private pass(change: () => void, brief = false): void {
     if (this.sleeping) return;
     this.sleeping = true;
+    this.el.fade.classList.toggle('brief', brief);
     this.el.fade.classList.add('on');
     setTimeout(() => {
       change();
       setTimeout(() => {
         this.el.fade.classList.remove('on');
         this.sleeping = false;
-      }, 700);
-    }, 1300);
+      }, brief ? 250 : 700);
+    }, brief ? 480 : 1300);
   }
 
   private dawn(): void {
@@ -528,7 +541,7 @@ export class HudController {
       this.pickTimer = 0.1;
       this.target = this.scene.pickGround();
       this.action = this.resolveAction(this.target);
-      const a = this.action;
+      const a = this.tent.previewing ? null : this.action;
       this.el.prompt.classList.toggle('hidden', !a);
       if (a) {
         this.el.prompt.innerHTML = a.valid ? `<kbd>E</kbd> ${a.label}` : `<span class="invalid">${a.label}</span>`;
@@ -537,11 +550,13 @@ export class HudController {
       this.el.reticle.classList.toggle('active', !!a?.valid);
       const showTile = !!a && SLOTS[this.slot].kind !== 'corer' && SLOTS[this.slot].kind !== 'net';
       this.scene.showTile(showTile && !this.target?.wild ? (a.tile ?? this.target?.tile ?? null) : null);
-      this.el.camp.classList.toggle('hidden', this.scene.campDistance > 6);
+      this.el.camp.classList.toggle('hidden', this.scene.campDistance > CAMP_RANGE || this.tent.previewing);
+      this.el.camp.classList.toggle('at-tent', this.scene.camp.nearest(p.x, p.z).at === 'tent');
       this.renderStatus();
     }
     this.renderCompass();
     this.study.update(dt);
+    this.tent.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -571,8 +586,7 @@ export class HudController {
     for (const [deg, txt] of cards) label(deg, txt, txt.length === 1 ? 'cardinal' : '');
     for (let d = 0; d < 360; d += 15) label(d, '·', 'tick');
     const bearing = (x: number, z: number) => ((Math.atan2(x - this.scene.player.position.x, -(z - this.scene.player.position.z)) * 180) / Math.PI + 360) % 360;
-    const camp = this.scene.landscape.camp;
-    label(bearing(camp.x, camp.z), '⌂', 'poi');
+    for (const m of this.scene.camp.markers) label(bearing(m.x, m.z), m.glyph, 'poi');
     for (const p of this.scene.terrain.land.places) {
       if (!this.expedition.revealed.has(p.id) || Math.hypot(p.x - this.scene.player.position.x, p.z - this.scene.player.position.z) < p.radius) continue;
       label(bearing(p.x, p.z), this.expedition.visited.has(p.id) ? '◆' : '◇', 'poi place');
@@ -604,10 +618,11 @@ export class HudController {
     const el = document.createElement('div');
     el.className = `toast-line t-${kind}`;
     el.innerHTML = message;
+    const stay = kind === 'action' || kind === 'warning' ? 3500 : kind === 'morning' ? 16000 : 7000;
     this.el.toasts.prepend(el);
     while (this.el.toasts.children.length > 4) this.el.toasts.lastElementChild!.remove();
-    setTimeout(() => el.classList.add('out'), kind === 'action' || kind === 'warning' ? 3500 : 7000);
-    setTimeout(() => el.remove(), kind === 'action' || kind === 'warning' ? 4500 : 8000);
+    setTimeout(() => el.classList.add('out'), stay);
+    setTimeout(() => el.remove(), stay + 1000);
   }
 
   private showEndModal(): void {
@@ -650,6 +665,7 @@ export class HudController {
       closeMicroscope: () => this.microscope.close(),
       hidePause: () => this.showPause(false),
       expedition: this.expedition,
+      camp: this.tent,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
     };

@@ -378,6 +378,13 @@ export class FoliageRenderer {
   /** Distance (m) within which herbs show every leaf and petal. */
   nearDistance = 20;
   private redraw = true;
+  private bareGround: ReadonlyArray<{ x: number; z: number; radius: number }> = [];
+
+  /** Keeps grass from standing where tents and hearths are. */
+  setBareGround(circles: ReadonlyArray<{ x: number; z: number; radius: number }>): void {
+    this.bareGround = circles;
+    this.grassDirty = true;
+  }
 
   setGrassRadius(r: number): void {
     this.grassRadius = r;
@@ -543,6 +550,7 @@ export class FoliageRenderer {
         const site = this.grassSite(i, j, seed);
         if (!site || site.y > snowLineUniform.value + 5) continue;
         const { x, z } = site;
+        if (this.bareGround.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < c.radius * c.radius)) continue;
         const dist2 = (x - cx) ** 2 + (z - cz) ** 2;
         const cell = tileAt(x, z);
         const tile = cell ? this.sim.tile(cell[0], cell[1]) : undefined;
