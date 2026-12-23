@@ -1,8 +1,8 @@
 import type { WatershedSim } from './WatershedSim';
 import type { Tile } from './Types';
 
-const STORM_CHANCE = { spring: 0.1, summer: 0.05, autumn: 0.08, winter: 0.03 } as const;
-const HEAT_WAVE_CHANCE = 0.1;
+export const STORM_CHANCE = { spring: 0.1, summer: 0.05, autumn: 0.08, winter: 0.03 } as const;
+export const HEAT_WAVE_CHANCE = 0.1;
 const KNOTWEED_CHANCE = 0.05;
 const KNOTWEED_GROWTH = 0.07;
 const KNOTWEED_SPREAD_THRESHOLD = 0.55;

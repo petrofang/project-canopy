@@ -91,8 +91,8 @@ const TOGGLES = {
   'no terrain': hide('terrain.mesh'),
   'no landscape': hide('landscape.group'),
   'no waterfall': hide('waterfall.group'),
-  'no sky': { off: `canopy.scene.atmosphere.sky.material.visible = false`, on: `canopy.scene.atmosphere.sky.material.visible = true` },
-  'no mist': { off: `canopy.scene.atmosphere.mist.forEach(m => m.visible = false)`, on: `canopy.scene.atmosphere.mist.forEach(m => m.visible = true)` },
+  'no sky': { off: `canopy.scene.atmosphere.dome.mesh.material.visible = false`, on: `canopy.scene.atmosphere.dome.mesh.material.visible = true` },
+  'no weather': { off: `canopy.scene.weather.group.visible = false`, on: `canopy.scene.weather.group.visible = true` },
   'without horizon culling': {
     off: `canopy.scene.landscape.horizon.hides = () => false; canopy.scene.view.invalidate()`,
     on: `delete canopy.scene.landscape.horizon.hides; canopy.scene.view.invalidate()`,

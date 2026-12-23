@@ -1,0 +1,100 @@
+/* Watching and naming animals: the notebook page at the edge of the view, and the "To name" pages of the logbook. */
+.idn, .ids-compare, .ids-cards {
+  --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Segoe Script', 'URW Chancery L', Georgia, serif;
+  --pencil: #6a655b;
+  --red-pencil: #a03c2c;
+}
+
+/* ---------- the page at the edge of the view ---------- */
+.idn {
+  position: absolute; z-index: 6; right: -8px; top: 58px; width: 282px; max-height: calc(100vh - 76px); overflow: hidden;
+  padding: 13px 24px 13px 22px; pointer-events: none;
+  color: #37342c; font: 13.5px/1.38 Georgia, 'Times New Roman', serif;
+  background:
+    linear-gradient(90deg, rgba(90, 64, 34, 0.2), transparent 14px),
+    repeating-linear-gradient(transparent 0 23px, rgba(80, 110, 140, 0.13) 23px 24px),
+    radial-gradient(ellipse at 30% 0, #f6efdb, #eae0c6);
+  border-radius: 3px 0 0 4px; box-shadow: -6px 10px 34px rgba(0, 0, 0, 0.5);
+  transform: rotate(-0.7deg); transform-origin: 100% 0; animation: idn-in 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes idn-in { from { transform: translateX(105%) rotate(2deg); } }
+.idn-head { border-bottom: 1px solid rgba(60, 50, 35, 0.28); padding-bottom: 3px; }
+.idn-head b { display: block; font-weight: 400; font-style: italic; font-size: 15.5px; line-height: 1.2; }
+.idn-head span { font-size: 11.5px; color: #786c55; }
+.idn-head .idn-state:not(:empty)::before { content: '\00b7'; margin: 0 5px; }
+.idn-head b.idn-pencil { font: 15px/1.2 var(--hand); color: var(--pencil); }
+.idn-sketch { display: block; width: 100%; height: 128px; margin: 4px 0 2px; }
+.idn-notes { list-style: none; margin: 0; padding: 0; font: 12.8px/1.36 var(--hand); color: #2f3340; }
+.idn-notes li { position: relative; padding: 1px 0 1px 13px; }
+.idn-notes li::before { content: '–'; position: absolute; left: 0; color: #8a5a32; }
+.idn-notes .before { color: #77736a; }
+.idn-notes .fresh { animation: idn-write 0.8s steps(26); }
+@keyframes idn-write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.idn-notes .doubt { color: var(--red-pencil); text-decoration: underline wavy rgba(160, 60, 44, 0.55) 1px; text-underline-offset: 3px; }
+.idn-margin { margin: 7px 0 0; padding-left: 10px; border-left: 2px solid var(--red-pencil); color: var(--red-pencil); font-style: italic; }
+.idn-ask { margin: 8px 0 3px; padding-top: 6px; border-top: 1px solid rgba(60, 50, 35, 0.28); font-style: italic; color: #5a4a32; }
+.idn-say { margin: 6px 0 0; font-size: 12.5px; font-style: italic; color: #6b5f49; }
+.idn-choices { list-style: none; margin: 0; padding: 0; }
+.idn button {
+  pointer-events: auto; display: grid; grid-template-columns: 21px 1fr; gap: 0 5px; width: 100%; padding: 3px 5px; text-align: left;
+  color: inherit; font: inherit; line-height: 1.24; background: none; border: none; border-radius: 3px;
+}
+.idn button:hover, .idn button.on { background: rgba(138, 90, 50, 0.17); }
+.idn button.on { box-shadow: inset 3px 0 0 #8a5a32; }
+.idn button kbd { grid-row: span 2; align-self: start; min-width: 17px; margin: 1px 0 0; padding: 0 4px; color: #5a4a32; border-color: rgba(60, 50, 35, 0.45); background: rgba(255, 252, 240, 0.6); font-size: 11px; text-align: center; }
+.idn button b { font-weight: 400; font-size: 14.5px; }
+.idn button i { font-size: 11.8px; color: #6f654f; }
+.idn button.pencilled b { color: var(--pencil); text-decoration: line-through; }
+.idn button.unsure b { font-style: italic; color: #6b5f49; font-size: 13.5px; }
+
+/* One thing at a time: the tools and prompts step aside while a page is open. */
+.hotbar-wrap, .lead-question { transition: opacity 0.3s; }
+.identifying .hotbar-wrap, .identifying .lead-question, .identifying .prompt, .identifying .find-card, .identifying .camp-hint { opacity: 0; pointer-events: none; }
+.identifying .look-label span { display: none; }
+/* Through the glasses the page keeps to the dark beside the round field, and says itself what the label would. */
+.glasses-up .idn { right: 0; width: max(196px, min(282px, 50vw - 50.5vh)); }
+.glasses-up.identifying .look-label { display: none; }
+
+/* ---------- the logbook: cards ---------- */
+.lb-book .ids-cards { flex: 1 1 0; min-height: 0; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.lb-book .ids-card { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 4px 9px 6px; background: rgba(255, 251, 238, 0.42); border: 1px solid rgba(60, 50, 35, 0.16); box-shadow: 1px 2px 0 rgba(60, 50, 35, 0.07); }
+.lb-book .ids-card:hover { background: rgba(255, 252, 243, 0.85); }
+.ids-card canvas { flex: 1 1 0; min-height: 0; width: 100%; display: block; }
+.ids-card b { font-weight: 400; font-style: italic; font-size: 15px; line-height: 1.25; }
+.ids-card span { font-size: 12px; color: var(--paper-muted, #786c55); }
+.ids-card em { position: absolute; right: 8px; top: 8px; padding: 0 7px; font-size: 12px; color: var(--red-pencil); border: 1.3px solid; border-radius: 3px; transform: rotate(3deg); background: rgba(251, 245, 226, 0.85); }
+.lb-book .ids-pencil { font-family: var(--hand); font-style: normal; color: var(--pencil); }
+
+/* ---------- the logbook: side by side ---------- */
+.ids-title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.ids-title h2 { font-size: 23px !important; font-style: italic; }
+.ids-doubt { margin: 3px 0 0 !important; padding: 3px 12px !important; border-left: 3px solid var(--red-pencil); color: var(--red-pencil); font-style: italic; font-size: 16px; }
+.ids-table { width: 100%; margin-top: 6px; border-collapse: collapse; table-layout: fixed; }
+.ids-table td, .ids-table th { padding: 5px 10px; vertical-align: top; font-weight: 400; text-align: left; line-height: 1.3; }
+.ids-table tr > :first-child { width: 78px; padding-left: 2px; color: var(--lb-rust); font-style: italic; }
+.ids-table thead canvas { display: block; width: 100%; height: min(21vh, 164px); }
+.ids-table.n1 thead canvas { height: min(26vh, 210px); }
+.ids-table thead th { padding-bottom: 3px; text-align: center; vertical-align: bottom; }
+.ids-table thead b { font-weight: 400; font-size: 17px; }
+.ids-table .mine { font-family: var(--hand); font-size: 13.4px; color: #2f3340; background: rgba(255, 251, 238, 0.62); border-left: 1px solid rgba(60, 50, 35, 0.14); border-right: 1px solid rgba(60, 50, 35, 0.14); }
+.ids-table thead .mine b { font-size: 15px; }
+.ids-table .mine i { font: italic 13px Georgia, serif; color: rgba(60, 50, 35, 0.42); }
+.ids-table td > i { color: rgba(60, 50, 35, 0.35); }
+.ids-table tbody tr { border-top: 1px dotted rgba(60, 50, 35, 0.28); }
+.ids-table tbody tr.doubt { background: rgba(160, 60, 44, 0.1); }
+.ids-table tbody tr.doubt .guess { color: var(--red-pencil); text-decoration: line-through; text-decoration-thickness: 1px; }
+.ids-table tfoot tr { border-top: 1px solid rgba(60, 50, 35, 0.3); }
+.ids-table tfoot td { padding-top: 8px; padding-bottom: 8px; text-align: center; }
+.lb-book .ids-name { padding: 5px 16px; background: var(--lb-rust); color: #fbf3de; border-radius: 4px; }
+.lb-book .ids-name:hover { background: #a06a3c; }
+.lb-book .ids-leave { font: italic 14px Georgia, serif; color: var(--lb-rust); padding: 5px 4px; }
+.lb-book .ids-leave:hover { text-decoration: underline; }
+.ids-advice { margin-top: auto !important; padding-top: 6px !important; font-style: italic; color: #5a4a32; text-align: center; }
+.ids-was { color: var(--paper-muted, #786c55); font-style: italic; }
+
+@media (max-width: 1320px), (max-height: 760px) {
+  .ids-table td, .ids-table th { padding: 3px 9px; font-size: 13.5px; }
+  .ids-table .mine { font-size: 12.4px; }
+  .ids-table thead b { font-size: 15.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .idn, .idn-notes .fresh { animation: none; } }

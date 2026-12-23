@@ -12,9 +12,10 @@ import { CoreView } from './CoreView';
 import { drawSketch } from './Sketches';
 import { seedOf } from './sketch/pen';
 import { elevationBar, hourDial, seasonWheel } from './charts';
+import type { SightingsPage } from './SightingsPage';
 import './logbook.css';
 
-export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'letters' | 'glossary';
+export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'letters' | 'glossary' | 'sightings';
 
 export interface LogbookViewOptions {
   /** Where and when the player is, for "worth looking for now". */
@@ -32,6 +33,8 @@ export interface LogbookViewOptions {
   /** Letters found so far. */
   pages?: () => ReadonlyArray<{ id: string; title: string; text: string }>;
   glossary?: ReadonlyArray<{ term: string; meaning: string }>;
+  /** Animals seen but not yet named. */
+  sightings?: SightingsPage;
   /** Places marked on the map though not yet visited. */
   revealedPlaces?: () => Iterable<string>;
   /** Half the width of the mapped world (m). Default: fitted to places and sightings. */
@@ -40,6 +43,8 @@ export interface LogbookViewOptions {
   drawMap?: (ctx: CanvasRenderingContext2D, size: number, toMap: (x: number, z: number) => [number, number]) => void;
   /** Lowest and highest ground (m), for the elevation chart. */
   elevationRange?: [number, number];
+  /** Prints glued in beside an entry, as HTML. */
+  prints?: (id: string) => string;
   /** Keys that close the book, as KeyboardEvent.code. Default: Tab. */
   closeKeys?: readonly string[];
 }
@@ -59,6 +64,7 @@ const TABS: ReadonlyArray<[LogbookPage, string]> = [
   ['cases', 'Cases'],
   ['letters', 'Maren’s pages'],
   ['glossary', 'Glossary'],
+  ['sightings', 'To name'],
 ];
 
 const LEVEL_LABEL: Record<EntryLevel, string> = { unknown: 'Not yet found', found: 'Found', studied: 'Studied', known: 'Known' };
@@ -122,8 +128,9 @@ export class LogbookView {
           <label class="lb-search"><span>Search</span><input type="search" placeholder="name, habitat, feature" aria-label="Search the logbook" /><kbd>/</kbd></label>
         </nav>
         <div class="lb-spread"></div>
-        <p class="lb-foot"><kbd>1</kbd>–<kbd>6</kbd> sections <kbd>← ↑ ↓ →</kbd> move <kbd>Enter</kbd> open <kbd>PgUp</kbd> <kbd>PgDn</kbd> turn page <kbd>Esc</kbd> back</p>
+        <p class="lb-foot"><kbd>1</kbd>–<kbd>7</kbd> sections <kbd>← ↑ ↓ →</kbd> move <kbd>Enter</kbd> open <kbd>PgUp</kbd> <kbd>PgDn</kbd> turn page <kbd>Esc</kbd> back</p>
       </div>`;
+    if (!options.sightings) this.root.querySelector('.lb-tabs [data-arg="sightings"]')?.remove();
     host.append(this.root);
     this.body = this.root.querySelector('.lb-spread')!;
     this.root.addEventListener('click', this.click);
@@ -207,6 +214,7 @@ export class LogbookView {
     this.root.querySelectorAll<HTMLElement>('.lb-tabs [data-act]').forEach((b) => b.classList.toggle('active', b.dataset.arg === this.page));
     this.body.innerHTML = this.detail ? this.entryPage(this.detail) : this.pageHtml();
     this.paintSketches();
+    this.options.sightings?.paint(this.root);
     const map = this.body.querySelector<HTMLCanvasElement>('canvas.lb-map');
     if (map) this.paintMap(map, this.detail);
     this.threadBoard();
@@ -224,6 +232,7 @@ export class LogbookView {
       case 'cases': return this.caseId && this.caseList().some((c) => c.id === this.caseId) ? this.casePage(this.cases.get(this.caseId)!) : this.casesPage();
       case 'letters': return this.lettersPage();
       case 'glossary': return this.glossaryPage();
+      case 'sightings': return this.options.sightings?.html() ?? '';
     }
   }
 
@@ -364,6 +373,7 @@ export class LogbookView {
         <p class="lb-marks">${esc(e.fieldMarks)}</p>
         ${caution}
         ${e.indicates ? `<h3>${found}</h3><p>${esc(e.indicates)}</p>` : ''}
+        ${e.kind === 'fauna' ? (this.options.prints?.(e.id) ?? '') : ''}
       </section>
       <section class="lb-page lb-own">
         <header class="lb-head"><ol class="lb-ladder">${ladder}</ol><span class="lb-quiet">${plural(d.count, 'record')} · ${plural(d.days, 'day')}</span></header>
@@ -376,7 +386,7 @@ export class LogbookView {
         ${e.kind === 'place' || !e.habitats.length ? '' : this.habitatChips(e)}
         <dl class="lb-dates"><dt>First</dt><dd>${esc(when(d.first))}, ${esc(HABITAT_LABEL[d.first.habitat].toLowerCase())}</dd>
           <dt>Last</dt><dd>${esc(when(d.last))}, ${esc(HABITAT_LABEL[d.last.habitat].toLowerCase())}</dd>
-          ${states ? `<dt>Noted</dt><dd>${states}</dd>` : ''}</dl>
+          ${states ? `<dt>Noted</dt><dd>${states}</dd>` : ''}${this.options.sightings?.history(e) ?? ''}</dl>
         ${unlocks}
         ${req.next ? `<div class="lb-next"><i class="lb-meter"><i style="width:${Math.round(req.progress * 100)}%"></i></i><p><b>To know it better.</b> ${esc(req.advice.slice(0, 2).join(' '))}</p></div>` : ''}
         ${sources || check ? `<p class="lb-sources">${[check, sources].filter(Boolean).join(' · ')}</p>` : ''}
@@ -763,6 +773,7 @@ export class LogbookView {
       return true;
     }
     if (this.detail) this.detail = null;
+    else if (this.page === 'sightings' && this.options.sightings?.back()) return this.render(), true;
     else if (this.caseId) this.caseId = null;
     else if (this.query) {
       this.query = '';
@@ -811,7 +822,12 @@ export class LogbookView {
         d.verdict = null;
         break;
       }
-      default: return;
+      default: {
+        const done = this.options.sightings?.act(b.dataset.act!, arg);
+        if (!done) return;
+        // A right answer turns straight to the animal's own page.
+        if (typeof done === 'string') this.showEntry(done);
+      }
     }
     this.render();
   };
@@ -840,7 +856,7 @@ export class LogbookView {
       }
       return;
     }
-    const tab = /^Digit([1-6])$/.exec(e.code);
+    const tab = /^Digit([1-7])$/.exec(e.code);
     const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (tab) {
       this.turnTo(TABS[Number(tab[1]) - 1][0]);

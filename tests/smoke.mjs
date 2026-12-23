@@ -236,8 +236,8 @@ async function main() {
     for (let i = 0; i < 900; i++) { const a = i * 2.39996, r = Math.sqrt(i) * 2.2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, b = i * 1.7, px = x + Math.sin(b) * 130, pz = z - Math.cos(b) * 130;
       const eye = { x: px, y: s.terrain.heightAt(px, pz) + 1.65, z: pz }, body = { x, y: s.terrain.heightAt(x, z) + 0.8, z, radius: 0.8 };
       if (s.terrain.waterSurfaceAt(px, pz) !== null || s.sight.blocked(eye, body) || !s.fauna.force('white_tailed_deer', x, z)) continue;
-      s.player.teleport(px, pz); { const book = canopy.hud.expedition, observe = book.observe; book.observe = function (o) { if (o.id === 'white_tailed_deer') window.noted = { means: o.means, distanceM: o.distanceM }; return observe.call(this, o); }; } return; } })()`);
-  const watch = () => cdp.eval(`(() => { const o = canopy.scene.fauna.observables().find((o) => o.id === 'white_tailed_deer'); if (o) canopy.scene.player.lookAt(o.x, o.y, o.z); return canopy.hud.expedition.logbook.isFound('white_tailed_deer'); })()`);
+      s.player.teleport(px, pz); return; } })()`);
+  const watch = () => cdp.eval(`(() => { const o = canopy.scene.fauna.observables().find((o) => o.id === 'white_tailed_deer'); if (o) canopy.scene.player.lookAt(o.x, o.y, o.z); return !!canopy.hud.expedition.sightings.get('white_tailed_deer') && !!document.querySelector('.idn-choices button'); })()`);
   await cdp.keyDown('KeyV');
   for (let i = 0; i < 12; i++) await watch().then(() => sleep(200));
   check('a deer 130 m off cannot be named by eye', !(await watch()));
@@ -245,11 +245,13 @@ async function main() {
   await cdp.press('KeyG');
   await waitFor(() => cdp.eval(`canopy.scene.binoculars.raised`), 20000, 'the glasses').catch(() => undefined);
   await cdp.keyDown('KeyV');
-  const named = await waitFor(watch, 60000, 'the deer to be recorded').catch(() => false);
+  const named = await waitFor(watch, 60000, 'the deer to be noted').catch(() => false);
+  const note = await cdp.eval(`(() => { const o = canopy.hud.expedition.sightings.get('white_tailed_deer')?.seen[0]; return o && { means: o.means, distanceM: o.distanceM }; })()`);
   await cdp.keyUp('KeyV');
   await cdp.screenshot('story-glasses');
-  const note = await cdp.eval(`window.noted`);
   check('G raises the glasses, and through them it can', !!named && note?.means === 'glasses' && note.distanceM > 100, JSON.stringify(note));
+  await cdp.eval(`[...document.querySelectorAll('.idn-choices button')].find((b) => /Deer/.test(b.textContent))?.click()`);
+  check('naming it from its field marks puts it in the logbook', await cdp.eval(`canopy.hud.expedition.logbook.isFound('white_tailed_deer')`));
   await cdp.press('KeyG');
   await waitFor(() => cdp.eval(`!canopy.scene.binoculars.raised && canopy.scene.camera.fov > 60`), 20000, 'the glasses to come down').catch(() => undefined);
   await cdp.keyDown('KeyG');
@@ -257,6 +259,18 @@ async function main() {
   await sleep(500);
   await cdp.keyUp('KeyG');
   check('a tap toggles them; held, they come down on release', await waitFor(() => cdp.eval(`!canopy.scene.binoculars.raised`), 20000, 'release').catch(() => false));
+
+  // Weather passes over without a new shader, and the almanac keeps account of it.
+  await cdp.eval(`canopy.scene.setTimeOfDay('noon'); canopy.scene.weather.force('noreaster')`);
+  await waitFor(() => cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6`), 60000, 'the snow').catch(() => undefined);
+  await sleep(1500);
+  await cdp.screenshot('story-snow');
+  check('a snowstorm falls when the weather calls for one', await cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6 && canopy.scene.weather.words.includes('snow')`), await cdp.eval('canopy.scene.weather.words'));
+  await cdp.eval(`canopy.scene.weather.force(null); canopy.hud.journal('almanac')`);
+  await sleep(500);
+  check('the almanac page opens', await cdp.eval(`/Reading the weather/.test(document.querySelector('.journal .page, .page').textContent)`));
+  await cdp.screenshot('story-almanac');
+  await cdp.press('Escape');
 
   // Core a real tree in the sugarbush and mark the year the loggers came through.
   await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);

@@ -14,8 +14,14 @@ export interface ExpeditionSave {
   camp?: { x: number; z: number; yaw: number } | null;
   /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
   wayfinding?: string;
+  /** Trail cameras, their cards and the album (see nature/TrailCamBook). */
+  trailcam?: string;
   /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
   map?: string;
+  /** Weather signs noticed (see ui/Almanac). */
+  signs?: string;
+  /** The great moments witnessed, and when each last came (see nature/Wonders). */
+  wonders?: string;
 }
 
 export interface Settings {

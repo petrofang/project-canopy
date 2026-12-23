@@ -5,7 +5,7 @@
 import { NAKED, namingRange, type Seeing } from './Optics';
 import type { Observable } from './types';
 
-export type FieldTool = 'loupe' | 'binoculars' | 'ear' | 'borer';
+export type FieldTool = 'loupe' | 'binoculars' | 'ear' | 'borer' | 'camera';
 
 export interface ToolInfo {
   id: FieldTool;
@@ -18,6 +18,7 @@ export const FIELD_TOOLS: readonly ToolInfo[] = [
   { id: 'borer', name: 'Increment borer', gives: 'Stand by any good-sized tree and press B to draw out a core and count back through its years.' },
   { id: 'binoculars', name: 'Field glasses', gives: 'Press G to raise them. A bird across the pond comes as near as one across the path.' },
   { id: 'ear', name: 'Listening horn', gives: 'Name a singing bird or calling frog by ear, without seeing it.' },
+  { id: 'camera', name: 'Trail camera', gives: 'Stand close to a trunk and press <kbd>H</kbd> to strap it there, looking back past you. Then go away, and let the shy ones come.' },
 ];
 
 export interface Eye {

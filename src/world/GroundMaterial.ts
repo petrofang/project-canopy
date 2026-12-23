@@ -3,6 +3,7 @@ import type { Land } from '../nature/Land';
 import { fbm, rnd, smoothstep as ease } from '../nature/noise';
 import type { HabitatId } from '../nature/types';
 import type { Season } from '../sim/Types';
+import { slicked, weathered } from './weather/WeatherNodes';
 import { attribute, float, mix, normalWorld, positionWorld, smoothstep, texture, uniform, vec3 } from 'three/tsl';
 
 /** Height (m) above which snow lies, driven by the season. */
@@ -100,7 +101,8 @@ export function groundMaterial(): THREE.MeshStandardNodeMaterial {
   const grain = broad.mul(0.7).add(0.65).mul(mix(fine.r.mul(0.5).add(0.75), fine.g.mul(1.25).add(0.42), litter));
   const hue = mix(vec3(1, 1, 1), mix(vec3(1.18, 0.95, 0.72), vec3(0.88, 0.98, 0.95), fine.b), litter.mul(0.8));
   const ground = attribute('color', 'vec3').mul(grain).mul(hue).mul(mix(vec3(1, 1, 1), coverTint, cover));
-  mat.colorNode = mix(ground, vec3(0.78, 0.82, 0.88), snowMask().mul(0.94));
+  mat.colorNode = mix(weathered(ground, fine.r), vec3(0.78, 0.82, 0.88), snowMask().mul(0.94));
+  mat.roughnessNode = slicked(0.95, broad);
   return mat;
 }
 
