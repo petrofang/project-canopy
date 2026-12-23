@@ -56,7 +56,9 @@ async function visit(url, name, before) {
   const fonts = await cdp.eval(`[...document.fonts].filter((f) => f.status !== 'loaded').map((f) => f.family + ' ' + f.style + ' ' + f.weight + ' ' + f.status).join(', ')`);
   check(`${name}: no typeface failed`, !/error/.test(fonts), fonts);
   check(`${name}: nothing missing`, missing.length === 0, missing.slice(0, 5).join(', '));
-  check(`${name}: nothing complains`, errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
+  // Three.js says so whenever it falls back, which is what is being tried. The other is Edge talking to itself.
+  const odd = errors.filter((e) => !/WebGPU is not available, running under WebGL2|MCP functionality disabled/.test(e));
+  check(`${name}: nothing complains`, odd.length === 0, [...new Set(odd)].slice(0, 5).join(' | '));
   console.log(`    ${(bytes / 1e6).toFixed(1)} MB fetched, ${await cdp.eval('canopy.scene.backend')}`);
   cdp.ws.close();
 }
