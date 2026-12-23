@@ -3,7 +3,7 @@
  * to see how the animal was moving. Pure logic over data/tracks.json.
  */
 import data from '../data/tracks.json';
-import type { GaitId, StampId } from './Gait';
+import { GAITS, type GaitId, type StampId } from './Gait';
 import { rnd } from './noise';
 
 export interface FootRecord {
@@ -102,8 +102,11 @@ export function fits(t: TrackRecord, stamp: StampId | undefined, n: Notes): bool
 const count = (n: number): string => ['no', 'one', 'two', 'three', 'four', 'five'][n] ?? String(n);
 const range = ([a, b]: readonly [number, number]): string => `${a} to ${b} cm`;
 
-/** Why a guess is wrong: the plainest mark that disagrees, in words that send the player back to look. */
-export function disagreement(guess: string, maker: string, stamp: StampId | undefined, lengthCm: number): string {
+/**
+ * Why a guess is wrong: the plainest mark that disagrees, in words that send the player back to look.
+ * @param gait how the animal was moving here, which is not always its usual way
+ */
+export function disagreement(guess: string, maker: string, stamp: StampId | undefined, lengthCm: number, gait?: GaitId): string {
   const g = trackRecord(guess);
   const t = trackRecord(maker);
   if (!g || !t) return 'Not quite. Look again.';
@@ -113,7 +116,8 @@ export function disagreement(guess: string, maker: string, stamp: StampId | unde
   if (lengthCm > own.lengthCm[1] * 1.12) return `Too big. A ${g.name.toLowerCase()}'s print is ${range(own.lengthCm)} long.`;
   if (lengthCm < own.lengthCm[0] * 0.88) return `Too small. A ${g.name.toLowerCase()}'s print is ${range(own.lengthCm)} long.`;
   if (g.claws !== t.claws) return g.claws ? `${g.name} prints usually show claws. Do you see any here?` : `${g.name} prints seldom show claws. Look ahead of the toes.`;
-  if (g.usual !== t.usual) return `Close. But look at the trail: ${GAIT_WORDS[t.usual].words.toLowerCase()}. That is not how a ${g.name.toLowerCase()} usually goes.`;
+  const going = gait ?? t.usual;
+  if (!GAITS[guess]?.some((k) => k.id === going)) return `Close. But look at the trail: ${GAIT_WORDS[going].words.toLowerCase()}. That is not how a ${g.name.toLowerCase()} goes.`;
   return `Close cousins. ${t.shape === g.shape ? 'Compare the shape of the pad and the spread of the toes.' : 'Compare the outline.'}`;
 }
 

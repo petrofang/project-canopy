@@ -6,7 +6,7 @@
 import { Rng } from '../sim/Rng';
 import { SEASON_LENGTH, YEAR_LENGTH, seasonOf } from '../sim/Seasons';
 import type { Season } from '../sim/Types';
-import { gaitOf, layPrints, type RoutePoint, type StampId } from './Gait';
+import { gaitOf, layPrints, type GaitId, type RoutePoint, type StampId } from './Gait';
 import { WORLD_HALF, type Land } from './Land';
 import { clamp01, rnd } from './noise';
 import { footingAt, printDepth, snowDepthAt, wetAt, type Footing, type Substrate, type TrackMoment, type TrackWorld } from './TrackGround';
@@ -43,6 +43,7 @@ export interface Mark {
   madeAt: number;
   maker: string;
   seed: number;
+  gait?: GaitId;
   /** 0 - 1, how nearly it goes through the snow to the ground. */
   through: number;
   /** 0 where a strip begins or ends, 1 where another tile follows. */
@@ -110,7 +111,7 @@ export function marksOf(t: Trail, world: TrackWorld, snow: TrackMoment['snow']):
       }
       out.push({
         stamp: p.stamp, x: p.x, z: p.z, heading: p.heading, right: p.right, scale: t.size * (p.registered ? 1.03 : 1), depth, through: through(f, depth),
-        substrate: f.substrate, clarity: Math.min(1, bite), madeAt: t.madeAt, maker: t.maker, seed: p.seed,
+        substrate: f.substrate, clarity: Math.min(1, bite), madeAt: t.madeAt, maker: t.maker, seed: p.seed, gait: s.gait,
       });
     }
   }

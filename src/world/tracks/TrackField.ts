@@ -3,7 +3,7 @@
  * enough to see into one mesh, and answers what a mark is when the player studies it.
  */
 import * as THREE from 'three/webgpu';
-import type { StampId } from '../../nature/Gait';
+import type { GaitId, StampId } from '../../nature/Gait';
 import type { GrownTree } from '../../nature/Forest';
 import type { Land } from '../../nature/Land';
 import { rnd } from '../../nature/noise';
@@ -54,6 +54,8 @@ export interface TrackFinding {
   tale: string;
   /** For prints: the print itself, and those around it in the frame of the trail (metres; along is forward). */
   print?: { stamp: StampId; right: boolean; scale: number };
+  /** How it was moving at this point. */
+  gait?: GaitId;
   pattern?: Array<{ stamp: StampId; along: number; across: number; turn: number; right: boolean; scale: number }>;
   trail?: Pick<Trail, 'from' | 'to' | 'resting'>;
   /** Heading of travel in radians, 0 north, clockwise. */
@@ -680,7 +682,7 @@ export class TrackField {
     });
     return {
       key: trail.id, maker: m.maker, state: 'tracks', substrate: m.substrate, ageDays: now - m.madeAt, wear: wearOf(m, this.moment), tale: f.story.tale,
-      print: { stamp: m.stamp, right: m.right, scale: m.scale }, pattern, trail: { from: trail.from, to: trail.to, resting: trail.resting }, heading: m.heading,
+      print: { stamp: m.stamp, right: m.right, scale: m.scale }, pattern, gait: m.gait, trail: { from: trail.from, to: trail.to, resting: trail.resting }, heading: m.heading,
     };
   }
 

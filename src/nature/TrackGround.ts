@@ -12,6 +12,8 @@ export type Substrate = 'snow' | 'mud' | 'soil';
 export interface TrackWorld extends WorldQuery {
   /** Metres to the middle of the stream. */
   streamDistance(x: number, z: number): number;
+  /** 0 - 1, how bare feet have worn the ground: paths take prints where the litter beside them does not. */
+  treadAt?(x: number, z: number): number;
   /** Answers wetAt directly, where the heights given are only approximate. */
   isWet?(x: number, z: number): boolean;
 }
@@ -75,7 +77,7 @@ export function footingAt(world: TrackWorld, x: number, z: number, snow: number)
   const wet = WET[habitat];
   if (wet !== undefined) return { substrate: 'mud', clarity: smoothstep(wet - 0.05, wet + 0.1, n), snow: 0 };
   const bare = BARE[habitat] ?? 0.6;
-  return { substrate: 'soil', clarity: 0.62 * smoothstep(bare - 0.06, bare + 0.08, n), snow: 0 };
+  return { substrate: 'soil', clarity: 0.62 * Math.max(smoothstep(bare - 0.06, bare + 0.08, n), world.treadAt?.(x, z) ?? 0), snow: 0 };
 }
 
 /** Past this much wear a mark can no longer be made out. */

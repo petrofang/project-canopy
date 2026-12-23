@@ -13,7 +13,7 @@ export async function attachTracks(s: SceneManager): Promise<TrackField | null> 
   const drawn = new Map(landscape.forest.trees.map((t) => [`${t.x},${t.z}`, t]));
   const field = await TrackField.create({
     land: terrain.land,
-    world: { heightAt: query.heightAt, waterAt: query.waterAt, habitatAt: query.habitatAt, treesNear: query.treesNear, streamDistance: (x, z) => terrain.distanceToStream(x, z) },
+    world: { heightAt: query.heightAt, waterAt: query.waterAt, habitatAt: query.habitatAt, treesNear: query.treesNear, streamDistance: (x, z) => terrain.distanceToStream(x, z), treadAt: (x, z) => s.trails.treadAt(x, z) },
     trees: (x, z, r) => landscape.trees.near(x, z, r),
     trunk: (t) => {
       const d = drawn.get(`${t.x},${t.z}`);

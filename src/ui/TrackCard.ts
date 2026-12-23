@@ -389,12 +389,12 @@ export class TrackCard {
     const verdict = this.root.querySelector<HTMLElement>('.track-verdict')!;
     if (guess !== f.maker) {
       this.root.querySelector(`[data-id="${guess}"]`)!.classList.add('wrong');
-      verdict.textContent = disagreement(guess, f.maker, f.print!.stamp, this.lengthCm(f));
+      verdict.textContent = disagreement(guess, f.maker, f.print!.stamp, this.lengthCm(f), f.gait);
       return;
     }
     const t = trackRecord(f.maker)!;
     const pages = this.root.querySelectorAll('.track-page');
-    const gait = GAIT_WORDS[t.usual];
+    const gait = GAIT_WORDS[f.gait ?? t.usual];
     const right = pages[1];
     const trail = right.querySelector('.track-trail')!;
     right.innerHTML = '';
