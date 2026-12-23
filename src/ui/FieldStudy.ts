@@ -4,6 +4,7 @@ import type { PlaceId } from '../nature/Land';
 import type { CatalogueEntry, RecordResult } from '../nature/Logbook';
 import type { Observable, Observation } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
+import placesData from '../data/places.json';
 
 const PICK_INTERVAL = 0.12;
 const CARD_SECONDS = 11;
@@ -34,6 +35,8 @@ export interface FieldStudyHooks {
 export class FieldStudy {
   /** Set while the look key or button is held. */
   looking = false;
+  /** Give the distance and direction of the next question, instead of directions in words. */
+  guided = false;
   private readonly scene: SceneManager;
   private readonly expedition: Expedition;
   private readonly hooks: FieldStudyHooks;
@@ -272,15 +275,17 @@ export class FieldStudy {
     const progress = this.expedition.cases.progress(c.id);
     const place = this.scene.terrain.land.places.find((q) => q.id === c.place);
     let where = '';
+    let directions = '';
     if (place) {
       const d = Math.hypot(place.x - p.x, place.z - p.z);
-      if (d > place.radius) {
+      if (d > place.radius && !this.guided) directions = placesData.places.find((q) => q.id === place.id)?.hint ?? '';
+      else if (d > place.radius) {
         const bearing = ((Math.atan2(place.x - p.x, -(place.z - p.z)) * 180) / Math.PI + 360) % 360;
         where = ` · ${place.name}, ${Math.round(d / 10) * 10} m ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(bearing / 45) % 8]}`;
       }
     }
     const state = progress.status === 'ready' ? 'Ready to answer in your logbook' : `${progress.found.length} of ${progress.needed} clues`;
-    this.lead.innerHTML = `<b>${c.title}</b><p>${c.question}</p><span>${state}${where}</span>`;
+    this.lead.innerHTML = `<b>${c.title}</b><p>${c.question}</p><span>${state}${where}</span>${directions ? `<p class="directions">${directions}</p>` : ''}`;
     this.lead.classList.toggle('ready', progress.status === 'ready');
   }
 }

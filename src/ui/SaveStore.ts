@@ -10,15 +10,19 @@ export interface ExpeditionSave {
   field?: string;
   /** Where the light camp stands; null or missing while it is packed (see nature/Campsite). */
   camp?: { x: number; z: number; yaw: number } | null;
+  /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
+  wayfinding?: string;
 }
 
 export interface Settings {
   sensitivity: number;
   volume: number;
   quality: 'low' | 'medium' | 'high';
+  /** Guided shows directions on screen; orienteering leaves them to the compass, the sun and the player. */
+  wayfinding: 'orienteering' | 'guided';
 }
 
-const DEFAULT_SETTINGS: Settings = { sensitivity: 1, volume: 0.8, quality: 'medium' };
+const DEFAULT_SETTINGS: Settings = { sensitivity: 1, volume: 0.8, quality: 'medium', wayfinding: 'orienteering' };
 
 function storage(): Storage | null {
   try {

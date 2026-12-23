@@ -1,0 +1,174 @@
+{
+  "lessons": [
+    {
+      "id": "reading_compass",
+      "title": "Reading the compass",
+      "body": "The red end of the needle points to magnetic north. Nothing else on the compass knows where north is. Hold it flat in front of you, with the travel arrow pointing where you want to look. Let the needle settle. Then turn the ring until its N meets the red end, and read the number at the index line. That number is your bearing: the direction you face, counted clockwise from north.",
+      "tryIt": "Press N to raise the compass and hold N to bring it close. Turn on the spot and watch what moves. You turn, and the needle stays.",
+      "truth": "Very good. With a steady hand you can read a bearing to within two or three degrees. Walking, running or tilting the compass spoils it.",
+      "unlock": "start",
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Compass", "https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch9.htm"]
+    },
+    {
+      "id": "red_in_shed",
+      "title": "Red in the shed",
+      "body": "The hollow red arrow on the floor of the dial is the shed. The red end of the needle lives in it. Set a bearing on the ring, then turn your whole body, not the compass, until red is in the shed. The travel arrow now points along your bearing. Pick a tree or a rock on that line, put the compass down, and walk to it. Then do it again.",
+      "tryIt": "Turn the ring with the mouse wheel to any number. Turn yourself until red is in the shed. Walk to the farthest thing you can see on the line.",
+      "truth": "Very good. Walking from mark to mark is more accurate than staring at the needle, and you see more of the woods.",
+      "unlock": "Bring the needle into the orienting arrow with a bearing set.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch11.htm", "https://www.princeton.edu/~oa/manual/mapcompass3.shtml"]
+    },
+    {
+      "id": "declination",
+      "title": "Two norths",
+      "body": "Maps are drawn to true north, the top of the turning earth. The needle follows the earth's magnetic field, and in these hills that leads it about 14 degrees west of true. So a compass here reads 14 degrees more than the map. Take 14 away and you have the map's bearing. Or turn the small brass screw once, so that the shed itself leans 14 degrees west, and never do the sum again.",
+      "tryIt": "Raise the compass and hold X to turn the screw. Stop when it clicks home at 14 west.",
+      "truth": "It matters. Walk a kilometre with 14 degrees of error and you will be about 240 metres off to one side. The figure drifts slowly over the years, so old maps are out of date.",
+      "unlock": "Take a second bearing.",
+      "verified": true,
+      "sources": ["https://www.ncei.noaa.gov/products/magnetic-declination", "https://en.wikipedia.org/wiki/Magnetic_declination", "https://www.princeton.edu/~oa/manual/mapcompass3.shtml"]
+    },
+    {
+      "id": "local_attraction",
+      "title": "Iron nearby",
+      "body": "A needle obeys whatever field it sits in. Old iron, such as a boiling pan, a fence wire or even a knife on your belt, bends the field around it and pulls the needle aside. The dial looks just as sure of itself as before. Step away, and the needle comes back.",
+      "tryIt": "Take a bearing beside the iron, then another ten paces farther along the same line. If they disagree, believe the one farther from the iron.",
+      "truth": "The pull fades very fast with distance. An army manual advises keeping ten metres from barbed wire, but only half a metre from a rifle.",
+      "unlock": "Hold the compass close to iron.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch9.htm", "https://en.wikipedia.org/wiki/Compass"]
+    },
+    {
+      "id": "back_bearing",
+      "title": "Looking back",
+      "body": "Every bearing has a twin that points home. Add 180 degrees, or take 180 away if the number is large. You need not do the sum: leave the ring alone and turn around until the dark end of the needle is in the shed instead of the red one. If the place you left is not where the arrow points, you have drifted.",
+      "tryIt": "Set a bearing, walk fifty paces, and turn until the dark end is in the shed. Is your starting point on the line?",
+      "truth": "Very good, and the best check there is on sideways drift around trees and wet ground.",
+      "unlock": "With a bearing set, turn to face back along it.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch11.htm"]
+    },
+    {
+      "id": "handrail",
+      "title": "Handrails and catching features",
+      "body": "A brook, a ridge, a wall or an old road that runs the way you are going will lead you like a handrail. Keep it on one side and you can put the compass away. Before you start, choose a catching feature as well: something you cannot miss that says stop, such as a waterfall or a dam. If you reach it, you have gone far enough.",
+      "tryIt": "Follow the brook upstream. The falls will catch you.",
+      "truth": "The most forgiving way to travel in the woods. It fails only when you follow the wrong brook, so check which way it runs.",
+      "unlock": "Follow the brook for a good way.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch11.htm"]
+    },
+    {
+      "id": "aiming_off",
+      "title": "Missing on purpose",
+      "body": "Suppose camp lies beside the brook and you walk straight for it. You reach the water, and camp is not there. Is it upstream or down? You cannot tell. So aim well to one side on purpose. When you reach the brook you know which way to turn.",
+      "tryIt": "Going back to the brook, set the ring ten degrees to one side of the straight line. At the water, turn the other way.",
+      "truth": "Simple and dependable. Ten degrees puts you about 175 metres to one side after a kilometre, which is more than most compass errors.",
+      "unlock": "Walk to the brook on a bearing from far off.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch9.htm", "https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch11.htm"]
+    },
+    {
+      "id": "pacing",
+      "title": "Counting paces",
+      "body": "A compass tells you which way. Your feet tell you how far. Count each time the left foot lands: one double pace. Yours come to about 80 in every hundred metres at a walk. Drop a pebble in your pocket at each hundred and start again.",
+      "tryIt": "Set a bearing and walk. The count beside the compass starts from the moment you set it.",
+      "truth": "Fair. On flat ground you may be within five in a hundred. Paces shorten uphill, in snow and in the dark, and lengthen at a run. Start a fresh count at every place you are sure of.",
+      "unlock": "Walk a hundred metres on a bearing.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch5.htm", "https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch11.htm"]
+    },
+    {
+      "id": "shadow_stick",
+      "title": "The shadow stick",
+      "body": "Stand a stick upright in level ground where the sun reaches it. Mark the tip of its shadow with a pebble. Wait a quarter of an hour and mark the tip again. The first pebble is west and the second is east. Stand with west on your left hand and east on your right, and you face north.",
+      "tryIt": "Stand in the open on a sunny day and watch the edge of a shadow against something small. It creeps from west to east.",
+      "truth": "Good near midday, and near the equinoxes at any hour. Early or late on a midsummer or midwinter day the line can lean by twenty degrees or more. Waiting longer around noon improves it.",
+      "unlock": "Stand still in the sun and study the ground.",
+      "verified": true,
+      "sources": ["https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch9.htm"]
+    },
+    {
+      "id": "noon_sun",
+      "title": "The sun at noon",
+      "body": "North of the tropics, the sun stands due south when it is highest, and shadows are at their shortest and point due north. That moment is local noon. It is seldom exactly twelve on the clock: it depends on how far east you are in your time zone, on the time of year and on daylight saving time. Your own shadow is all the instrument you need.",
+      "tryIt": "At midday, turn your back to the sun. Your shadow lies along true north, not magnetic north. Raise the compass and see the difference.",
+      "truth": "Very good at the right moment. In summer the sun is high and swings quickly past south, so half an hour's error in time can cost ten degrees or more. In winter it is more forgiving.",
+      "unlock": "At noon, look up toward the sun or down at your own shadow.",
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Direction_determination", "https://www.naturalnavigator.com/find-your-way-using/moon/"]
+    },
+    {
+      "id": "watch",
+      "title": "The watch method, and its limits",
+      "body": "Lay a watch with hands flat and point the hour hand at the sun. South lies halfway between the hour hand and twelve. In daylight saving time, use one o'clock instead of twelve. It works because the hour hand goes round twice while the sun goes round once.",
+      "tryIt": "Look toward the sun in mid-morning, work out south from the hour, then check it with the compass. Try again in winter.",
+      "truth": "Rough. It supposes that the sun moves evenly along the horizon, and it does not. In winter it is often close. On a summer morning or afternoon it can be more than twenty degrees wrong in these hills, and it gets worse nearer the equator.",
+      "unlock": "Look toward the sun in the morning or afternoon.",
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Direction_determination", "https://www.globalsecurity.org/military/library/policy/army/fm/3-25-26/ch9.htm"]
+    },
+    {
+      "id": "polaris",
+      "title": "The star that stays",
+      "body": "Find the Big Dipper. The two stars at the front of its bowl, farthest from the handle, are the Pointers. Follow the line they make up out of the bowl for five times the gap between them, and you come to Polaris, alone and not especially bright. When the Dipper is low or behind the trees, look on the other side for Cassiopeia, five stars in the shape of a W. Polaris lies between the two. The point on the horizon right below it is north.",
+      "tryIt": "On a clear night, look north and well up, almost halfway to overhead. Watch for an hour. Everything turns but Polaris.",
+      "truth": "The best there is without a compass. Polaris is within about a degree of true north all night, all year, and it needs no correction for declination. Its height above the horizon is also your latitude: 44 degrees here.",
+      "unlock": "Find Polaris on a clear night.",
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Polaris", "https://www.naturalnavigator.com/find-your-way-using/stars/", "https://en.wikipedia.org/wiki/Cassiopeia_(constellation)"]
+    },
+    {
+      "id": "orion",
+      "title": "Orion's belt",
+      "body": "Three bright stars in a short, straight row make the belt of Orion. They sit almost exactly over the equator, so they rise due east and set due west, whatever the date and wherever you are. The leading star, Mintaka, is the truest of the three.",
+      "tryIt": "On an autumn or winter night, catch the belt as it clears the hills, or as it goes down to them.",
+      "truth": "Very good at the horizon, within about a degree. A few hours after rising it is high in the south and no longer marks east. Hills hide the true horizon, so by the time you see it over a ridge it has already moved a little to the south.",
+      "unlock": "See Orion's belt low in the east or west.",
+      "verified": true,
+      "sources": ["https://www.naturalnavigator.com/find-your-way-using/stars/", "https://en.wikipedia.org/wiki/Orion%27s_Belt"]
+    },
+    {
+      "id": "crescent_moon",
+      "title": "The horns of the moon",
+      "body": "The bright side of the moon always faces the sun, and the sun and moon follow nearly the same road from east to west. So a line drawn through the two horns of a crescent runs roughly north and south. Carry that line down to the horizon, and where it lands is about south.",
+      "tryIt": "When a crescent is well up in the sky, lay a stick along its horns and follow it down to the skyline.",
+      "truth": "Rough, but quick. It is best when the moon is high. Close to the horizon it can mislead you badly.",
+      "unlock": "Look at a crescent moon.",
+      "verified": true,
+      "sources": ["https://www.naturalnavigator.com/find-your-way-using/moon/"]
+    },
+    {
+      "id": "natural_compasses",
+      "title": "What the wind wrote down",
+      "body": "On the high ground, winter wind kills the buds on the side it strikes. The spruces keep branches only on the lee side and stand like flags. Here they stream southeast. In the old hurricane woods, trees fell before the southeast wind of 21 September 1938. Each one left a pit where its roots had been and a mound on the side toward which it fell, so a line from pit to mound runs northwest.",
+      "tryIt": "Find one flagged tree and check it with the compass. After that the whole ridge is a compass.",
+      "truth": "Good, once you have checked it in that place. One tree proves nothing, but a hillside that agrees is hard to argue with. Valleys bend the wind, so do not carry the rule to the next mountain.",
+      "unlock": "Read a flagged tree, or a pit and its mound.",
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Krummholz", "https://en.wikipedia.org/wiki/Pit-and-mound_topography", "https://en.wikipedia.org/wiki/1938_New_England_hurricane", "https://www.benningtonbanner.com/local-news/remembering-the-hurricane-of-1938/2995885"]
+    },
+    {
+      "id": "moss",
+      "title": "Moss does not know north",
+      "body": "Moss does not care about north. It wants water. In dry, open country the shaded north side of a trunk stays damp longest, and that is where the saying comes from. In these woods the air is moist and the shade is everywhere. Moss grows all the way round, on the uphill side, along the upper side of a leaning trunk, and wherever rain runs down the bark.",
+      "tryIt": "Choose ten mossy trees and note the greenest side of each with the compass. See whether they agree.",
+      "truth": "Unreliable. Do not steer by it. Moss does tell you where water lingers, which is worth knowing too.",
+      "unlock": "Look closely at a moss.",
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Moss"]
+    },
+    {
+      "id": "lost",
+      "title": "If you are lost",
+      "body": "Stop. Sit down, drink some water and let your heart slow. Think: when were you last sure of where you were, and what have you passed since? Observe: listen for the brook, look for the sun, note the slope and how much daylight is left. Plan: choose one thing to do and do it calmly. If you are not certain, stay where you are, keep warm and dry, and make yourself easy to see and hear.",
+      "tryIt": "Before you leave any place, look back at it. It will look different when you return, and now you will know it.",
+      "truth": "This is the most useful lesson here. Hurrying turns a small mistake into a large one. In real woods, tell someone where you are going and when you will be back. That is what brings people to look for you.",
+      "unlock": "start",
+      "verified": false,
+      "sources": ["https://scoutlife.org/outdoors/3473/taking-shelter/", "https://en.wikipedia.org/wiki/Survival_skills"]
+    }
+  ]
+}

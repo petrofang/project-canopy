@@ -32,6 +32,8 @@ export class Journal {
   private tree = TREE_RECORDS[0].id;
   isOpen = false;
   onClose: (() => void) | null = null;
+  /** Field notes on finding the way, shown under the log. */
+  wayfinding: (() => string) | null = null;
 
   constructor(parent: HTMLElement, sim: WatershedSim, scene: SceneManager) {
     this.sim = sim;
@@ -103,7 +105,7 @@ export class Journal {
           .slice(-60)
           .reverse()
           .map((e) => `<li class="log-${e.kind}"><span>Day ${e.day}</span>${e.message}</li>`)
-          .join('')}</ul>`;
+          .join('')}</ul>${this.wayfinding?.() ?? ''}`;
         break;
       case 'controls':
         content = this.controls();
@@ -348,6 +350,10 @@ export class Journal {
       ['Wheel / Q', 'Choose species or amendment'],
       ['E / Left click', 'Use tool'],
       ['V / right mouse', 'Look closely'],
+      ['N', 'Raise or lower the compass; hold to look closer'],
+      ['Wheel / [ ]', 'With the compass up: turn the ring'],
+      ['E', 'With the compass up: take a bearing'],
+      ['X (hold)', 'With the compass up: turn the declination screw'],
       ['R', 'Sleep until dawn (at camp)'],
       ['T', 'Wait for evening (at camp)'],
       ['Y', 'Rest five days (at camp)'],
