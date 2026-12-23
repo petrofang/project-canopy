@@ -6,7 +6,7 @@ import { FARM } from './FarmEvidence';
 import { LOGGING } from './LoggingEvidence';
 import { NATURE } from './NatureEvidence';
 import { GLACIAL } from './StoneEvidence';
-import { Sculpt, type Ground } from './Sculpt';
+import { Sculpt, type CoverSampler, type Ground } from './Sculpt';
 
 export { applyEvidenceSeason } from './Sculpt';
 
@@ -25,14 +25,14 @@ export interface EvidenceModel {
  * Builds one piece of landscape evidence. `groundAt` is the ground height at an offset from the object's origin,
  * relative to it, so long pieces drape over slopes. It is sampled only while building. Because slopes steer some
  * pieces (a fire scar faces uphill, tracks run downhill), place the object without rotating it afterwards, or
- * rotate `groundAt` to match.
+ * rotate `groundAt` to match. `cover` says what the land wears at an offset, so that earthworks match it.
  */
-export function buildEvidence(id: EvidenceId, seed: number, groundAt: Ground): EvidenceModel {
+export function buildEvidence(id: EvidenceId, seed: number, groundAt: Ground, cover?: CoverSampler): EvidenceModel {
   let salt = 0;
   for (const ch of id) salt = (Math.imul(salt, 31) + ch.charCodeAt(0)) | 0;
   const sculpt = new Sculpt(Math.floor(rng((seed ^ salt) >>> 0)() * 4294967296), groundAt);
   const { from, ...focus } = BUILDERS[id](sculpt);
-  const object = sculpt.build(id);
+  const object = sculpt.build(id, cover);
   object.userData.evidence = id;
   return { object, focus, viewFrom: { x: from?.[0] ?? 0, z: from?.[1] ?? 1 } };
 }

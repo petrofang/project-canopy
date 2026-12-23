@@ -267,7 +267,7 @@ const wolf_tree: Builder = (s) => {
     const d: V3 = [Math.cos(l.a) * Math.cos(l.pitch), Math.sin(l.pitch), Math.sin(l.a) * Math.cos(l.pitch)];
     const at = (k: number, j: number): V3 => [from[0] + d[0] * L * k + s.jit(j), from[1] + (d[1] * k + l.rise * (k * k - k * 0.35)) * L + s.jit(j * 0.7), from[2] + d[2] * L * k + s.jit(j)];
     const limb = s.tube([at(0, 0), at(0.25, 0.12), at(0.5, 0.4), at(0.75, 0.45), at(1, 0.1)], (t) => l.r * lerp(1.18, l.dead ? 0.45 : 0.14, Math.pow(t, 0.8)), {
-      layer: l.dead ? 'wood' : 'furrowed', cols: 7, rows: l.dead ? 4 : 8, shape: (q, y) => 1 + 0.06 * Math.sin(q * 2 + y * 1.7),
+      layer: l.dead ? 'wood' : 'red_oak', cols: 7, rows: l.dead ? 4 : 8, shape: (q, y) => 1 + 0.06 * Math.sin(q * 2 + y * 1.7),
       paint: () => ({ color: l.dead ? tint('#918a7d') : tint(TREES.oak.color, 0.95), aux: [0.42, 0.7, 0, 0.5] }),
     });
     if (l.dead) {
@@ -323,7 +323,7 @@ const weeviled_pine: Builder = (s) => {
     const spread = s.range(0.95, 1.3);
     const at = (o: number, h: number): V3 => [top[0] + c * o, top[1] + h, top[2] + n * o];
     const leader = s.tube([at(0.05, -0.15), at(spread * 0.72, 0.42), at(spread, 1.5), at(spread * 1.08, H * 0.35), at(spread * 1.25, H * 0.66), at(spread * 1.3, H)], (t) => 0.198 * lerp(1.08, 0.12, Math.pow(t, 1.1)), {
-      layer: 'plated', cols: 9, rows: 15, paint: () => ({ color: tint(TREES.pine.color), aux: [0, 0.55, 0, 0.5] }),
+      layer: 'white_pine', cols: 9, rows: 15, paint: () => ({ color: tint(TREES.pine.color), aux: [0, 0.55, 0, 0.5] }),
     });
     for (let k = 0; k < 11; k++) {
       const t = lerp(0.36, 0.99, k / 10);

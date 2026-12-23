@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { SPRAY_CELLS } from './LeafAtlas';
-import { BARK_TILE } from './BarkTexture';
+import { BARK_MEAN, barkUv, type BarkId } from '../Textures';
 import { rng, type LeafSite, type TreeSkeleton, type Vec3 } from './TreeGrower';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -105,8 +105,12 @@ class Curve {
  * a swollen collar where a branch leaves its parent and buttressed roots at the ground. Wood
  * thinner than `minRadius` is left out (foliage hides it). Bigger `minRadius` also means coarser
  * tubes, for trees seen from further away.
+ *
+ * Vertex colour multiplies the painted bark; its alpha is how readily moss climbs the foot of the trunk.
  */
-export function barkGeometry(sk: TreeSkeleton, minRadius: number, color: THREE.Color, seed: number): THREE.BufferGeometry {
+export function barkGeometry(sk: TreeSkeleton, minRadius: number, bark: BarkId, seed: number): THREE.BufferGeometry {
+  const mean = new THREE.Color(BARK_MEAN[bark]);
+  const twig = [TWIG_BARK.r / mean.r, TWIG_BARK.g / mean.g, TWIG_BARK.b / mean.b];
   const pos: number[] = [];
   const nrm: number[] = [];
   const uvs: number[] = [];
@@ -163,9 +167,11 @@ export function barkGeometry(sk: TreeSkeleton, minRadius: number, color: THREE.C
     if (triangles + cost > BARK_BUDGET) continue;
     triangles += cost;
 
-    const around = Math.max(1, Math.round((2 * Math.PI * r) / BARK_TILE[0]));
+    const [around, perMetre] = barkUv(bark, r, 1, 1);
+    const mossy = root ? smooth(0.05, 0.14, r) : 0;
     const shade = 0.93 + rand() * 0.14;
-    const vStart = rand() * 3;
+    let v0 = rand() * 3;
+    let last = 0;
     let first = -1;
     stops.forEach((at, k) => {
       let rad = curve.sample(at, p);
@@ -202,9 +208,12 @@ export function barkGeometry(sk: TreeSkeleton, minRadius: number, color: THREE.C
       const start = pos.length / 3;
       if (first < 0) first = start;
       const young = 1 - smooth(0.014, 0.045, rad);
-      const cr = THREE.MathUtils.lerp(color.r, TWIG_BARK.r, young) * shade;
-      const cg = THREE.MathUtils.lerp(color.g, TWIG_BARK.g, young) * shade;
-      const cb = THREE.MathUtils.lerp(color.b, TWIG_BARK.b, young) * shade;
+      const cr = THREE.MathUtils.lerp(1, twig[0], young) * shade;
+      const cg = THREE.MathUtils.lerp(1, twig[1], young) * shade;
+      const cb = THREE.MathUtils.lerp(1, twig[2], young) * shade;
+      // As wood narrows the same number of plates must fit round it, so they shorten to keep their shape.
+      v0 += (at - last) * perMetre * (r / Math.max(rad, r * 0.45));
+      last = at;
       // Damp and dirt darken the foot of the trunk.
       const foot = root ? 0.72 + 0.28 * smooth(0, 1.2, ground) : 1;
       for (let i = 0; i <= sides; i++) {
@@ -218,8 +227,8 @@ export function barkGeometry(sk: TreeSkeleton, minRadius: number, color: THREE.C
         pos.push(p.x + out.x * rad * swell, p.y + out.y * rad * swell, p.z + out.z * rad * swell);
         out.addScaledVector(dir, slope).addScaledVector(u, -sa * turn).addScaledVector(v, ca * turn).normalize();
         nrm.push(out.x, out.y, out.z);
-        uvs.push((i / sides) * around, vStart + at / BARK_TILE[1]);
-        col.push(cr * foot, cg * foot, cb * foot);
+        uvs.push((i / sides) * around, v0);
+        col.push(cr * foot, cg * foot, cb * foot, mossy);
       }
       if (k > 0) {
         const below = start - sides - 1;
@@ -231,7 +240,7 @@ export function barkGeometry(sk: TreeSkeleton, minRadius: number, color: THREE.C
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
   return g;
 }

@@ -7,7 +7,6 @@ import {
   instanceColor,
   max,
   mix,
-  normalMap,
   normalViewGeometry,
   positionGeometry,
   positionLocal,
@@ -24,23 +23,25 @@ import {
 } from 'three/tsl';
 import { TREE_RECORDS, type TreeRecord } from '../../sim/TreeSpecies';
 import { windStrength } from '../FoliageRenderer';
-import { barkTexture } from './BarkTexture';
+import { BARK_FOR_TREE, BARK_MEAN, textures, type BarkId } from '../Textures';
 import { FoliageMaterial } from './FoliageMaterial';
 import { foliageSheet, LEAF_ALPHA_TEST, type LeafKind } from './LeafAtlas';
 import { rng, type TreeForm } from './TreeGrower';
 
 /** Bare twig colour of a leafless deciduous crown seen from afar (warm grey-brown). */
 const TWIG = new THREE.Color('#5f5246');
-/** Bark textures average a little under half brightness. */
-const BARK_GAIN = 2.3;
+/** Distant trunks are plain sticks; a little darker, as the grooves of real bark make it. */
+const FAR_BARK = 0.9;
+/** How far moss takes hold on the foot of each bark, 0 – 1. Rough bark in damp shade suits it best. */
+const MOSSY: Partial<Record<BarkId, number>> = {
+  eastern_hemlock: 0.95, yellow_birch: 0.9, sugar_maple: 0.75, red_spruce: 0.8, balsam_fir: 0.7, black_spruce: 0.85, american_beech: 0.6, silver_maple: 0.6, american_elm: 0.7,
+};
 /** Flat flakes hold none of the sparkle of real leaves; this matches their average brightness. */
 const FAR_GAIN = vec3(1.3, 1.2, 1.35);
 
 /** Colours and textures of a species. Leaf colours are the reflectance of one leaf in daylight. */
 interface TreeLook {
   leaf: string;
-  bark: string;
-  barkStyle: string;
   spring: string;
   summer: string;
   autumn: string;
@@ -64,7 +65,7 @@ export const ALDER: RenderTree = {
   type: 'broadleaf',
   evergreen: false,
   form: { kind: 'broadleaf', envelope: 'round', height: 7, crownWidth: 7, crownBase: 0.16, stems: 5, limbs: 26, leader: 0.9, limbAngle: [58, 26], limbCurve: 0.15, crook: 0.45, droop: 0.08, layered: 0.35, girth: 0.8, spray: 0.72, sprays: 900 },
-  look: { leaf: 'alder', bark: '#6b625a', barkStyle: 'lenticelled', spring: '#8aa552', summer: '#4d6a34', autumn: '#6b7038', winter: '#6b6440', far: '#465f31' },
+  look: { leaf: 'alder', spring: '#8aa552', summer: '#4d6a34', autumn: '#6b7038', winter: '#6b6440', far: '#465f31' },
 };
 
 /**
@@ -78,7 +79,7 @@ const WILD_TREES: readonly RenderTree[] = [
     type: 'conifer',
     evergreen: true,
     form: { kind: 'conifer', height: 34, crownWidth: 13, crownBase: 0.22, whorlSpacing: 1.15, branchesPerWhorl: 5, branchPitch: [0.02, 0.5], droop: 0.12, tipUp: 0.2, nodding: false, profile: 0.55, irregular: 0.75, bareInner: 0.42, foliage: 'plume', girth: 0.95, spray: 1.15, sprays: 2300 },
-    look: { leaf: 'pine', bark: '#5f5349', barkStyle: 'furrowed', spring: '#7f9f62', summer: '#597d56', autumn: '#617f54', winter: '#547651', far: '#557852' },
+    look: { leaf: 'pine', spring: '#7f9f62', summer: '#597d56', autumn: '#617f54', winter: '#547651', far: '#557852' },
   },
   {
     // Bronze-gold bark peeling in curls; a broad, irregular crown with long drooping limbs.
@@ -86,7 +87,7 @@ const WILD_TREES: readonly RenderTree[] = [
     type: 'broadleaf',
     evergreen: false,
     form: { kind: 'broadleaf', envelope: 'round', height: 22, crownWidth: 13, crownBase: 0.3, stems: 1, limbs: 17, leader: 0.75, limbAngle: [68, 24], limbCurve: 0.25, crook: 0.4, droop: 0.25, layered: 0.45, girth: 1, spray: 1.05, sprays: 2150 },
-    look: { leaf: 'yellowBirch', bark: '#a08558', barkStyle: 'curly', spring: '#9cb45a', summer: '#567538', autumn: '#d0a62e', autumn2: '#c08a2c', winter: '#b08a3c', far: '#4f6c36' },
+    look: { leaf: 'yellowBirch', spring: '#9cb45a', summer: '#567538', autumn: '#d0a62e', autumn2: '#c08a2c', winter: '#b08a3c', far: '#4f6c36' },
   },
   {
     // The only deciduous conifer here: thin, airy, gold in autumn and bare in winter.
@@ -94,7 +95,7 @@ const WILD_TREES: readonly RenderTree[] = [
     type: 'conifer',
     evergreen: false,
     form: { kind: 'conifer', height: 19, crownWidth: 5.6, crownBase: 0.12, whorlSpacing: 0.42, branchesPerWhorl: 3, branchPitch: [-0.06, 0.45], droop: 0.12, tipUp: 0.12, nodding: false, profile: 0.95, irregular: 0.55, bareInner: 0.12, foliage: 'tuft', girth: 0.8, spray: 0.85, sprays: 1600 },
-    look: { leaf: 'tamarack', bark: '#6f5a4c', barkStyle: 'scaly', spring: '#9dbb5e', summer: '#6b8a48', autumn: '#d29f2c', autumn2: '#c08426', winter: '#a87a34', far: '#658446' },
+    look: { leaf: 'tamarack', spring: '#9dbb5e', summer: '#6b8a48', autumn: '#d29f2c', autumn2: '#c08426', winter: '#a87a34', far: '#658446' },
   },
   {
     // Bog spruce: a ragged pole with short, drooping skirts and a dense club at the top.
@@ -102,7 +103,7 @@ const WILD_TREES: readonly RenderTree[] = [
     type: 'conifer',
     evergreen: true,
     form: { kind: 'conifer', height: 13, crownWidth: 2.7, crownBase: 0.06, whorlSpacing: 0.3, branchesPerWhorl: 4, branchPitch: [-0.35, 0.2], droop: 0.2, tipUp: 0.25, nodding: false, profile: 0.6, irregular: 0.6, club: 0.95, bareInner: 0.05, foliage: 'brush', girth: 0.8, spray: 0.68, sprays: 1700 },
-    look: { leaf: 'blackSpruce', bark: '#5d5048', barkStyle: 'scaly', spring: '#748c5c', summer: '#4d6c54', autumn: '#4d6c54', winter: '#47654e', far: '#48674f' },
+    look: { leaf: 'blackSpruce', spring: '#748c5c', summer: '#4d6c54', autumn: '#4d6c54', winter: '#47654e', far: '#48674f' },
   },
   {
     // Riverbank maple: a short trunk splitting into long arching limbs whose tips turn up.
@@ -110,7 +111,7 @@ const WILD_TREES: readonly RenderTree[] = [
     type: 'broadleaf',
     evergreen: false,
     form: { kind: 'broadleaf', envelope: 'vase', height: 25, crownWidth: 19, crownBase: 0.16, stems: 1, limbs: 11, leader: 0.35, limbAngle: [46, 16], limbCurve: 0.75, crook: 0.3, droop: 0.3, layered: 0.15, girth: 1.25, spray: 1.2, sprays: 2050 },
-    look: { leaf: 'silverMaple', bark: '#7d776e', barkStyle: 'plated', spring: '#a9b468', summer: '#5a7a42', autumn: '#c2ae48', autumn2: '#b98a4a', winter: '#b98a4a', far: '#547240' },
+    look: { leaf: 'silverMaple', spring: '#a9b468', summer: '#5a7a42', autumn: '#c2ae48', autumn2: '#b98a4a', winter: '#b98a4a', far: '#547240' },
   },
 ];
 
@@ -125,6 +126,7 @@ type NumberUniform = ReturnType<typeof numberUniform>;
 export interface SpeciesLook {
   record: RenderTree;
   leafKind: LeafKind;
+  barkId: BarkId;
   bark: THREE.MeshStandardNodeMaterial;
   leaves: THREE.MeshStandardNodeMaterial;
   /** Distant silhouette in leaf: solid, so the GPU can reject hidden pixels early. */
@@ -262,10 +264,13 @@ function buildLook(r: RenderTree): SpeciesLook {
   // The instance colour (each tree's own tint) is multiplied in by three.js itself.
   const bark = new FoliageMaterial();
   bark.translucencyNode = float(0) as never;
-  const grain = texture(barkTexture(L.barkStyle), uv());
-  const light = L.barkStyle === 'papery' ? grain.r.mul(mix(float(0.45), float(1), smoothstep(0.1, 1.6, positionGeometry.y))) : grain.r;
-  bark.colorNode = vertexColor().rgb.mul(light.mul(BARK_GAIN));
-  bark.normalNode = normalMap(vec3(grain.g, grain.b, 1), vec2(1.1, 1.1));
+  const barkId = BARK_FOR_TREE[r.id];
+  const shade = attribute('color', 'vec4');
+  const skin = textures().barkNodes(barkId, { mossHeight: positionGeometry.y, mossAmount: shade.a.mul(MOSSY[barkId] ?? 0.45) });
+  // Old paper birches are dark and broken at the foot.
+  const foot = barkId === 'paper_birch' ? mix(float(0.55), float(1), smoothstep(0.1, 1.3, positionGeometry.y)) : float(1);
+  bark.colorNode = shade.rgb.mul(skin.color).mul(foot);
+  bark.normalNode = skin.normal;
   bark.positionNode = swayNode(flex);
 
   const leaves = new FoliageMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
@@ -299,7 +304,7 @@ function buildLook(r: RenderTree): SpeciesLook {
 
   const far = new FoliageMaterial({ roughness: 0.92, side: THREE.DoubleSide });
   const leafyAttr = attribute('leafy', 'float');
-  const farRgb = vertexColor().rgb.mul(mix(vec3(BARK_GAIN * 0.34), FAR_GAIN.mul(farColor), leafyAttr));
+  const farRgb = vertexColor().rgb.mul(mix(vec3(FAR_BARK), FAR_GAIN.mul(farColor), leafyAttr));
   far.colorNode = farRgb;
   far.normalNode = normalViewGeometry;
   far.translucencyNode = leafyAttr.mul(conifer ? 0.3 : 0.7) as never;
@@ -318,7 +323,7 @@ function buildLook(r: RenderTree): SpeciesLook {
     farBare.colorNode = vec4(farRgb, mix(float(1), leafAmount.mul(1.1).add(conifer ? 0.16 : 0.2).add(rank.sub(0.5).mul(-0.7)).clamp(0, 1), leafyAttr));
   }
 
-  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, farBare, barkColor: new THREE.Color(L.bark), leafA, leafB, leafC, leafMix, leafAmount, farColor, colors };
+  return { record: r, leafKind: L.leaf as LeafKind, barkId, bark, leaves, far, farBare, barkColor: new THREE.Color(BARK_MEAN[barkId]), leafA, leafB, leafC, leafMix, leafAmount, farColor, colors };
 }
 
 let looks: Map<string, SpeciesLook> | null = null;

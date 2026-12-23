@@ -1,4 +1,5 @@
 import { Sculpt, add, clamp01, cross, lerp, mixC, norm, smooth, tint, type LayerId, type Paint, type Tube, type V3 } from './Sculpt';
+import { BARK_MEAN } from '../Textures';
 import type { SprayId } from './EvidenceTextures';
 
 /** Where to aim to see the clue, and the horizontal direction it is best viewed from. */
@@ -57,17 +58,17 @@ export interface Species {
 }
 const broad = (bark: LayerId, color: string, spray: SprayId, leaf: string, hue: number, size = 0.95, pitch = 0.75): Species => ({ bark, color, spray, leaf, leafLayer: 'leaves', hue, size, pitch });
 export const TREES = {
-  maple: broad('furrowed', '#847d72', 'maple', '#50702f', 0.8),
-  oak: broad('furrowed', '#766e64', 'lobed', '#4c662d', 0.7),
-  beech: broad('smooth', '#8f8d85', 'oval', '#5c7f38', 0.25, 0.85, 0.6),
-  birch: broad('papery', '#c4c0b4', 'oval', '#648542', 0, 0.8, 0.9),
-  yellowBirch: broad('papery', '#a08f70', 'oval', '#5b7d38', 0.05, 0.85, 0.7),
+  maple: broad('sugar_maple', BARK_MEAN.sugar_maple, 'maple', '#50702f', 0.8),
+  oak: broad('red_oak', BARK_MEAN.red_oak, 'lobed', '#4c662d', 0.7),
+  beech: broad('american_beech', BARK_MEAN.american_beech, 'oval', '#5c7f38', 0.25, 0.85, 0.6),
+  birch: broad('paper_birch', BARK_MEAN.paper_birch, 'oval', '#648542', 0, 0.8, 0.9),
+  yellowBirch: broad('yellow_birch', BARK_MEAN.yellow_birch, 'oval', '#5b7d38', 0.05, 0.85, 0.7),
   striped: broad('striped', '#6d7050', 'maple', '#66913c', 0.05, 0.62, 0.8),
   apple: broad('scaly', '#7a7268', 'oval', '#5d7a41', 0.15, 0.5, 0.6),
   lilac: broad('scaly', '#7d776c', 'heart', '#4f7136', 0.1, 0.4, 1),
-  pine: { bark: 'plated', color: '#6d6054', spray: 'pine', leaf: '#4c6b48', leafLayer: 'needles', hue: 0, size: 0.85, pitch: 0.25 },
-  spruce: { bark: 'scaly', color: '#685a4e', spray: 'spruce', leaf: '#3f5a3c', leafLayer: 'needles', hue: 0, size: 0.6, pitch: 0.1 },
-  hemlock: { bark: 'furrowed', color: '#5f4c40', spray: 'spruce', leaf: '#3e5f36', leafLayer: 'needles', hue: 0, size: 0.5, pitch: 0.05 },
+  pine: { bark: 'white_pine', color: BARK_MEAN.white_pine, spray: 'pine', leaf: '#4c6b48', leafLayer: 'needles', hue: 0, size: 0.85, pitch: 0.25 },
+  spruce: { bark: 'red_spruce', color: BARK_MEAN.red_spruce, spray: 'spruce', leaf: '#3f5a3c', leafLayer: 'needles', hue: 0, size: 0.6, pitch: 0.1 },
+  hemlock: { bark: 'eastern_hemlock', color: BARK_MEAN.eastern_hemlock, spray: 'spruce', leaf: '#3e5f36', leafLayer: 'needles', hue: 0, size: 0.5, pitch: 0.05 },
 } satisfies Record<string, Species>;
 
 export interface BoleOptions {
@@ -322,7 +323,7 @@ export function log(s: Sculpt, o: LogOptions): Tube {
   const end: Paint = { color: tint('#7a6c59'), aux: [0.25, 0, 0, 0.5] };
   const phase = s.rand() * TAU;
   return s.tube(path, (t) => lerp(o.r0, o.r1, t), {
-    layer: o.layer ?? 'furrowed',
+    layer: o.layer ?? 'sugar_maple',
     cols: o.cols ?? 10,
     rows: o.rows ?? Math.max(5, Math.round(o.length * 1.4)),
     shape: (a, y, t) => (1 + 0.05 * Math.sin(a * 3 + phase) + 0.05 * Math.sin(y * 2.3 + a + phase)) * (o.shape?.(a, y, t) ?? 1),
@@ -343,8 +344,8 @@ export function rootwad(s: Sculpt, x: number, z: number, dir: number, radius: nu
   const soil = tint('#6f5a44');
   // Slumped plate of earth still held by the roots.
   s.stone([x - c * radius * 0.1, g + radius * 0.52, z - n * radius * 0.1], [radius * 0.75, radius * 1.7, radius * 1.9], {
-    detail: 4, cuts: 4, round: 0.85, lump: 0.7, layer: 'litter', rotation: [0, -dir, 0],
-    paint: (_, m) => ({ color: mixC(soil, tint('#8a7257'), clamp01(m[1])), aux: [aged * clamp01(0.45 + 0.7 * m[1]), 1, 1, 0] }),
+    detail: 4, cuts: 4, round: 0.85, lump: 0.7, layer: 'earth', rotation: [0, -dir, 0],
+    paint: (_, m) => ({ color: mixC(soil, tint('#8a7257'), clamp01(m[1])), aux: [aged * clamp01(0.45 + 0.7 * m[1]), 0, 0, 0.5] }),
   });
   for (let k = 0; k < 9; k++) {
     const a = (k / 9) * TAU + s.jit(0.3);

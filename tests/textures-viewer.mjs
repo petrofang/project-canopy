@@ -33,7 +33,7 @@ async function main() {
   await waitFor(async () => (await cdp.eval('!!window.viewer')) || (errors.length && Promise.reject(new Error(errors.join('\n')))), 60000, 'viewer').catch((e) => {
     throw new Error(`${e.message}\n${errors.join('\n')}`);
   });
-  console.log(await cdp.eval('`${viewer.backend}, textures loaded in ${viewer.loadMs} ms, missing: ${viewer.missing.join() || "none"}`'));
+  console.log(await cdp.eval('`${viewer.backend}, textures loaded in ${viewer.loadMs} ms, ${viewer.megabytes} MB, missing: ${viewer.missing.join() || "none"}`'));
   const shoot = async (call, name) => {
     await cdp.eval(call);
     await sleep(250);

@@ -50,7 +50,7 @@ const aligned_deadfalls: Builder = (s) => {
     const dir = heading + s.jit(0.05);
     rootwad(s, x, z, dir, r * 3, 0.9);
     const t = log(s, {
-      x, z, dir, length: L, r0: r, r1: r * 0.42, sink: 0.42, prop: 0.16, layer: i % 2 ? 'furrowed' : 'wood', color: i % 2 ? '#6a5f52' : '#7a6a57', cols: 11,
+      x, z, dir, length: L, r0: r, r1: r * 0.42, sink: 0.42, prop: 0.16, layer: i % 2 ? 'sugar_maple' : 'wood', color: i % 2 ? '#6a5f52' : '#7a6a57', cols: 11,
       aux: (a, k) => [0.98 * clamp01(0.7 + 0.45 * Math.cos(a) - 0.1 * k), 0.4, i % 2 ? 0.42 * smooth(0.3, 0.9, k) : 0, 0.42],
     });
     for (let k = 0; k < 6; k++) {
@@ -71,7 +71,7 @@ const snapped_trunk: Builder = (s) => {
   // The top lies where it came down, butt beside the bole, its broken end matching the splinters.
   const dir = 0.28;
   const [bx, bz] = [0.5, 0.6];
-  const top = log(s, { x: bx, z: bz, dir, length: 6.6, r0: 0.215, r1: 0.075, sink: 0.05, layer: 'furrowed', color: TREES.maple.color, cols: 13, rows: 12, prop: 0.07, aux: (_, k) => [0.12, 0.6, 1 - smooth(0.02, 0.07, k), 0.68], ends: false });
+  const top = log(s, { x: bx, z: bz, dir, length: 6.6, r0: 0.215, r1: 0.075, sink: 0.05, layer: 'sugar_maple', color: TREES.maple.color, cols: 13, rows: 12, prop: 0.07, aux: (_, k) => [0.12, 0.6, 1 - smooth(0.02, 0.07, k), 0.68], ends: false });
   jagged(s, top, 0, 0.6, 0.74, 10);
   for (let i = 0; i < 9; i++) {
     const f = top.frame(lerp(0.42, 1, i / 8));
@@ -137,7 +137,7 @@ const nurse_log: Builder = (s) => {
       const pts = [0.05, 0.6, 1.15, 1.75].map((a, q) => t.at(side * a, clamp01(k + side * 0.004 * q + s.jit(0.006)), 0.012).p);
       const foot = pts[3];
       pts.push(s.on(foot[0], foot[2] + side * 0.07, -0.05));
-      s.tube(pts, (q) => (tall ? 0.026 : 0.013) * (1 - q * 0.45), { layer: 'furrowed', cols: 5, rows: 6, paint: () => ({ color: tint('#8a745a'), aux: [0.2, 0.3, 0, 0.5] }) });
+      s.tube(pts, (q) => (tall ? 0.026 : 0.013) * (1 - q * 0.45), { layer: 'scaly', cols: 5, rows: 6, paint: () => ({ color: tint('#8a745a'), aux: [0.2, 0.3, 0, 0.5] }) });
     }
   }
   s.patch(4, 16, (u, v) => {
@@ -168,11 +168,11 @@ const stilt_rooted_birch: Builder = (s) => {
     const at = (r: number, y: number): V3 => [c * r + s.jit(0.03), y, n * r + s.jit(0.03)];
     // Roots once hugged a stump or log; it rotted out and left them arched over empty space.
     s.tube([at(0.08, y0 + 0.75), at(0.19, y0 + 0.1), at(R * 0.62, y0 - 0.42), at(R * 0.92, y0 - 0.82), s.on(c * R * 1.25, n * R * 1.25, -0.06)], (t) => r0 * lerp(1.12, 0.6, t) * lerp(0.35, 1, smooth(0, 0.3, t)), {
-      layer: 'papery', cols: 8, rows: 10, shape: (q, y) => 1 + 0.1 * Math.sin(q * 2 + y * 5),
+      layer: 'yellow_birch', cols: 8, rows: 10, shape: (q, y) => 1 + 0.1 * Math.sin(q * 2 + y * 5),
       paint: (_, y) => ({ color: tint('#8a7a60'), aux: [0.5 * smooth(0.5, 1.4, y) + 0.12, 0.5, 0, 0.5] }),
     });
     const surface = s.on(c * R * 1.2, n * R * 1.2, 0.02);
-    s.tube([add(surface, [0, 0.03, 0]), s.on(c * (R + 0.75), n * (R + 0.75) + s.jit(0.12), 0.03), s.on(c * (R + 1.35), n * (R + 1.35) + s.jit(0.25), -0.05)], (t) => r0 * 0.58 * (1 - t * 0.6), { layer: 'papery', cols: 6, rows: 4, paint: () => ({ color: tint('#7c6d58'), aux: [0.55, 0.3, 0, 0.5] }) });
+    s.tube([add(surface, [0, 0.03, 0]), s.on(c * (R + 0.75), n * (R + 0.75) + s.jit(0.12), 0.03), s.on(c * (R + 1.35), n * (R + 1.35) + s.jit(0.25), -0.05)], (t) => r0 * 0.58 * (1 - t * 0.6), { layer: 'yellow_birch', cols: 6, rows: 4, paint: () => ({ color: tint('#7c6d58'), aux: [0.55, 0.3, 0, 0.5] }) });
   }
   // Red-brown crumbs of the vanished log lie beneath.
   s.disc(0, 0, 1.6, 5, 24, (r) => 0.09 * (1 - r) - 0.005, (r) => ({ color: mixC(tint('#74553c'), tint(LITTER), smooth(0.25, 0.6, r)), aux: [0.4 * smooth(0.3, 0.6, r), 1 - smooth(0.6, 1, r), 0.8 * (1 - smooth(0.2, 0.5, r)), 0.1] }));
@@ -233,8 +233,8 @@ const charcoal_soil: Builder = (s) => {
     const h = height(x);
     const d = Math.min(depth + wave * wavy(x), h + 0.06);
     const [wx, wz] = at(x, -0.32 * (d / 1.1) - 0.05 * Math.sin(x * 5 + d * 6) * (d > 0.05 ? 1 : 0) - 0.16 * smooth(0.7, 1.1, d));
-    return { p: s.on(wx, wz, h - d), paint: { color, aux: [0, 1, 1, 0.15] } };
-  }, false, 1.1);
+    return { p: s.on(wx, wz, h - d), paint: { color, aux: [0, 0, 0, 0.5] } };
+  }, false, 1.1, 'earth');
   // Turf and leaf litter overhang the cut and slope back into the hill.
   s.patch(5, 30, (u, v) => {
     const x = (u * 2 - 1) * (HALF + 0.12 * v);
@@ -328,7 +328,7 @@ const ice_storm_crown: Builder = (s) => {
   const m = bole(s, TREES.maple, { x: 0.6, z: -2.9, dbh: 0.4, height: 5.4, tip: 0.72, lean: [0.1, 0], cols: 12, rows: 10, aux: (_, h) => [0.5 * (1 - smooth(0.05, 0.6, h)), 0.6, smooth(5.0, 5.3, h), 0.62] });
   jagged(s, m.tube, 1, 0.6, 0.66, 9);
   const t = m.tube.frame(1).p;
-  const hang = s.tube([add(t, [0.05, 0.12, 0]), add(t, [0.7, -0.05, 0.2]), add(t, [1.25, -1.7, 0.4]), [t[0] + 1.75, s.ground(2.4, -2.3) + 0.25, -2.2]], (k) => 0.13 * lerp(1, 0.3, k), { layer: 'furrowed', cols: 8, rows: 9, paint: (_, __, k) => ({ color: tint(TREES.maple.color), aux: [0, 0.6, 1 - smooth(0.02, 0.1, k), 0.62] }) });
+  const hang = s.tube([add(t, [0.05, 0.12, 0]), add(t, [0.7, -0.05, 0.2]), add(t, [1.25, -1.7, 0.4]), [t[0] + 1.75, s.ground(2.4, -2.3) + 0.25, -2.2]], (k) => 0.13 * lerp(1, 0.3, k), { layer: 'sugar_maple', cols: 8, rows: 9, paint: (_, __, k) => ({ color: tint(TREES.maple.color), aux: [0, 0.6, 1 - smooth(0.02, 0.1, k), 0.62] }) });
   for (let i = 0; i < 7; i++) {
     const f = hang.frame(lerp(0.4, 1, i / 6));
     branch(s, TREES.maple, f.p, [s.jit(1), -0.7, s.jit(1)], { length: s.range(0.6, 1.2), radius: 0.025, twigs: 3, bare: true });
@@ -402,7 +402,7 @@ const bear_claw_marks: Builder = (s) => {
       const y0 = h - Math.abs(q) * 0.018;
       const L = long * (1 - 0.12 * Math.abs(q)) * s.range(0.6, 1.15);
       const pts = [0, 1, 2, 3].map((i) => b.tube.at(a0 + (slant * i * 0.3 + side * 0.0016 * i * i) / r, b.t(y0 - (L * i) / 3), 0.001));
-      s.mark('furrowed', pts, s.range(0.018, 0.028) * widen, 0.008, scar);
+      s.mark('scaly', pts, s.range(0.018, 0.028) * widen, 0.008, scar);
     }
   }
   crown(s, b, { from: 7, count: 9, reach: [2.9, 1], twigs: 3 });
@@ -482,7 +482,7 @@ const deer_browse_line: Builder = (s) => {
   // Seedlings hedged into bonsai at one height.
   for (let i = 0; i < 15; i++) {
     const p = s.on(s.jit(3.7), s.range(-1.9, 2.1));
-    s.tube([add(p, [0, -0.03, 0]), add(p, [0.01, 0.12, 0]), add(p, [0, 0.22, 0])], () => 0.011, { layer: 'furrowed', cols: 4, rows: 1, paint: () => ({ color: tint('#6b5c4c') }) });
+    s.tube([add(p, [0, -0.03, 0]), add(p, [0.01, 0.12, 0]), add(p, [0, 0.22, 0])], () => 0.011, { layer: 'scaly', cols: 4, rows: 1, paint: () => ({ color: tint('#6b5c4c') }) });
     for (let k = 0; k < 5; k++) {
       const a = k * 1.26 + i;
       const e = add(p, [Math.cos(a) * 0.12, s.range(0.29, 0.32), Math.sin(a) * 0.12]);
@@ -510,7 +510,7 @@ const beaver_stump: Builder = (s) => {
   // The felled log, its butt gnawed to the matching point, bark already peeled for food in patches.
   const L = 4.2;
   const lie = log(s, {
-    x: 0.42, z: 0.34, dir: 0.2, length: L, r0: 0.145, r1: 0.1, sink: 0.06, layer: 'papery', color: '#b9b4a6', cols: 12, rows: 20, ends: false,
+    x: 0.42, z: 0.34, dir: 0.2, length: L, r0: 0.145, r1: 0.1, sink: 0.06, layer: 'paper_birch', color: '#b9b4a6', cols: 12, rows: 20, ends: false,
     shape: (a, y) => (y < 0.34 ? lerp(0.06, 1, smooth(0, 0.34, y)) * gnaw(a, y) : 1),
     aux: (a, t) => [0.1, 0.4, Math.max(1 - smooth(0.32, 0.4, t * L), bump(t - 0.48, 0.13) * smooth(-0.3, 0.5, Math.cos(a - 0.7))), 0.86],
   });

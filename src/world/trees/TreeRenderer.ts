@@ -184,7 +184,7 @@ export class TreeRenderer {
     const look = speciesLooks().get(tree.record.id)!;
     const sk = ind.growth.growTo(size, this.environment(tree, ind));
     ind.size = ind.growth.currentSize;
-    const bark = barkGeometry(sk, 0.004 + 0.012 * Math.min(1, size), look.barkColor, tree.key.length);
+    const bark = barkGeometry(sk, 0.004 + 0.012 * Math.min(1, size), look.barkId, tree.key.length);
     const leaves = leafGeometry(sk, tree.key.length * 13);
     if (!ind.bark) {
       ind.bark = makeInstanced(bark, look.bark, 1);

@@ -157,7 +157,7 @@ class Woods implements WorldQuery {
     const stands = [...new Set(kinds)].map((id) => {
       const sk = new TreeGrowth(RENDER_TREES.find((r) => r.id === id)!.form as TreeForm, 11).growTo(0.8);
       const look = looks.get(id)!;
-      return { id, height: sk.height, meshes: [makeInstanced(barkGeometry(sk, 0.02, look.barkColor, 3), look.bark, 200), makeInstanced(leafGeometry(sk, 5, 2), look.leaves, 200)], n: 0 };
+      return { id, height: sk.height, meshes: [makeInstanced(barkGeometry(sk, 0.02, look.barkId, 3), look.bark, 200), makeInstanced(leafGeometry(sk, 5, 2), look.leaves, 200)], n: 0 };
     });
     const m = new THREE.Matrix4();
     const n = Math.floor(EXTENT / SPACING);

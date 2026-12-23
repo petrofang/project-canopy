@@ -3,6 +3,7 @@ import { OPEN_ENV, TreeGrowth, type TreeEnv, type TreeForm, type TreeSkeleton } 
 import trees from '../src/data/trees.json';
 import * as THREE from 'three/webgpu';
 import { barkGeometry, farGeometry, leafGeometry, puffGeometry } from '../src/world/trees/TreeMesher';
+import { BARK_FOR_TREE } from '../src/world/Textures';
 import { RENDER_TREES } from '../src/world/trees/TreeMaterials';
 
 const forms = Object.fromEntries(trees.trees.map((t) => [t.id, t.form as TreeForm]));
@@ -109,7 +110,7 @@ describe('tree meshes', () => {
         for (const openness of [0.15, 1]) {
           const label = `${t.id} seed ${seed} openness ${openness}`;
           const sk = new TreeGrowth(t.form, seed).growTo(1.1, { ...OPEN_ENV, openness });
-          const near = triangles(barkGeometry(sk, 0.012, white, seed)) + triangles(leafGeometry(sk, seed));
+          const near = triangles(barkGeometry(sk, 0.012, BARK_FOR_TREE[t.id], seed)) + triangles(leafGeometry(sk, seed));
           const far = farGeometry(sk, conifer, white, seed);
           const puff = puffGeometry(sk, conifer, white, seed);
           expect(near, label).toBeLessThanOrEqual(7000);

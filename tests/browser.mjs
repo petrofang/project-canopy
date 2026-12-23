@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Override the ports to run several copies side by side.
+// Override the ports to run several copies side by side. SMOKE_DIST serves another build, for comparisons.
 const APP_PORT = Number(process.env.SMOKE_APP_PORT ?? 4174);
 const CDP_PORT = Number(process.env.SMOKE_CDP_PORT ?? 9333);
 const APP_URL = `http://127.0.0.1:${APP_PORT}/`;
@@ -136,7 +136,7 @@ export async function launch() {
 
   const preview = spawn(
     process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(APP_PORT), '--strictPort', '--host', '127.0.0.1'],
+    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(APP_PORT), '--strictPort', '--host', '127.0.0.1', ...(process.env.SMOKE_DIST ? ['--outDir', process.env.SMOKE_DIST] : [])],
     { stdio: 'ignore' },
   );
   children.push(preview);
