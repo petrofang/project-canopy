@@ -36,6 +36,8 @@ import { Cues } from '../sound/Cues';
 import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
+import { attachTracks, trackContext } from './tracks/attach';
+import type { TrackField } from './tracks/TrackField';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
@@ -98,6 +100,8 @@ export class SceneManager {
   readonly held: HeldTool;
   readonly compass: Compass;
   readonly flashlight: Flashlight;
+  /** Prints and other animal sign; null if their images could not be loaded. */
+  tracks: TrackField | null = null;
   readonly sound = new Soundscape();
   readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
@@ -200,7 +204,10 @@ export class SceneManager {
     };
     this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
-    this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
+    this.player.onStep = (surface, intensity) => {
+      this.sound.footstep(surface, intensity);
+      this.tracks?.step(this.player.position.x, this.player.position.z, this.player.yaw);
+    };
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
@@ -227,6 +234,7 @@ export class SceneManager {
     sm.landscape.updateLod(sm.view);
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
     sm.fauna.prewarm(sm.season);
+    sm.tracks = await attachTracks(sm);
     const conceal = sm.camp.reveal();
     sm.compass.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
@@ -469,7 +477,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables(), ...(this.tracks?.observables(x, z) ?? [])];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -652,6 +660,7 @@ export class SceneManager {
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
     });
+    this.tracks?.update(dt, trackContext(this));
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
     this.updateCompass(dt);
