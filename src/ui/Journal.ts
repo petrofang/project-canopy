@@ -354,6 +354,7 @@ export class Journal {
       ['Wheel / [ ]', 'With the compass up: turn the ring'],
       ['E', 'With the compass up: take a bearing'],
       ['X (hold)', 'With the compass up: turn the declination screw'],
+      ['L', 'Flashlight: white, red, off'],
       ['R', 'Sleep until dawn (at camp)'],
       ['T', 'Wait for evening (at camp)'],
       ['Y', 'Rest five days (at camp)'],
