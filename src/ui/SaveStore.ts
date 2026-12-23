@@ -14,6 +14,8 @@ export interface ExpeditionSave {
   camp?: { x: number; z: number; yaw: number } | null;
   /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
   wayfinding?: string;
+  /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
+  map?: string;
 }
 
 export interface Settings {

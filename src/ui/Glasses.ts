@@ -6,6 +6,7 @@ import type { SceneManager } from '../world/SceneManager';
 const HOLD = 0.35;
 /** The two hints are shown until they have been taken up, or this many times. */
 const SHOWINGS = 4;
+const PUT_DOWN = new Set(['KeyN', 'KeyH', 'KeyM', 'KeyJ', 'KeyF']);
 
 export interface GlassesHooks {
   /** Puts away anything else in the hands. */
@@ -52,8 +53,8 @@ export class Glasses {
       return true;
     }
     if (!this.up) return false;
-    // Reaching for the compass, a tool or the camera lets them down first.
-    if (e.code === 'KeyN' || e.code === 'KeyH' || e.code.startsWith('Digit')) this.raise(false);
+    // Reaching for the compass, the camera, a map, the journal or a tool lets them down first.
+    if (PUT_DOWN.has(e.code) || e.code.startsWith('Digit')) this.raise(false);
     if (e.code === 'KeyV') this.studied = true;
     return false;
   }
