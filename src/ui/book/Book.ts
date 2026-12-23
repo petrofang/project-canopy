@@ -83,7 +83,7 @@ export class Book {
           <label class="lb-search"><span class="bk-hidden">Search the book</span><input type="search" placeholder="Search the book" autocomplete="off" spellcheck="false" /><kbd>/</kbd></label>
           <button type="button" class="bk-help" data-act="help" aria-label="Keys and settings" title="Keys and settings">?</button></div>
         <div class="bk-paper"><div class="bk-head"></div><div class="lb-spread"></div><div class="bk-leaf" aria-hidden="true"></div></div>
-        <p class="lb-foot"><span><kbd>1</kbd>–<kbd>6</kbd> sections</span><span><kbd>← ↑ ↓ →</kbd> <kbd>Enter</kbd> move and open</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> turn over</span><span><kbd>Backspace</kbd> back</span><span><kbd>Tab</kbd> close</span></p>
+        <p class="lb-foot"><span><kbd>1</kbd>–<kbd class="bk-last">5</kbd> sections</span><span><kbd>← ↑ ↓ →</kbd> <kbd>Enter</kbd> move and open</span><span><kbd>PgUp</kbd> <kbd>PgDn</kbd> turn over</span><span><kbd>Backspace</kbd> back</span><span><kbd>Tab</kbd> close</span></p>
         <p class="bk-hidden" aria-live="polite"></p>
       </div>`;
     host.append(this.root);
@@ -306,6 +306,7 @@ export class Book {
       const fresh = s.items().filter((x) => this.newness.isNew(x.key)).length;
       return `<button type="button" data-act="tab" data-arg="${s.id}" class="${s.id === here ? 'active' : ''} ${s.id}" ${s.id === here ? 'aria-current="page"' : ''} title="${i + 1}"${fresh ? ` aria-label="${s.label}, ${fresh} new"` : ''}>${s.label}${fresh ? '<i class="bk-new"></i>' : ''}</button>`;
     }).join('');
+    this.root.querySelector('.bk-last')!.textContent = String(this.tabs.childElementCount);
   }
 
   private renderHead(spread: Spread): void {

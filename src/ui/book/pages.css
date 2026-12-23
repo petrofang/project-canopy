@@ -214,6 +214,8 @@
 .ids-table tr > :first-child { width: 5.4em; padding-left: 0.1em; color: var(--lb-rust); font-style: italic; }
 .ids-table thead canvas { display: block; width: 100%; height: 9.6em; }
 .ids-table.n1 thead canvas { height: 12.5em; }
+.ids-table:has(tbody tr:nth-child(7)) thead canvas { height: 7em; }
+.ids-table:has(tbody tr:nth-child(7)) :is(td, th) { padding-block: 0.2em; }
 .ids-table thead th { padding-bottom: 0.2em; text-align: center; vertical-align: bottom; }
 .ids-table thead b { font-size: 1.1em; }
 .ids-table .mine { font-family: var(--hand); font-size: 0.86em; color: #2f3340; background: rgba(255, 251, 238, 0.62); border-left: 1px solid rgba(60, 50, 35, 0.14); border-right: 1px solid rgba(60, 50, 35, 0.14); }
