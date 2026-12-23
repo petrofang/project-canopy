@@ -1,0 +1,38 @@
+import type * as THREE from 'three/webgpu';
+import type { EvidenceId } from '../../nature/types';
+import { rng } from '../trees/TreeGrower';
+import type { Builder } from './EvidenceParts';
+import { FARM } from './FarmEvidence';
+import { LOGGING } from './LoggingEvidence';
+import { NATURE } from './NatureEvidence';
+import { GLACIAL } from './StoneEvidence';
+import { Sculpt, type Ground } from './Sculpt';
+
+export { applyEvidenceSeason } from './Sculpt';
+
+const BUILDERS: Record<EvidenceId, Builder> = { ...FARM, ...LOGGING, ...NATURE, ...GLACIAL };
+
+export interface EvidenceModel {
+  /** Base at the origin, +Y up, true metres. One mesh per surface; geometry is its own, materials are shared. */
+  object: THREE.Object3D;
+  /** Centre and radius of the telling feature, relative to the object's origin. */
+  focus: { x: number; y: number; z: number; radius: number };
+  /** Horizontal unit direction from the clue toward the best viewpoint. */
+  viewFrom: { x: number; z: number };
+}
+
+/**
+ * Builds one piece of landscape evidence. `groundAt` is the ground height at an offset from the object's origin,
+ * relative to it, so long pieces drape over slopes. It is sampled only while building. Because slopes steer some
+ * pieces (a fire scar faces uphill, tracks run downhill), place the object without rotating it afterwards, or
+ * rotate `groundAt` to match.
+ */
+export function buildEvidence(id: EvidenceId, seed: number, groundAt: Ground): EvidenceModel {
+  let salt = 0;
+  for (const ch of id) salt = (Math.imul(salt, 31) + ch.charCodeAt(0)) | 0;
+  const sculpt = new Sculpt(Math.floor(rng((seed ^ salt) >>> 0)() * 4294967296), groundAt);
+  const { from, ...focus } = BUILDERS[id](sculpt);
+  const object = sculpt.build(id);
+  object.userData.evidence = id;
+  return { object, focus, viewFrom: { x: from?.[0] ?? 0, z: from?.[1] ?? 1 } };
+}
