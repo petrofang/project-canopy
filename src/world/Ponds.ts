@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { cameraPosition, float, mix, normalize, positionWorld, smoothstep, texture, time, transformNormalToView, uniform, uv, vec2, vec3 } from 'three/tsl';
-import type { Land, WaterBody } from '../nature/Land';
+import { DAM_Z, type Land, type WaterBody } from '../nature/Land';
 import { groundTexture } from './GroundMaterial';
 import { iceLine, rainOn, windStrength, windTravel } from './weather/WeatherNodes';
 
@@ -16,7 +16,20 @@ export class Ponds {
   constructor(land: Land) {
     this.land = land;
     const meshes = land.waters.map((w) => {
-      const geo = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(w.rx * 1.25, 1, w.rz * 1.25);
+      // The dam holds the beaver pond up to its foot; elsewhere the banks hide the edge of the sheet.
+      const reach = w.id === 'beaver_pond' ? 1.5 : 1.25;
+      const geo = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2).scale(w.rx * reach, 1, w.rz * reach);
+      if (w.id === 'beaver_pond') {
+        const pos = geo.attributes.position as THREE.BufferAttribute;
+        const st = geo.attributes.uv as THREE.BufferAttribute;
+        for (let i = 0; i < pos.count; i++) {
+          const crest = DAM_Z - land.damAt(w.x + pos.getX(i), DAM_Z).below - w.z;
+          if (pos.getZ(i) < crest) continue;
+          pos.setZ(i, crest);
+          // No fading out here: the water stands right up to the sticks.
+          st.setXY(i, 0.5 + (st.getX(i) - 0.5) * 0.9, 0.5 + (st.getY(i) - 0.5) * 0.9);
+        }
+      }
       const mesh = new THREE.Mesh(geo, material(TINT[w.id]));
       mesh.position.set(w.x, w.level, w.z);
       mesh.renderOrder = 2;

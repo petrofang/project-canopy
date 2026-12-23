@@ -2,7 +2,7 @@
  * What lies on the ground at every point: leaf litter, needle duff, moss, turf, mud, bare granite. Chosen from the
  * natural community, the trees overhead, the slope and the water nearby. No rendering here, so it can be tested.
  */
-import type { Land } from './Land';
+import { CELLAR, DAM_Z, type Land } from './Land';
 import { clamp01, fbm, lerp, smoothstep } from './noise';
 import type { HabitatId } from './types';
 
@@ -144,7 +144,41 @@ export class GroundCover {
       w[ID.fieldstone] = rock * weathered * 1.1;
     }
 
+    // A century of leaves lies in the cellar, on earth and moss.
+    const cellar = smoothstep(0.1, 0.5, land.cellarAt(CELLAR.x + (x - CELLAR.x) * 0.92, CELLAR.z + (z - CELLAR.z) * 0.92));
+    if (cellar > 0) {
+      for (let i = 0; i < COVER_COUNT; i++) w[i] *= 1 - cellar;
+      w[ID.hardwood_litter] += cellar;
+      w[ID.farm_soil] += cellar * 0.45;
+      w[ID.feather_moss] += cellar * 0.3;
+    }
+
     let wet = DAMP[habitat] ?? 0;
+    // Where trees once tore the ground up, leaves and wet gather in the hollows and moss takes the humps.
+    const relief = land.relief(x, z);
+    if (relief > 0.12) {
+      const hump = smoothstep(0.12, 0.4, relief) * 0.85;
+      for (let i = 0; i < COVER_COUNT; i++) w[i] *= 1 - hump;
+      w[ID.feather_moss] += hump;
+    } else if (relief < -0.1) {
+      const hollow = smoothstep(0.1, 0.4, -relief);
+      w[ID.feather_moss] *= 1 - hollow;
+      w[ID.meadow_turf] *= 1 - hollow * 0.85;
+      w[ID.hardwood_litter] += hollow * 0.8;
+      wet = Math.max(wet, hollow * 0.75);
+    }
+    // The dam is mud and rotted sticks, and the brook's old bed behind it is silt; the meadow under it stays sodden.
+    let brook = land.streamAt(x, z);
+    if (z > DAM_Z - 14 && z < DAM_Z + 20) {
+      const { below, along } = land.damAt(x, z);
+      if (Math.abs(along) < 34) {
+        const bank = smoothstep(-2.6, -0.8, below) * (1 - smoothstep(1.2, 3, below));
+        for (let i = 0; i < COVER_COUNT; i++) w[i] *= 1 - bank;
+        if (below < 2.2) brook = Infinity;
+        w[ID.wet_mud] += bank + 0.4 * smoothstep(0.5, 2, below) * (1 - smoothstep(3, 9, below));
+        wet = Math.max(wet, bank * 0.6, 0.7 * smoothstep(0.5, 2, below) * (1 - smoothstep(8, 20, below)));
+      }
+    }
     for (const pool of land.waters) {
       if (((x - pool.x) / pool.rx) ** 2 + ((z - pool.z) / pool.rz) ** 2 > 3.6) continue;
       const above = y - pool.level;
@@ -158,7 +192,7 @@ export class GroundCover {
       if (pool.id === 'vernal_pool') w[ID.hardwood_litter] += shore * 0.7;
       wet = Math.max(wet, shore);
     }
-    out.wet = streamEdge(land.streamAt(x, z), w, wet);
+    out.wet = streamEdge(brook, w, wet);
 
     const light = 0.88 + n * 0.26;
     out.tint[0] = out.tint[1] = out.tint[2] = light;

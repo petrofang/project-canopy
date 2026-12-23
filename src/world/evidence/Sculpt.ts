@@ -1,15 +1,15 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, attribute, dFdx, dFdy, faceDirection, float, mix, normalView, normalViewGeometry, normalWorldGeometry, positionLocal,
-  positionView, sin, smoothstep, step, texture, time, uniform, uv, vec3,
+  positionView, positionWorld, sin, smoothstep, step, texture, time, uniform, uv, vec3,
 } from 'three/tsl';
 import { rng } from '../trees/TreeGrower';
 import { windStrength } from '../weather/WeatherNodes';
 import { COVERS, groundPoint, trample, type GroundPoint } from '../../nature/GroundCover';
 import { fbm } from '../../nature/noise';
-import { GroundAttributes, groundMaterial } from '../GroundMaterial';
+import { GroundAttributes, groundMaterial, snowMask } from '../GroundMaterial';
 import { MatteMaterial } from '../MatteMaterial';
-import { groundLayer, mossOver, pixelSize, whiten } from '../StoneAndWood';
+import { SNOW, groundLayer, mossOver, pixelSize, whiten } from '../StoneAndWood';
 import { BARK_IDS, BARK_MEAN, BARK_SIZE, cloudTexture, reliefNormal, textures, type BarkId, type GroundId } from '../Textures';
 import { FoliageMaterial } from '../trees/FoliageMaterial';
 import { ATLAS_COLS, ATLAS_ROWS, SPRAYS, foliageAtlas, smooth, surfaceTexture, type SprayId, type SurfaceId } from './EvidenceTextures';
@@ -118,13 +118,16 @@ function solidMaterial(id: SolidId): THREE.MeshStandardNodeMaterial {
 
   const up = normalWorldGeometry.y;
   const moss = aux.x.mul(up.mul(0.42).add(0.6)).add(n.r.sub(0.5).mul(0.55)).add(n.g.sub(0.5).mul(0.35)).sub(smoothstep(0, 0.15, aux.x).oneMinus()).sub(0.04);
-  mat.colorNode = mossOver(surface as never, moss as never, uv().mul(0.9) as never, pixelSize());
+  const coated = mossOver(surface as never, moss as never, uv().mul(0.9) as never, pixelSize());
+  // Snow lies on whatever faces the sky, as on every other log and stone. On open ledge the wind leaves only drifts of it.
+  const lying = id === 'ledge' ? snowMask().mul(smoothstep(0.5, 0.62, texture(cloudTexture(), positionWorld.xz.mul(1 / 2.9)).x)) : snowMask();
+  mat.colorNode = mix(coated, SNOW, lying.mul(0.94));
   mat.normalNode = BARKS.has(id) ? mix(normal, heightNormal(surfaceTexture('wood'), RELIEF.wood), wound).normalize() : normal;
   return mat;
 }
 
 /** Alpha-cut sprays. `aux`: x per-card seed, y autumn hue (0 yellow – 1 red). */
-function sprayMaterial(id: 'leaves' | 'needles' | 'flowers'): THREE.MeshStandardNodeMaterial {
+function sprayMaterial(id: 'leaves' | 'needles' | 'flowers' | 'duff'): THREE.MeshStandardNodeMaterial {
   const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8, alphaTest: 0.42 });
   const s = texture(foliageAtlas(), uv());
   const aux = attribute('aux', 'vec4');
@@ -135,13 +138,14 @@ function sprayMaterial(id: 'leaves' | 'needles' | 'flowers'): THREE.MeshStandard
   }
   mat.colorNode = s.rgb.mul(2).mul(tone);
   const amount = id === 'leaves' ? seasonal.leafAmount : id === 'flowers' ? seasonal.bloom : null;
-  const opacity = amount ? s.a.mul(step(aux.x, amount.sub(0.001))) : s.a;
+  // Fallen leaves vanish under the first snow that lies.
+  const opacity = amount ? s.a.mul(step(aux.x, amount.sub(0.001))) : id === 'duff' ? s.a.mul(step(snowMask(), 0.4)) : s.a;
   mat.opacityNode = opacity;
   // The shadow pass ignores opacityNode; without this every spray casts its whole card.
   mat.maskShadowNode = opacity.greaterThan(mat.alphaTest);
   mat.normalNode = normalViewGeometry;
   const p = positionLocal;
-  const flutter = sin(time.mul(1.7).add(p.x.mul(0.7)).add(p.z.mul(0.9)).add(aux.x.mul(9))).mul(windStrength).mul(id === 'needles' ? 0.004 : 0.012);
+  const flutter = sin(time.mul(1.7).add(p.x.mul(0.7)).add(p.z.mul(0.9)).add(aux.x.mul(9))).mul(windStrength).mul(id === 'duff' ? 0 : id === 'needles' ? 0.004 : 0.012);
   mat.positionNode = p.add(vec3(flutter, flutter.mul(0.5), flutter.mul(0.7)));
   return mat;
 }
@@ -149,10 +153,9 @@ function sprayMaterial(id: 'leaves' | 'needles' | 'flowers'): THREE.MeshStandard
 const materials = new Map<LayerId, THREE.MeshStandardNodeMaterial>();
 /** One material per surface, shared by every evidence object. */
 export function layerMaterial(id: LayerId): THREE.MeshStandardNodeMaterial {
-  if (id === 'duff') return layerMaterial('needles');
   let m = materials.get(id);
   if (!m) {
-    m = id === 'leaves' || id === 'needles' || id === 'flowers' ? sprayMaterial(id) : id === 'litter' ? groundMaterial(true) : solidMaterial(id);
+    m = id === 'leaves' || id === 'needles' || id === 'flowers' || id === 'duff' ? sprayMaterial(id) : id === 'litter' ? groundMaterial(true) : solidMaterial(id);
     if (id !== 'litter') m.name = `evidence-${id}`;
     materials.set(id, m);
   }

@@ -75,3 +75,36 @@ export class NightVision {
     return 1 + ADAPTED_GAIN * ease(0, 1, this.level);
   }
 }
+
+/** Where the lens is held, in metres to the right of the eye and ahead of it. */
+export interface Hold {
+  right: number;
+  ahead: number;
+}
+
+/**
+ * Moves the hand so that a trunk close by does not cut the beam. A light held out to the left throws the shadow of a trunk
+ * on that side across what the eye can see past it: a dead straight edge with no cause in view. Holding the lens on the
+ * line from the eye past the trunk's near side, as anyone would without thinking, puts the shadow behind the trunk itself.
+ * Trunks are given relative to the eye; `out` holds the usual hold on entry.
+ */
+export function clearHold(trunks: ReadonlyArray<{ right: number; ahead: number; radius: number }>, out: Hold): Hold {
+  const usual = out.right;
+  for (const t of trunks) {
+    if (t.ahead < -0.2 || t.ahead > 3) continue;
+    const away = Math.hypot(t.right, t.ahead);
+    if (away <= t.radius) continue;
+    // The sight line that just grazes the near side of the trunk, where it passes the lens.
+    const grazing = Math.atan2(t.right, t.ahead) + Math.asin(t.radius / away);
+    const want = out.ahead * Math.tan(Math.min(1.4, grazing)) + 0.03;
+    // Farther over than this and there is nothing to see past the trunk anyway.
+    if (want > out.right && want < 0.3) out.right = want;
+  }
+  for (const t of trunks) {
+    // Never inside the wood: with a trunk square ahead, the light is held back in front of it.
+    const aside = Math.abs(t.right - out.right);
+    if (aside < t.radius + 0.04 && t.ahead > 0) out.ahead = Math.min(out.ahead, Math.max(0.12, t.ahead - Math.sqrt(Math.max(0, (t.radius + 0.04) ** 2 - aside * aside)) - 0.06));
+  }
+  if (out.right < usual) out.right = usual;
+  return out;
+}

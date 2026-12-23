@@ -12,7 +12,7 @@ import { Ponds } from './Ponds';
 import { WildTerrain } from './WildTerrain';
 import { makeInstanced, rnd } from './FoliageRenderer';
 import { CanopyMap, GroundCover } from '../nature/GroundCover';
-import { boulderMaterial, logMaterial, snagMaterial } from './StoneAndWood';
+import { MOSSY, boulderMaterial, logMaterial, snagMaterial } from './StoneAndWood';
 import { BARK_FOR_TREE, BARK_SIZE, barkUv, type BarkId } from './Textures';
 import { ForestRenderer } from './trees/ForestRenderer';
 import { footOf, girthOf, leanOf } from './trees/Posture';
@@ -66,9 +66,6 @@ function snagGeometry(): THREE.BufferGeometry {
   });
   return mergeGeometries([g, ...stubs]);
 }
-
-/** How readily moss covers a boulder, 0 – 1. */
-const MOSSY: Partial<Record<HabitatId, number>> = { stream: 0.8, alder_bank: 0.7, hemlock_ravine: 1, spruce_fir: 0.95, rich_cove: 0.85, hardwood: 0.65, krummholz: 0.4, oak_ridge: 0.3, alpine: 0.05, meadow: 0.2, old_field: 0.2 };
 
 /** What a fallen trunk still wears. Birch bark outlasts the wood inside it; most others drop theirs early. */
 function logBark(id: string, decay: number): BarkId | null {
@@ -176,7 +173,9 @@ export class Landscape {
       const d = this.terrain.distanceToStream(wx, wz);
       const nearBank = d > 2 && d < 8;
       if (Math.hypot(wx - this.camp.x, wz - this.camp.z) < 11) continue;
-      if (rnd(i + 1) > (nearBank ? 0.6 : BOULDERS[habitat])) continue;
+      const stony = land.ploughed(wx, wz) ? 0 : land.unploughed(wx, wz) ? 0.4 : BOULDERS[habitat];
+      if (rnd(i + 1) > (nearBank ? 0.6 : stony)) continue;
+      if (this.clearings.some((k) => (k.x - wx) ** 2 + (k.z - wz) ** 2 < k.radius * k.radius * 0.6)) continue;
       const k = i % 3;
       if (counts[k] >= ROCKS) continue;
       const s = nearBank ? 0.35 + rnd(i + 2) ** 2 * 1.4 : 0.35 + rnd(i + 2) ** 4 * 3.2;

@@ -188,10 +188,23 @@ export function trunkRadius(tree: Tree, height: number): number {
   return foot * (1 - 0.8 * Math.min(1, height / Math.max(1, tree.height)));
 }
 
-/** Distance from the middle of a unit stone to its surface, in a unit direction. Flat-topped and lumpy. */
+/** Faces along which a fieldstone has split: outward direction and distance from the middle. */
+const SPLITS = ([
+  [0.12, 1, 0.08, 0.8], [0.95, 0.35, -0.2, 0.86], [-0.8, 0.45, 0.45, 0.82], [0.25, 0.3, 0.95, 0.84], [-0.35, 0.4, -0.9, 0.87], [0.75, 0.55, 0.65, 0.9], [-0.98, -0.1, -0.35, 0.92],
+  [0.6, -0.3, -0.85, 0.9], [0, -1, 0, 0.85],
+] as const).map(([x, y, z, d]) => {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l, d] as const;
+});
+
+/**
+ * Distance from the middle of a unit stone to its surface, in a unit direction: a split block whose edges a few thousand
+ * winters have rounded.
+ */
 export function stoneRadius(x: number, y: number, z: number): number {
-  const box = 1 / (Math.abs(x) ** 2.7 + Math.abs(y) ** 2.7 + Math.abs(z) ** 2.7) ** (1 / 2.7);
-  return box * (0.86 + 0.07 * Math.sin(3.3 * x + 1.7 * z + 0.6) + 0.05 * Math.sin(5.1 * z - 2.9 * y + 2));
+  let near = 0;
+  for (const [nx, ny, nz, d] of SPLITS) near += (Math.max(0, x * nx + y * ny + z * nz) / d) ** 14;
+  return (0.97 + 0.03 * Math.sin(5.3 * x + 3.7 * z + 0.6) * Math.sin(4.9 * y + 2)) / near ** (1 / 14);
 }
 
 /** Point and outward normal on a placed stone, `lean` (rad) off vertical toward `a`. */

@@ -4,13 +4,17 @@ import {
   Fn, If, attribute, cameraViewMatrix, dFdx, dFdy, float, int, mat3, mix, normalGeometry, normalWorldGeometry, normalize, positionView, positionWorld, select,
   smoothstep, texture, uv, vec2, vec3, vec4,
 } from 'three/tsl';
+import type { HabitatId } from '../nature/types';
 import { snowMask } from './GroundMaterial';
 import { MatteMaterial } from './MatteMaterial';
 import { GROUND_IDS, GROUND_MEAN, GROUND_SIZE, RELIEF_RANGE, cloudTexture, reliefNormal, textures, unpackNormal, type BarkId, type FloatNode, type GroundId, type Vec2Node, type Vec3Node } from './Textures';
 import { weathered } from './weather/WeatherNodes';
 import { surfaceTexture } from './evidence/EvidenceTextures';
 
-const SNOW = vec3(0.78, 0.82, 0.88);
+export const SNOW = vec3(0.78, 0.82, 0.88);
+
+/** How readily moss covers stone and fallen wood, 0 – 1. */
+export const MOSSY: Partial<Record<HabitatId, number>> = { stream: 0.8, alder_bank: 0.7, hemlock_ravine: 1, spruce_fir: 0.95, rich_cove: 0.85, hardwood: 0.65, krummholz: 0.4, oak_ridge: 0.3, alpine: 0.05, meadow: 0.2, old_field: 0.2 };
 
 /** Metres of surface one pixel covers, as a power of two. */
 export const pixelSize = (): FloatNode => dFdx(positionWorld).length().max(dFdy(positionWorld).length()).max(1e-6).log2();
@@ -95,14 +99,14 @@ function wood(at: Vec2Node): Vec3Node {
 
 /**
  * Fallen trunk. The geometry's `span` holds how many bark tiles go round it, its length and girth in metres, and how
- * mossy it is. `bark` is null once rot has taken the bark off.
+ * mossy it is. `bark` is null once rot has taken the bark off. `axis` is the way the geometry lies.
  */
-export function logMaterial(bark: BarkId | null, tile: readonly [number, number] = [1, 1]): MatteMaterial {
+export function logMaterial(bark: BarkId | null, tile: readonly [number, number] = [1, 1], axis: 'x' | 'z' = 'x'): MatteMaterial {
   const mat = new MatteMaterial();
   const span = attribute('span', 'vec4');
   const metres = vec2(uv().x.mul(span.z), uv().y.mul(span.y)).toVar();
   const px = pixelSize().toVar();
-  const cut = normalGeometry.x.abs().greaterThan(0.9);
+  const cut = normalGeometry[axis].abs().greaterThan(0.9);
   const cloud = texture(cloudTexture(), positionWorld.xz.mul(1 / 3.7).add(positionWorld.y.mul(0.17))).toVar();
   let skin = wood(metres as Vec2Node);
   if (bark) {

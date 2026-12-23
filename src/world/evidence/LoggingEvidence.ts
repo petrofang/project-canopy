@@ -1,14 +1,28 @@
-import { Sculpt, add, clamp01, lerp, mixC, smooth, tint, type Paint, type V3 } from './Sculpt';
+import { add, clamp01, lerp, mixC, smooth, tint, type Paint, type V3 } from './Sculpt';
 import { LITTER, SOIL, TAU, TREES, bole, bump, crown, fern, jagged, leafScatter, rock, seedling, turn, type Builder } from './EvidenceParts';
 
 const RUST = '#75675c';
 
 const even_aged_canopy: Builder = (s) => {
-  const spots: Array<[number, number]> = [[-3.3, -2.9], [-0.7, -3.4], [2.3, -2.8], [-4.4, -0.3], [-1.6, -0.6], [1.0, -0.4], [3.9, -0.5], [-2.9, 1.9], [2.6, 1.8]];
-  for (const [x, z] of spots) {
-    const b = bole(s, TREES.birch, { x: x + s.jit(0.35), z: z + s.jit(0.35), dbh: s.range(0.265, 0.29), height: s.range(14.2, 15), cols: 9, rows: 9, flare: 0.4 });
-    crown(s, b, { from: 9.6, count: 7, reach: [1.7, 0.6], twigs: 2, size: 1.05 });
+  // The stand itself is the forest's (see EvenStand); these are the three at its middle, and what birches let fall.
+  for (const [x, z] of [[-1.6, -0.7], [1.5, -1.3], [0.3, 1.9]]) {
+    const b = bole(s, TREES.birch, { x: x + s.jit(0.2), z: z + s.jit(0.2), dbh: s.range(0.26, 0.285), height: s.range(16.6, 17.2), cols: 10, rows: 10, flare: 0.4 });
+    crown(s, b, { from: 11, count: 9, reach: [2, 0.7], twigs: 2, size: 1.05 });
   }
+  for (let i = 0; i < 34; i++) {
+    const a = s.rand() * TAU;
+    const r = s.range(0.8, 4.5);
+    const p = s.on(Math.cos(a) * r, Math.sin(a) * r, 0.02);
+    const b = s.rand() * TAU;
+    const L = s.range(0.08, 0.3);
+    if (i % 3) s.tube([p, add(p, [Math.cos(b) * L, s.range(0, 0.05), Math.sin(b) * L]), add(p, [Math.cos(b) * L * 2, 0.01, Math.sin(b) * L * 2])], (t) => 0.008 * (1.2 - t), { layer: 'wood', cols: 3, rows: 1, paint: () => ({ color: tint('#6d5d50') }) });
+    else s.tube([p, add(p, [Math.cos(b) * L * 0.6, 0.005, Math.sin(b) * L * 0.6])], () => 0.02, { layer: 'paper_birch', cols: 6, rows: 1, paint: () => ({ color: tint('#d8d2c4') }) });
+  }
+  leafScatter(s, 60, () => {
+    const a = s.rand() * TAU;
+    const r = 4.5 * Math.sqrt(s.rand());
+    return [Math.cos(a) * r, 0.01, Math.sin(a) * r];
+  });
   return { x: 0, y: s.ground(0, 0) + 1.7, z: 0, radius: 4.5 };
 };
 
@@ -70,19 +84,14 @@ const coppiced_trunks: Builder = (s) => {
   return { x: 0, y: g + 0.8, z: 0, radius: 1.3 };
 };
 
-/** Track axes: `along` points down the slope (toward +Z on level ground). */
-function trackFrame(s: Sculpt) {
-  const up = s.uphill();
-  const [dx, dz] = up.slope ? [-up.x, -up.z] : [0, 1];
-  return { dx, dz, at: (along: number, across: number): [number, number] => [dx * along + dz * across, dz * along - dx * across] };
-}
+/** A track runs along the piece's long axis (+X), which the plan lays end to end with the next. */
+const onTrack = (along: number, across: number): [number, number] => [along, -across];
 
 const skid_scars: Builder = (s) => {
-  const f = trackFrame(s);
   s.patch(12, 10, (u, v) => {
     const across = (u * 2 - 1) * 1.5;
     const along = (v * 2 - 1) * -5;
-    const [x, z] = f.at(along, across + 0.12 * Math.sin(along * 0.8));
+    const [x, z] = onTrack(along, across + 0.12 * Math.sin(along * 0.8));
     const w = Math.abs(across);
     return {
       p: s.on(x, z, 0.03 + 0.12 * bump(w - 1.0, 0.28) - (w > 1.4 ? 0.05 : 0)),
@@ -90,9 +99,9 @@ const skid_scars: Builder = (s) => {
     };
   });
   for (const side of [-1, 1]) {
-    const [x, z] = f.at(side * 0.35, side * 1.2);
+    const [x, z] = onTrack(side * 0.35, side * 1.2);
     // The scar faces the track, turned a little toward the logs that came down it.
-    const inward = f.at(0.95, -side);
+    const inward = onTrack(0.95, -side);
     const face = Math.atan2(inward[1], inward[0]);
     const H = s.range(1.2, 1.4);
     const inside = (a: number, h: number) => Math.hypot(turn(a, face) / (0.98 - 0.3 * clamp01(h / H)), (h - H * 0.42) / (H * 0.58));
@@ -105,21 +114,20 @@ const skid_scars: Builder = (s) => {
     crown(s, b, { from: 7, count: 8, reach: [2.3, 0.8], twigs: 2, size: 1.05 });
   }
   leafScatter(s, 70, () => {
-    const [x, z] = f.at(s.jit(4), s.jit(1.5));
+    const [x, z] = onTrack(s.jit(4), s.jit(1.5));
     return [x, 0.04, z];
   });
-  return { x: 0, y: s.ground(0, 0) + 0.6, z: 0, radius: 1.8, from: [f.dx, f.dz] };
+  return { x: 0, y: s.ground(0, 0) + 0.6, z: 0, radius: 1.8, from: [1, 0] };
 };
 
 const logging_road: Builder = (s) => {
-  const f = trackFrame(s);
   const LEN = 5;
   // Ruts sit at ground level; crown and shoulders are built up around them so the road reads as sunken.
   const section = (w: number) => 0.03 + 0.17 * bump(w, 0.5) + 0.44 * smooth(1.2, 1.95, Math.abs(w)) * (1 - smooth(2.1, 3.3, Math.abs(w)) * 1.06);
   s.patch(20, 26, (u, v) => {
     const w = (u * 2 - 1) * 3.3;
     const along = (v * 2 - 1) * -LEN;
-    const [x, z] = f.at(along, w + 0.25 * Math.sin(along * 0.35));
+    const [x, z] = onTrack(along, w + 0.25 * Math.sin(along * 0.35));
     const rut = bump(Math.abs(w) - 0.82, 0.24);
     const ends = 1 - smooth(0.78, 1, Math.abs(v * 2 - 1));
     const edge = 1 - smooth(0.82, 1, Math.abs(w) / 3.3);
@@ -129,20 +137,20 @@ const logging_road: Builder = (s) => {
     };
   });
   for (let i = 0; i < 26; i++) {
-    const [x, z] = f.at(s.jit(4.4), i % 3 ? s.jit(0.3) : (i % 2 ? 1 : -1) * s.range(1.9, 2.7));
+    const [x, z] = onTrack(s.jit(4.4), i % 3 ? s.jit(0.3) : (i % 2 ? 1 : -1) * s.range(1.9, 2.7));
     fern(s, s.on(x, z, i % 3 ? 0.17 : 0.4), i % 3 ? 0.24 : 0.5);
   }
   for (let i = 0; i < 7; i++) {
     const L = s.range(0.18, 0.4);
-    const [x, z] = f.at(s.jit(4.2), (i % 2 ? 1 : -1) * s.range(1.35, 1.75));
+    const [x, z] = onTrack(s.jit(4.2), (i % 2 ? 1 : -1) * s.range(1.35, 1.75));
     s.stone(s.on(x, z, 0.2), [L, L * 0.7, L], { rotation: [s.jit(1), s.jit(3), s.jit(1)], paint: rock(s, 0.5, 0.4) });
   }
   leafScatter(s, 160, () => {
     const w = s.jit(2.9);
-    const [x, z] = f.at(s.jit(4.4), w);
+    const [x, z] = onTrack(s.jit(4.4), w);
     return [x, section(w) + 0.01, z];
   });
-  return { x: 0, y: s.ground(0, 0) + 0.15, z: 0, radius: 2.6, from: [f.dx, f.dz] };
+  return { x: 0, y: s.ground(0, 0) + 0.15, z: 0, radius: 2.6, from: [1, 0] };
 };
 
 const sugarhouse_ruin: Builder = (s) => {

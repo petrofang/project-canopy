@@ -1,9 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { normalViewGeometry } from 'three/tsl';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { FloraRecord, Observable, WorldQuery } from '../../nature/types';
 import type { Season } from '../../sim/Types';
 import { makeInstanced, windMaterial } from '../FoliageRenderer';
+import { MOSSY, boulderMaterial, logMaterial } from '../StoneAndWood';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from '../ViewDetail';
 import { CELL, placeCell, stageFor, stoneRadius, type PlantSite, type PropSite, type Stage } from './Placement';
 import { buildPlant } from './PlantModels';
@@ -53,7 +54,7 @@ interface Cell {
   /** Radius (m) of a sphere around everything in it. */
   radius: number;
   plants: Planted[];
-  props: Array<PropSite & { matrix: Float32Array }>;
+  props: Array<PropSite & { matrix: Float32Array; look: number[]; shade: [number, number, number] }>;
 }
 
 const STATE: Record<Stage, string> = { leaf: 'in leaf', bloom: 'in bloom', fruit: 'in fruit', autumn: 'in autumn colour', winter: 'in winter' };
@@ -88,42 +89,36 @@ function welded(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return mergeVertices(g);
 }
 
-/** Rounded, flat-topped fieldstone matching {@link stoneRadius}. */
+/** Weathered fieldstone matching {@link stoneRadius}. */
 function stoneGeometry(): THREE.BufferGeometry {
-  const g = welded(new THREE.SphereGeometry(1, 14, 9));
+  const g = welded(new THREE.IcosahedronGeometry(1, 2));
   const pos = g.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const granite = new THREE.Color('#8a7d63');
   for (let i = 0; i < pos.count; i++) {
     const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
     const r = stoneRadius(x, y, z);
     pos.setXYZ(i, x * r, y * r, z * r);
-    const shade = (0.62 + 0.38 * Math.min(1, Math.max(0, y + 0.55))) * (0.93 + 0.07 * Math.sin(x * 9 + z * 13));
-    col.set([granite.r * shade, granite.g * shade, granite.b * shade * 0.88], i * 3);
   }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
   return g;
 }
 
-/** Barkless rotting limb along Z, greened on top. */
-function logGeometry(): THREE.BufferGeometry {
-  const g = welded(new THREE.CylinderGeometry(0.82, 1, 2, 9, 5).rotateX(Math.PI / 2));
+/** Fallen limb along Z, a unit in radius and two long: a little crooked, broken at the ends, with the stubs of its branches. */
+function limbGeometry(): THREE.BufferGeometry {
+  const bend = (z: number) => 0.35 * Math.sin(z * 2.1 + 0.4) - 0.13;
+  const g = new THREE.CylinderGeometry(0.7, 1, 2, 8, 5).rotateX(Math.PI / 2);
   const pos = g.attributes.position;
-  const col = new Float32Array(pos.count * 3);
-  const wood = new THREE.Color('#5a4938');
-  const moss = new THREE.Color('#5d6b38');
-  const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
-    const lump = 1 + 0.07 * Math.sin(z * 5 + x * 3) + 0.05 * Math.sin(z * 11 + y * 4);
-    pos.setXYZ(i, x * lump, y * lump, z);
-    c.copy(wood).lerp(moss, Math.max(0, y) * 0.6 * (0.5 + 0.5 * Math.sin(z * 4 + 1))).multiplyScalar(0.72 + 0.28 * Math.max(0, y * 0.5 + 0.5));
-    c.toArray(col, i * 3);
+    const a = Math.atan2(y, x);
+    const knot = 1 + 0.1 * Math.sin(z * 5 + a * 2) + 0.07 * Math.sin(z * 9 - a * 3);
+    // Snapped, not sawn: the ends run out in long splinters.
+    const torn = Math.abs(z) > 0.99 && Math.hypot(x, y) > 0.1 ? 0.13 * Math.sin(a * 3 + z) + 0.08 * Math.sin(a * 5) : 0;
+    pos.setXYZ(i, x * knot + bend(z), y * knot, z + torn * Math.sign(z));
   }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.computeVertexNormals();
-  return g;
+  const stubs = [[-0.45, 0.9, 2.4], [0.2, 2.6, 3.6], [0.62, 0.2, 1.7]].map(([z, a, length]) =>
+    new THREE.CylinderGeometry(0.12, 0.3, length, 5, 1, true).translate(0, length / 2, 0).rotateX(0.5).scale(1, 1, 0.12).rotateZ(a - Math.PI / 2).translate(bend(z), 0, z));
+  return mergeGeometries([g, ...stubs]);
 }
 
 /**
@@ -143,6 +138,9 @@ export class UnderstoryRenderer {
   private readonly species: Species[];
   private readonly stones: THREE.InstancedMesh;
   private readonly logs: THREE.InstancedMesh;
+  /** Shade and moss of each stone; length, girth and moss of each limb. */
+  private readonly stoneLooks: THREE.InstancedBufferAttribute;
+  private readonly limbLooks: THREE.InstancedBufferAttribute;
   private readonly cells = new Map<string, Cell>();
   /** Cells still to plant, nearest last. */
   private queue: Array<[number, number]> = [];
@@ -161,6 +159,7 @@ export class UnderstoryRenderer {
   private readonly v = new THREE.Vector3();
   private readonly s = new THREE.Vector3();
   private readonly up = new THREE.Vector3(0, 1, 0);
+  private readonly wood = new THREE.Color();
 
   constructor(records: readonly FloraRecord[], world: WorldQuery) {
     this.world = world;
@@ -192,9 +191,12 @@ export class UnderstoryRenderer {
       }
       return { record, near: mesh(), far: mesh(), shadow, shown: null, wanted: null, detail: 6, reach: 38, counts: { near: 0, far: 0, shadow: 0 } };
     });
-    const rigid = share(0);
-    this.stones = makeInstanced(stoneGeometry(), rigid, CAPACITY);
-    this.logs = makeInstanced(logGeometry(), rigid, CAPACITY);
+    this.stones = makeInstanced(stoneGeometry(), boulderMaterial(), CAPACITY);
+    this.logs = makeInstanced(limbGeometry(), logMaterial(null, undefined, 'z'), CAPACITY);
+    this.stoneLooks = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 2), 2);
+    this.stones.geometry.setAttribute('stone', this.stoneLooks);
+    this.limbLooks = new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4);
+    this.logs.geometry.setAttribute('span', this.limbLooks);
     for (const m of [this.stones, this.logs]) {
       m.receiveShadow = true;
       m.visible = false;
@@ -341,6 +343,10 @@ export class UnderstoryRenderer {
   }
 
   private bareGround: ReadonlyArray<{ x: number; z: number; radius: number }> = [];
+  /** Circles in which nothing taller than `tallest` (cm) may grow. Set before the first update. */
+  openings: ReadonlyArray<{ x: number; z: number; radius: number; tallest: number }> = [];
+  /** Whether loose stones lie about at a point. */
+  stony: (x: number, z: number) => boolean = () => true;
   /** How worn the ground is by feet, 0 to 1. */
   tread: (x: number, z: number) => number = () => 0;
 
@@ -361,15 +367,17 @@ export class UnderstoryRenderer {
   private plant(i: number, j: number): void {
     const cell = placeCell(this.records, this.world, i, j);
     const open = (p: { x: number; z: number }) => this.bareGround.every((c) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > c.radius * c.radius) && this.tread(p.x, p.z) < 0.3;
-    const plants = cell.plants.filter(open);
-    const props = cell.props.filter(open);
     const [x, z] = [(i + 0.5) * CELL, (j + 0.5) * CELL];
-    let [low, high] = [Infinity, -Infinity];
+    const near = this.openings.filter((c) => Math.hypot(c.x - x, c.z - z) < c.radius + CELL);
+    const low = (p: { x: number; z: number }, height: number) => near.every((c) => height <= c.tallest || (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > c.radius * c.radius);
+    const plants = cell.plants.filter((p) => open(p) && low(p, this.records[p.species].heightCm));
+    const props = cell.props.filter((p) => open(p) && low(p, 100) && (p.kind === 'log' || this.stony(p.x, p.z)));
+    let [bottom, top] = [Infinity, -Infinity];
     for (const p of [...plants, ...props]) {
-      low = Math.min(low, p.y);
-      high = Math.max(high, p.y);
+      bottom = Math.min(bottom, p.y);
+      top = Math.max(top, p.y);
     }
-    if (low === Infinity) low = high = this.world.heightAt(x, z);
+    if (bottom === Infinity) bottom = top = this.world.heightAt(x, z);
     const planted = plants.map((p): Planted => {
       this.q.setFromUnitVectors(this.up, this.v.fromArray(p.up)).multiply(this.turn.setFromAxisAngle(this.up, p.yaw));
       // Hanging lichens are modelled growing upward; turn them over, still facing out.
@@ -382,9 +390,14 @@ export class UnderstoryRenderer {
       this.q.setFromEuler(new THREE.Euler(-p.pitch, p.yaw, 0, 'YXZ'));
       const matrix = new Float32Array(16);
       this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.s.fromArray(p.size)).toArray(matrix);
-      return { ...p, matrix };
+      const worn = (p.tint * 7.3) % 1;
+      const moss = (MOSSY[this.world.habitatAt(p.x, p.z)] ?? 0.45) * (0.45 + 0.65 * worn);
+      if (p.kind === 'stone') return { ...p, matrix, look: [p.tint, moss], shade: [1, 1, 1] as [number, number, number] };
+      // Wood goes from silver to the red-brown of rot.
+      const c = this.wood.setHSL(0.075, 0.12 + worn * 0.24, 0.5 - worn * 0.17);
+      return { ...p, matrix, look: [1, p.size[2] * 2, p.size[0] * 6.28, moss], shade: [c.r, c.g, c.b] as [number, number, number] };
     });
-    this.cells.set(`${i},${j}`, { x, y: (low + high) / 2 + 0.6, z, radius: Math.hypot(CELL * 0.71 + SPILL, (high - low) / 2 + 1.2), plants: planted, props: placed });
+    this.cells.set(`${i},${j}`, { x, y: (bottom + top) / 2 + 0.6, z, radius: Math.hypot(CELL * 0.71 + SPILL, (top - bottom) / 2 + 1.2), plants: planted, props: placed });
     this.version++;
   }
 
@@ -420,7 +433,10 @@ export class UnderstoryRenderer {
         if (size <= 0.02) continue;
         const mesh = p.kind === 'stone' ? this.stones : this.logs;
         const n = p.kind === 'stone' ? stones++ : logs++;
-        if (n < CAPACITY) this.put(mesh, n, { matrix: p.matrix, tint: [p.tint, p.tint, p.tint] }, size);
+        if (n >= CAPACITY) continue;
+        this.put(mesh, n, { matrix: p.matrix, tint: p.shade }, size);
+        const looks = p.kind === 'stone' ? this.stoneLooks : this.limbLooks;
+        looks.array.set(p.look, n * looks.itemSize);
       }
     }
 
@@ -443,6 +459,12 @@ export class UnderstoryRenderer {
     }
     show(this.stones, Math.min(stones, CAPACITY));
     show(this.logs, Math.min(logs, CAPACITY));
+    for (const [looks, n] of [[this.stoneLooks, stones], [this.limbLooks, logs]] as const) {
+      if (!n) continue;
+      looks.clearUpdateRanges();
+      looks.addUpdateRange(0, Math.min(n, CAPACITY) * looks.itemSize);
+      looks.needsUpdate = true;
+    }
   }
 
   private put(mesh: THREE.InstancedMesh, i: number, p: { matrix: Float32Array; tint: [number, number, number] }, size: number): void {

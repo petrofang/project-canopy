@@ -3,8 +3,9 @@ import type { WatershedSim } from '../sim/WatershedSim';
 import type { Season, Tile } from '../sim/Types';
 import { Atmosphere, type TimePreset } from './Atmosphere';
 import { Camp } from './Camp';
-import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
 import { FallenWood } from './FallenWood';
+import { evidenceClearings, evidenceOpenings, planEvidence } from '../nature/EvidencePlan';
+import { tendStands } from '../nature/EvenStand';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
@@ -214,7 +215,7 @@ export class SceneManager {
     this.evidencePlan = evidence;
     this.evidence = new EvidenceField(this.terrain.land, evidence);
     this.evidence.coverAt = (x, z, out, corners) => this.terrain.coverAt(x, z, out) ?? this.landscape.wild.coverAt(x, z, out, corners);
-    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
+    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && tendStands(loadForest(forest, this.terrain.land), this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
       this.camp.setConditions(this.siteConditions());
@@ -232,6 +233,8 @@ export class SceneManager {
     this.fallenWood = new FallenWood(this.terrain.land, this.landscape.query);
     this.foliage.tread = this.understory.tread = (x, z) => this.trails.treadAt(x, z);
     this.understory.setBareGround(this.camp.bareGround);
+    this.understory.openings = evidenceOpenings(evidence);
+    this.understory.stony = (x, z) => !this.terrain.land.ploughed(x, z);
     this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.passage.group, this.understory.group, this.trails.group);
     this.scene.add(this.terrain.createOverlay());
 
@@ -283,6 +286,7 @@ export class SceneManager {
     this.binoculars.onSound = (kind, volume) => this.cues?.play(kind === 'up' ? 'glassesUp' : kind === 'down' ? 'glassesDown' : 'focusWheel', volume);
     this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
     this.flashlight = new Flashlight(this.scene, this.camera, [this.terrain.mesh], [this.foliage['grass']]);
+    this.flashlight.trunks = (x, z, r) => this.landscape.trees.near(x, z, r).map((t) => ({ x: t.x, z: t.z, radius: 0.39 * t.scale }));
     this.trailcams = new TrailCams(this);
     this.falls = this.waterfall.base;
     this.wonders = new WonderDirector(this, this.camp.stationLamp);
