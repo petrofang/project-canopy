@@ -24,6 +24,7 @@ import { WaterSystem } from './WaterSystem';
 import { Waterfall } from './Waterfall';
 import { SHADOW_LAYER, ViewDetail } from './ViewDetail';
 import { WildlifeRenderer } from './WildlifeRenderer';
+import { TrailField, layTrails } from './trails/TrailField';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH, dayOfSeason } from '../sim/Seasons';
@@ -90,6 +91,9 @@ export class SceneManager {
   readonly camp: Camp;
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
+  readonly evidencePlan: readonly PlacedEvidence[];
+  /** The old footpaths, with their signs, blazes, cairns and bridges. */
+  readonly trails: TrailField;
   readonly fauna: FaunaDirector;
   /** Wildflowers, ferns, shrubs, mosses, lichens and fungi. */
   readonly understory: UnderstoryRenderer;
@@ -138,7 +142,6 @@ export class SceneManager {
   private readonly view = new ViewDetail();
   private targetFov = BASE_FOV;
   private readonly falls: THREE.Vector3;
-  private readonly evidencePlan: readonly PlacedEvidence[];
   /** How much slower than usual this morning passes. */
   private linger = 1;
   /** Share of the player's usual noise that animals hear; less once they have learned to walk quietly. */
@@ -164,9 +167,9 @@ export class SceneManager {
     this.trees = new TreeRenderer(sim, this.terrain);
     this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
     const evidence = planEvidence(this.terrain.land, (z) => this.terrain.axisX(z));
-    this.evidence = new EvidenceField(this.terrain.land, evidence);
-    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land));
     this.evidencePlan = evidence;
+    this.evidence = new EvidenceField(this.terrain.land, evidence);
+    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence), forest && loadForest(forest, this.terrain.land), (trees, station) => layTrails(this.terrain, evidence, trees, station));
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
       this.camp.setConditions(this.siteConditions());
@@ -175,11 +178,13 @@ export class SceneManager {
     };
     this.foliage.setBareGround(this.camp.bareGround);
     this.scene.add(this.camp.group);
+    this.trails = new TrailField({ terrain: this.terrain, network: this.landscape.trails, station: this.landscape.camp, trees: this.landscape.trees, forest: this.landscape.forest });
     this.waterfall = new Waterfall(this.terrain);
     this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
     this.understory = new UnderstoryRenderer(FLORA_RECORDS, this.landscape.query);
+    this.foliage.tread = this.understory.tread = (x, z) => this.trails.treadAt(x, z);
     this.understory.setBareGround(this.camp.bareGround);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.understory.group);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.understory.group, this.trails.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -194,14 +199,14 @@ export class SceneManager {
     this.highlight = this.terrain.createHighlight(0xe8d6a8, 0.16);
     this.scene.add(this.highlight);
 
-    this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
+    this.player = new Player(this.camera, this.trails.footing(), this.renderer.domElement);
     this.sound.onStart = (ctx, output) => {
       this.voices = new CallSynth(ctx, output);
       this.ambience = new Ambience(ctx, output);
       this.cues = new Cues(ctx, output);
     };
     this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
-    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
+    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z), ...this.trails.obstacles(x, z)];
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
@@ -225,6 +230,7 @@ export class SceneManager {
     sm.applyYear(0);
     sm.landscape.wild.update(sm.camera.position, Infinity);
     while (sm.evidence.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
+    while (sm.trails.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
@@ -645,6 +651,7 @@ export class SceneManager {
     this.understory.update(this.view, viewChanged, this.season, dayOfSeason(this.sim.day));
     this.landscape.wild.update(this.camera.position);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
+    if (this.frameCount % 3 === 1) this.trails.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     const ahead = this.player.forward();
     this.fauna.update(dt, {
