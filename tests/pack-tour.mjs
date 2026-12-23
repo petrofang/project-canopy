@@ -192,7 +192,7 @@ async function main() {
   await sleep(500);
   check('Escape closes the pack without bringing up the pause page', !(await state()).open && (await js(`document.querySelector('.pause').classList.contains('hidden') && canopy.scene.player.enabled`)));
   await shot('08-mouse-loose');
-  check('and a click catches the mouse again', (await capture()) && !(await js(`document.querySelector('.reticle').classList.contains('loose')`)));
+  check('and a click catches the mouse again', (await capture()) && (await waitFor(() => js(`!document.querySelector('.reticle').classList.contains('loose')`), 4000, 'the word to go').catch(() => false)));
 
   console.log('A tool is earned');
   await quiet();

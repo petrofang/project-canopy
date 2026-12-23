@@ -130,7 +130,7 @@
 
 /* While the pack lies open nothing else is drawn on the lower part of the view. */
 .pack-open .hud-foot { top: 20px; bottom: auto; flex-direction: column-reverse; }
-.pack-open :is(.prompt, .tc-prompt, .look-label span, .camp-hint, .notice-page, .idn, .site-card, .compass-note, .glasses-note, .lens-legend, .trip-slip) { opacity: 0; }
+.pack-open :is(.prompt, .tc-prompt, .look-label span, .camp-hint, .notice-page, .idn, .site-card, .compass-note, .glasses-note, .lens-legend, .trip-slip) { opacity: 0; transition-duration: 0.12s; }
 .lens-legend { bottom: 108px; }
 /* The mouse has got loose while walking about. */
 .reticle.loose::after { content: 'Click to look around'; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font: 15px Georgia, serif; color: #f3ecdb; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 9px rgba(0, 0, 0, 0.7); }
