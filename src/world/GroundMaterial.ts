@@ -202,20 +202,22 @@ export function blendGround({ weights, position = positionWorld.xz as Vec2Node, 
       });
     });
 
+    /** 0 on snow, which has none of the earth's stains and only soft ripples. */
+    const earthy = step(0.5, top.sub(SNOW).abs()).toVar();
     const N = normalWorldGeometry;
     const normal = N.toVar();
     If(positionView.z.greaterThan(-RELIEF_RANGE), () => {
       const fade = smoothstep(-RELIEF_RANGE, -RELIEF_RANGE * 0.55, positionView.z);
       const xy = texture(ground.detail, topAt).depth(top.toInt()).level(topLod.sub(1)).rg.sub(0.5).mul(fade).toVar();
       // Turn the relief back into the world's frame. The land is near enough level to lay it straight on.
-      const back = vec2(xy.x.mul(topLaying.x).add(xy.y.mul(topLaying.y)), xy.y.mul(topLaying.x).sub(xy.x.mul(topLaying.y))).mul(relief * 2.3);
+      const back = vec2(xy.x.mul(topLaying.x).add(xy.y.mul(topLaying.y)), xy.y.mul(topLaying.x).sub(xy.x.mul(topLaying.y))).mul(relief * 2.3).mul(earthy.mul(0.6).add(0.4));
       normal.assign(normalize(N.add(vec3(back.x, 0, back.y.negate()))));
     });
 
     // Broad drifts of light and dark, in the range real ground has.
     const drift = cloud.y.mul(0.46).add(wide1.mul(0.38)).add(0.58);
     const warmth = mix(vec3(1.07, 1, 0.88), vec3(0.93, 1, 1.1), cloud.z);
-    return mat3(color.mul(drift).mul(warmth), normal, vec3(cloud.xz, wide1));
+    return mat3(color.mul(mix(vec3(1, 1.02, 1.06), warmth.mul(drift), earthy)), normal, vec3(cloud.xz, wide1));
   })().toVar() as unknown as { element(column: number): Vec3Node };
   return { color: packed.element(0), normal: normalize(cameraViewMatrix.mul(vec4(packed.element(1), 0)).xyz) as Vec3Node, roughness: float(0.95), noise: packed.element(2) };
 }
@@ -270,7 +272,7 @@ export function groundMaterial(frayed = false): MatteMaterial {
   mat.normalNode = nodes.normal;
   // Leaves overhead turn the shade green; snow would show it far more than the eye, adapting, does.
   // It also needs none of the extra light that dark litter does, or it burns out to blank white.
-  mat.skyNode = mix(vec3(1), vec3(0.98, 0.9, 1.25), snow.mul(clamp(shade.x.add(shade.y.mul(leafShade)), 0, 1))).mul(light.sky).mul(snow.mul(-0.42).add(1));
+  mat.skyNode = mix(vec3(1), vec3(0.98, 0.9, 1.25), snow.mul(clamp(shade.x.add(shade.y.mul(leafShade)), 0, 1))).mul(light.sky).mul(snow.mul(-0.3).add(1));
   mat.sunNode = light.sun;
   mat.glossNode = soak.mul(soak);
   if (frayed) mat.maskNode = shade.z.greaterThan(dither().mul(0.9).add(0.05));
