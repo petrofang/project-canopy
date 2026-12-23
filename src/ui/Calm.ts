@@ -29,6 +29,8 @@ export class Calm {
     this.root = root;
     this.scene = scene;
     const tools = (e: KeyboardEvent) => {
+      // These keys turn the ring of a raised compass.
+      if (scene.compass.up && !e.code.startsWith('Digit') && e.code !== 'KeyL') return;
       if (e.code.startsWith('Digit') || e.code === 'KeyQ' || e.code.startsWith('Bracket') || e.code === 'KeyE' || e.code === 'KeyL') this.reach();
     };
     window.addEventListener('keydown', tools);

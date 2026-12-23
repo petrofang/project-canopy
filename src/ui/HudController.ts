@@ -371,7 +371,9 @@ export class HudController {
       if (!locked) this.tent.cancel();
       if (!locked) this.wayfinding.release();
       if (!locked) this.glasses.release();
-      this.showPause(!locked && !this.modalOpen);
+      const paused = !locked && !this.modalOpen;
+      this.showPause(paused);
+      this.scene.paused = paused;
     });
     document.addEventListener('mousedown', (e) => {
       if (!this.scene.pointerLocked) return;
@@ -387,9 +389,8 @@ export class HudController {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyV') this.study.looking = false;
-      if (e.code === 'KeyE') this.letGo();
+      if (!this.wayfinding.keyUp(e) && e.code === 'KeyE') this.letGo();
       this.tent.keyUp(e.code);
-      this.wayfinding.keyUp(e);
       this.glasses.keyUp(e);
     });
     window.addEventListener('blur', () => (this.study.looking = false));
@@ -910,6 +911,8 @@ export class HudController {
   // ---------------------------------------------------------------- per-frame
 
   private frame(dt: number): void {
+    // However the pause screen was left, for the valley or for the book, the game is awake again.
+    if (this.scene.paused && (this.modalOpen || this.el.pause.classList.contains('hidden'))) this.scene.paused = false;
     // Reading takes as long as it takes, however slow the frames.
     const now = performance.now();
     const wall = Math.min(1, (now - this.lastFrame) / 1000);
@@ -964,6 +967,7 @@ export class HudController {
     this.notices.update(attention);
     this.tent.update(dt);
     this.mapDesk.update(dt);
+    if (attention === 'covered' || this.sleeping || this.tent.previewing) this.wayfinding.still();
     this.wayfinding.update(dt);
     this.trailcam.update(dt);
     this.glasses.update();

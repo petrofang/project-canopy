@@ -32,7 +32,7 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `Enter` | Put a message away, or open the question in hand again |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
-| Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
+| Compass up: `Q` `E`, `X` | Turn the ring anticlockwise and clockwise (tap for one degree; the wheel and `[` `]` turn it too), hold to turn the declination screw. Point the arrow at something, bring the ring's N to the red end and hold still a moment: the bearing is noted |
 | `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
 | `R` | Sleep until dawn (at the station or your tent) |
 | `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |
@@ -145,6 +145,7 @@ src/
     book/  the field book: Book (cover, tabs, getting about, search), one file for each section, lessons (all of them gathered)
     logbook/ Sketches and sketch/ (every specimen, drawn), CoreView, charts, PartialSketch
 tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test),
+           ring-tour.mjs (turns the compass ring with real keys and photographs it),
            playthrough.mjs (every case, played on screen), newcomer.mjs (trying to break it), opening.mjs (the first minutes),
            weather-tour.mjs (photographs any weather, place and hour, or a whole day of the calendar's own)
 ```

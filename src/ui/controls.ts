@@ -60,8 +60,9 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'With the compass up',
     list: [
       { keys: 'N', does: 'Raise or lower it; hold, or hold right mouse, to look closer', words: 'compass north direction' },
-      { keys: 'Scroll, [ ]', does: 'Turn the ring' },
-      { keys: 'E', does: 'Take a bearing on what is ahead' },
+      { keys: 'Q, E', does: 'Turn the ring. Put its N on the red end; the letter at the arrow is the way you face', words: 'twist dial bezel anticlockwise clockwise' },
+      { keys: 'Scroll, [ ]', does: 'Turn the ring too' },
+      { keys: 'Hold still', does: 'With the ring lined up, the bearing goes in your field book', words: 'take note bearing sight' },
       { keys: 'X', does: 'Hold to turn the declination screw, once you know what it is for' },
     ],
   },

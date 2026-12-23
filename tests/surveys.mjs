@@ -2,6 +2,7 @@
 // done: that the evidence can be aimed at from a sensible distance, that the ground is steep enough, that the needle
 // settles. Needs a build. Usage: node tests/surveys.mjs [case ids...]
 import { cleanup, launch, sleep, waitFor } from './browser.mjs';
+import { takeBearing } from './ring-hand.mjs';
 
 const only = process.argv.slice(2);
 let failed = false;
@@ -59,10 +60,9 @@ async function main() {
         await cdp.eval(`canopy.scene.player.crouching = false`);
       }
     } else if (t.act === 'bearing') {
-      await cdp.eval(`(() => { const s = canopy.scene, p = ${p}; const q = s.evidence.pieces.find((q) => q.plan.place === '${t.place}' && ['aligned_deadfalls', 'flag_trees'].includes(q.plan.id)).plan; s.player.teleport(q.x + 3, q.z + 3, (-${t.aim} * Math.PI) / 180, -0.1); canopy.hud.wayfinding.raise(true); })()`);
-      await waitFor(() => cdp.eval(`canopy.scene.compass.raised === 1 && canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
-      await cdp.eval(`canopy.hud.wayfinding.use()`);
-      ok = await until(t, 40000);
+      // Only roughly along the thing, as an eye would judge it.
+      await cdp.eval(`(() => { const s = canopy.scene, p = ${p}; const q = s.evidence.pieces.find((q) => q.plan.place === '${t.place}' && ['aligned_deadfalls', 'flag_trees'].includes(q.plan.id)).plan; s.player.teleport(q.x + 3, q.z + 3, (-${t.aim + 20} * Math.PI) / 180, -0.1); canopy.hud.wayfinding.raise(true); })()`);
+      ok = await takeBearing(cdp, () => done(t)).catch(() => false);
       await cdp.eval(`canopy.hud.wayfinding.raise(false)`);
     } else if (t.act === 'listen') {
       await cdp.eval(`(() => { const s = canopy.scene, p = ${p}; s.setTimeOfDay('dusk'); s.player.teleport(p.x + Math.min(24, p.radius * 0.9), p.z + 8); })()`);

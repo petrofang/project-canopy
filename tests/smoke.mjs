@@ -1,6 +1,7 @@
 // Zero-dependency browser smoke test over the shared driver in browser.mjs. Fails on any console error.
 // Set SMOKE_SCREENSHOTS=<existing dir> to save PNGs of key views.
 import { cleanup, launch, sleep, standBeside, waitFor } from './browser.mjs';
+import { takeBearing, turnRingHome } from './ring-hand.mjs';
 
 const checks = [];
 function check(name, ok, detail = '') {
@@ -54,7 +55,7 @@ async function main() {
     await sleep(400);
     await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
     if (want === 'E') check('the ring stays where the hand left it', Math.abs((await ringOf()) - left) < 2);
-    await cdp.eval(`(() => { const w = canopy.hud.wayfinding, c = canopy.scene.compass; w.turnRing(Math.round(((c.reading - c.bezel + 540) % 360) - 180)); })()`);
+    await turnRingHome(cdp);
     await sleep(900);
     letters.push(await cdp.eval(`(() => { const c = canopy.scene.compass, deg = (r) => ((r * 180) / Math.PI + 720) % 360, ring = deg(c.parts.bezel.rotation.z), needle = deg(new c.parts.needle.rotation.constructor().setFromQuaternion(c.parts.needle.quaternion, 'ZYX').z); return { want: '${want}', at: 'NESW'[Math.round(ring / 90) % 4], apart: Math.abs(((ring - needle + 540) % 360) - 180) }; })()`));
   }
@@ -62,10 +63,9 @@ async function main() {
   await cdp.eval(`canopy.scene.player.yaw = -1.1`);
   await sleep(300);
   await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
-  await cdp.press('KeyE');
-  await waitFor(() => cdp.eval(`canopy.hud.wayfinding.book.notes.length === 1`), 60000, 'the bearing');
+  await takeBearing(cdp);
   const taken = await cdp.eval(`({ set: canopy.hud.wayfinding.bearing, off: canopy.scene.compass.off })`);
-  check('E takes a magnetic bearing and turns the ring to it', taken.set.reference === 'magnetic' && Math.abs(taken.set.true - dial.heading) < 2 && Math.abs(taken.off) < 2, `${taken.set.dial} magnetic, ${taken.set.true} true`);
+  check('the ring lined up with Q and E, and held still, is noted as a magnetic bearing', (await cdp.eval(`canopy.hud.wayfinding.book.notes.at(-1)?.dial`)) === taken.set.dial && taken.set.reference === 'magnetic' && Math.abs(taken.set.true - dial.heading) < 2 && Math.abs(taken.off) < 2, `${taken.set.dial} magnetic, ${taken.set.true} true`);
   await cdp.press('KeyN');
   await waitFor(() => cdp.eval(`!canopy.scene.compass.up && !canopy.scene.compass.root.visible`), 30000, 'the compass to be lowered');
   check('N lowers it again', true);
@@ -369,6 +369,19 @@ async function main() {
   await cdp.screenshot('story-core');
   check('marking the release settles when the wood was cut', await cdp.eval(`canopy.hud.expedition.cases.progress('many_trunks').coreRead`));
   await cdp.press('Escape');
+  const rest = await cdp.eval(`(async () => {
+    const { hud, scene } = canopy, pause = document.querySelector('.pause'), was = pause.classList.contains('hidden');
+    pause.classList.remove('hidden');
+    scene.paused = true;
+    const drawn = scene.frameCount, phase = scene.atmosphere.phase;
+    await new Promise((r) => setTimeout(r, 2000));
+    const frames = scene.frameCount - drawn, moved = scene.atmosphere.phase - phase, still = scene.paused;
+    pause.classList.toggle('hidden', true);
+    await new Promise((r) => setTimeout(r, 700));
+    pause.classList.toggle('hidden', was);
+    return { frames, moved, still, awake: !scene.paused };
+  })()`);
+  check('paused, the valley waits and is hardly drawn', rest.still && rest.awake && rest.moved < 1e-5 && rest.frames > 2 && rest.frames < 13, JSON.stringify(rest));
 
   if (process.env.SMOKE_SCREENSHOTS) {
     const shot = async (name, preset, setup) => {
