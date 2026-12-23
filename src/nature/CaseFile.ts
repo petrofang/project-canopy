@@ -197,10 +197,12 @@ export class CaseBook {
     }
 
     const pinned = [...new Set(supportingClueIds)].filter((k) => k === CORE_CLUE ? p.coreRead : this.lookup.isFound(k, c.place));
-    if (pinned.length < MIN_PINNED) {
+    // A case with a single clue can only ever have one pinned.
+    const enoughPins = Math.min(MIN_PINNED, c.clues.length);
+    if (pinned.length < enoughPins) {
       return {
         outcome: 'unsupported',
-        feedback: `An idea is only as good as its evidence. Pin at least ${MIN_PINNED} clues that you think support it.`,
+        feedback: `An idea is only as good as its evidence. Pin at least ${enoughPins} ${enoughPins === 1 ? 'clue' : 'clues'} that you think support it.`,
         clues: [],
         unexplained: [],
         credited: [],
@@ -220,7 +222,7 @@ export class CaseBook {
 
     const s = this.edit(id);
     const supportable = c.clues.filter((k) => this.bearing(c, h, k) === 'supports').length;
-    if (h.correct && inFavour.length >= Math.min(MIN_PINNED, Math.max(1, supportable)) && !against.length) {
+    if (h.correct && inFavour.length >= Math.min(enoughPins, Math.max(1, supportable)) && !against.length) {
       const spare = loose.filter((k) => this.bearing(c, h, k) === 'supports').map((k) => this.clueName(k).toLowerCase());
       if (spare.length) unexplained.push(`You could also have called on ${joinWords(spare)}.`);
       const unseen = p.missing.length;

@@ -4,7 +4,7 @@
  */
 import type { Season } from '../sim/Types';
 import { GROUPS, HABITAT_LABEL, joinWords, type CatalogueEntry, type EntryGroup } from './Catalogue';
-import { hintFor } from './Hints';
+import { hintFor, type HintContext } from './Hints';
 import { HABITATS, type DayPart, type EvidenceRecord, type HabitatId, type Observation, type SubjectKind } from './types';
 
 export * from './Catalogue';
@@ -26,7 +26,9 @@ const MAX_SITES = 200;
 /** A second stand, wall or den must be this far off to count as a different one. */
 const DISTINCT_SITE_METRES = 60;
 const MAX_STATES = 12;
-const DEFAULT_PLACE_RADIUS = 150;
+const DEFAULT_PLACE_RADIUS = 110;
+/** Clues this far beyond a place's own edge still belong to it: animals wander, walls run on. */
+const PLACE_MARGIN = 40;
 
 export interface Site {
   x: number;
@@ -365,7 +367,7 @@ export class Logbook {
     const place = placeId ? this.entry(placeId, 'place') : undefined;
     const p = place?.subject.kind === 'place' ? place.subject.record : null;
     if (!p || p.x === undefined || p.z === undefined || !d.sites.length) return true;
-    const reach = p.radius ?? DEFAULT_PLACE_RADIUS;
+    const reach = (p.radius ?? DEFAULT_PLACE_RADIUS) + PLACE_MARGIN;
     return d.sites.some((s) => Math.hypot(s.x - p.x!, s.z - p.z!) <= reach);
   }
 
@@ -436,8 +438,8 @@ export class Logbook {
   }
 
   /** Where and when to look for an entry, without naming it. */
-  hint(e: CatalogueEntry): string {
-    return hintFor(e);
+  hint(e: CatalogueEntry, now?: HintContext): string {
+    return hintFor(e, now);
   }
 
   /** Hints for undiscovered entries, those that could be met here and now first. */
@@ -455,17 +457,18 @@ export class Logbook {
         return { e, i, score, now: living && here && season && hour };
       })
       .sort(byScore);
-    // Spread the suggestions over different groups before repeating one.
-    const taken = new Map<EntryGroup, number>();
-    for (const s of scored) {
-      const n = taken.get(s.e.group) ?? 0;
-      taken.set(s.e.group, n + 1);
-      s.score -= n * 0.8;
-    }
+    // Spread the suggestions over plants, animals and different groups before repeating one.
+    const taken = new Map<string, number>();
+    const again = (what: string) => {
+      const n = taken.get(what) ?? 0;
+      taken.set(what, n + 1);
+      return n;
+    };
+    for (const s of scored) s.score -= again(s.e.group) * 0.8 + Math.min(2, again(s.e.kind)) * 0.9;
     return scored
       .sort(byScore)
       .slice(0, q.limit ?? 3)
-      .map((s) => ({ key: s.e.key, kind: s.e.kind, group: s.e.group, text: this.hint(s.e), now: s.now }));
+      .map((s) => ({ key: s.e.key, kind: s.e.kind, group: s.e.group, text: this.hint(s.e, { habitat: q.habitat, season: q.season, part }), now: s.now }));
   }
 
   /** The latest records, newest first. */

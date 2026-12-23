@@ -134,18 +134,25 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-export function hintFor(e: CatalogueEntry): string {
+/** Where and when the hint should speak of, if the subject can be met then. */
+export interface HintContext {
+  habitat?: HabitatId;
+  season?: Season;
+  part?: DayPart;
+}
+
+export function hintFor(e: CatalogueEntry, now: HintContext = {}): string {
   const names = [e.name, e.latin ?? '', e.id, ...e.aliases];
   const seed = hash(e.id);
   const safe = (options: readonly string[] | undefined): string => options?.find((o) => !leaksName(o, names)) ?? '';
   const vary = <T>(items: readonly T[], salt: number): T | undefined => (items.length ? items[(seed >>> salt) % items.length] : undefined);
   const phrase = (...parts: string[]) => `${parts.filter(Boolean).join(' ')}.`;
   const during = (seasons: readonly Season[]) => {
-    const s = vary(seasons, 7);
+    const s = now.season && seasons.includes(now.season) ? now.season : vary(seasons, 7);
     return s ? safe(SEASON_PHRASES[s]) : '';
   };
 
-  const habitat = vary(e.habitats, 3);
+  const habitat = now.habitat && e.habitats.includes(now.habitat) ? now.habitat : vary(e.habitats, 3);
   const where = habitat ? safe(HABITAT_PHRASES[habitat]) : '';
   const seasonal = e.seasons.length > 0 && e.seasons.length < 4;
   let text = '';
@@ -156,7 +163,8 @@ export function hintFor(e: CatalogueEntry): string {
       const r = e.subject.record;
       // The edges of the day say more than "by day".
       const edges = e.active.filter((p) => p !== 'day');
-      const part = e.active.length < 4 ? vary(edges.length ? edges : e.active, 5) : undefined;
+      const usual = e.active.length < 4 ? vary(edges.length ? edges : e.active, 5) : undefined;
+      const part = now.part && e.active.includes(now.part) && e.active.length < 4 ? now.part : usual;
       const when = part ? safe(PART_PHRASES[part]) : '';
       const what = (r.call && safe(CALL_PHRASES[r.call.pattern])) || safe(ANIMAL_PHRASES[r.group]) || 'Something lives';
       const season = seasonal ? during(e.seasons) : '';

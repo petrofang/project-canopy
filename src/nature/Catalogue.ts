@@ -14,7 +14,7 @@ export interface PlaceRecord {
   habitats: HabitatId[];
   x?: number;
   z?: number;
-  /** Evidence recorded within this distance (m) belongs to the place. */
+  /** Size of the place (m). Clues recorded inside it, or a little beyond its edge, belong to it. */
   radius?: number;
   /** How to get there, without naming it. */
   hint?: string;
