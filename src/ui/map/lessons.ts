@@ -1,5 +1,5 @@
 /**
- * What the map teaches, for the logbook. Each lesson can be tried on this land with this map. How to work a
+ * What the map teaches, for the field book. Each lesson can be tried on this land with this map. How to work a
  * compass is told elsewhere; these are about reading ground and paper.
  */
 export interface MapLesson {

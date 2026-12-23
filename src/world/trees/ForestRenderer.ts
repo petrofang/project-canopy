@@ -159,7 +159,7 @@ export class ForestRenderer {
     return v;
   }
 
-  /** Number of forest trees of each species (for the journal and tests). */
+  /** Number of forest trees of each species (for the field book and tests). */
   census(): Record<string, number> {
     const out: Record<string, number> = {};
     for (const t of this.trees) out[t.id] = (out[t.id] ?? 0) + 1;

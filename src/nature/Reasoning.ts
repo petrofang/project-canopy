@@ -388,17 +388,17 @@ export class Reasoning {
     const s = this.shape(caseId);
     if (!s || this.cases.state(caseId).solved) return null;
     const { picks } = this.thought(caseId);
-    if (this.conclusion(caseId)) return 'It holds together. Open your logbook and write it down.';
+    if (this.conclusion(caseId)) return 'It holds together. Open your book and write it down.';
     switch (s.shape) {
       case 'predict':
-        return Object.keys(picks).some((k) => k.includes('.')) ? null : 'Before you measure anything, open your logbook and say what you expect to find.';
+        return Object.keys(picks).some((k) => k.includes('.')) ? null : 'Before you measure anything, open your book and say what you expect to find.';
       case 'revise':
-        return !picks.first && this.found(caseId).length ? 'You must have a first thought by now. Put it in your logbook, and see if it lasts.' : null;
+        return !picks.first && this.found(caseId).length ? 'You must have a first thought by now. Put it in your book, and see if it lasts.' : null;
       case 'doubt':
-        return this.telling(s).length < s.need && this.found(caseId).length ? 'What would you have to find here to change your mind? Decide that first, in your logbook.' : null;
+        return this.telling(s).length < s.need && this.found(caseId).length ? 'What would you have to find here to change your mind? Decide that first, in your book.' : null;
       case 'wait':
         if (this.awaiting(caseId)) return season === s.season ? null : `Two ideas are left. Come back in ${s.season}, and it will be settled.`;
-        return !picks.plan && this.found(caseId).length > 2 ? 'Some of the ideas about this can be struck out already. See to it in your logbook.' : null;
+        return !picks.plan && this.found(caseId).length > 2 ? 'Some of the ideas about this can be struck out already. See to it in your book.' : null;
       default:
         return null;
     }

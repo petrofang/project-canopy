@@ -1,47 +1,37 @@
-/** Browser side of tests/logbook-viewer.mjs: contact sheets of the sketches, and the logbook in a played-in state. */
+/**
+ * Browser side of tests/logbook-viewer.mjs: contact sheets of the sketches, and the field book over a real expedition and
+ * brook, but without the valley drawn behind it. Pages can be looked at in seconds instead of minutes.
+ */
 import '../src/ui/style.css';
-import speciesData from '../src/data/species.json';
-import treesData from '../src/data/trees.json';
-import { CaseBook, type CaseRecord } from '../src/nature/CaseFile';
-import { Logbook, buildCatalogue, type CatalogueEntry, type PlaceRecord } from '../src/nature/Logbook';
-import type { EvidenceRecord, FaunaRecord, FloraRecord, HabitatId, Observation } from '../src/nature/types';
-import type { Season } from '../src/sim/Types';
-import { LogbookView } from '../src/ui/logbook/LogbookView';
+import { TrailCamBook, type Picture } from '../src/nature/TrailCamBook';
+import type { Frame } from '../src/nature/TrailCam';
+import type { CatalogueEntry } from '../src/nature/Logbook';
+import { Expedition, FAUNA_RECORDS, GLOSSARY } from '../src/nature/Expedition';
+import { BASE_ELEVATION_M } from '../src/nature/Land';
+import { WONDERS } from '../src/nature/Wonders';
+import { LESSONS } from '../src/nature/Wayfinding';
+import type { WeatherNow } from '../src/nature/types';
+import type { GameMode } from '../src/sim/Types';
+import { dayOfSeason, seasonOf } from '../src/sim/Seasons';
+import { WatershedSim } from '../src/sim/WatershedSim';
+import { Album } from '../src/ui/book/Album';
+import { Book } from '../src/ui/book/Book';
+import type { Witnessed } from '../src/ui/book/Desk';
+import { gatherLessons } from '../src/ui/book/lessons';
+import { PaperMap } from '../src/ui/map/PaperMap';
+import { SheetView, type SheetSource } from '../src/ui/map/SheetView';
+import { Tracing } from '../src/ui/map/tracing';
+import { kindsAt, type Ground } from '../src/nature/RecordPlaces';
+import { GRID_SIZE } from '../src/sim/WatershedSim';
+import { TILE_SIZE } from '../src/world/TerrainMesh';
+import { buildValley } from './valley';
 import { drawSketch } from '../src/ui/logbook/Sketches';
-import { CASES, EVIDENCE, FAUNA, FLORA, PLACES } from './logbookFixtures';
+import { TerrainMesh, tileAt } from '../src/world/TerrainMesh';
 
-interface Data {
-  flora?: FloraRecord[];
-  fauna?: FaunaRecord[];
-  evidence?: EvidenceRecord[];
-  places?: PlaceRecord[];
-  cases?: CaseRecord[];
-  glossary?: Array<{ term: string; meaning: string }>;
-}
-
-/** Names and rough positions; in the game these come from the land itself. */
-const SPOTS: Record<string, [string, number, number]> = {
-  reach: ['The Cut-Over Reach', 0, 0], falls: ['Headwater Falls', 5, -116], ravine: ['Hemlock Ravine', 20, -250], farm: ['The Old Farm', 320, 170],
-  sugarbush: ['The Sugarbush', 255, -95], vernal: ['The Vanishing Pool', 205, -20], blowdown: ['The Tumbled Slope', -250, -120], cove: ['The Rich Cove', -240, 90],
-  bog: ['Kettle Bog', -380, 360], beaver: ['Beaver Meadow', -20, 434], erratic: ['The Traveller’s Stone', 130, 262], ridge: ['Oak Ridge', 480, -330],
-  talus: ['The Rockfall', 391, -285], spruce: ['The Dark Woods', -375, -325], summit: ['Bald Summit', -520, -500],
-};
-
-const data = (await (await fetch('/logbook-data.json')).json()) as Data;
-const places = (data.places ?? PLACES).map((p): PlaceRecord => {
-  const spot = SPOTS[p.id];
-  return spot && data.places ? { ...p, name: spot[0], x: spot[1], z: spot[2], radius: 60 } : p;
-});
-const cases = data.cases ?? CASES;
-const entries = buildCatalogue({
-  trees: treesData.trees,
-  flora: data.flora ?? FLORA,
-  fauna: data.fauna ?? FAUNA,
-  evidence: data.evidence ?? EVIDENCE,
-  places,
-  gameFlora: speciesData.flora,
-  gameFauna: speciesData.fauna,
-});
+const sim = new WatershedSim({ mode: 'naturalist' });
+const { land } = new TerrainMesh(sim);
+const expedition = new Expedition(land);
+const { entries } = expedition.logbook;
 
 /* ---------- contact sheets ---------- */
 
@@ -88,154 +78,126 @@ async function sheet(name: string): Promise<number> {
   return canvas.height;
 }
 
-/* ---------- a season of play ---------- */
+/* ---------- the book ---------- */
 
-const logbook = new Logbook(entries);
-const book = new CaseBook(cases, logbook);
-const SEASON: Season[] = ['spring', 'summer', 'autumn', 'winter'];
-let roll = 11;
-const rand = () => ((roll = (roll * 48271) % 2147483647) / 2147483647);
-const pick = <T>(a: readonly T[], fallback: T): T => a[Math.floor(rand() * a.length)] ?? fallback;
+const at = { x: 6, z: 20, day: 0, hour: 9.4 };
+const weather: WeatherNow = { sky: 'fair', tempC: 14, windMs: 2, windFrom: 270, rain: 0, snowfall: 0, fog: 0, pressure: 1015, pressureTrend: 0 };
+/** What the systems outside the expedition have come to know. */
+const met = { lessons: new Set(['reading_compass', 'lost']), signs: [] as string[], witnessed: [] as Witnessed[], bearings: [] as Array<{ day: number; text: string }>, feats: [] as Array<{ day: number; text: string }> };
+const said: string[] = [];
 
-function sight(e: CatalogueEntry, day: number, over: Partial<Observation> = {}): void {
-  const season = SEASON[Math.floor((day % 60) / 15)];
-  const hours = { dawn: 6, day: 12, dusk: 19, night: 23 };
-  const habitat = pick<HabitatId>(e.habitats, 'hardwood');
-  logbook.record({ kind: e.kind, id: e.id, day, season, hour: hours[pick(e.active, 'day')] + rand(), habitat, elevationM: 320 + rand() * (habitat === 'alpine' ? 700 : 300), x: (rand() - 0.5) * 900, z: (rand() - 0.5) * 900, ...over });
+/** A grey picture with an animal's shape in it, in place of a photograph. */
+function photograph(p: Picture): Promise<string> {
+  const c = document.createElement('canvas');
+  c.width = 720;
+  c.height = 550;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#4c4d48';
+  g.fillRect(0, 0, 720, 550);
+  const r = FAUNA_RECORDS.find((f) => f.id === p.frame.species);
+  g.filter = 'grayscale(1)';
+  if (r) drawSketch(g, r, 720, 550);
+  return Promise.resolve(c.toDataURL('image/jpeg', 0.7));
 }
 
-const walks = entries.flatMap((e, i) => {
-  if (e.kind === 'place' || e.kind === 'evidence' || i % 3 === 2) return [];
-  const states = e.kind === 'flora' ? ['in leaf', 'in bloom', 'in fruit'] : ['singing', 'feeding', 'tracks'];
-  return Array.from({ length: 1 + Math.floor(rand() * 7) }, (_, k) => {
-    let day = Math.floor(rand() * 58);
-    // Only in season, as in the game.
-    while (e.seasons.length && !e.seasons.includes(SEASON[Math.floor((day % 60) / 15)])) day = Math.floor(rand() * 58);
-    return { e, day, state: states[k % 3] };
-  });
-});
-walks.sort((a, b) => a.day - b.day).forEach((w) => sight(w.e, w.day, { state: w.state }));
-const at = (id: string) => places.find((p) => p.id === id);
-const discover = (c: CaseRecord, all: boolean) => {
-  const p = at(c.place);
-  const spot = { x: p?.x ?? 0, z: p?.z ?? 0 };
-  if (p) sight(logbook.entry(p.id, 'place')!, 58, spot);
-  for (const id of all ? c.clues : c.clues.slice(0, 1)) sight(logbook.entry(id)!, 59, spot);
-};
-cases.forEach((c, i) => (i < 9 || cases.length < 3) && discover(c, i !== 5 && i !== 8));
-for (const c of cases.slice(0, cases.length < 3 ? 0 : 4)) book.submit(c.id, c.hypotheses.find((h) => h.correct)!.id, c.clues);
-
-const log: string[] = [];
-const view = new LogbookView(document.querySelector('#hud')!, logbook, book, {
-  now: () => ({ day: 47, season: 'winter', hour: 18.4, habitat: 'hemlock_ravine', x: 40, z: -180 }),
-  rank: () => ({ title: 'Naturalist', next: 'Field ecologist: 3 more questions answered' }),
-  glossary: data.glossary ?? [{ term: 'Duff', meaning: 'Half-rotted needles and leaves.' }],
-  revealedPlaces: () => ['reach', 'bog', 'talus', 'ridge', 'cove'],
-  mapHalfExtent: data.places ? 760 : undefined,
-  openCases: () => cases.filter((c) => book.progress(c.id).status !== 'unopened'),
-  solve: (...a) => (log.push(`solve ${a[0]}`), book.submit(...a)),
-  readCore: (id) => (log.push(`readCore ${id}`), book.readCore(id)),
-  pages: () => cases.filter((c) => c.reward.page && book.state(c.id).solved).map((c) => ({ id: c.id, title: c.title, text: c.reward.page! })),
+const prints = new TrailCamBook();
+let redraw = () => {};
+const album = new Album({
+  book: prints,
+  now: () => at.day * 24 + 6,
+  record: (id) => FAUNA_RECORDS.find((f) => f.id === id),
+  image: photograph,
+  choices: (p) => ['white_tailed_deer', 'moose', 'red_fox', 'coyote', p.frame.species!].filter((x, i, all) => all.indexOf(x) === i).map((id) => FAUNA_RECORDS.find((f) => f.id === id)!),
+  ask: () => {},
+  answer: (p, id) => prints.name(p, id),
+  paste: (p) => (p.pasted = true),
+  redraw: () => redraw(),
+  close: () => said.push('album closed'),
 });
 
-const $ = (selector: string) => document.querySelector<HTMLElement>(selector);
-const click = (selector: string) => $(selector)?.click();
-const act = (name: string, arg?: string) => click(`.lb-spread [data-act="${name}"]${arg === undefined ? '' : `[data-arg="${CSS.escape(arg)}"]`}`);
-const press = (key: string, code = key) => (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true }));
-const cored = cases.find((c) => c.core && !book.state(c.id).solved && book.progress(c.id).status === 'ready');
-const wrongIdea = cored?.hypotheses.find((h) => !h.correct && h.contradictedBy.length);
+/** Nights' worth of pictures by the beaver dam and the farm wall. */
+function photographs(): void {
+  const place = (id: number, name: string, x: number, z: number) => prints.deployments.push({ id, camera: 0, tree: { x, z }, place: name, mount: { x, y: 1, z, heading: 90, tilt: 0, height: 1 }, seed: id, site: {} as never, from: id * 150, until: id * 150 + 130, next: 0, frames: [], empties: 0, full: 0 } as never);
+  place(1, 'Beaver Meadow', -20, 434);
+  place(2, 'The Old Farm', 320, 170);
+  const kinds = ['white_tailed_deer', 'raccoon', 'american_beaver', 'red_fox', 'moose', 'white_tailed_deer', 'raccoon', 'american_beaver', 'white_tailed_deer'];
+  for (let i = 0; i < 31; i++) {
+    const species = kinds[(i * 5) % kinds.length];
+    const frame: Frame = { id: i, at: 150 * (1 + (i % 2)) + i * 4 + ((i * 7) % 5), tempC: 8 - (i % 6), sky: 'clear', species, visit: i, distance: 4, off: 0, facing: 90, pose: 'walk', speed: 0.6, seed: i };
+    prints.pictures.push({ from: 1 + (i % 2), frame, named: i < 27 ? species : null, pasted: i === 3 || i === 9 });
+  }
+}
+
+const summit = land.place('summit');
+const valley = await buildValley();
+const tracing = new Tracing({ tiles: () => sim.tiles, tile: TILE_SIZE, grid: GRID_SIZE, course: valley.course, day: () => at.day });
+const ground = (): Ground => ({ land, trails: valley.net, station: valley.station, visited: expedition.visited });
+const counts = () => kindsAt(entries.flatMap((e) => (e.kind === 'place' || e.kind === 'sky' ? [] : [expedition.logbook.dataFor(e)?.sites ?? []])), ground());
+const nobody = () => ({ x: at.x, z: at.z, bearing: 0, day: at.day });
+const paper = new PaperMap(document.querySelector('#hud')!, { land, course: valley.course, trails: valley.net, evidence: valley.evidence, station: valley.station, tracing }, { revealed: () => expedition.revealed, visited: () => expedition.visited, player: nobody, guided: () => false, tent: () => null, counts, onClose: () => undefined });
+const source: SheetSource = { art: () => paper.sheet, notes: paper.notes, tracing, station: valley.station, half: 768, ground, revealed: () => expedition.revealed, counts, guided: () => false, player: nobody, tent: () => null };
+const book = new Book(document.querySelector('#hud')!, {
+  expedition, sim, glossary: GLOSSARY,
+  now: () => ({ day: at.day, season: seasonOf(at.day), dayOfSeason: dayOfSeason(at.day), hour: at.hour, habitat: land.habitatAt(at.x, at.z), x: at.x, z: at.z, weather, weatherWords: 'broken cloud' }),
+  keyFor: (tool) => {
+    const i = [...expedition.tools].indexOf(tool as never);
+    return i < 0 ? null : String((i + 1) % 10);
+  },
+  lessons: () => gatherLessons({ wayfinding: LESSONS.map((l) => ({ ...l, unlocked: met.lessons.has(l.id) })), signs: met.signs, logbook: expedition.logbook, hasCamera: expedition.tools.has('camera') }),
+  way: () => met,
+  almanac: () => ({ lines: [{ text: WONDERS[(at.day >> 2) % WONDERS.length].maren, place: WONDERS[(at.day >> 2) % WONDERS.length].place ?? null }, { text: WONDERS[3].maren, place: 'reach' }], witnessed: met.witnessed }),
+  tile: () => {
+    const cell = tileAt(at.x, at.z);
+    return cell ? (sim.tile(cell[0], cell[1]) ?? null) : null;
+  },
+  census: () => ({ sugar_maple: 4210, eastern_hemlock: 927, american_beech: 2100 }),
+  album: () => (expedition.tools.has('camera') ? album : null),
+  elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
+  sheet: (host, options) => new SheetView(source).mount(host, options),
+  reach: (host) => {
+    const f = tracing.frame;
+    return { centre: { x: f.x, z: f.z }, scale: Math.min(host.clientWidth / (f.width + 14), host.clientHeight / (f.height + 14)) };
+  },
+  ground,
+  cue: () => {},
+  solve: (...a) => (said.push(`solve ${a[0]}`), expedition.solve(...a)),
+  readCore: (id) => (said.push(`readCore ${id}`), expedition.readCore(id)),
+  canReadCore: () => expedition.tools.has('borer'),
+  openMap: (at) => (said.push(`map ${JSON.stringify(at ?? null)}`), book.close()),
+  openHelp: () => (said.push('help'), book.close()),
+});
+redraw = () => book.render();
+book.load(null);
 
 Object.assign(window, {
+  // The shape that tests/fill.mjs expects.
+  canopy: { sim, hud: { expedition, logbook: book }, scene: { terrain: { land } } },
   viewer: {
-    view,
+    book, said, at, met, weather, prints,
     sheets: () => Object.keys(SHEETS),
     sheet,
-    showCase: (id: string) => view.showCase(id),
-    openCore: () => (view.showCase(cored!.id), act('core')),
-    markCore: (by: number) => {
-      const year = cored!.core!.releaseYears[0] + by;
-      const from = cored!.core!.coreYear ?? 2025;
-      press('End');
-      for (let i = 0; i < from - year; i++) press('ArrowLeft');
-      click('.lb-core [data-core="mark"]');
+    begin(mode: GameMode) {
+      document.querySelectorAll('body > canvas').forEach((c) => c.remove());
+      sim.reset(mode);
+      expedition.load(null, mode);
+      Object.assign(at, { x: 6, z: 20, day: 0, hour: 9.4 });
+      book.load(null);
     },
-    argueWrong: () => {
-      view.showCase(cored!.id);
-      act('idea', wrongIdea!.id);
-      cored!.clues.slice(0, 3).forEach((k) => act('pin', k));
-      act('argue');
-    },
-    pages: (): Array<[string, string]> => {
-      const fauna = logbook.entry('hermit_thrush', 'fauna')!;
-      const unknown = entries.find((e) => e.kind === 'flora' && logbook.level(e) === 'unknown')!;
-      const steps: Array<[string, string]> = [
-        ['contents', `document.querySelectorAll('body > canvas').forEach((c) => c.remove()); viewer.view.open('contents')`],
-        ['specimens', `viewer.view.open('specimens')`],
-        ['entry-fauna', `viewer.view.showEntry('${fauna.key}')`],
-        ['entry-flora', `viewer.view.showEntry('flora:sugar_maple')`],
-        ['entry-evidence', `viewer.view.showEntry('evidence:${(data.evidence ?? EVIDENCE)[0].id}')`],
-        ['entry-place', `viewer.view.showEntry('place:reach')`],
-        ['entry-unknown', `viewer.view.showEntry('${unknown.key}')`],
-        ['places', `viewer.view.open('places')`],
-        ['cases', `viewer.view.open('cases')`],
-        ['glossary', `viewer.view.open('glossary')`],
-        ['letters', `viewer.view.open('letters')`],
-      ];
-      if (cored && wrongIdea) steps.push(['case-open', `viewer.showCase('${cored.id}')`], ['case-wrong', `viewer.argueWrong()`], ['core', `viewer.openCore()`], ['core-early', `viewer.markCore(-7)`], ['core-hit', `viewer.markCore(0)`]);
-      const solved = cases.find((c) => book.state(c.id).solved);
-      if (solved) steps.push(['case-solved', `viewer.showCase('${solved.id}')`]);
-      return steps;
+    /** Everything the wider game would have taught by late in it. */
+    learn() {
+      for (const l of LESSONS) met.lessons.add(l.id);
+      met.signs.push('barometer', 'mares_tails', 'halo', 'valley_fog', 'steam', 'rime', 'thunder_count', 'smoke', 'crickets');
+      met.bearings.push({ day: 21, text: '09:40, 312° true, from The Old Farm to the bald summit' }, { day: 12, text: '14:10, 048° magnetic, from meadow' });
+      met.feats.push({ day: 33, text: 'Kettle Bog. You walked a bearing and came out where you meant to.' });
+      met.witnessed.push(...WONDERS.slice(0, 7).map((w, i) => ({ id: w.id, name: w.name, passage: w.passage, conditions: '14 April, first year, 21:20. Rain, 9 °C, light wind from the south.', day: 5 + i * 6 })));
+      photographs();
     },
     /** Parts of the open spread that need scrolling at this window size. */
     overflow: () => [...document.querySelectorAll<HTMLElement>('.lb-page')].flatMap((p, i) => (p.scrollHeight > p.clientHeight + 1 ? [`page ${i + 1} by ${p.scrollHeight - p.clientHeight}px`] : [])),
-    check: async (): Promise<Array<[string, boolean]>> => {
-      const out: Array<[string, boolean]> = [];
-      view.open('contents');
-      press('2', 'Digit2');
-      out.push(['2 turns to specimens', !!$('.lb-cards')]);
-      press('ArrowRight');
-      press('ArrowRight');
-      out.push(['arrows move between cards', !!document.activeElement?.matches('.lb-card')]);
-      press('PageDown');
-      out.push(['PgDn turns the page', /^2 of/.test($('.lb-pager span')?.textContent ?? '')]);
-      // Leaf through every spread and back: no sketch may come up blank.
-      view.open('specimens');
-      const blank: string[] = [];
-      for (let spread = 0; spread < 26; spread++) {
-        for (let i = 0; i < 40; i++) await new Promise((r) => requestAnimationFrame(r));
-        for (const c of document.querySelectorAll<HTMLCanvasElement>('.lb-card canvas')) {
-          const px = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
-          if (!px.some((v, i) => i % 4 === 3 && v > 0)) blank.push(c.dataset.sketch!);
-        }
-        press(spread < 13 ? 'PageDown' : 'PageUp');
-      }
-      out.push([`no blank sketches${blank.length ? `: ${blank.slice(0, 4).join(', ')}` : ''}`, !blank.length]);
-      const hidden = entries.find((e) => e.kind !== 'place' && logbook.level(e) === 'unknown' && e.name.length > 8)!;
-      const search = $('.lb-search input') as HTMLInputElement;
-      search.value = hidden.name;
-      search.dispatchEvent(new Event('input', { bubbles: true }));
-      out.push(['searching a hidden name gives nothing away', !$('.lb-spread')!.textContent!.includes(hidden.latin ?? hidden.name)]);
-      press('Escape');
-      out.push(['Esc clears the search', search.value === '']);
-      if (cored) {
-        view.showCase(cored.id);
-        act('idea', cored.hypotheses.find((h) => h.correct)!.id);
-        cored.clues.forEach((k) => !$(`[data-act="pin"][data-arg="${k}"]`)?.matches('.pinned') && act('pin', k));
-        act('argue');
-        out.push(['answers go through options.solve', log.includes(`solve ${cored.id}`)], ['core readings go through options.readCore', log.includes(`readCore ${cored.id}`)], ['the right answer solves the case', !!$('.lb-verdict.solved')]);
-      }
-      let heard = 0;
-      const listen = () => heard++;
-      window.addEventListener('keydown', listen);
-      press('w', 'KeyW');
-      out.push(['keys stay out of the game while the book is open', heard === 0]);
-      view.onClose = () => heard++;
-      press('Tab');
-      out.push(['Tab closes the book', heard === 1 && !view.isOpen]);
-      press('w', 'KeyW');
-      out.push(['and the game hears keys again', heard === 2]);
-      window.removeEventListener('keydown', listen);
-      return out;
+    /** Smallest text on the page, and body text, in CSS pixels. */
+    text: () => {
+      const sizes = [...document.querySelectorAll<HTMLElement>('.lb-spread *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && el.offsetParent && !el.closest('svg, .lb-pips')).map((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+      return { body: Number.parseFloat(getComputedStyle(document.querySelector('.lb-book')!).fontSize), least: Math.min(...sizes) };
     },
   },
 });

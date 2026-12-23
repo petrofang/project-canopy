@@ -252,7 +252,7 @@ export class FieldStudy {
     }
     const level = this.expedition.logbook.level(entry);
     const glance = this.insights.glance(t, entry, level);
-    const name = glance.name ?? (level === 'unknown' ? (this.hooks.watch?.nameFor(entry.id) ?? UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name);
+    const name = glance.name ?? (level === 'unknown' && entry.id !== 'moon' ? (this.hooks.watch?.nameFor(entry.id) ?? UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name);
     const state = t.subject.state && !t.byEar ? ` · ${t.subject.state}` : '';
     const help = glance.sure && !glance.name && !this.looking ? '' : t.obstacle
       ? t.obstacle === 'too_dark' && this.scene.flashlight.on
@@ -288,10 +288,10 @@ export class FieldStudy {
         cue(e.result.isNew ? 'discover' : 'write');
         break;
       case 'case_open':
-        toast('Something to puzzle out: {}.', 'event', { group: `arrival:${e.case.place}`, join: e.case.title, fresh: 25 });
+        toast('Something to puzzle out: {}.', 'event', { group: `arrival:${e.case.place}`, join: e.case.title, fresh: 25, leads: `case:${e.case.id}` });
         break;
       case 'case_ready':
-        toast('You have enough to argue {}. Open the logbook with <kbd>Tab</kbd> and make your case.', 'goal', { join: `<b>${e.case.title}</b>` });
+        toast('You have enough to argue {}. Press <kbd>Tab</kbd> and make your case.', 'goal', { join: `<b>${e.case.title}</b>`, leads: `case:${e.case.id}` });
         this.hooks.progress('ready');
         break;
       case 'case_solved':
@@ -310,13 +310,13 @@ export class FieldStudy {
         cue('page');
         break;
       case 'place_revealed':
-        toast('Marked on your map: {}.', 'goal', { group: 'reward', join: e.name });
+        toast('Marked on your map: {}.', 'goal', { group: 'reward', join: e.name, leads: `place:${e.place}` });
         break;
       case 'place_reached':
-        toast(e.name, 'place', { group: `arrival:${e.place}`, fresh: 25 });
+        toast(e.name, 'place', { group: `arrival:${e.place}`, fresh: 25, leads: `place:${e.place}` });
         break;
       case 'rank':
-        toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'event');
+        toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'event', { leads: 'skills' });
         break;
       default:
         this.notes.announce(e);
@@ -330,14 +330,15 @@ export class FieldStudy {
     const { toast } = this.hooks;
     if (!r.isNew) {
       const better = r.levelUp === 'known' ? 'You know this well now.' : r.levelUp === 'studied' ? 'You know this better now.' : '';
-      if (better || r.newFacts.length) toast(`<b>${e.name}.</b> ${[better, ...r.newFacts.slice(0, better ? 1 : 2)].filter(Boolean).join(' ')}`, 'again', { fresh: 15 });
+      if (better || r.newFacts.length) toast(`<b>${e.name}.</b> ${[better, ...r.newFacts.slice(0, better ? 1 : 2)].filter(Boolean).join(' ')}`, 'again', { fresh: 15, leads: `entry:${e.key}` });
       return;
     }
-    const lines = [`<small>New in your logbook</small><h3>${e.name}</h3>`, e.latin ? `<i>${e.latin}</i>` : '', ...r.newFacts.slice(0, 1).map((f) => `<p>${f}</p>`)];
+    const lines = [`<small>New in your field book</small><h3>${e.name}</h3>`, e.latin ? `<i>${e.latin}</i>` : '', ...r.newFacts.slice(0, 1).map((f) => `<p>${f}</p>`)];
     if (e.indicates) lines.push(`<p class="indicates">${e.indicates}</p>`);
     if (e.caution && e.kind !== 'evidence') lines.push(`<p class="caution">${e.caution}</p>`);
+    lines.push('<p class="tip"><kbd>Tab</kbd>its own page</p>');
     toast(`<div>${lines.join('')}</div>`, 'find', {
-      page: 'find-card', fresh: 20,
+      page: 'find-card', fresh: 20, leads: `entry:${e.key}`,
       onShow: (el) => {
         const sketch = this.hooks.sketch?.(e);
         if (sketch) el.prepend(sketch);
@@ -367,7 +368,7 @@ export class FieldStudy {
       }
     }
     const more = progress.needed - progress.found.length;
-    const state = progress.status === 'ready' ? 'Ready to answer in your logbook' : more > 0 ? `${progress.found.length} of ${progress.needed} clues` : 'One more thing to measure';
+    const state = progress.status === 'ready' ? 'Ready to answer in your field book' : more > 0 ? `${progress.found.length} of ${progress.needed} clues` : 'One more thing to measure';
     const task = progress.status !== 'ready' && place && Math.hypot(place.x - p.x, place.z - p.z) < place.radius + 30 ? this.notes.nextTask(c.id) : '';
     // A new question, a new clue, a new task or a new place: worth reading again.
     const key = [c.id, state, task, directions ? '' : place?.id].join();

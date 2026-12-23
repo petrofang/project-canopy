@@ -31,29 +31,29 @@ export class ProgressNotes {
     host.append(this.slip);
   }
 
-  private card(heading: string, title: string, text: string, tip = '', still?: () => boolean): void {
-    this.toast(`<small>${heading}</small><h3>${title}</h3><p>${text}</p>${tip ? `<p class="tip">${tip}</p>` : ''}`, 'craft', { page: 'craft-card', fresh: Infinity, still });
+  private card(heading: string, title: string, text: string, tip = '', leads?: string, still?: () => boolean): void {
+    this.toast(`<small>${heading}</small><h3>${title}</h3><p>${text}</p>${tip ? `<p class="tip">${tip}</p>` : ''}`, 'craft', { page: 'craft-card', fresh: Infinity, leads, still });
   }
 
   announce(e: ExpeditionEvent): void {
     // Shown on the next beat, once the places that come with it are on the map.
     if (e.type === 'tool') this.earned.push(e.tool);
-    else if (e.type === 'case_sealed') this.card('A story you cannot read yet', e.case.title, e.case.tease ?? '', '', () => this.expedition.lacking(e.case).length > 0);
+    else if (e.type === 'case_sealed') this.card('A story you cannot read yet', e.case.title, e.case.tease ?? '', '', 'mysteries', () => this.expedition.lacking(e.case).length > 0);
     else if (e.type === 'survey') {
       const title = this.expedition.cases.get(e.caseId)?.title;
       const open = this.expedition.openCases.some((c) => c.id === e.caseId);
-      if (e.done && e.finding && open) this.toast(`<b>${e.finding}.</b> Pinned to the evidence for ${title}.`, 'goal');
+      if (e.done && e.finding && open) this.toast(`<b>${e.finding}.</b> Pinned to the evidence for ${title}.`, 'goal', { leads: `case:${e.caseId}` });
       else if (!e.done && e.task.with) this.toast('Water changes from week to week. Take this reading and the other within a day or two of each other, or there is no comparing them.', 'info');
       else if (!e.done) this.toast('Good. One more like that, somewhere else here, would tell you something.', 'info');
       this.scene.cues?.pencil();
     } else if (e.type === 'craft') {
       const tip = !this.explained && TAKING_IN.has(e.step.id) ? 'Hold <kbd>V</kbd> on nothing in particular to take in where you are: the view, the ground, water or the sky.' : undefined;
       if (tip) this.explained = true;
-      this.card(e.craft.name, e.step.title, e.step.gives, tip);
+      this.card(e.craft.name, e.step.title, e.step.gives, tip, `craft:${e.craft.id}`);
     } else if (e.type === 'trip_offered') {
-      this.toast('Maren left you something to do, in your logbook under Crafts & trips: {}.', 'event', { join: `<b>${e.trip.title}</b>` });
+      this.toast('Maren left you something to do. It is in your field book, under Skills: {}.', 'event', { join: `<b>${e.trip.title}</b>`, leads: `trip:${e.trip.id}` });
     } else if (e.type === 'trip_done') {
-      this.card('Field trip finished', e.trip.title, 'Maren’s own note on it is among her pages now.');
+      this.card('Field trip finished', e.trip.title, 'Maren’s own note on it is among her pages now.', '', `letters:${e.trip.id}`);
     } else if (e.type === 'trip_step') this.render(e.step.text);
     if (e.type === 'trip_step' || e.type === 'trip_done') this.scene.cues?.pencil();
     if (e.type === 'craft') this.scene.cues?.newPage();

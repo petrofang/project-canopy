@@ -22,7 +22,7 @@ const MOVED = 2;
 const BRIGHTEST = 5.3;
 const FAINTEST = 9.3;
 const CELL = 4;
-/** Jupiter's family is drawn half as wide again as life, in keeping with the Moon, which is too. */
+/** Jupiter's family is drawn half as wide again as life, much as the Moon is through glasses. */
 const SPREAD = 1.42;
 /** Stars to the faint limit per square degree, averaged over the sky. */
 const DENSITY = 3.6;
@@ -60,10 +60,11 @@ export interface SkyShare {
   /** Magnitudes gained through the glasses. */
   extra: Node<'float'>;
   moonDir: Node<'vec3'>;
+  /** Cosine of the angle from its middle to its edge, as drawn. */
+  moonEdge: Node<'float'>;
   clear(dir: V3): Node<'float'>;
 }
 
-const MOON_EDGE = Math.cos(0.37 * RAD);
 const hash = (n: number): number => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -131,7 +132,7 @@ export class DeepSky {
       cloudy.assign(isCloud);
       const air = float(1).div(max(dir.y, 0.03));
       const magnitude = place.w.add(min1(air).mul(0.21)).toVar();
-      const seen = smoothstep(0, 0.9, sky.limit.add(sky.extra).sub(magnitude)).mul(step(0, dir.y)).mul(step(dot(dir, sky.moonDir), MOON_EDGE)).toVar();
+      const seen = smoothstep(0, 0.9, sky.limit.add(sky.extra).sub(magnitude)).mul(step(0, dir.y)).mul(step(dot(dir, sky.moonDir), sky.moonEdge)).toVar();
       const star = pow(10, magnitude.sub(5.5).mul(-0.2)).mul(1.6);
       light.assign(tint.xyz.mul(mix(clamp(star, 0.03, 3.4).mul(seen), tint.w.mul(smoothstep(8, 13, sky.limit.add(sky.extra).add(4))), isCloud)).mul(sky.clear(dir as unknown as V3)));
       // Width of one pixel, as an angle.

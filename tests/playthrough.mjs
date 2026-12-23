@@ -274,7 +274,7 @@ async function main() {
       await sleep(1500);
       // Name every picture, as the album asks.
       await js(`(() => { const t = canopy.hud.trailcam; for (const p of t.book.album) if (!p.named && p.frame.species) t.answer(p, p.frame.species); })()`);
-      if (await js(`canopy.hud.trailcam.isOpen`)) await cdp.press('KeyH');
+      if (await js(`canopy.hud.logbook.isOpen`)) await cdp.press('KeyH');
       await js(`canopy.hud.hidePause()`);
       if (await js(`canopy.hud.expedition.logbook.isFound('${task.ids[0]}')`)) break;
     }
@@ -282,7 +282,7 @@ async function main() {
     await sleep(1200);
     await cdp.press('KeyH');
     await sleep(700);
-    if (await js(`canopy.hud.trailcam.isOpen`)) await cdp.press('KeyH');
+    if (await js(`canopy.hud.logbook.isOpen`)) await cdp.press('KeyH');
     await js(`canopy.hud.hidePause()`);
     return true;
   };
@@ -433,7 +433,7 @@ async function main() {
     await js(`play.aim = null`);
     if (!(await js(`canopy.hud.logbook.isOpen`))) await cdp.press('Tab');
     await sleep(500);
-    await clickOn('tab', 'cases');
+    await clickOn('tab', 'mysteries');
     await sleep(150);
     let shown = await clickOn('case', c.id);
     for (let i = 0; !shown && i < 2 && (await clickOn('turn', '1')); i++) shown = await clickOn('case', c.id);
@@ -737,8 +737,6 @@ async function main() {
     row.reveals = after.revealed.filter((q) => !before.revealed.includes(q));
     if (c.reward.tool) check(`it earns the ${c.reward.tool}`, after.tools === before.tools + 1);
     check('its places are on the map', (c.reward.reveals ?? []).every((q) => after.revealed.includes(q)), row.reveals.join(', ') || 'nothing new');
-    await clickOn('letter', c.id);
-    await sleep(400);
     check("Maren's page can be read", await js(`(document.querySelector('.lb-letter')?.textContent ?? '').includes(${JSON.stringify((c.reward.page ?? '').split(' - ')[0].slice(0, 30))})`));
     await cdp.press('Tab');
     await sleep(300);

@@ -1,50 +1,38 @@
 /**
- * The pages of a question that is worked out in a way of its own: see nature/Reasoning. The book that shows them prints
- * `spread(...)`, hands every click whose name begins with `rs-` to `act(...)`, and prints again. Sketches are left as
- * `canvas[data-sketch]`, for the book to paint as it paints its others.
+ * The pages of a question that is worked out in a way of its own (see nature/Reasoning). `Mysteries` shows them for as
+ * long as the question is open, under its own heading, and hands over every press whose name begins with `rs-`.
  */
-import { CORE_CLUE } from '../../nature/CaseFile';
-import type { Expedition, StoryCase } from '../../nature/Expedition';
+import type { StoryCase } from '../../nature/Expedition';
 import { capital, words } from '../../nature/Insight';
 import type { Doubt, Join, Order, Predict, Revise, Shape, Wait } from '../../nature/Reasoning';
 import { isFinding } from '../../nature/Survey';
-import { toolRecord } from '../../nature/Toolkit';
-import { toolGlyph } from '../Toolbar';
-import { seedOf } from './sketch/pen';
-import './reasoning.css';
+import { cluePicture, missingFrom, shuffled } from './clues';
+import type { Desk, Spread } from './Desk';
+import { esc, go } from './html';
+import './reasoned.css';
 
-export interface ReasoningSpread {
-  left: string;
-  right: string;
-}
+export class Reasoned {
+  private readonly desk: Desk;
 
-const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-
-/** Ideas in an order fixed for each case but unrelated to how they were written, so position gives nothing away. */
-const shuffled = (c: StoryCase) => [...c.hypotheses].sort((a, b) => seedOf(`${c.id}/${a.id}`) - seedOf(`${c.id}/${b.id}`));
-
-export class ReasoningPages {
-  private readonly expedition: Expedition;
-  private readonly keyFor: (tool: string) => string | null;
-
-  constructor(expedition: Expedition, keyFor: (tool: string) => string | null = () => null) {
-    this.expedition = expedition;
-    this.keyFor = keyFor;
+  constructor(desk: Desk) {
+    this.desk = desk;
   }
 
-  /** The two pages, or null for a question that is argued in the ordinary way, or is answered. */
-  spread(caseId: string): ReasoningSpread | null {
-    const c = this.expedition.cases.get(caseId) as StoryCase | undefined;
-    const s = this.expedition.reasoning.shape(caseId);
-    if (!c || !s || this.expedition.cases.state(caseId).solved) return null;
-    const { said } = this.expedition.reasoning.thought(caseId);
-    const whole = this.expedition.reasoning.conclusion(caseId);
+  private get expedition() {
+    return this.desk.ctx.expedition;
+  }
+
+  /** The two pages, or null for a question that is argued in the ordinary way. */
+  spread(c: StoryCase, heading: string): Spread | null {
+    const s = this.expedition.reasoning.shape(c.id);
+    if (!s) return null;
+    const { said } = this.expedition.reasoning.thought(c.id);
     const remark = said ? `<p class="rs-said" role="status">${esc(said)}</p>` : '';
-    const end = whole ? `<div class="rs-end"><button type="button" class="lb-primary" ${this.to(c, 'conclude')}>Write it down</button></div>` : '';
-    return { left: this.left(c, s), right: `<div class="rs-work rs-${s.shape}"><p class="rs-lead">${esc(s.lead)}</p>${this.work(c, s)}${remark}${end}</div>` };
+    const end = this.expedition.reasoning.conclusion(c.id) ? `<div class="rs-end"><button type="button" class="lb-primary" ${this.to(c, 'conclude')}>Write it down</button></div>` : '';
+    return { crumbs: [[c.title, null]], left: `${heading}${this.left(c)}`, right: `<div class="rs-work rs-${s.shape}"><p class="rs-lead">${esc(s.lead)}</p>${this.work(c, s)}${remark}${end}</div>` };
   }
 
-  /** Handles a click. False when it was not for these pages. */
+  /** Handles a press. False when it was not for these pages. */
   act(name: string, arg: string): boolean {
     if (!name.startsWith('rs-')) return false;
     if (this.hold(name, arg)) return true;
@@ -57,6 +45,12 @@ export class ReasoningPages {
       if (name === 'rs-link' && this.expedition.reasoning.thought(caseId).picks[rest.split('|')[0]]) this.joining.delete(caseId);
     }
     return true;
+  }
+
+  /** Forgets which idea lay open, as when another game is loaded. */
+  reset(): void {
+    this.striking.clear();
+    this.joining.clear();
   }
 
   private to(c: StoryCase, name: string, ...args: string[]): string {
@@ -74,41 +68,29 @@ export class ReasoningPages {
     }
   }
 
-  /* ---------------------------------------------------------------- the left page */
+  /* ---------- the left page ---------- */
 
-  private left(c: StoryCase, s: Shape): string {
-    const tasks = this.expedition.survey(c.id).filter(({ task, done }) => !done && !(s.shape === 'wait' && task.id === s.task && !this.expedition.reasoning.awaiting(c.id)) && !(s.shape === 'doubt' && task.id === s.search && this.expedition.reasoning.telling(s).length < s.need));
-    const todo = tasks.map(({ task, count }) => {
-      const key = task.tool ? this.keyFor(task.tool) : null;
-      const lacking = task.tool && !key ? ` <em>You have no ${esc(toolRecord(task.tool)?.name.toLowerCase() ?? task.tool)} yet.</em>` : '';
-      const so = count && (task.n ?? 1) > 1 ? ` <em>${capital(words(count))} so far.</em>` : '';
-      return `<li>${key ? `<kbd title="${esc(toolRecord(task.tool!)?.name)}">${esc(key)}</kbd> ` : ''}${esc(task.text)}${so}${lacking}</li>`;
-    }).join('');
+  private left(c: StoryCase): string {
+    const todo = missingFrom(this.desk, c).map((m) => `<li>${m.key ? `<kbd title="${esc(m.tool)}">${m.key}</kbd>` : ''}${esc(m.text)}</li>`).join('');
     const found = this.expedition.reasoning.found(c.id);
-    return `<p class="lb-intro">${esc(c.intro)}</p><p class="lb-question">${esc(c.question)}</p>
-      ${found.length ? `<h3>What you have</h3><div class="rs-finds">${found.map((k) => `<div class="rs-find">${this.picture(c, k)}<b>${esc(this.expedition.cases.clueName(k))}</b></div>`).join('')}</div>` : ''}
-      ${todo ? `<h3>Still to do there</h3><ul class="pp-needs pp-survey">${todo}</ul>` : ''}`;
+    return `<p class="lb-intro">${this.desk.words.text(c.intro)}</p><p class="lb-question">${esc(c.question)}</p>
+      ${found.length ? `<h3>What you have</h3><div class="rs-finds">${found.map((k) => `<div class="rs-find">${this.card(c, k)}</div>`).join('')}</div>` : ''}
+      ${todo ? `<h3>${found.length ? 'Still to do' : 'To do there'}</h3><ul class="bk-todo">${todo}</ul>` : ''}`;
   }
 
-  private picture(c: StoryCase, clue: string): string {
-    if (clue === CORE_CLUE) return '<span class="lb-rings"></span>';
-    if (isFinding(clue)) {
-      const tool = c.survey?.find((t) => clue.endsWith(`.${t.id}`))?.tool;
-      return `<span class="pp-measure">${tool ? toolGlyph(tool) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/></svg>'}</span>`;
-    }
-    const e = this.expedition.logbook.entry(clue);
-    return e ? `<canvas data-sketch="${esc(e.key)}" aria-hidden="true"></canvas>` : '';
+  private card(c: StoryCase, clue: string): string {
+    return `${cluePicture(this.desk, c, clue)}<b>${esc(this.expedition.cases.clueName(clue))}</b>`;
   }
 
   private finds(c: StoryCase, name: string, used: readonly string[], ...before: string[]): string {
-    return `<div class="rs-finds pick">${this.expedition.reasoning.found(c.id).map((k) => `<button type="button" class="rs-find${used.includes(k) ? ' used' : ''}" ${used.includes(k) ? 'disabled' : ''} ${this.to(c, name, ...before, k)}>${this.picture(c, k)}<b>${esc(this.expedition.cases.clueName(k))}</b></button>`).join('')}</div>`;
+    return `<div class="rs-finds pick">${this.expedition.reasoning.found(c.id).map((k) => `<button type="button" class="rs-find${used.includes(k) ? ' used' : ''}" ${used.includes(k) ? 'disabled' : ''} ${this.to(c, name, ...before, k)}>${this.card(c, k)}</button>`).join('')}</div>`;
   }
 
   private text(c: StoryCase, idea: string): string {
     return esc(c.hypotheses.find((h) => h.id === idea)?.text);
   }
 
-  /* ---------------------------------------------------------------- the right page, by shape */
+  /* ---------- the right page, by shape ---------- */
 
   private predict(c: StoryCase, s: Predict): string {
     const r = this.expedition.reasoning;
@@ -211,13 +193,13 @@ export class ReasoningPages {
     const taken = new Set(Object.values(picks));
     const marks = s.marks.map((m) => {
       const from = picks[m.id];
-      return `<li class="${from ? 'done' : open === m.id ? 'open' : ''}"><button type="button" data-act="rs-turn" data-arg="${esc(`${c.id}|${m.id}`)}" ${from ? 'disabled' : ''}>${esc(m.text)}</button>${from ? `<p><b>${esc(cases.get(from)?.title)}.</b> ${esc(m.why)}</p>` : ''}</li>`;
+      return `<li class="${from ? 'done' : open === m.id ? 'open' : ''}"><button type="button" data-act="rs-turn" data-arg="${esc(`${c.id}|${m.id}`)}" ${from ? 'disabled' : ''}>${esc(m.text)}</button>${from ? `<p>${go(`case:${from}`, esc(cases.get(from)?.title), 'bk-link')}. ${esc(m.why)}</p>` : ''}</li>`;
     }).join('');
     const pick = open ? `<h3>Where did you learn that?</h3><div class="rs-options">${solved.filter((x) => !taken.has(x.id)).map((x) => `<button type="button" ${this.to(c, 'link', open, x.id)}>${esc(x.title)}</button>`).join('')}</div>` : `<p class="rs-put">${esc(s.holds)}</p>${cases.progress(c.id).status === 'ready' ? '' : '<p class="lb-hint">Before you write it down, go and do something about it. What is still wanted is on the other page.</p>'}`;
     return `<ol class="rs-marks">${marks}</ol>${pick}`;
   }
 
-  /** Which idea or mark lies open on the page. Forgotten when the book is shut, and no loss. */
+  /** Which idea or mark lies open on the page. */
   private readonly striking = new Map<string, string>();
   private readonly joining = new Map<string, string>();
 

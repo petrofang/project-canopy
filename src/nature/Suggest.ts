@@ -63,6 +63,12 @@ export function whenFor(s: Setting, now: Pick<Now, 'season' | 'hour'>): { soon: 
   return null;
 }
 
+/** What is happening at a place in these days, whether or not the player has met any of it. */
+export function inSeason(place: string, now: Now): string[] {
+  const { weather: w } = now;
+  return WINDOWS.filter((v) => v.place === place && v.season === now.season && now.dayOfSeason >= v.days[0] && now.dayOfSeason <= v.days[1] && (v.sky !== 'wet' || (!!w && w.rain > 0.1 && w.tempC > 4))).map((v) => v.text);
+}
+
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 function tripSuggestion(trip: Trip, steps: TripStep[], under: boolean, inHand: boolean, now: Now): Suggestion | null {

@@ -124,7 +124,7 @@ export class Toolbar {
   /** Steps to the next option, or with `byGroup` to the first of the next kind. */
   cycle(dir: number, byGroup = false): boolean {
     const options = this.tool?.options;
-    if (!options || !this.current) return false;
+    if (!dir || !options || !this.current) return false;
     const from = this.at.get(this.current) ?? 0;
     let to = (from + dir + options.length) % options.length;
     if (byGroup) while (to !== from && (options[to].group === options[from].group || options[(to + options.length - 1) % options.length].group === options[to].group)) to = (to + dir + options.length) % options.length;
@@ -175,7 +175,7 @@ export class Toolbar {
     const tool = this.tool;
     const { option } = this;
     const name = tool ? (tool.name ?? toolRecord(tool.id)!.name) : '';
-    this.label.innerHTML = option ? `<span class="muted">${name}:</span> ${option.label} <span class="muted small">· wheel to change, <kbd>Q</kbd> for the next kind</span>` : name;
+    this.label.innerHTML = option ? `<span class="muted">${name}:</span> ${option.label} <span class="muted small">· scroll or <kbd>[</kbd> <kbd>]</kbd> to change, <kbd>Q</kbd> for the next kind</span>` : name;
   }
 }
 
