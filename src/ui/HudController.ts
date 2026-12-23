@@ -8,6 +8,7 @@ import { OVERLAYS, type OverlayMode } from '../world/OverlayRamps';
 import { Expedition, GLOSSARY } from '../nature/Expedition';
 import { BASE_ELEVATION_M, WORLD_HALF } from '../nature/Land';
 import { HABITAT_LABEL } from '../nature/Logbook';
+import type { TorchMode } from '../nature/NightSight';
 import type { Observable } from '../nature/types';
 import { MIN_CORE_CM } from '../nature/FieldCore';
 import type { GrownTree } from '../nature/Forest';
@@ -54,6 +55,14 @@ interface Action {
   sound?: 'soil' | 'water' | 'stone' | 'leaves';
   tutorial?: string;
 }
+
+const TORCH_LABEL: Record<TorchMode, string> = { off: 'Flashlight', white: 'White light', red: 'Red light' };
+/** Shown the first time each light is used. */
+const TORCH_NOTE: Record<TorchMode, string> = {
+  white: 'White light shows true colours and detail, but it undoes your night vision, and wild animals notice it. Press <kbd>L</kbd> again for red.',
+  red: 'Red light spares your night vision: the rods, the cells that see in the dark, barely respond to it. It disturbs most animals less, too.',
+  off: 'Light off. Give your eyes a while and the dark will open up. In real life that takes half an hour.',
+};
 
 /** How far (m) forest trees are offered for a closer look. */
 const TREE_RANGE = 34;
@@ -106,6 +115,7 @@ export class HudController {
       prompt: q('.prompt'),
       reticle: q('.reticle'),
       hotbar: q('.hotbar'),
+      torch: q('.torch'),
       option: q('.option-name'),
       toasts: q('.toasts'),
       lens: q('.lens-legend'),
@@ -212,7 +222,7 @@ export class HudController {
       <aside class="soil-card hidden"><button class="close" title="Close">✕</button><div class="body"></div></aside>
       <div class="hotbar-wrap">
         <div class="option-name"></div>
-        <div class="hotbar">${SLOTS.map((s, i) => `<div class="slot" data-slot="${i}"><span class="key">${i + 1}</span><span class="glyph">${s.glyph}</span><span class="name">${s.label}</span></div>`).join('')}</div>
+        <div class="hotbar">${SLOTS.map((s, i) => `<div class="slot" data-slot="${i}"><span class="key">${i + 1}</span><span class="glyph">${s.glyph}</span><span class="name">${s.label}</span></div>`).join('')}<div class="slot torch" data-mode="off"><span class="key">L</span><i class="bulb"></i><span class="name">Flashlight</span></div></div>
       </div>
       <div class="pause hidden">
         <div class="pause-card">
@@ -323,6 +333,7 @@ export class HudController {
       else if (e.code === 'KeyF') this.openJournal('here');
       else if (e.code === 'KeyM') this.openJournal('map');
       else if (e.code === 'KeyO') this.cycleLens();
+      else if (e.code === 'KeyL' && !e.repeat) this.toggleTorch();
     });
     this.el.soil.querySelector('.close')!.addEventListener('click', () => this.closeSoil());
     this.el.pause.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => b.addEventListener('click', () => this.pauseAction(b.dataset.act!)));
@@ -476,6 +487,16 @@ export class HudController {
       const fmt = (v: number) => (def.unit === '%' ? `${Math.round(v * 100)}%` : `${+v.toFixed(2)}${def.unit ? ` ${def.unit}` : ''}`);
       this.el.lens.innerHTML = `<b>Survey lens · ${def.label}</b><div><span>${fmt(def.min)}</span><i style="background:linear-gradient(90deg,${def.stops.join(',')})"></i><span>${fmt(def.max)}</span></div>`;
     }
+  }
+
+  /** Off, white, red, off: works whatever tool is in hand. */
+  private toggleTorch(): void {
+    const mode = this.scene.flashlight.cycle();
+    this.scene.sound.toolSound('switch');
+    this.el.torch.dataset.mode = mode;
+    this.el.torch.querySelector('.name')!.textContent = TORCH_LABEL[mode];
+    this.pickTimer = 0;
+    if (SaveStore.firstTime(`torch-${mode}`)) this.toast(TORCH_NOTE[mode], 'info');
   }
 
   /** Works out what the current tool would do at the current target. */
@@ -740,6 +761,7 @@ export class HudController {
       this.el.camp.classList.toggle('hidden', this.scene.campDistance > CAMP_RANGE || this.tent.previewing);
       this.el.camp.classList.toggle('at-tent', this.scene.camp.nearest(p.x, p.z).at === 'tent');
       this.renderStatus();
+      if (this.scene.atmosphere.night > 0.6 && !this.scene.flashlight.on && !this.sleeping && this.el.pause.classList.contains('hidden') && SaveStore.firstTime('torch-dark')) this.toast('It is getting dark. There is a flashlight in your pack: press <kbd>L</kbd>.', 'info');
     }
     if (this.wayfinding.guided) this.renderCompass();
     this.study.update(dt);
