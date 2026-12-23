@@ -1,11 +1,3 @@
-import { vi } from 'vitest';
-
-// The ground's material paints textures on a canvas; the shape of the land needs none of it.
-vi.mock('../src/world/GroundMaterial', async () => {
-  const { MeshBasicMaterial } = await import('three/webgpu');
-  return { groundMaterial: () => new MeshBasicMaterial(), wildGround: () => 0 };
-});
-
 /** The land exactly as the game lays it out, brook and all, with everything that shapes the trails. */
 export async function buildValley() {
   const [{ WatershedSim }, { HALF_EXTENT, TerrainMesh }, { planEvidence, evidenceClearings }, { TreeIndex, planForest }, trails] = await Promise.all([

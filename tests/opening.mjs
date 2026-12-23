@@ -9,7 +9,7 @@ const [width, height] = (process.argv.find((a) => a.startsWith('--size='))?.slic
 
 /** Every piece of text or furniture that may be on screen, with its box. */
 const BOXES = `(() => {
-  const parts = ['.status', '.tutorial', '.lead-question', '.notice', '.notice-page', '.idn', '.find-card', '.hotbar-wrap', '.camp-hint', '.prompt', '.look-label', '.site-card', '.lens-legend', '.soil-card', '.compass-note'];
+  const parts = ['.status', '.tutorial', '.lead-question', '.notice', '.notice-page', '.idn', '.trip-slip', '.hotbar-wrap', '.camp-hint', '.prompt', '.look-label', '.site-card', '.lens-legend', '.soil-card', '.compass-note'];
   const seen = (el) => { let o = 1; for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden') return 0; o *= Number(s.opacity); } return o; };
   return parts.flatMap((sel) => [...document.querySelectorAll('#hud ' + sel)].flatMap((el) => {
     const r = el.getBoundingClientRect();

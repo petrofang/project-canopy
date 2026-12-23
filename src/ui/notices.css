@@ -9,13 +9,15 @@
 .notice .t-day { font: italic 20px/1.3 Georgia, 'Times New Roman', serif; }
 .notice .t-event { font-style: italic; }
 /* Longer matter comes on a page of its own, in the corner, in the same turn as everything else. */
-.notice-page { position: absolute; left: 22px; bottom: 24px; width: min(350px, 36vw); padding: 15px 20px 14px; color: #3a3226; background: rgba(236, 227, 205, 0.95); border-radius: 2px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); font: 15px/1.48 Georgia, 'Times New Roman', serif; opacity: 0; visibility: hidden; transition: opacity 0.9s, visibility 0s 0.9s; }
+.notice-page { pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.9s, visibility 0s 0.9s; }
+.notice-page.lesson { position: absolute; left: 22px; bottom: 24px; width: min(350px, 36vw); padding: 15px 20px 14px; color: #3a3226; background: rgba(236, 227, 205, 0.95); border-radius: 2px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); font: 15px/1.48 Georgia, 'Times New Roman', serif; }
 .notice-page.on { opacity: 1; visibility: visible; transition: opacity 0.7s; }
-.notice-page h3 { margin: 0 0 6px; font: italic 20px/1.2 Georgia, 'Times New Roman', serif; }
-.notice-page p { margin: 0 0 6px; }
-.notice-page small { font: italic 13px/1.4 Georgia, 'Times New Roman', serif; color: #6b2f24; }
+.notice-page.lesson h3 { margin: 0 0 6px; font: italic 20px/1.2 Georgia, 'Times New Roman', serif; }
+.notice-page.lesson p { margin: 0 0 6px; }
+.notice-page.lesson small { font: italic 13px/1.4 Georgia, 'Times New Roman', serif; color: #6b2f24; }
 /* Behind the eyepieces only a reply to what the player just did may cross the view. */
-.glasses-up .notice:not(.answer), .glasses-up .notice-page { opacity: 0; }
+.glasses-up .notice:not(.answer), .glasses-up .notice-page:not(.find-card) { opacity: 0; }
+#hud:has(.tool-card.on) .camp-hint { opacity: 0; }
 .notice .t-almanac { font-style: italic; }
 .notice .t-warning, .notice .t-action { font-size: 15px; }
 .notice .t-warning { color: #f0d3c5; }

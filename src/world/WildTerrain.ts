@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { LAND_HALF, type Land } from '../nature/Land';
 import { clamp01, fbm, lerp, smoothstep } from '../nature/noise';
-import { groundMaterial, wildGround } from './GroundMaterial';
+import { gridGround, groundPoint, type GroundCover, type GroundPoint } from '../nature/GroundCover';
+import { GroundAttributes, distantMaterial, groundMaterial } from './GroundMaterial';
 
 const CHUNK = 160;
 /** Vertex spacing (m) and reach (m) of each detail level. */
@@ -38,11 +39,13 @@ export function backdropHeight(land: Land, x: number, z: number): number {
 export class WildTerrain {
   readonly group = new THREE.Group();
   private readonly land: Land;
+  private readonly cover: GroundCover;
   private readonly chunks: Chunk[] = [];
   private job: { chunk: Chunk; level: number; work: Generator<undefined, THREE.BufferGeometry> } | null = null;
 
-  constructor(land: Land, innerHalf: number) {
+  constructor(land: Land, innerHalf: number, cover: GroundCover) {
     this.land = land;
+    this.cover = cover;
     const material = groundMaterial();
     for (let z = -LAND_HALF; z < LAND_HALF; z += CHUNK) {
       for (let x = -LAND_HALF; x < LAND_HALF; x += CHUNK) {
@@ -120,9 +123,8 @@ export class WildTerrain {
     const count = side * side + side * 4;
     const pos = new Float32Array(count * 3);
     const nrm = new Float32Array(count * 3);
-    const col = new Float32Array(count * 3);
-    const cover = new Float32Array(count);
-    const c = new THREE.Color();
+    const ground = new GroundAttributes(count);
+    const p = groundPoint();
     for (let j = 0; j < side; j++) {
       for (let i = 0; i < side; i++) {
         const k = j * side + i;
@@ -135,8 +137,7 @@ export class WildTerrain {
         const len = Math.hypot(nx, 2 * step, nz);
         const ny = (2 * step) / len;
         nrm.set([nx / len, ny, nz / len], k * 3);
-        cover[k] = wildGround(this.land, x, z, ny, c);
-        col.set([c.r, c.g, c.b], k * 3);
+        ground.write(k, this.cover.at(x, z, h[g], ny, p));
       }
       yield;
     }
@@ -160,18 +161,33 @@ export class WildTerrain {
         const k = edge(i);
         pos.set([pos[k * 3], pos[k * 3 + 1] - SKIRT, pos[k * 3 + 2]], v * 3);
         nrm.set(nrm.subarray(k * 3, k * 3 + 3), v * 3);
-        col.set(col.subarray(k * 3, k * 3 + 3), v * 3);
-        cover[v] = cover[k];
+        ground.copy(k, v);
         if (i < n) index.push(k, edge(i + 1), v, v, edge(i + 1), v + 1);
       }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.setAttribute('cover', new THREE.BufferAttribute(cover, 1));
+    ground.attach(geo);
     geo.setIndex(index);
     return geo;
+  }
+
+  /** Ground cover as drawn close up at a point: read from the finest grid, as the graphics card does. */
+  coverAt(x: number, z: number, out: GroundPoint, corners: Map<string, GroundPoint>): GroundPoint {
+    const { step } = LEVELS[0];
+    const corner = (i: number, j: number) => {
+      const key = `${i},${j}`;
+      let p = corners.get(key);
+      if (!p) {
+        const [cx, cz] = [i * step, j * step];
+        const rise = Math.hypot(this.land.height(cx + step, cz) - this.land.height(cx - step, cz), this.land.height(cx, cz + step) - this.land.height(cx, cz - step));
+        p = this.cover.at(cx, cz, this.land.height(cx, cz), (2 * step) / Math.hypot(rise, 2 * step), groundPoint());
+        corners.set(key, p);
+      }
+      return p;
+    };
+    return gridGround(corner, x / step, z / step, out);
   }
 
   /** Ridge beyond ridge to the horizon, seen from the summit and down the valley. */
@@ -189,7 +205,6 @@ export class WildTerrain {
     }
     geo.computeVertexNormals();
     const colors = new Float32Array(pos.count * 3);
-    const cover = new Float32Array(pos.count).fill(0.8);
     const low = new THREE.Color(0x35482a);
     const high = new THREE.Color(0x26362a);
     const c = new THREE.Color();
@@ -198,8 +213,7 @@ export class WildTerrain {
       colors.set([c.r, c.g, c.b], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geo.setAttribute('cover', new THREE.BufferAttribute(cover, 1));
-    const mesh = new THREE.Mesh(geo, groundMaterial());
+    const mesh = new THREE.Mesh(geo, distantMaterial());
     mesh.name = 'backdrop';
     return mesh;
   }

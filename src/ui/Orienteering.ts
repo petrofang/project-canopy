@@ -6,6 +6,7 @@ import {
   type Feat, type Lesson, type SetBearing, type SkyView,
 } from '../nature/Wayfinding';
 import type { SceneManager } from '../world/SceneManager';
+import { measureAt } from './FieldTools';
 
 /** How long (s) N must be held before the compass comes close. */
 const HOLD = 0.3;
@@ -263,6 +264,7 @@ export class Orienteering {
     const toward = this.hooks.ahead();
     this.book.write({ day: this.scene.day, hour: this.scene.hour, dial, reference, from, toward, x, z });
     this.hooks.cue('write');
+    this.expedition.measure(measureAt(this.scene, 'bearing', { x, z }, this.bearing!.true));
     this.hooks.toast(`Bearing ${bearingText(dial)} ${reference}${toward ? `, to the ${toward.toLowerCase()}` : ''}. Written in your field notes.`, 'action');
   }
 
@@ -308,6 +310,7 @@ export class Orienteering {
     const place = terrain.land.placeAt(x, z);
     const steer = !open ? null : sky.sun && sky.sun.altitude > 5 ? 'sun' : sky.polaris ? 'stars' : null;
     const feat = this.journey.step({ x, z, compassUp: compass.up, sky: steer, streamDistance }, place);
+    if (feat) this.expedition.learn(`feat:${feat}`);
     if (feat && place && !this.guided && this.book.achieve(feat, place.id, this.scene.day)) {
       this.hooks.toast(FEAT_TEXT[feat](place.name), 'goal');
       this.hooks.cue('discover');
@@ -334,7 +337,10 @@ export class Orienteering {
   /** Opens a lesson and shows it once. Others may call this too: opening the map might teach 'declination'. */
   learn(id: string): boolean {
     const lesson = this.book.learn(id);
-    if (lesson) this.hooks.lesson(`<small>Finding your way</small><h3>${lesson.title}</h3><p>${lesson.body}</p>`);
+    if (lesson) {
+      this.hooks.lesson(`<small>Finding your way</small><h3>${lesson.title}</h3><p>${lesson.body}</p>`);
+      this.expedition.learn(`lesson:${id}`);
+    }
     return !!lesson;
   }
 
@@ -380,6 +386,8 @@ export class Orienteering {
 
   load(saved: string | null | undefined): void {
     this.book.load(saved);
+    for (const l of this.lessons) if (l.unlocked) this.expedition.learn(`lesson:${l.id}`, true);
+    for (const feat of this.book.feats.keys()) this.expedition.learn(`feat:${feat}`, true);
     this.raise(false);
     this.scene.compass.bezel = this.book.bezel;
     this.scene.compass.adjustment = this.book.adjustment;

@@ -128,7 +128,7 @@ for (const c of cases.slice(0, cases.length < 3 ? 0 : 4)) book.submit(c.id, c.hy
 const log: string[] = [];
 const view = new LogbookView(document.querySelector('#hud')!, logbook, book, {
   now: () => ({ day: 47, season: 'winter', hour: 18.4, habitat: 'hemlock_ravine', x: 40, z: -180 }),
-  rank: () => ({ title: 'Field naturalist', points: 214, next: 260 }),
+  rank: () => ({ title: 'Naturalist', next: 'Field ecologist: 3 more questions answered' }),
   glossary: data.glossary ?? [{ term: 'Duff', meaning: 'Half-rotted needles and leaves.' }],
   revealedPlaces: () => ['reach', 'bog', 'talus', 'ridge', 'cove'],
   mapHalfExtent: data.places ? 760 : undefined,

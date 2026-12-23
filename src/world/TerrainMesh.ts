@@ -3,7 +3,8 @@ import { GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { Season, Tile } from '../sim/Types';
 import { LAND_HALF, Land, streamLevel } from '../nature/Land';
 import { fbm, smoothstep } from '../nature/noise';
-import { groundMaterial, wildGround } from './GroundMaterial';
+import { COVERS, COVER_COUNT, gridGround, groundPoint, mixGround, reachCover, streamEdge, type GroundCover, type GroundPoint } from '../nature/GroundCover';
+import { GroundAttributes, coverColor, groundMaterial } from './GroundMaterial';
 import { OVERLAYS, overlayColor, type OverlayMode } from './OverlayRamps';
 
 export { FALL_Z, valleyGrade } from '../nature/Land';
@@ -27,6 +28,9 @@ export function tileAt(wx: number, wz: number): [number, number] | null {
   if (x < 0 || z < 0 || x >= GRID_SIZE || z >= GRID_SIZE) return null;
   return [x, z];
 }
+
+/** Metres beyond the restorable reach; negative inside it. */
+const outsideReach = (x: number, z: number): number => Math.max(Math.abs(x), Math.abs(z)) - HALF_EXTENT;
 
 /** Precomputed distance to the stream centerline on a regular grid (bilinear sampled). */
 class DistanceField {
@@ -93,12 +97,10 @@ const COLORS = {
   humus: new THREE.Color(0x2c2016),
   dryGrass: new THREE.Color(0x9c9152),
   lushGrass: new THREE.Color(0x3f6427),
-  streambed: new THREE.Color(0x625b4b),
+  streambed: new THREE.Color(0x7a7263),
   silt: new THREE.Color(0x766242),
-  rock: new THREE.Color(0x6f6a62),
   autumnGrass: new THREE.Color(0x957843),
   winterGrass: new THREE.Color(0x857760),
-  frost: new THREE.Color(0xd5dbdb),
 };
 
 const SEASON_GRASS: Record<Season, (lushness: number, out: THREE.Color) => THREE.Color> = {
@@ -115,7 +117,7 @@ export class TerrainMesh {
 
   private readonly geometry: THREE.PlaneGeometry;
   private readonly streamDistance: Float32Array;
-  private readonly tileColors: THREE.Color[];
+  private readonly tileGround: GroundPoint[];
   private readonly sim: WatershedSim;
   private readonly scratch = new THREE.Color();
   private readonly nearField: DistanceField;
@@ -124,8 +126,11 @@ export class TerrainMesh {
   private readonly axis: Float32Array;
   /** The whole watershed this mesh is the restorable heart of. */
   readonly land: Land;
-  /** Ground colour and living cover beyond the reach, fixed by habitat. */
-  private readonly wild: Float32Array;
+  /** What the graphics card reads at each point, and the ground beyond the reach, fixed by habitat. */
+  private readonly ground: GroundAttributes;
+  private readonly wild: GroundAttributes;
+  /** Points whose ground follows the simulation. */
+  private readonly living: number[] = [];
   private readonly positions: Float32Array;
   private overlayMesh: THREE.Mesh | null = null;
 
@@ -141,7 +146,7 @@ export class TerrainMesh {
     this.axis = new Float32Array(FAR_LIMIT + 1);
     for (let i = 0; i <= FAR_LIMIT; i++) this.axis[i] = this.streamXAt(-FAR_LIMIT + i * 2);
     this.land = new Land((z) => this.axisX(z), (x, z) => this.distanceToStream(x, z));
-    this.tileColors = sim.tiles.map(() => new THREE.Color());
+    this.tileGround = sim.tiles.map(() => groundPoint());
 
     const size = TERRAIN_HALF * 2;
     this.geometry = new THREE.PlaneGeometry(size, size, SEGMENTS, SEGMENTS);
@@ -154,26 +159,17 @@ export class TerrainMesh {
       this.streamDistance[i] = this.distanceToStream(wx, wz);
       pos.setY(i, this.heightAt(wx, wz, this.streamDistance[i]));
     }
-    this.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
     this.geometry.computeVertexNormals();
     this.positions = pos.array as Float32Array;
-    this.wild = new Float32Array(pos.count * 3);
-    const cover = new Float32Array(pos.count);
-    const normals = this.geometry.attributes.normal as THREE.BufferAttribute;
-    const c = new THREE.Color();
-    for (let i = 0; i < pos.count; i++) {
-      const outside = Math.max(Math.abs(pos.getX(i)), Math.abs(pos.getZ(i))) - HALF_EXTENT;
-      if (outside < -6) continue;
-      cover[i] = wildGround(this.land, pos.getX(i), pos.getZ(i), normals.getY(i), c) * smoothstep(-6, 10, outside);
-      this.wild.set([c.r, c.g, c.b], i * 3);
-    }
-    this.geometry.setAttribute('cover', new THREE.BufferAttribute(cover, 1));
+    this.ground = new GroundAttributes(pos.count);
+    this.wild = new GroundAttributes(pos.count);
+    this.ground.attach(this.geometry);
+    for (let i = 0; i < pos.count; i++) if (outsideReach(pos.getX(i), pos.getZ(i)) < 10) this.living.push(i);
 
     this.mesh = new THREE.Mesh(this.geometry, groundMaterial());
     this.mesh.receiveShadow = true;
     this.mesh.castShadow = true;
     this.mesh.name = 'terrain';
-    this.updateColors();
   }
 
   private buildCenterline(sim: WatershedSim): THREE.Vector2[] {
@@ -284,6 +280,31 @@ export class TerrainMesh {
     return out.set(-hx, 2 * e, -hz).normalize();
   }
 
+  /** Lays the natural ground around the reach. Call once, when it is known where the trees stand. */
+  setCover(cover: GroundCover): void {
+    const pos = this.positions;
+    const nrm = this.geometry.attributes.normal as THREE.BufferAttribute;
+    const p = groundPoint();
+    for (let i = 0; i < nrm.count; i++) {
+      const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+      const outside = outsideReach(x, z);
+      if (outside < -6) continue;
+      cover.at(x, z, y, nrm.getY(i), p);
+      this.wild.write(i, p);
+      if (outside >= 10) this.ground.write(i, p);
+    }
+    this.updateColors();
+  }
+
+  /** Ground cover as drawn at a point of this mesh, or null outside it. */
+  coverAt(x: number, z: number, out: GroundPoint): GroundPoint | null {
+    const fx = ((x + TERRAIN_HALF) / (TERRAIN_HALF * 2)) * SEGMENTS;
+    const fz = ((z + TERRAIN_HALF) / (TERRAIN_HALF * 2)) * SEGMENTS;
+    if (fx < 0 || fz < 0 || fx >= SEGMENTS || fz >= SEGMENTS) return null;
+    return gridGround((i, j) => this.ground.read(j * (SEGMENTS + 1) + i, groundPoint()), fx, fz, out);
+  }
+
+  /** Colour that tells a tile's state: pale when dry, dark when rich, green when it carries grass. */
   private computeTileColor(tile: Tile, season: Season, out: THREE.Color): void {
     const s = tile.soil;
     if (tile.terrain === 'stream') {
@@ -294,49 +315,68 @@ export class TerrainMesh {
     const lushness = clamp(s.moisture * 0.6 + s.nitrogen * 0.5 + s.organicMatter * 0.4);
     out.lerp(SEASON_GRASS[season](lushness, this.scratch), clamp(tile.grassCover * 1.6));
     if (tile.invasive > 0) out.lerp(COLORS.wetDirt, tile.invasive * 0.35);
-    if (season === 'winter') out.lerp(COLORS.frost, 0.25 + 0.3 * s.sunlight);
   }
 
-  /** Recolours terrain vertices from live soil state, blending into wild land beyond the reach. */
+  /** Cover of a tile, tinted so that the painted textures average out to the tile's own colour. */
+  private groundOf(tile: Tile, season: Season, out: GroundPoint): void {
+    const s = tile.soil;
+    const stream = tile.terrain === 'stream';
+    reachCover({ grass: tile.grassCover, moisture: s.moisture, organic: s.organicMatter, invasive: tile.invasive, stream }, out.weights);
+    // Planted trees close over the ground and begin to feed it leaves.
+    out.deciduous = stream ? 0 : clamp((0.75 - s.sunlight) * 1.3);
+    out.weights[0] += out.deciduous * 0.8;
+    out.wet = stream ? 1 : clamp((s.moisture - 0.5) * 0.7);
+    const want = new THREE.Color();
+    this.computeTileColor(tile, season, want);
+    const mean = [0, 0, 0];
+    let total = 0;
+    COVERS.forEach((id, i) => {
+      const w = out.weights[i];
+      total += w;
+      coverColor(id, season, this.scratch).toArray().forEach((v, k) => (mean[k] += v * w));
+    });
+    want.toArray().forEach((v, k) => (out.tint[k] = 1 + (Math.min(1.9, Math.max(0.35, (v * total) / mean[k])) - 1) * 0.75));
+  }
+
+  /** Repaints the reach from live soil state, blending into wild land beyond it. */
   updateColors(): void {
     const season = this.sim.seasonInfo().season;
-    this.sim.tiles.forEach((t, i) => this.computeTileColor(t, season, this.tileColors[i]));
-    const pos = this.geometry.attributes.position as THREE.BufferAttribute;
+    this.sim.tiles.forEach((t, i) => this.groundOf(t, season, this.tileGround[i]));
+    const pos = this.positions;
     const nrm = this.geometry.attributes.normal as THREE.BufferAttribute;
-    const col = this.geometry.attributes.color as THREE.BufferAttribute;
-    const c = new THREE.Color();
-    const tmp = new THREE.Color();
     const n = GRID_SIZE;
-    for (let i = 0; i < pos.count; i++) {
-      const wx = pos.getX(i);
-      const wz = pos.getZ(i);
+    const p = groundPoint();
+    const wild = groundPoint();
+    const low = groundPoint();
+    for (const i of this.living) {
+      const wx = pos[i * 3];
+      const wz = pos[i * 3 + 2];
       const fx = clamp((wx + HALF_EXTENT) / TILE_SIZE - 0.5, 0, n - 1);
       const fz = clamp((wz + HALF_EXTENT) / TILE_SIZE - 0.5, 0, n - 1);
       const x0 = Math.floor(fx);
       const z0 = Math.floor(fz);
       const x1 = Math.min(n - 1, x0 + 1);
       const z1 = Math.min(n - 1, z0 + 1);
-      const tx = fx - x0;
-      const tz = fz - z0;
-      c.copy(this.tileColors[z0 * n + x0]).lerp(tmp.copy(this.tileColors[z0 * n + x1]), tx);
-      tmp.copy(this.tileColors[z1 * n + x0]).lerp(this.tileColors[z1 * n + x1], tx);
-      c.lerp(tmp, tz);
-
-      // Beyond the restorable reach the ground belongs to its natural community.
-      const outside = Math.max(Math.abs(wx), Math.abs(wz)) - HALF_EXTENT;
-      const wildMix = smoothstep(-6, 10, outside);
-      if (wildMix > 0) c.lerp(tmp.fromArray(this.wild, i * 3), wildMix);
-
-      const d = this.streamDistance[i];
-      if (d < 3.2) c.lerp(COLORS.streambed, 1 - smoothstep(1.6, 3.2, d));
-      else if (d < 5) c.lerp(COLORS.wetDirt, 0.45 * (1 - smoothstep(3.2, 5, d)));
+      const g = this.tileGround;
+      mixGround(g[z0 * n + x0], g[z0 * n + x1], fx - x0, p);
+      mixGround(g[z1 * n + x0], g[z1 * n + x1], fx - x0, low);
+      mixGround(p, low, fz - z0, p);
+      p.wet = streamEdge(this.streamDistance[i], p.weights, p.wet);
       // Steep ground sheds soil and shows bare rock.
-      const steep = 1 - smoothstep(0.7, 0.9, nrm.getY(i));
-      c.lerp(COLORS.rock, steep * 0.85);
+      const steep = 0.85 * (1 - smoothstep(0.7, 0.9, nrm.getY(i)));
+      if (steep > 0) {
+        for (let k = 0; k < COVER_COUNT; k++) p.weights[k] *= 1 - steep;
+        p.weights[COVERS.indexOf('fieldstone')] += steep;
+      }
       const speckle = 0.9 + fbm(wx * 0.6, wz * 0.6) * 0.2;
-      col.setXYZ(i, c.r * speckle, c.g * speckle, c.b * speckle);
+      p.drift = (speckle - 0.9) * 5;
+      for (let k = 0; k < 3; k++) p.tint[k] *= speckle;
+      // Beyond the restorable reach the ground belongs to its natural community.
+      const wildMix = smoothstep(-6, 10, outsideReach(wx, wz));
+      if (wildMix > 0) mixGround(p, this.wild.read(i, wild), wildMix, p);
+      this.ground.write(i, p);
     }
-    col.needsUpdate = true;
+    this.ground.touch(this.geometry);
   }
 
   /** Conforming tile outline used to show which survey tile a tool will affect. */

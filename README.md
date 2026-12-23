@@ -26,10 +26,10 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | --- | --- |
 | Click | Capture the mouse / resume |
 | `W A S D`, `Shift`, `C` | Walk, stride, crouch (you wade slowly through the stream) |
-| `1`–`6` | Soil corer, kick-net, river cobbles, seedlings, amendments, spade |
-| Mouse wheel / `Q` | Choose a species or amendment |
-| `E` / left click | Use the tool on the ground or water you're looking at |
-| `V` / right mouse | Hold to look closely; what you recognise goes into the logbook |
+| `1`–`9`, `0` | The tools you carry, in the order you earned them. You begin with empty hands, field glasses and a kick-net; each place you work out gives you what the next one needs |
+| Mouse wheel / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
+| `E` / left click | Use the tool in your hands |
+| `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `Enter` | Put a message away, or open the question in hand again |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
 | Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
@@ -73,8 +73,19 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 - **Shadows** come from separate thinned meshes that only the shadow camera sees, limited to what can actually reach the shadow map around you.
 - **Herbs** are drawn in full within about 20 m and in a few triangles beyond that.
 - **`npm run perf`** times real GPU frames from fixed viewpoints. `node tests/perf.mjs --breakdown` switches subsystems off one at a time to show what each costs.
+- **`node tests/perf-pair.mjs <other build dir>`** compares two builds side by side, a few frames each in turn, so a busy machine slows both alike. `--draw=ground` or `--draw=forest` times one shader on its own.
+- **Ground and bark** wear painted textures (`art/`, `src/world/Textures.ts`), block-compressed in workers while the title screen is up: about 32 MB of graphics memory instead of 180. `src/nature/GroundCover.ts` decides what lies where, from the community, the trees overhead, slope and water; `GroundMaterial.ts` draws it with one colour read at most pixels. `groundWear.set(id, (x, z) => 0–1)` wears a path or a bare patch into it.
 - **Grass** is scattered only in a disc around you, using fast height lookups from the terrain mesh.
 - **The Quality setting** scales render resolution, shadow detail, grass distance and forest detail distance.
+
+## Learning the valley
+
+- **Tools** (`src/data/tools.json`, `src/nature/Toolkit.ts`, `src/ui/Toolbar.ts`): ten, one slot each, earned from one site and needed at the next. A system brings its own behaviour with `toolbar.register({ id, select, deselect, use, release, prompt, options })`.
+- **Site surveys** (`survey` and `key` in `src/data/cases.json`, `src/nature/Survey.ts`): three to five things to do at each place. Measurements become evidence that can be pinned. A case's `requires.tools` says what it cannot be read without, and `tease` what somebody without them makes of it. Tools report through `expedition.measure(...)`.
+- **Field crafts** (`src/data/crafts.json`, `src/nature/Crafts.ts`): seven crafts whose steps are earned by meeting different things under different circumstances, never by repetition. Each gives an ability: `expedition.crafts.has('bird_by_voice')`. `src/nature/Insight.ts` turns facts into what a practised eye would think; `src/ui/Insights.ts` shows it.
+- **Field trips** (`src/data/trips.json`, `src/nature/Trips.ts`): Maren's assignments, most of them small versions of real citizen-science protocols, each cited. No timers, no failure.
+- **The player's own book** (`src/nature/FieldBook.ts`): put together from what was really recorded and argued.
+- **What next** (`src/nature/Suggest.ts`): at most three suggestions for the season, the hour, the weather and what is already known.
 
 ## Ecology model
 

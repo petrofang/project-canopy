@@ -5,13 +5,17 @@ import './notices.css';
  * How much a notice matters:
  * - `whisper`: nice to know. Waits for a calm moment and is dropped if none comes.
  * - `note`: ordinary news of the valley.
- * - `news`: something the player should not miss, such as a new tool. Never dropped.
+ * - `news`: something the player should not miss. Never dropped.
+ * - `gift`: a new tool in the pack. Goes before all other news.
  * - `answer`: a reply to what the player did this instant. Shown at once.
  */
-export type Priority = 'whisper' | 'note' | 'news' | 'answer';
+export type Priority = 'whisper' | 'note' | 'news' | 'gift' | 'answer';
 
-/** What the player is doing: free to read, attending to something else, or behind a full page such as the logbook. */
-export type Attention = 'free' | 'busy' | 'covered';
+/**
+ * What the player is doing: free to read, attending to something else, with an eye to the glasses, or behind a full
+ * page such as the logbook. In the last two, only answers are shown.
+ */
+export type Attention = 'free' | 'busy' | 'glassing' | 'covered';
 
 export interface NoticeOptions {
   /** Style of the line, as the class `t-<kind>`. */
@@ -22,10 +26,12 @@ export interface NoticeOptions {
   join?: string;
   /** Seconds after which it is no longer worth saying, if sooner than usual. */
   fresh?: number;
-  /** Something longer, with a heading: written on a page in the corner instead of across the view. */
-  page?: boolean;
-  /** Called as it is shown. */
-  onShow?: () => void;
+  /** Something longer, with a heading: drawn on a card of this class instead of across the view. */
+  page?: string;
+  /** Called as it is shown, with the element it is written in. */
+  onShow?: (el: HTMLElement) => void;
+  /** Asked when its turn comes: whether it is still true. */
+  still?: () => boolean;
 }
 
 export interface NoticeLine {
@@ -38,17 +44,18 @@ export interface Notice {
   priority: Priority;
   group: string | null;
   fresh: number;
-  page: boolean;
-  onShow: (() => void) | null;
+  page: string | null;
+  onShow: ((el: HTMLElement) => void) | null;
+  still: (() => boolean) | null;
   lines: NoticeLine[];
   /** Seconds spent in the queue, and on screen. */
   waited: number;
   shown: number;
 }
 
-const RANK: Record<Priority, number> = { whisper: 0, note: 1, news: 2, answer: 3 };
+const RANK: Record<Priority, number> = { whisper: 0, note: 1, news: 2, gift: 3, answer: 4 };
 /** Seconds after which a waiting notice is no longer worth showing. */
-const STALE: Record<Priority, number> = { whisper: 25, note: 90, news: Infinity, answer: 4 };
+const STALE: Record<Priority, number> = { whisper: 25, note: 90, news: Infinity, gift: Infinity, answer: 4 };
 /** Seconds after which important news stops waiting for the player to be free. */
 const PATIENCE = 30;
 /** Quiet between one notice and the next. */
@@ -56,7 +63,7 @@ const GAP = 0.6;
 /** Seconds after which a notice on screen takes no more additions. */
 const SETTLED = 2.5;
 const MAX_LINES = 4;
-const MAX_WAITING = 10;
+const MAX_WAITING = 14;
 
 /** A title that ends in a question mark needs no full stop after it. */
 const lineText = (l: NoticeLine) => l.text.replace('{}', () => joinWords(l.items)).replace(/(\?(?:<\/\w+>)?)\./g, '$1');
@@ -97,7 +104,7 @@ export class NoticeQueue {
         return this.raise(n, priority);
       }
     }
-    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], page: !!o.page, onShow: o.onShow ?? null, lines: [line], waited: 0, shown: 0 };
+    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], page: o.page ?? null, onShow: o.onShow ?? null, still: o.still ?? null, lines: [line], waited: 0, shown: 0 };
     if (priority !== 'answer') {
       this.waiting.push(made);
       if (this.waiting.length > MAX_WAITING) this.waiting.splice(this.waiting.indexOf(this.least()), 1);
@@ -105,7 +112,8 @@ export class NoticeQueue {
     }
     // A reply cannot wait. What it interrupts comes back, unless it had been up long enough to read.
     const was = this.current;
-    if (was && was.priority !== 'answer' && was.priority !== 'whisper' && was.shown < this.stay(was) * 0.5) this.waiting.unshift({ ...was, shown: 0 });
+    const returns = was && (was.priority === 'answer' ? was.page && !made.page : was.priority !== 'whisper');
+    if (returns && was.shown < this.stay(was) * 0.5) this.waiting.unshift({ ...was, shown: 0, waited: 0 });
     this.current = made;
   }
 
@@ -127,18 +135,19 @@ export class NoticeQueue {
 
   update(dt: number, attention: Attention = 'free'): void {
     const now = this.current;
-    if (now && (attention !== 'covered' || now.priority === 'answer')) {
+    const away = attention === 'covered' || attention === 'glassing';
+    if (now && (!away || (now.priority === 'answer' && !(now.page && attention === 'covered')))) {
       now.shown += dt;
       if (now.shown >= this.stay(now)) this.dismiss();
     }
     // Nothing goes stale behind a page the player is reading.
-    if (attention !== 'covered') {
+    if (!away) {
       for (const n of this.waiting) n.waited += dt;
-      this.waiting = this.waiting.filter((n) => n.waited < n.fresh);
+      this.waiting = this.waiting.filter((n) => n.waited < n.fresh && (n.still?.() ?? true));
     }
     this.gap -= dt;
-    if (this.current || this.gap > 0 || attention === 'covered') return;
-    const able = this.waiting.filter((n) => attention === 'free' || (n.priority === 'news' && n.waited > PATIENCE));
+    if (this.current || this.gap > 0 || away) return;
+    const able = this.waiting.filter((n) => attention === 'free' || n.priority === 'answer' || ((n.priority === 'news' || n.priority === 'gift') && n.waited > PATIENCE));
     if (!able.length) return;
     const next = able.reduce((a, b) => (RANK[b.priority] > RANK[a.priority] ? b : a));
     this.waiting.splice(this.waiting.indexOf(next), 1);
@@ -165,7 +174,7 @@ export class NoticeQueue {
 
   /** Forgets all but the news and any pages, as after a night's sleep. */
   settle(): void {
-    const lasting = (n: Notice) => n.priority === 'news' || n.page;
+    const lasting = (n: Notice) => n.priority === 'news' || n.priority === 'gift' || (!!n.page && n.priority !== 'answer');
     this.waiting = this.waiting.filter(lasting);
     if (this.current && lasting(this.current) && this.current.shown < 2) this.waiting.unshift({ ...this.current, shown: 0 });
     this.current = null;
@@ -193,7 +202,7 @@ export class Notices {
     this.el.className = 'notice';
     host.prepend(this.el);
     this.page = document.createElement('aside');
-    this.page.className = 'notice-page';
+    this.page.className = 'notice-page lesson';
     host.before(this.page);
     for (const el of [this.el, this.page]) {
       el.setAttribute('role', 'status');
@@ -225,16 +234,18 @@ export class Notices {
     const n = this.queue.current;
     this.el.classList.toggle('on', !!n && !n.page);
     this.el.classList.toggle('answer', n?.priority === 'answer');
-    this.page.classList.toggle('on', !!n?.page);
+    if (n?.page) this.page.className = `notice-page ${n.page} on`;
+    else this.page.classList.remove('on');
     if (!n) {
       this.shown = null;
       return;
     }
     const html = n.page ? n.lines.map(lineText).join('') : n.lines.map((l) => `<p class="t-${l.kind}">${lineText(l)}</p>`).join('');
     if (this.shown === n && html === this.html) return;
-    if (this.shown !== n) n.onShow?.();
+    const el = n.page ? this.page : this.el;
+    el.innerHTML = html;
+    if (this.shown !== n) n.onShow?.(el);
     this.shown = n;
     this.html = html;
-    (n.page ? this.page : this.el).innerHTML = html;
   }
 }

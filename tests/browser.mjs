@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Override the ports to run several copies side by side.
+// Override the ports to run several copies side by side. SMOKE_DIST serves another build, for comparisons.
 const APP_PORT = Number(process.env.SMOKE_APP_PORT ?? 4174);
 const CDP_PORT = Number(process.env.SMOKE_CDP_PORT ?? 9333);
 const APP_URL = `http://127.0.0.1:${APP_PORT}/`;
@@ -137,7 +137,7 @@ export async function launch() {
 
   const preview = spawn(
     process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(APP_PORT), '--strictPort', '--host', '127.0.0.1'],
+    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(APP_PORT), '--strictPort', '--host', '127.0.0.1', ...(process.env.SMOKE_DIST ? ['--outDir', process.env.SMOKE_DIST] : [])],
     { stdio: 'ignore' },
   );
   children.push(preview);
@@ -183,4 +183,14 @@ export async function launch() {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: APP_URL });
   return { cdp, errors };
+}
+
+/** Opens another page in the running browser. */
+export async function connect(url) {
+  const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' });
+  const cdp = await Cdp.connect((await res.json()).webSocketDebuggerUrl);
+  await cdp.send('Runtime.enable');
+  await cdp.send('Page.enable');
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+  return cdp;
 }

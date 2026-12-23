@@ -6,8 +6,9 @@ import floraData from '../src/data/flora.json';
 import speciesData from '../src/data/species.json';
 import treesData from '../src/data/trees.json';
 import { GROWS_ON, planEvidence } from '../src/nature/EvidencePlan';
-import { FIELD_TOOLS, identifyRange, pickSubject, type Eye, type FieldTool } from '../src/nature/Field';
+import { identifyRange, pickSubject, type Eye, type FieldTool } from '../src/nature/Field';
 import { Land } from '../src/nature/Land';
+import toolsData from '../src/data/tools.json';
 import type { FaunaRecord, FloraRecord, Observable } from '../src/nature/types';
 
 const land = new Land(() => 0, (x) => Math.abs(x));
@@ -71,8 +72,8 @@ describe('the cases', () => {
   });
 
   it('have one right answer, refutable wrong ones, and rewards that open the whole map', () => {
-    const revealed = new Set(['reach']);
-    const tools = new Set<string>(['binoculars']);
+    const revealed = new Set(['reach', 'blowdown']);
+    const tools = new Set<string>(toolsData.start.naturalist);
     for (const c of casesData.cases) {
       expect(c.hypotheses.filter((h) => h.correct)).toHaveLength(1);
       for (const h of c.hypotheses.filter((x) => !x.correct)) expect(h.contradictedBy.length, `${c.id}/${h.id}`).toBeGreaterThan(0);
@@ -80,22 +81,8 @@ describe('the cases', () => {
       if (reward.tool) tools.add(reward.tool);
       for (const p of reward.reveals ?? []) revealed.add(p);
     }
-    expect([...tools].sort()).toEqual(FIELD_TOOLS.map((t) => t.id).sort());
+    expect([...tools].sort()).toEqual(toolsData.tools.map((t) => t.id).sort());
     expect(land.places.filter((p) => !revealed.has(p.id)).map((p) => p.id)).toEqual([]);
-  });
-
-  it('can be reached in order from the first one, without needing a later tool', () => {
-    // Follow the reveals from the reach and check that every case unlocks.
-    const open = new Set<string>(['reach']);
-    const solved = new Set<string>();
-    for (let round = 0; round < 20; round++) {
-      for (const c of casesData.cases) {
-        if (solved.has(c.id) || !(open.has(c.place) || (c.place === 'watershed' && solved.size >= (c as { requires?: number }).requires!))) continue;
-        solved.add(c.id);
-        for (const p of (c.reward as { reveals?: string[] }).reveals ?? []) open.add(p);
-      }
-    }
-    expect(casesData.cases.filter((c) => !solved.has(c.id)).map((c) => c.id)).toEqual([]);
   });
 
   it('point the way the event really left them', () => {

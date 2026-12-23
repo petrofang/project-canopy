@@ -15,7 +15,41 @@
         { "id": "never", "text": "This was always open meadow.", "correct": false, "contradictedBy": ["cut_stump"], "feedback": "A meadow has no stumps in it. In this climate open land grows back to forest unless something keeps stopping it." }
       ],
       "explanation": "Shade is a stream's cooling system. When the bankside trees were cut, sunlight warmed the water, bare soil washed in and the riffles clogged with silt. The larvae in your net tell the same story as the stumps. You can begin to undo it: plant alder and iris on the banks, and lay cobble so the water tumbles again.",
-      "reward": { "tool": "loupe", "reveals": ["farm", "falls", "vernal"], "page": "If you are reading this, you found my hand lens too. Good. Most people look at a forest and see green. Get down on your knees and you will see a hundred different answers to the same question: how do I live here? The brook was singing when I first came. I wrote down every year it got quieter. I never worked out the whole of why. Start with the old farm up the east side, and read the walls. - M. Thorne" }
+      "reward": { "tool": "corer", "reveals": ["farm", "falls", "vernal"], "page": "If you are reading this, somebody has stood still long enough to look at a stump. Good. The brook was singing when I first came. I wrote down every year it got quieter. I never worked out the whole of why. You will have noticed the water is brown. Brown comes from somewhere. The soil corer is leaning in the porch, so start uphill of here, at the old farm on the east side. Read the walls, and then push it into the ground and read that. - M. Thorne" },
+      "requires": { "tools": ["net"] },
+      "survey": [
+        { "id": "stump", "clue": "cut_stump", "text": "Look closely at what is left of a tree. How was it cut?" },
+        { "id": "ruts", "clue": "logging_road", "text": "Follow the ruts away from the water." },
+        { "id": "larvae", "clue": "midge_larva", "tool": "net", "text": "Sweep the kick-net and see who lives here." },
+        { "id": "open", "act": "net", "tool": "net", "text": "Read the thermometer on the net, out in the open water.", "finding": { "name": "Open water, {v} °C", "means": "Water in the sun follows the air above it. Shaded water stays near the temperature of the ground it came out of." }, "for": ["cut"], "against": [] },
+        { "id": "shade", "act": "net", "tool": "net", "at": "falls", "text": "Read it again in the shade, up by the falls.", "finding": { "name": "Shaded water, {v} °C", "means": "The same brook, a few minutes upstream. Whatever changed it did so on the way down to here." }, "for": ["cut"], "against": [] }
+      ],
+      "key": ["open"]
+    },
+    {
+      "id": "tumbled_slope",
+      "place": "blowdown",
+      "title": "Which way did they fall?",
+      "question": "What threw this whole slope into pits and mounds?",
+      "intro": "The ground here is like a frozen sea. Beside every hollow lies a hump, always on the same side. Stand on a hump, look across its hollow, and check your compass.",
+      "clues": ["pillow_and_cradle", "aligned_deadfalls", "snapped_trunk", "even_aged_canopy"],
+      "enough": 3,
+      "core": { "species": "eastern_hemlock", "rings": 156, "releaseYears": [1939], "coreYear": 2025 },
+      "hypotheses": [
+        { "id": "hurricane", "text": "One hurricane, with wind from the southeast.", "correct": true, "process": "blowdown", "supportedBy": ["pillow_and_cradle", "aligned_deadfalls", "snapped_trunk", "even_aged_canopy", "core"], "contradictedBy": [], "feedback": "The roots tore out of the hollow and dropped their soil on the hump, so each tree fell from hollow toward hump: northwest. Everyday storms here blow mostly from the west. It usually takes a hurricane to hit New England this hard from the southeast." },
+        { "id": "ordinary", "text": "Ordinary winter gales, one tree at a time.", "correct": false, "contradictedBy": ["aligned_deadfalls", "even_aged_canopy", "core"], "feedback": "One tree at a time would leave hollows of every age, lying mostly toward the east. These all went together, and the wrong way." },
+        { "id": "plough", "text": "Old plough ridges.", "correct": false, "process": "cultivation", "contradictedBy": ["pillow_and_cradle", "aligned_deadfalls"], "feedback": "Ploughing does the opposite. It wipes ground like this smooth." },
+        { "id": "loggers", "text": "Loggers felled them uphill.", "correct": false, "process": "logging", "contradictedBy": ["pillow_and_cradle", "snapped_trunk", "aligned_deadfalls"], "feedback": "A sawn tree leaves its roots in the ground. These took their roots with them." }
+      ],
+      "explanation": "On 21 September 1938 a hurricane raced up through New England in one afternoon and evening. Here its southeast wind laid whole stands down with their tops to the northwest. The next year the survivors, suddenly in full light, grew as they never had before. It is written in their rings, for anybody who can get at them.",
+      "reward": { "tool": "borer", "reveals": ["erratic", "sugarbush"], "page": "My mother remembered the sound. She said it was like a train that never arrived. I could tell you which side of the house she hid on by looking at the woods. That is half an answer: which way is written on the ground, but when is written in the trees. The borer is in the flat tin. Twist it into a trunk and it draws out a pencil of wood, one ring for every year, and the tree seals the hole. A tree hardly ever forgets a year. When one suddenly leaps, ask who died beside it. - M.T." },
+      "survey": [
+        { "id": "pits", "clue": "pillow_and_cradle", "text": "Stand on a hump and look across its hollow." },
+        { "id": "trunks", "clue": "aligned_deadfalls", "text": "Find trunks lying where they fell." },
+        { "id": "bearing", "act": "bearing", "aim": 315, "within": 32, "text": "Raise the compass (N) and take a bearing along the fall, from hollow to hump.", "finding": { "name": "They fell to the {v}", "means": "From hollow to hump and from root to top it is the same direction. The wind that did this came from the other way, the southeast." }, "for": ["hurricane"], "against": ["ordinary", "loggers"] },
+        { "id": "core", "act": "core", "tool": "borer", "text": "Come back with a borer, core a survivor, and find the year it leapt." }
+      ],
+      "key": ["bearing"]
     },
     {
       "id": "house_field",
@@ -32,7 +66,17 @@
         { "id": "burnt", "text": "Fire levelled it.", "correct": false, "process": "fire", "contradictedBy": ["smooth_forest_floor", "stone_wall_small"], "feedback": "Fire takes trees and leaf litter, but it leaves the shape of the ground just as it was." }
       ],
       "explanation": "Small stones in a wall mean ploughing. For about a generation this hillside was opened every spring, and each hard rain carried some of it down to the brook. Remember that when you think about why the stream is brown.",
-      "reward": { "tool": "borer", "reveals": ["erratic", "sugarbush"], "page": "The Averys farmed this bench for three generations. I found their names on a deed and nothing else but the lilac. The borer on the sill was mine. Twist it into a trunk and it draws out a pencil of wood, one ring for every year, and the tree seals the hole. A tree hardly ever forgets a year. Wide rings mean light, narrow ones mean waiting. When a tree suddenly leaps, ask who died beside it. - M.T." }
+      "reward": { "tool": "loupe", "reveals": ["erratic", "cove"], "page": "The Averys farmed this bench for three generations. I found their names on a deed and nothing else but the lilac. The hand lens on the sill was mine. Most people look at a forest and see green. Get down on your knees and you will see a hundred different answers to the same question: how do I live here? It does for stones as well. There is one south of here that has come a long way. - M.T." },
+      "requires": { "tools": ["corer"] },
+      "tease": "Two kinds of wall, and level ground inside one of them. The rest of the answer is under your boots. You would need to see a slice of the soil.",
+      "survey": [
+        { "id": "wall", "clue": "stone_wall_small", "text": "Look at the size of the stones in the wall by the house." },
+        { "id": "house", "clue": "cellar_hole", "text": "Find where the house stood." },
+        { "id": "plough", "act": "corer", "tool": "corer", "habitats": ["old_field"], "text": "Push the corer in, inside the small-stone wall.", "finding": { "name": "Even brown soil, then a straight line", "means": "A plough turns the top of the ground to one depth, year after year, and mixes it to one colour. Where it stopped, the change is as straight as a ruled line." }, "for": ["plough"], "against": ["pasture", "wild", "burnt"] },
+        { "id": "beyond", "act": "corer", "tool": "corer", "habitats": ["hardwood"], "margin": 110, "text": "Core the woods outside the farm for comparison.", "finding": { "name": "In the woods, no such line", "means": "The soil there fades from dark to pale with no sharp edge, the way it does where nothing has turned it." }, "for": ["plough"], "against": [] }
+      ],
+      "key": ["plough"],
+      "surveySources": ["https://en.wikipedia.org/wiki/Soil_horizon"]
     },
     {
       "id": "pine_wood",
@@ -49,7 +93,16 @@
         { "id": "old", "text": "Ancient forest that was never cut.", "correct": false, "process": "old_growth", "contradictedBy": ["stone_wall_large", "wolf_tree", "pasture_juniper", "weeviled_pine", "barbed_wire_tree"], "feedback": "In old forest there are trees of every age and fallen giants at every stage of rot. Here there is one old tree and a crowd of the same generation." }
       ],
       "explanation": "By the 1830s these hills were cleared and crowded with sheep, more than a million of them in Vermont alone. In the 1840s wool prices collapsed, better land was opening out west, and over the next decades farms emptied. The forest walked back in, often juniper and pine first, with hardwoods beneath them. A great many of the woods you walk through here were once a view.",
-      "reward": { "tool": "camera", "reveals": ["blowdown", "beaver"], "page": "I used to eat lunch under the big one. The old word for it is a wolf tree, because foresters thought it took more than its share. I think it is the only one who remembers the sheep. I strapped a camera to it the year my knees went, so that somebody would still be sitting there at night. The case is cracked and something has been at the strap, but it wakes when a warm animal walks by. Most of what it saw was grass. Hang it where they have a reason to walk, turn it away from the low sun, and then do the hard part, which is to leave. I had walked these woods half my life before I saw who else was using them. - M.T." }
+      "reward": { "tool": "camera", "reveals": ["beaver", "ridge"], "page": "I used to eat lunch under the big one. The old word for it is a wolf tree, because foresters thought it took more than its share. I think it is the only one who remembers the sheep. I strapped a camera to it the year my knees went, so that somebody would still be sitting there at night. The case is cracked and something has been at the strap, but it wakes when a warm animal walks by. Most of what it saw was grass. Hang it where they have a reason to walk, turn it away from the low sun, and then do the hard part, which is to leave. I had walked these woods half my life before I saw who else was using them. - M.T." },
+      "requires": { "tools": ["borer"] },
+      "tease": "One old giant and a crowd of young trees, all much of an age. What age? You would need to see inside one.",
+      "survey": [
+        { "id": "giant", "clue": "wolf_tree", "text": "Look closely at the one tree that is not like the others." },
+        { "id": "wall", "clue": "stone_wall_large", "text": "Look at the stones in this wall. Compare them with the ones by the house." },
+        { "id": "juniper", "clue": "pasture_juniper", "text": "Find something that remembers the sun." },
+        { "id": "cores", "act": "bore", "tool": "borer", "n": 2, "text": "Core two of the trees that have crowded in.", "finding": { "name": "The young trees began in {a} and {b}", "means": "Not much gets past a hungry sheep. The trees that crowd a pasture cannot be much older than its last summer of grazing." }, "for": ["pasture"], "against": ["old"] }
+      ],
+      "key": ["cores"]
     },
     {
       "id": "travelling_stone",
@@ -66,7 +119,15 @@
         { "id": "farmers", "text": "Farmers dragged it to the edge of their field.", "correct": false, "contradictedBy": ["glacial_erratic"], "feedback": "It weighs hundreds of tons, and there is no sign it was ever dragged. Farmers with oxen built their walls around stones like this." }
       ],
       "explanation": "Everything here is built on what the ice left: the stony soil the farmers cursed, the bog in its basin, the bare summit. About 14,000 years ago the ice let go of these valleys, and within a couple of thousand years the first people were walking here.",
-      "reward": { "reveals": ["bog", "talus"], "page": "Put your hand on it. It came from the north, and it was the last thing to arrive before everything alive. - M.T." }
+      "reward": { "tool": "tape", "reveals": ["talus", "ravine"], "page": "Put your hand on it. It came from the north, and it was the last thing to arrive before everything alive. I left the tape and the clinometer in the dry place underneath. How big, how tall, how steep: until you have measured it that is only an opinion, and I had a good many opinions about the ravine that did not survive being measured. - M.T." },
+      "requires": { "tools": ["loupe"] },
+      "tease": "A boulder with no cliff to have come from. Is it even the same rock as the ledge it sits on? You would need to look at the grain of it.",
+      "survey": [
+        { "id": "grain", "act": "look", "tool": "loupe", "ids": ["glacial_erratic", "glacial_striations"], "n": 2, "near": 11, "text": "Put the hand lens to the boulder, then to the ledge.", "finding": { "name": "Two different rocks", "means": "The crystals in the boulder are not the crystals in the ledge. It was not broken from anything near here." }, "for": ["ice"], "against": ["rolled", "farmers"] },
+        { "id": "scratches", "clue": "glacial_striations", "text": "Follow the scratches on the ledge." },
+        { "id": "crust", "clue": "rock_tripe", "text": "See what has had time to grow on it." }
+      ],
+      "key": ["grain"]
     },
     {
       "id": "many_trunks",
@@ -84,42 +145,42 @@
         { "id": "wind", "text": "A storm broke the trees off.", "correct": false, "process": "blowdown", "contradictedBy": ["skid_scars", "logging_road"], "feedback": "Storms leave long logs lying where they fell. Here the wood is gone. Somebody wanted it." }
       ],
       "explanation": "Sprouts tell you a tree was killed above the ground and not below it. Scars tell you by what. The core tells you when: the survivors leapt in 1948, the first summer they had the light to themselves, so the saws came through the year before.",
-      "reward": { "tool": "ear", "reveals": ["ridge", "cove"], "page": "They sugared here before they cut it. On a March morning you could see the steam from my porch. The horn hanging by the arch is for listening. Hold it toward the sound and wait. The thrush is always further off than you think. - M.T." }
-    },
-    {
-      "id": "beech_climber",
-      "place": "sugarbush",
-      "title": "Who climbed the beech?",
-      "question": "Something has left rows of dark marks all the way up this smooth grey trunk. What?",
-      "intro": "Beech keeps its smooth skin for life, so it keeps every scar as well. These come in fours and fives, and they do not stop at the height of a person.",
-      "clues": ["bear_claw_marks", "american_beech", "beech_bark_disease", "black_bear"],
-      "enough": 2,
-      "hypotheses": [
-        { "id": "bear", "text": "A black bear, climbing for beechnuts.", "correct": true, "process": "wildlife", "supportedBy": ["bear_claw_marks", "american_beech", "black_bear"], "contradictedBy": [], "feedback": "Five claws, spread as wide as your hand, all the way to the crown. In a good nut year a bear will sit up there and pull the branches in to feed." },
-        { "id": "disease", "text": "Beech bark disease.", "correct": false, "process": "disease", "contradictedBy": ["bear_claw_marks"], "feedback": "The disease is here as well, but it makes round pits and blisters scattered anyhow. It does not come in rows." },
-        { "id": "porcupine", "text": "A porcupine gnawing bark.", "correct": false, "contradictedBy": ["bear_claw_marks"], "feedback": "Porcupines strip patches and leave neat little tooth marks. They do not leave long slashes." },
-        { "id": "chains", "text": "Logging chains.", "correct": false, "contradictedBy": ["bear_claw_marks"], "feedback": "A chain would bite in one band, low down, not climb twelve metres." }
+      "reward": { "tool": "ear", "reveals": ["ridge", "vernal"], "page": "They sugared here before they cut it. On a March morning you could see the steam from my porch. The horn hanging by the arch is for listening. Hold it toward the sound and wait. The thrush is always further off than you think. It is better still by the pool in the woods below here, after dark, when there is nothing to look at anyway. - M.T." },
+      "requires": { "tools": ["borer"] },
+      "tease": "Something happened to all of these at once. There is a date in this wood's rings. You would need to see inside one.",
+      "survey": [
+        { "id": "rings", "clue": "coppiced_trunks", "text": "Look at the middle of a ring of trunks." },
+        { "id": "scars", "clue": "skid_scars", "text": "Look for wounds on the trees along the track." },
+        { "id": "stumps", "clue": "decayed_stump", "text": "Find what is left of the first trees." },
+        { "id": "core", "act": "core", "tool": "borer", "text": "Core a sugar maple and find the year it leapt." }
       ],
-      "explanation": "A beech is a diary written by bears. Follow the freshest marks to the best nut trees, and leave those trees standing.",
-      "reward": { "page": "She was up there a full hour one October, dropping twigs on my hat. I have never felt so politely ignored. - M.T." }
+      "key": ["core"]
     },
     {
-      "id": "tumbled_slope",
-      "place": "blowdown",
-      "title": "Which way did they fall?",
-      "question": "What threw this whole slope into pits and mounds?",
-      "intro": "The ground here is like a frozen sea. Beside every hollow lies a hump, always on the same side. Stand on a hump, look across its hollow, and check your compass.",
-      "clues": ["pillow_and_cradle", "aligned_deadfalls", "snapped_trunk", "even_aged_canopy"],
+      "id": "spring_garden",
+      "place": "cove",
+      "title": "The garden nobody planted",
+      "question": "Why do so many wildflowers crowd into this one hollow?",
+      "intro": "A few hundred steps from here the forest floor is bare brown leaves. In this fold of the hill it is a garden, once the first week of spring is out. By autumn most of it has gone back underground. Take a soil core and compare.",
+      "clues": ["maidenhair_fern", "blue_cohosh", "wild_ginger", "bloodroot", "dutchmans_breeches"],
       "enough": 3,
-      "core": { "species": "eastern_hemlock", "rings": 156, "releaseYears": [1939], "coreYear": 2025 },
       "hypotheses": [
-        { "id": "hurricane", "text": "One hurricane, with wind from the southeast.", "correct": true, "process": "blowdown", "supportedBy": ["pillow_and_cradle", "aligned_deadfalls", "snapped_trunk", "even_aged_canopy", "core"], "contradictedBy": [], "feedback": "The roots tore out of the hollow and dropped their soil on the hump, so each tree fell from hollow toward hump: northwest. Everyday storms here blow mostly from the west. It usually takes a hurricane to hit New England this hard from the southeast." },
-        { "id": "ordinary", "text": "Ordinary winter gales, one tree at a time.", "correct": false, "contradictedBy": ["aligned_deadfalls", "even_aged_canopy", "core"], "feedback": "One tree at a time would leave hollows of every age, lying mostly toward the east. These all went together, and the wrong way." },
-        { "id": "plough", "text": "Old plough ridges.", "correct": false, "process": "cultivation", "contradictedBy": ["pillow_and_cradle", "aligned_deadfalls"], "feedback": "Ploughing does the opposite. It wipes ground like this smooth." },
-        { "id": "loggers", "text": "Loggers felled them uphill.", "correct": false, "process": "logging", "contradictedBy": ["pillow_and_cradle", "snapped_trunk", "aligned_deadfalls"], "feedback": "A sawn tree leaves its roots in the ground. These took their roots with them." }
+        { "id": "rich", "text": "Minerals and leaf mould wash down and collect here, making sweet, rich soil.", "correct": true, "supportedBy": ["maidenhair_fern", "blue_cohosh", "wild_ginger", "bloodroot", "dutchmans_breeches"], "contradictedBy": [], "feedback": "Leaves, water and minerals creep slowly downhill, and a hollow keeps them. Limy rock helps. These plants are picky, so where several of them grow together you can call the soil rich without ever digging." },
+        { "id": "garden", "text": "It was somebody's flower garden.", "correct": false, "contradictedBy": ["maidenhair_fern", "blue_cohosh", "bloodroot", "wild_ginger", "dutchmans_breeches"], "feedback": "Every one is a native woodland plant, and several are spread by ants, a few steps a year. Gardens leave lilacs and daylilies." },
+        { "id": "sun", "text": "More sunlight reaches the ground.", "correct": false, "contradictedBy": ["maidenhair_fern", "wild_ginger", "blue_cohosh"], "feedback": "In summer this is one of the darkest places on the hill. The early flowers dodge that by finishing before the leaves come out." },
+        { "id": "fire", "text": "A fire fertilised it.", "correct": false, "process": "fire", "contradictedBy": ["maidenhair_fern", "blue_cohosh", "bloodroot"], "feedback": "Ash feeds a site for a season or two. A community like this needs a very long time without disturbance." }
       ],
-      "explanation": "On 21 September 1938 a hurricane raced up through New England in one afternoon and evening. Here its southeast wind laid whole stands down with their tops to the northwest. The next year the survivors, suddenly in full light, grew as they never had before. Your core shows it.",
-      "reward": { "reveals": ["ravine", "spruce"], "page": "My mother remembered the sound. She said it was like a train that never arrived. I could tell you which side of the house she hid on by looking at the woods. - M.T." }
+      "explanation": "Plants are instruments. One species might be luck, but five that all want the same thing are a reading. A botanist can walk into a place like this and make a good guess at the bedrock.",
+      "reward": { "reveals": ["ravine"], "page": "Come in the first warm week of May. It lasts nine days. I missed it twice in forty years, and I regret both of them more than most things. - M.T." },
+      "requires": { "tools": ["corer"] },
+      "tease": "So many kinds in one hollow, and hardly one on the slope beside it. The difference must be in the ground. You would need to compare the soil.",
+      "survey": [
+        { "id": "fern", "clue": "maidenhair_fern", "text": "Find the fern that grows in circles." },
+        { "id": "company", "clue": "wild_ginger", "text": "See what else is growing with it." },
+        { "id": "sweet", "act": "corer", "tool": "corer", "habitats": ["rich_cove"], "text": "Core the soil in the hollow.", "finding": { "name": "In the hollow, pH {v}", "means": "Black, crumbly and sweet. Leaves and minerals have been creeping down into this fold for a very long time." }, "for": ["rich"], "against": ["sun"] },
+        { "id": "poor", "act": "corer", "tool": "corer", "habitats": ["hardwood"], "margin": 140, "text": "Climb out of the hollow and core the ordinary slope beside it.", "finding": { "name": "On the slope outside, pH {v}", "means": "The same hill, the same rain, the same trees overhead. Only the hollow keeps what washes down." }, "for": ["rich"], "against": ["garden", "sun"] }
+      ],
+      "key": ["sweet", "poor"]
     },
     {
       "id": "ridge_fire",
@@ -137,75 +198,15 @@
         { "id": "porcupine", "text": "Animals chewing the bark.", "correct": false, "contradictedBy": ["charcoal_soil", "fire_scar"], "feedback": "No animal leaves charcoal in the soil." }
       ],
       "explanation": "Thin, dry soil gives oak and pine their hold on this ridge, and fire has helped them keep it. Where the ground is a little moister, a long time without fire can let maple and beech shade them out. Disturbance is not the opposite of a forest. It is one of the things that decides which forest you get.",
-      "reward": { "reveals": ["talus", "summit"], "page": "I carried water up here in the dry year and felt very useful. It took me another ten to learn that the oaks had been waiting for it. - M.T." }
-    },
-    {
-      "id": "never_cut",
-      "place": "ravine",
-      "title": "The wood nobody wanted",
-      "question": "What has happened to this forest?",
-      "intro": "It is dim and cool, and the brook runs clear. Trees stand on stilts. Seedlings grow in a line along nothing. Look for what is here, and notice what is missing.",
-      "clues": ["nurse_log", "stilt_rooted_birch", "pillow_and_cradle", "lungwort"],
-      "enough": 3,
-      "hypotheses": [
-        { "id": "old", "text": "Very little. It has been left alone for centuries.", "correct": true, "process": "old_growth", "supportedBy": ["nurse_log", "stilt_rooted_birch", "pillow_and_cradle", "lungwort"], "contradictedBy": [], "feedback": "No walls, no flat stumps, no ruts. Trees fell one by one, and each became a garden for the next. The yellow birch on stilts sprouted on a log that has since rotted away beneath it." },
-        { "id": "logged", "text": "It was logged long ago and grew back.", "correct": false, "process": "logging", "contradictedBy": ["nurse_log", "lungwort"], "feedback": "Loggers take the big trunks away. Here they are still lying where they dropped, at every stage of rot. The mounds do not help you either way: cutting leaves them just as they were." },
-        { "id": "farmed", "text": "It was farmed, then abandoned.", "correct": false, "process": "cultivation", "contradictedBy": ["pillow_and_cradle", "nurse_log", "stilt_rooted_birch", "lungwort"], "feedback": "Not on this slope. The pits and mounds have never been smoothed." },
-        { "id": "storm", "text": "One great storm flattened it.", "correct": false, "contradictedBy": ["stilt_rooted_birch", "lungwort", "nurse_log"], "feedback": "Then the trees would all be one age and the logs all lie one way. Here every century has left something." }
+      "reward": { "reveals": ["talus", "spruce"], "page": "I carried water up here in the dry year and felt very useful. It took me another ten to learn that the oaks had been waiting for it. - M.T." },
+      "requires": { "tools": ["borer", "corer"] },
+      "tease": "Dark scars, all on the uphill side. The proof would be in the soil and the date in the wood. You would need a corer for one and a borer for the other.",
+      "survey": [
+        { "id": "scar", "clue": "fire_scar", "text": "Look at which side of the oaks is scarred." },
+        { "id": "char", "act": "corer", "tool": "corer", "habitats": ["oak_ridge"], "text": "Core the soil between the oaks and rub it between your fingers.", "finding": { "name": "Black grains under the leaves", "means": "Charcoal. It does not rot, so it can lie in the ground for centuries after everybody has forgotten the fire." }, "for": ["fire"], "against": ["skid", "porcupine"] },
+        { "id": "core", "act": "core", "tool": "borer", "text": "Core an oak and find the year its growth jumped." }
       ],
-      "explanation": "It was too steep to plough and too wet to haul from, so it was left. That makes it the most valuable page in the book: this is what the brook looked like before anyone changed it. Put your hand in the water. That is how cold it should be downstream.",
-      "reward": { "page": "I came here whenever I forgot what I was trying to put back. Take the temperature. Write it down. That number is the whole job. - M.T." }
-    },
-    {
-      "id": "lost_lake",
-      "place": "beaver",
-      "title": "Dead trees in open water",
-      "question": "Why are there grey trees standing in the middle of a pond?",
-      "intro": "Trees cannot sprout under water. So either the trees moved, or the water did.",
-      "clues": ["beaver_dam", "beaver_stump", "drowned_snags"],
-      "enough": 2,
-      "hypotheses": [
-        { "id": "beaver", "text": "Beavers dammed the stream and drowned the woods.", "correct": true, "process": "beaver", "supportedBy": ["beaver_dam", "beaver_stump", "drowned_snags"], "contradictedBy": [], "feedback": "A dam of sticks and mud, stumps chewed to a point, and trees that died standing because their roots could no longer breathe." },
-        { "id": "flood", "text": "One bad flood.", "correct": false, "contradictedBy": ["beaver_dam", "beaver_stump"], "feedback": "A flood passes in days, and most trees survive it. It takes standing water, season after season, to drown a wood." },
-        { "id": "disease", "text": "A disease killed them.", "correct": false, "process": "disease", "contradictedBy": ["drowned_snags", "beaver_dam"], "feedback": "A disease usually picks one kind of tree. Here every kind died, up to a level line, and that line is the water." },
-        { "id": "millpond", "text": "An old mill pond.", "correct": false, "contradictedBy": ["beaver_dam", "beaver_stump"], "feedback": "A fair guess, for there were hundreds. But look at the dam: no cut stone, no timber, and it is still being mended." }
-      ],
-      "explanation": "Trapping for fur, and then clearing for farms, had all but emptied Vermont of beavers by the middle of the 1800s. For generations the brooks ran without them: faster, straighter, emptier. Now they are back. Their ponds catch silt, hold water through dry summers and feed everything from herons to moose.",
-      "reward": { "reveals": ["bog"], "page": "The spring they came back I sat up three nights to see them. Half my neighbours wanted them gone. I told them they were looking at the best engineers in the county, working for bark. - M.T." }
-    },
-    {
-      "id": "closing_pond",
-      "place": "bog",
-      "title": "The pond that is closing",
-      "question": "The ground shakes when you walk, and some of the plants here eat insects. Where does this place get its water, and what does that do to it?",
-      "intro": "Walk gently. You are standing on a raft of moss over deep, dark water. Nothing flows in and nothing flows out.",
-      "clues": ["sphagnum_moss", "pitcher_plant", "round_leaved_sundew", "leatherleaf", "black_spruce"],
-      "enough": 3,
-      "hypotheses": [
-        { "id": "rain", "text": "From rain alone. Nothing else feeds it, so it is sour and starved.", "correct": true, "supportedBy": ["sphagnum_moss", "pitcher_plant", "round_leaved_sundew", "leatherleaf", "black_spruce"], "contradictedBy": [], "feedback": "No stream comes in, and the moss has lifted the surface clear of the groundwater. Rain carries almost no nutrients, and the moss turns the water sour, so only specialists can cope. The hunters among them get their nitrogen from flies." },
-        { "id": "beaver", "text": "From a stream, backed up by beavers.", "correct": false, "process": "beaver", "contradictedBy": ["pitcher_plant", "round_leaved_sundew", "sphagnum_moss"], "feedback": "Beaver ponds sit on streams, and streams bring food. Those meadows are lush and green, and nothing there needs to eat a fly." },
-        { "id": "farm", "text": "From a well: it was dug for cattle.", "correct": false, "contradictedBy": ["black_spruce", "sphagnum_moss", "pitcher_plant"], "feedback": "The peat below you builds up by a millimetre a year at best, and it is metres deep." },
-        { "id": "spring", "text": "From a spring, rich in minerals from the rock.", "correct": false, "contradictedBy": ["sphagnum_moss", "leatherleaf", "pitcher_plant", "round_leaved_sundew"], "feedback": "Spring water carries minerals from the rock, and mineral-loving plants follow it. These are plants of the poorest, sourest places there are." }
-      ],
-      "explanation": "A bog is a pond being slowly drunk by moss. Cold, sour and airless, it keeps much of what falls in, and the peat holds pollen from the forests that have stood here since the ice. The closed round hollow is its own clue: with no stream to carve it, the likeliest maker is a stranded block of glacier ice that melted where it lay. That is called a kettle.",
-      "reward": { "reveals": ["cove"], "page": "Ten thousand years of diary, and it is written in moss. Mine was forty years and written in pencil. Keep to the edges, and do not pick the pitchers. - M.T." }
-    },
-    {
-      "id": "spring_garden",
-      "place": "cove",
-      "title": "The garden nobody planted",
-      "question": "Why do so many wildflowers crowd into this one hollow?",
-      "intro": "A few hundred steps from here the forest floor is bare brown leaves. In this fold of the hill it is a garden, once the first week of spring is out. By autumn most of it has gone back underground. Take a soil core and compare.",
-      "clues": ["maidenhair_fern", "blue_cohosh", "wild_ginger", "bloodroot", "dutchmans_breeches"],
-      "enough": 3,
-      "hypotheses": [
-        { "id": "rich", "text": "Minerals and leaf mould wash down and collect here, making sweet, rich soil.", "correct": true, "supportedBy": ["maidenhair_fern", "blue_cohosh", "wild_ginger", "bloodroot", "dutchmans_breeches"], "contradictedBy": [], "feedback": "Leaves, water and minerals creep slowly downhill, and a hollow keeps them. Limy rock helps. These plants are picky, so where several of them grow together you can call the soil rich without ever digging." },
-        { "id": "garden", "text": "It was somebody's flower garden.", "correct": false, "contradictedBy": ["maidenhair_fern", "blue_cohosh", "bloodroot", "wild_ginger", "dutchmans_breeches"], "feedback": "Every one is a native woodland plant, and several are spread by ants, a few steps a year. Gardens leave lilacs and daylilies." },
-        { "id": "sun", "text": "More sunlight reaches the ground.", "correct": false, "contradictedBy": ["maidenhair_fern", "wild_ginger", "blue_cohosh"], "feedback": "In summer this is one of the darkest places on the hill. The early flowers dodge that by finishing before the leaves come out." },
-        { "id": "fire", "text": "A fire fertilised it.", "correct": false, "process": "fire", "contradictedBy": ["maidenhair_fern", "blue_cohosh", "bloodroot"], "feedback": "Ash feeds a site for a season or two. A community like this needs a very long time without disturbance." }
-      ],
-      "explanation": "Plants are instruments. One species might be luck, but five that all want the same thing are a reading. A botanist can walk into a place like this and make a good guess at the bedrock.",
-      "reward": { "reveals": ["ravine"], "page": "Come in the first warm week of May. It lasts nine days. I missed it twice in forty years, and I regret both of them more than most things. - M.T." }
+      "key": ["char", "core"]
     },
     {
       "id": "vanishing_pool",
@@ -222,7 +223,152 @@
         { "id": "lost", "text": "They are lost. It is a mistake.", "correct": false, "contradictedBy": ["spotted_salamander", "wood_frog"], "feedback": "Grown ones come back to the same pool, on the first mild rainy nights, year after year. For most wood frogs it is the pool they hatched in." }
       ],
       "explanation": "Vernal pools are easy to overlook and easy to fill in, because half the year they are not there. Mark them in spring. Then you will know what you are standing in come September.",
-      "reward": { "page": "First warm rain in April, after dark. Bring a lamp and watch your feet. The whole hillside is walking. - M.T." }
+      "reward": { "tool": "tracks", "reveals": ["bog"], "page": "First warm rain in April, after dark. Bring a lamp and watch your feet. The whole hillside is walking. The card and the plaster are for the mud round the edge, the morning after. Everybody who comes to that pool signs the book. - M.T." },
+      "requires": { "tools": ["ear", "net"] },
+      "tease": "By day it is a puddle. After dark, in spring, something goes on here. You would need to know who is calling, and what is in the water.",
+      "survey": [
+        { "id": "frogs", "clue": "wood_frog", "text": "Find who has come to the pool." },
+        { "id": "walkers", "clue": "spotted_salamander", "text": "Come after dark and look low." },
+        { "id": "net", "act": "net", "tool": "net", "text": "Sweep the net through the pool while there is water in it.", "finding": { "name": "No fish in the net", "means": "A fish would eat the eggs, and a fish cannot wait out a dry August. What this pool has to offer is what it has not got." }, "for": ["nofish"], "against": ["food", "lost"] },
+        { "id": "evening", "act": "listen", "tool": "ear", "seconds": 12, "hours": [18.5, 4.5], "seasons": ["spring", "summer"], "text": "Stand still beside it with the listening horn, at dusk or later, in spring or summer.", "finding": { "name": "An evening beside the pool", "means": "They call to one another across water that will not be here in a few weeks. They know what they are doing." }, "for": ["nofish"], "against": ["lost"] }
+      ],
+      "key": ["net", "evening"]
+    },
+    {
+      "id": "beech_climber",
+      "place": "sugarbush",
+      "title": "Who climbed the beech?",
+      "question": "Something has left rows of dark marks all the way up this smooth grey trunk. What?",
+      "intro": "Beech keeps its smooth skin for life, so it keeps every scar as well. These come in fours and fives, and they do not stop at the height of a person.",
+      "clues": ["bear_claw_marks", "american_beech", "beech_bark_disease", "black_bear"],
+      "enough": 2,
+      "hypotheses": [
+        { "id": "bear", "text": "A black bear, climbing for beechnuts.", "correct": true, "process": "wildlife", "supportedBy": ["bear_claw_marks", "american_beech", "black_bear"], "contradictedBy": [], "feedback": "Five claws, spread as wide as your hand, all the way to the crown. In a good nut year a bear will sit up there and pull the branches in to feed." },
+        { "id": "disease", "text": "Beech bark disease.", "correct": false, "process": "disease", "contradictedBy": ["bear_claw_marks"], "feedback": "The disease is here as well, but it makes round pits and blisters scattered anyhow. It does not come in rows." },
+        { "id": "porcupine", "text": "A porcupine gnawing bark.", "correct": false, "contradictedBy": ["bear_claw_marks"], "feedback": "Porcupines strip patches and leave neat little tooth marks. They do not leave long slashes." },
+        { "id": "chains", "text": "Logging chains.", "correct": false, "contradictedBy": ["bear_claw_marks"], "feedback": "A chain would bite in one band, low down, not climb twelve metres." }
+      ],
+      "explanation": "A beech is a diary written by bears. Follow the freshest marks to the best nut trees, and leave those trees standing.",
+      "reward": { "reveals": ["beaver"], "page": "She was up there a full hour one October, dropping twigs on my hat. I have never felt so politely ignored. - M.T." },
+      "requires": { "tools": ["tracks"] },
+      "tease": "Rows of marks, all the way up. The span of them would tell you whose they are. You would need something to measure with.",
+      "survey": [
+        { "id": "bark", "clue": "american_beech", "text": "Make sure of the tree." },
+        { "id": "marks", "clue": "bear_claw_marks", "text": "Look at how the marks are grouped, and how far up they go." },
+        { "id": "width", "act": "ruler", "tool": "tracks", "ids": ["bear_claw_marks"], "text": "Lay the measuring card across one set of marks.", "finding": { "name": "Up to five marks, {v} cm across", "means": "As wide as the front paw of a black bear. A porcupine’s teeth or a chain would leave nothing like it." }, "for": ["bear"], "against": ["porcupine", "chains", "disease"] },
+        { "id": "wool", "act": "look", "tool": "loupe", "ids": ["beech_bark_disease"], "near": 6, "text": "With the hand lens, look at a sick beech nearby.", "finding": { "name": "White wool on a pitted trunk", "means": "An insect hides under it. This is the disease, and it is scattered anyhow. Whatever climbed the other tree put its marks in rows." }, "for": ["bear"], "against": ["disease"] }
+      ],
+      "key": ["width"],
+      "surveySources": ["https://en.wikipedia.org/wiki/American_black_bear", "https://en.wikipedia.org/wiki/Beech_bark_disease"]
+    },
+    {
+      "id": "lost_lake",
+      "place": "beaver",
+      "title": "Dead trees in open water",
+      "question": "Why are there grey trees standing in the middle of a pond?",
+      "intro": "Trees cannot sprout under water. So either the trees moved, or the water did.",
+      "clues": ["beaver_dam", "beaver_stump", "drowned_snags"],
+      "enough": 2,
+      "hypotheses": [
+        { "id": "beaver", "text": "Beavers dammed the stream and drowned the woods.", "correct": true, "process": "beaver", "supportedBy": ["beaver_dam", "beaver_stump", "drowned_snags"], "contradictedBy": [], "feedback": "A dam of sticks and mud, stumps chewed to a point, and trees that died standing because their roots could no longer breathe." },
+        { "id": "flood", "text": "One bad flood.", "correct": false, "contradictedBy": ["beaver_dam", "beaver_stump"], "feedback": "A flood passes in days, and most trees survive it. It takes standing water, season after season, to drown a wood." },
+        { "id": "disease", "text": "A disease killed them.", "correct": false, "process": "disease", "contradictedBy": ["drowned_snags", "beaver_dam"], "feedback": "A disease usually picks one kind of tree. Here every kind died, up to a level line, and that line is the water." },
+        { "id": "millpond", "text": "An old mill pond.", "correct": false, "contradictedBy": ["beaver_dam", "beaver_stump"], "feedback": "A fair guess, for there were hundreds. But look at the dam: no cut stone, no timber, and it is still being mended." }
+      ],
+      "explanation": "Trapping for fur, and then clearing for farms, had all but emptied Vermont of beavers by the middle of the 1800s. For generations the brooks ran without them: faster, straighter, emptier. Now they are back. Their ponds catch silt, hold water through dry summers and feed everything from herons to moose.",
+      "reward": { "tool": "kit", "reveals": ["bog", "ravine"], "page": "The spring they came back I sat up three nights to see them. Half my neighbours wanted them gone. I told them they were looking at the best engineers in the county, working for bark. What they want is alder, and there is none left on the reach to want. The spade, the seedlings and the sack are in the shed. I got as far as buying them. - M.T." },
+      "requires": { "tools": ["tracks", "ear", "camera"] },
+      "tease": "Dead trees in open water, and a dam still in repair. By day there is nobody about. You would need to measure the cuts, and to listen after dark.",
+      "survey": [
+        { "id": "dam", "clue": "beaver_dam", "text": "Walk the length of the dam." },
+        { "id": "trees", "clue": "drowned_snags", "text": "Look at the dead trees, and at the line of the water." },
+        { "id": "teeth", "act": "ruler", "tool": "tracks", "ids": ["beaver_stump"], "text": "Lay the measuring card against a cut stump.", "finding": { "name": "Grooves in pairs, all the way round", "means": "Two front teeth, side by side, and the animal walking round the tree. An axe leaves flat faces. Water leaves nothing." }, "for": ["beaver"], "against": ["flood", "disease", "millpond"] },
+        { "id": "evening", "act": "listen", "tool": "ear", "seconds": 15, "hours": [17.5, 5], "text": "Stand by the pond at dusk or later with the listening horn.", "finding": { "name": "Somebody at work after dark", "means": "The dam is not a ruin. It is being kept up, by somebody who works nights." }, "for": ["beaver"], "against": ["flood", "millpond"] },
+        { "id": "night", "act": "camera", "tool": "camera", "ids": ["american_beaver"], "text": "Leave the camera watching the dam overnight, until it has caught whoever mends it.", "finding": { "name": "A photograph of the builder", "means": "Alive, at work, and living here now. You did not have to be there to see it." }, "for": ["beaver"], "against": ["flood", "millpond"] }
+      ],
+      "key": ["teeth", "evening", "night"],
+      "surveySources": ["https://en.wikipedia.org/wiki/North_American_beaver"]
+    },
+    {
+      "id": "never_cut",
+      "place": "ravine",
+      "title": "The wood nobody wanted",
+      "question": "What has happened to this forest?",
+      "intro": "It is dim and cool, and the brook runs clear. Trees stand on stilts. Seedlings grow in a line along nothing. Look for what is here, and notice what is missing.",
+      "clues": ["nurse_log", "stilt_rooted_birch", "pillow_and_cradle", "lungwort"],
+      "enough": 3,
+      "hypotheses": [
+        { "id": "old", "text": "Very little. It has been left alone for centuries.", "correct": true, "process": "old_growth", "supportedBy": ["nurse_log", "stilt_rooted_birch", "pillow_and_cradle", "lungwort"], "contradictedBy": [], "feedback": "No walls, no flat stumps, no ruts. Trees fell one by one, and each became a garden for the next. The yellow birch on stilts sprouted on a log that has since rotted away beneath it." },
+        { "id": "logged", "text": "It was logged long ago and grew back.", "correct": false, "process": "logging", "contradictedBy": ["nurse_log", "lungwort"], "feedback": "Loggers take the big trunks away. Here they are still lying where they dropped, at every stage of rot. The mounds do not help you either way: cutting leaves them just as they were." },
+        { "id": "farmed", "text": "It was farmed, then abandoned.", "correct": false, "process": "cultivation", "contradictedBy": ["pillow_and_cradle", "nurse_log", "stilt_rooted_birch", "lungwort"], "feedback": "Not on this slope. The pits and mounds have never been smoothed." },
+        { "id": "storm", "text": "One great storm flattened it.", "correct": false, "contradictedBy": ["stilt_rooted_birch", "lungwort", "nurse_log"], "feedback": "Then the trees would all be one age and the logs all lie one way. Here every century has left something." }
+      ],
+      "explanation": "It was too steep to plough and too wet to haul from, so it was left. That makes it the most valuable page in the book: this is what the brook looked like before anyone changed it. Put your hand in the water. That is how cold it should be downstream.",
+      "reward": { "page": "I came here whenever I forgot what I was trying to put back. Take the temperature. Write it down. That number is the whole job. - M.T." },
+      "requires": { "tools": ["tape", "net"] },
+      "tease": "Nobody seems ever to have wanted this. Why not? How steep is it, and how cold does the water run? You would need to measure.",
+      "survey": [
+        { "id": "log", "clue": "nurse_log", "text": "Find seedlings growing in a line." },
+        { "id": "stilts", "clue": "stilt_rooted_birch", "text": "Find a tree standing on legs." },
+        { "id": "slope", "act": "slope", "tool": "tape", "min": 20, "text": "Measure the side of the ravine with the clinometer.", "finding": { "name": "A slope of {v} degrees", "means": "Too steep to plough, and no place to bring an ox. It was let alone because it was awkward." }, "for": ["old"], "against": ["farmed"] },
+        { "id": "girths", "act": "girth", "tool": "tape", "n": 2, "text": "Put the tape round two trees that stand near each other.", "finding": { "name": "Trunks of {a} and {b} cm, side by side", "means": "Trees that began together after a clearing are mostly of a size. Where nothing has cleared the ground they come as they please." }, "for": ["old"], "against": ["storm", "logged"] },
+        { "id": "cold", "act": "net", "tool": "net", "text": "Read the thermometer in the brook here.", "finding": { "name": "The brook in the ravine, {v} °C", "means": "This is what the water was like before anybody changed it." }, "for": ["old"], "against": ["logged"] }
+      ],
+      "key": ["slope", "cold"]
+    },
+    {
+      "id": "closing_pond",
+      "place": "bog",
+      "title": "The pond that is closing",
+      "question": "The ground shakes when you walk, and some of the plants here eat insects. Where does this place get its water, and what does that do to it?",
+      "intro": "Walk gently. You are standing on a raft of moss over deep, dark water. Nothing flows in and nothing flows out.",
+      "clues": ["sphagnum_moss", "pitcher_plant", "round_leaved_sundew", "leatherleaf", "black_spruce"],
+      "enough": 3,
+      "hypotheses": [
+        { "id": "rain", "text": "From rain alone. Nothing else feeds it, so it is sour and starved.", "correct": true, "supportedBy": ["sphagnum_moss", "pitcher_plant", "round_leaved_sundew", "leatherleaf", "black_spruce"], "contradictedBy": [], "feedback": "No stream comes in, and the moss has lifted the surface clear of the groundwater. Rain carries almost no nutrients, and the moss turns the water sour, so only specialists can cope. The hunters among them get their nitrogen from flies." },
+        { "id": "beaver", "text": "From a stream, backed up by beavers.", "correct": false, "process": "beaver", "contradictedBy": ["pitcher_plant", "round_leaved_sundew", "sphagnum_moss"], "feedback": "Beaver ponds sit on streams, and streams bring food. Those meadows are lush and green, and nothing there needs to eat a fly." },
+        { "id": "farm", "text": "From a well: it was dug for cattle.", "correct": false, "contradictedBy": ["black_spruce", "sphagnum_moss", "pitcher_plant"], "feedback": "The peat below you builds up by a millimetre a year at best, and it is metres deep." },
+        { "id": "spring", "text": "From a spring, rich in minerals from the rock.", "correct": false, "contradictedBy": ["sphagnum_moss", "leatherleaf", "pitcher_plant", "round_leaved_sundew"], "feedback": "Spring water carries minerals from the rock, and mineral-loving plants follow it. These are plants of the poorest, sourest places there are." }
+      ],
+      "explanation": "A bog is a pond being slowly drunk by moss. Cold, sour and airless, it keeps much of what falls in, and the peat holds pollen from the forests that have stood here since the ice. The closed round hollow is its own clue: with no stream to carve it, the likeliest maker is a stranded block of glacier ice that melted where it lay. That is called a kettle.",
+      "reward": { "reveals": ["cove"], "page": "Ten thousand years of diary, and it is written in moss. Mine was forty years and written in pencil. Keep to the edges, and do not pick the pitchers. - M.T." },
+      "requires": { "tools": ["corer", "loupe"] },
+      "tease": "The ground moves. Something is holding it up, and something here is eating flies. You would need to core the one and get a closer look at the other.",
+      "survey": [
+        { "id": "moss", "clue": "sphagnum_moss", "text": "Look at what you are standing on." },
+        { "id": "shrubs", "clue": "leatherleaf", "text": "See what grows on it." },
+        { "id": "peat", "act": "corer", "tool": "corer", "habitats": ["bog"], "text": "Push the corer in, gently, well back from the open water.", "finding": { "name": "Peat all the way down, pH {v}", "means": "Moss that never rotted. It builds by about a millimetre in a year, and it is sour enough to pickle itself." }, "for": ["rain"], "against": ["farm", "spring"] },
+        { "id": "supper", "act": "look", "tool": "loupe", "ids": ["round_leaved_sundew", "pitcher_plant"], "near": 3, "text": "With the hand lens, look at what a sundew or a pitcher has caught.", "finding": { "name": "A fly, most of the way gone", "means": "These plants take from animals what the peat cannot give them." }, "for": ["rain"], "against": ["beaver", "spring"] }
+      ],
+      "key": ["peat", "supper"],
+      "surveySources": ["https://en.wikipedia.org/wiki/Peat"]
+    },
+    {
+      "id": "rockfall",
+      "place": "talus",
+      "title": "Is it still falling?",
+      "question": "What is taking this cliff apart?",
+      "intro": "Blocks the size of stoves lie heaped below the ledge. Some are furred with lichen. Some are clean and pale.",
+      "clues": ["talus_slope", "glacial_striations", "frost_crack"],
+      "enough": 2,
+      "hypotheses": [
+        { "id": "frost", "text": "Ice in the cracks, a little every winter.", "correct": true, "process": "exposure", "supportedBy": ["talus_slope", "frost_crack"], "contradictedBy": [], "feedback": "Water creeps in, freezes and swells by nearly a tenth. The glacier steepened this face, and frost has been taking it down ever since. The same cold split the trunk of the maple below. The clean blocks fell lately; the furry ones did not." },
+        { "id": "quake", "text": "One earthquake.", "correct": false, "contradictedBy": ["talus_slope"], "feedback": "Then all the blocks would wear the same coat of lichen. These fell at many different times." },
+        { "id": "quarry", "text": "A quarry.", "correct": false, "contradictedBy": ["talus_slope"], "feedback": "Quarrymen leave drill holes and take the good stone away with them." },
+        { "id": "farmers", "text": "Farmers tipping stones off the field.", "correct": false, "process": "cultivation", "contradictedBy": ["talus_slope"], "feedback": "Nobody carried a stove-sized stone uphill to throw it off a cliff." }
+      ],
+      "explanation": "Mountains here are not being built. They are being put away, one winter at a time.",
+      "reward": { "reveals": ["spruce", "summit"], "page": "Sit well back in March. - M.T." },
+      "requires": { "tools": ["tape", "binoculars"] },
+      "tease": "A heap of broken rock below a cliff. All at once, or a little at a time? The steepness of the pile would say something. You would need to measure it.",
+      "survey": [
+        { "id": "blocks", "clue": "talus_slope", "text": "Look for lichen on the blocks, and for blocks without any." },
+        { "id": "split", "clue": "frost_crack", "text": "Look at the maples below. The cold has been at them too." },
+        { "id": "slope", "act": "slope", "tool": "tape", "min": 15, "text": "Measure the slope of the pile with the clinometer.", "finding": { "name": "The pile lies at {v} degrees", "means": "Freshly tipped rock stands about as steep as it can. One that lies easier has been adding to itself slowly, and settling in between." }, "for": ["frost"], "against": ["quake"] },
+        { "id": "scars", "act": "look", "tool": "binoculars", "ids": ["talus_slope"], "means": "glasses", "far": 12, "text": "From well back, glass the pile and the cliff above it.", "finding": { "name": "Pale scars on the ledge", "means": "Clean rock up there, and clean blocks down here to match. The rest is grey on both. It comes away a piece at a time." }, "for": ["frost"], "against": ["quake", "quarry", "farmers"] }
+      ],
+      "key": ["slope", "scars"],
+      "surveySources": ["https://en.wikipedia.org/wiki/Scree", "https://en.wikipedia.org/wiki/Angle_of_repose"]
     },
     {
       "id": "broken_tops",
@@ -240,24 +386,17 @@
         { "id": "disease", "text": "A disease in the treetops.", "correct": false, "process": "disease", "contradictedBy": ["ice_storm_crown"], "feedback": "Then most likely only one kind of tree would be hit. Here spruce, birch and maple were all broken together." }
       ],
       "explanation": "In January 1998 freezing rain fell for days across northern New England and Quebec. On many mountains the worst of the ice clung to one band of elevation, with lighter damage above and below it. In places the forest still wears a line you could draw with a level.",
-      "reward": { "reveals": ["summit"], "page": "It was the most beautiful thing I ever saw, and it sounded like rifle fire all night. By morning I could see the summit from my kitchen for the first time. - M.T." }
-    },
-    {
-      "id": "rockfall",
-      "place": "talus",
-      "title": "Is it still falling?",
-      "question": "What is taking this cliff apart?",
-      "intro": "Blocks the size of stoves lie heaped below the ledge. Some are furred with lichen. Some are clean and pale.",
-      "clues": ["talus_slope", "glacial_striations", "frost_crack"],
-      "enough": 2,
-      "hypotheses": [
-        { "id": "frost", "text": "Ice in the cracks, a little every winter.", "correct": true, "process": "exposure", "supportedBy": ["talus_slope", "frost_crack"], "contradictedBy": [], "feedback": "Water creeps in, freezes and swells by nearly a tenth. The glacier steepened this face, and frost has been taking it down ever since. The same cold split the trunk of the maple below. The clean blocks fell lately; the furry ones did not." },
-        { "id": "quake", "text": "One earthquake.", "correct": false, "contradictedBy": ["talus_slope"], "feedback": "Then all the blocks would wear the same coat of lichen. These fell at many different times." },
-        { "id": "quarry", "text": "A quarry.", "correct": false, "contradictedBy": ["talus_slope"], "feedback": "Quarrymen leave drill holes and take the good stone away with them." },
-        { "id": "farmers", "text": "Farmers tipping stones off the field.", "correct": false, "process": "cultivation", "contradictedBy": ["talus_slope"], "feedback": "Nobody carried a stove-sized stone uphill to throw it off a cliff." }
+      "reward": { "reveals": ["summit"], "page": "It was the most beautiful thing I ever saw, and it sounded like rifle fire all night. By morning I could see the summit from my kitchen for the first time. - M.T." },
+      "requires": { "tools": ["tape", "borer"] },
+      "tease": "Crown after crown is gone, all high up. How high, and in what year? You would need to measure the one and core for the other.",
+      "survey": [
+        { "id": "crowns", "clue": "ice_storm_crown", "tool": "binoculars", "text": "Raise the field glasses and look up at what is missing, and at what has grown in its place." },
+        { "id": "browse", "clue": "moose_browse", "text": "Find what the moose have been doing." },
+        { "id": "heights", "act": "height", "tool": "tape", "ids": ["ice_storm_crown", "snapped_trunk"], "n": 3, "text": "Stand back and measure how high three trunks are broken.", "finding": { "name": "Broken between {min} and {max} m up", "means": "No animal reaches that high, and wind strong enough to break them would have laid them all one way." }, "for": ["ice"], "against": ["moose", "hurricane"] },
+        { "id": "core", "act": "core", "tool": "borer", "text": "Core a survivor and find the year its growth changed." },
+        { "id": "reach", "act": "camera", "tool": "camera", "ids": ["moose"], "text": "Leave the camera on the browsed saplings, for as long as it takes to see how high a moose can reach.", "finding": { "name": "A photograph of who was browsing", "means": "Now you know how high it can reach, and it is nowhere near the breaks." }, "for": ["ice"], "against": ["moose"] }
       ],
-      "explanation": "Mountains here are not being built. They are being put away, one winter at a time.",
-      "reward": { "page": "Sit well back in March. - M.T." }
+      "key": ["heights", "core"]
     },
     {
       "id": "leaning_trees",
@@ -274,7 +413,16 @@
         { "id": "soil", "text": "There is no soil at all.", "correct": false, "contradictedBy": ["diapensia"], "feedback": "It is thin, but it is there; you can see what grows in it. Trees manage on bare ledge lower down." }
       ],
       "explanation": "The alpine plants up here are the last of the tundra that followed the ice. As it warmed they climbed, and now there is nowhere higher to go. Step on the rocks, never on the green.",
-      "reward": { "page": "From here you can see all of it at once: the farm, the bog, the ravine, the reach. Look at them in the order they happened and ask your question again. I was too old to climb this by the time I knew what to ask. - M.T." }
+      "reward": { "page": "From here you can see all of it at once: the farm, the bog, the ravine, the reach. Look at them in the order they happened and ask your question again. I was too old to climb this by the time I knew what to ask. - M.T." },
+      "requires": { "tools": ["tape"] },
+      "tease": "First shorter than you, then up to your knee, then gone. How short, exactly, and leaning which way? You would need to measure them.",
+      "survey": [
+        { "id": "flags", "clue": "flag_trees", "text": "Look closely at one of the last trees." },
+        { "id": "cushion", "clue": "diapensia", "text": "Find something that has a different answer to the wind." },
+        { "id": "heights", "act": "height", "tool": "tape", "ids": ["flag_trees"], "n": 2, "text": "Measure two of the last trees.", "finding": { "name": "The last trees, {min} to {max} m tall", "means": "Whatever stops them is not that they cannot grow. It is what happens to anything that stands up." }, "for": ["wind"], "against": ["soil"] },
+        { "id": "bearing", "act": "bearing", "aim": 135, "within": 35, "text": "Take a compass bearing along the branches of a flagged tree.", "finding": { "name": "Every branch streams to the {v}", "means": "Away from the winter wind, all of them. Lack of soil or thin air would not care which side it took." }, "for": ["wind"], "against": ["air", "soil", "cut"] }
+      ],
+      "key": ["heights", "bearing"]
     },
     {
       "id": "why_the_stream_died",
@@ -284,7 +432,6 @@
       "intro": "You have read the hills one at a time. Now read them together. Water remembers everything that happens uphill of it. Lay out what you know, from the ravine to the reach.",
       "clues": ["stone_wall_small", "cut_stump", "beaver_dam", "nurse_log", "midge_larva", "stonefly_larva"],
       "enough": 4,
-      "requires": 8,
       "hypotheses": [
         { "id": "together", "text": "No single blow. Ploughing sent it silt, trapping took its ponds, and cutting took its shade.", "correct": true, "supportedBy": ["stone_wall_small", "cut_stump", "beaver_dam", "nurse_log", "midge_larva", "stonefly_larva"], "contradictedBy": [], "feedback": "Each wound was small enough to live with. The ravine shows what the brook was; the dam, the walls and the stumps show how it was hurt. That also tells you how to mend it: hold the soil, let the beavers work, and bring back the shade." },
         { "id": "drought", "text": "A long drought dried it out.", "correct": false, "contradictedBy": ["nurse_log", "stonefly_larva", "beaver_dam"], "feedback": "The ravine drinks the same rain, and it runs cold and full." },
@@ -292,7 +439,15 @@
         { "id": "poison", "text": "Something poisoned it.", "correct": false, "contradictedBy": ["beaver_dam"], "feedback": "Follow the water down. The beaver pond drinks everything the reach sends it, and it is full of frogs, fish and dragonflies. Midges alone would not settle it, since many of them can stand foul water. A living pond just downstream does. The reach is short of oxygen, not poisoned." }
       ],
       "explanation": "Nothing in a watershed happens alone. The farm, the forest, the beaver and the brook are one story, and you have just read it from end to end. Maren spent forty years on this page. The next one is yours to write, and the first line of it is a row of alders.",
-      "reward": { "page": "So you worked it out. I hoped someone would. I kept the record; I never got to keep the promise. The station is yours now, and the pencil is in the drawer. Write down the first morning you hear the brook. - Maren Thorne" }
+      "reward": { "page": "So you worked it out. I hoped someone would. I kept the record; I never got to keep the promise. The station is yours now, and the pencil is in the drawer. Write down the first morning you hear the brook. - Maren Thorne" },
+      "requires": { "cases": 8, "tools": ["net", "kit"] },
+      "survey": [
+        { "id": "reach", "act": "net", "tool": "net", "at": "reach", "text": "Read the thermometer in the reach once more.", "finding": { "name": "The reach, {v} °C", "means": "The patient." }, "for": ["together"], "against": [] },
+        { "id": "ravine", "act": "net", "tool": "net", "at": "ravine", "text": "Read it in the ravine.", "finding": { "name": "The ravine, {v} °C", "means": "The same water, before anything has happened to it." }, "for": ["together"], "against": ["drought", "storm"] },
+        { "id": "row", "act": "plant", "tool": "kit", "at": "reach", "ids": ["speckled_alder"], "n": 3, "text": "Plant three alders along the bank of the reach.", "finding": { "name": "Three alders in the ground", "means": "Roots to hold the bank now, shade in a while, and something for a beaver to come back for." }, "for": ["together"], "against": ["poison"] },
+        { "id": "riffle", "act": "riffle", "tool": "kit", "at": "reach", "text": "Lay cobbles in the channel until the water talks.", "finding": { "name": "One riffle, talking", "means": "Water that tumbles over stone takes in air as it goes." }, "for": ["together"], "against": [] }
+      ],
+      "key": ["reach", "ravine", "row"]
     }
   ]
 }

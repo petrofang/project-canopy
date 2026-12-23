@@ -129,10 +129,10 @@ export class ForestRenderer {
     for (const s of [0.25, 0.5, 0.75]) g.growTo(s, FOREST_ENV);
     const sk = g.growTo(0.9 + (seed % 3) * 0.05, FOREST_ENV);
     if (!this.crowns.has(look.record.id)) this.crowns.set(look.record.id, crownProfile(sk.leaves, sk.height));
-    const midBark = barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkColor, seed);
+    const midBark = barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkId, seed);
     const midLeaves = leafGeometry(sk, seed, MID_STRIDE);
     const tiers = [
-      [makeInstanced(barkGeometry(sk, conifer ? 0.03 : 0.035, look.barkColor, seed), look.bark, capacity), makeInstanced(leafGeometry(sk, seed), look.leaves, capacity)],
+      [makeInstanced(barkGeometry(sk, conifer ? 0.03 : 0.035, look.barkId, seed), look.bark, capacity), makeInstanced(leafGeometry(sk, seed), look.leaves, capacity)],
       [makeInstanced(midBark, look.bark, capacity), makeInstanced(midLeaves, look.leaves, capacity)],
       [makeInstanced(farGeometry(sk, conifer, look.barkColor, seed), look.far, capacity)],
       [makeInstanced(puffGeometry(sk, conifer, look.barkColor, seed), look.far, capacity)],

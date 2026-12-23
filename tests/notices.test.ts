@@ -78,7 +78,7 @@ describe('the notice queue', () => {
     const q = new NoticeQueue();
     q.say('Rain is coming.');
     q.say('You found her lens.', 'news');
-    q.say('A lesson.', 'note', { page: true, fresh: Infinity });
+    q.say('A lesson.', 'note', { page: 'lesson', fresh: Infinity });
     q.settle();
     q.say('Day 4, spring.', 'answer');
     expect(run(q, 20)).toEqual(['Day 4, spring.', 'You found her lens.', 'A lesson.']);
@@ -93,6 +93,30 @@ describe('the notice queue', () => {
     q.retract('<b>The stone</b>');
     q.retract('The stone');
     expect(run(q, 12)).toEqual(['You can argue <b>Who fell?</b> Go on.', 'Something to puzzle out: The pool.']);
+  });
+
+  it('puts a new tool before everything else, and never lets a card be lost to a short reply', () => {
+    const q = new NoticeQueue();
+    q.say('Oak Ridge');
+    q.say('Marked on your map.', 'news');
+    q.say('Now in your pack: hand lens.', 'gift', { page: 'tool-card' });
+    run(q, 1);
+    expect(text(q)).toBe('Now in your pack: hand lens.');
+    q.say('Too far off.', 'answer');
+    expect(run(q, 40)).toEqual(['Too far off.', 'Now in your pack: hand lens.', 'Marked on your map.', 'Oak Ridge']);
+    q.say('New: bloodroot.', 'answer', { page: 'find-card', fresh: 20 });
+    q.say('New: wild ginger.', 'answer', { page: 'find-card', fresh: 20 });
+    q.say('Too far off.', 'answer');
+    expect(run(q, 20)).toEqual(['Too far off.', 'New: wild ginger.']);
+  });
+
+  it('drops what has stopped being true by the time its turn comes', () => {
+    const q = new NoticeQueue();
+    let sealed = true;
+    q.say('You cannot read this place yet.', 'note', { still: () => sealed });
+    run(q, 5, 'busy');
+    sealed = false;
+    expect(run(q, 5)).toEqual([]);
   });
 
   it('gives longer words longer, not counting markup', () => {

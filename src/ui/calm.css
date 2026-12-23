@@ -29,7 +29,7 @@
 
 .hotbar-wrap, .hud-foot .camp-hint, .prompt { transition: opacity 0.7s; }
 .tools-idle .hotbar-wrap { opacity: 0; }
-.gazing .status, .gazing .lead-question.slim { opacity: 0; }
+.gazing .status, .gazing .lead-question.slim, .gazing .trip-slip { opacity: 0; }
 .hud-foot .camp-hint { position: static; transform: none; font: 15px/1.9 Georgia, 'Times New Roman', serif; color: #f3ecdb; white-space: nowrap; }
 .camp-hint kbd + kbd { margin-left: 8px; }
 .prompt, .look-label span { font: 15px Georgia, 'Times New Roman', serif; }
@@ -41,6 +41,5 @@
 .pause:not(.hidden) ~ .backend { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-margin *, .hotbar-wrap, .hud-foot *, .find-card, .prompt { transition-duration: 0.01s !important; animation: none !important; }
-  .find-card.leaving { transform: none; }
+  .hud-margin *, .hotbar-wrap, .hud-foot *, .prompt { transition-duration: 0.01s !important; animation: none !important; }
 }

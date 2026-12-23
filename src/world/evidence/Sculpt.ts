@@ -5,7 +5,13 @@ import {
 } from 'three/tsl';
 import { rng } from '../trees/TreeGrower';
 import { windStrength } from '../weather/WeatherNodes';
-import { fbm } from '../TerrainMesh';
+import { COVERS, groundPoint, trample, type GroundPoint } from '../../nature/GroundCover';
+import { fbm } from '../../nature/noise';
+import { GroundAttributes, groundMaterial } from '../GroundMaterial';
+import { MatteMaterial } from '../MatteMaterial';
+import { groundLayer, mossOver, pixelSize, whiten } from '../StoneAndWood';
+import { BARK_IDS, BARK_MEAN, BARK_SIZE, cloudTexture, reliefNormal, textures, type BarkId, type GroundId } from '../Textures';
+import { FoliageMaterial } from '../trees/FoliageMaterial';
 import { ATLAS_COLS, ATLAS_ROWS, SPRAYS, foliageAtlas, smooth, surfaceTexture, type SprayId, type SurfaceId } from './EvidenceTextures';
 import { leavesAt } from '../../nature/LeafCalendar';
 
@@ -13,7 +19,11 @@ export type V3 = [number, number, number];
 /** Ground height at an offset from the object's origin, relative to the origin's own height (m). */
 export type Ground = (dx: number, dz: number) => number;
 /** Mesh layers of an evidence object: solid surfaces, forest floor, alpha-cut foliage, and loose leaves too flat to cast shadows. */
-export type LayerId = Exclude<SurfaceId, 'noise'> | 'leaves' | 'needles' | 'flowers' | 'duff';
+export type LayerId = SolidId | 'litter' | 'leaves' | 'needles' | 'flowers' | 'duff';
+/** Rigid surfaces; `earth` is raw soil on faces too steep for the ground's own material. */
+type SolidId = Exclude<SurfaceId, 'noise'> | BarkId | 'earth';
+/** What the land wears at an offset from the object's origin, so that laid earth can match it. */
+export type CoverSampler = (dx: number, dz: number, out: GroundPoint) => GroundPoint;
 
 // ------------------------------------------------------------------ materials
 
@@ -32,7 +42,7 @@ export function applyEvidenceSeason(yearPhase: number): void {
 type TextureMap = THREE.DataTexture;
 
 /** Relief shading from a height map in metres; unlike three's bumpMap it does not fade as the viewer comes closer. */
-const reliefNormal = (map: TextureMap, depth: number) =>
+const heightNormal = (map: TextureMap, depth: number) =>
   Fn(() => {
     const st = uv();
     const h = texture(map, st).a;
@@ -48,26 +58,57 @@ const reliefNormal = (map: TextureMap, depth: number) =>
   })();
 
 const RELIEF: Record<Exclude<SurfaceId, 'noise'>, number> = {
-  stone: 0.02, ledge: 0.012, furrowed: 0.03, plated: 0.03, scaly: 0.014, smooth: 0.003, papery: 0.006, striped: 0.003, diseased: 0.014,
-  wood: 0.012, endgrain: 0.006, rust: 0.006, litter: 0.03,
+  stone: 0.02, ledge: 0.012, scaly: 0.014, smooth: 0.003, striped: 0.003, diseased: 0.014, wood: 0.012, endgrain: 0.006, rust: 0.006,
 };
 
-const BARKS = new Set<SurfaceId>(['furrowed', 'plated', 'scaly', 'smooth', 'papery', 'striped', 'diseased']);
+const isBark = (id: LayerId): id is BarkId => (BARK_IDS as readonly string[]).includes(id);
+/** Procedural barks, for what no painted one fits. */
+const BARKS = new Set<LayerId>([...BARK_IDS, 'scaly', 'striped', 'diseased']);
+
+/** Average colour of a surface texture brought to white: vertex colours say what colour it really is. */
+function skin(id: SolidId): { color: THREE.Node<'vec3'>; normal: THREE.Node<'vec3'> } {
+  if (isBark(id)) {
+    const { albedo, detail } = textures().bark[id];
+    const c = new THREE.Color(BARK_MEAN[id]);
+    return { color: texture(albedo, uv()).rgb.mul(vec3(1 / c.r, 1 / c.g, 1 / c.b)) as THREE.Node<'vec3'>, normal: reliefNormal(detail, uv()) };
+  }
+  if (id === 'stone' || id === 'earth') {
+    const metres = uv().mul(TILE[id][0]);
+    const px = pixelSize();
+    const layer = (g: GroundId) => groundLayer(g, metres as never, px).rgb.mul(whiten(g));
+    if (id === 'earth') return { color: layer('farm_soil') as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture('stone'), 0.03) };
+    // Lichen crusts one stone and leaves the next bare.
+    const crusted = smoothstep(0.42, 0.5, attribute('aux', 'vec4').y.mul(0.6).add(texture(cloudTexture(), uv().mul(0.37)).x.sub(0.5).mul(0.7)));
+    return { color: mix(layer('granite'), layer('fieldstone'), crusted).mul(1.25) as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture('stone'), RELIEF.stone) };
+  }
+  return { color: texture(surfaceTexture(id), uv()).rgb.mul(2) as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture(id), RELIEF[id]) };
+}
 
 /**
  * Weathered solid surface. Vertex attribute `aux` paints on it: x moss, y lichen, z bare wood showing through bark,
  * w that wood's age (0 charred, 0.5 silver-grey, 1 fresh). Noise breaks up the painted edges, so a coarse mesh
  * still gets crisp, ragged outlines.
  */
-function solidMaterial(id: Exclude<SurfaceId, 'noise' | 'litter'>): THREE.MeshStandardNodeMaterial {
-  const map = surfaceTexture(id);
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: id === 'rust' ? 0.8 : 0.94, side: id === 'rust' ? THREE.DoubleSide : THREE.FrontSide });
+function solidMaterial(id: SolidId): THREE.MeshStandardNodeMaterial {
+  const living = isBark(id);
+  let mat: THREE.MeshStandardNodeMaterial;
+  if (id === 'rust') mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, side: THREE.DoubleSide, metalness: 0.25 });
+  else if (BARKS.has(id)) {
+    // Lit exactly as the forest's own trunks are.
+    mat = new FoliageMaterial();
+    (mat as FoliageMaterial).translucencyNode = float(0) as never;
+  } else {
+    mat = new MatteMaterial();
+    (mat as MatteMaterial).skyNode = float(2.1);
+  }
   const aux = attribute('aux', 'vec4');
   const n = texture(surfaceTexture('noise'), uv().mul(0.73).add(0.31));
-  const base = texture(map, uv()).rgb.mul(2).mul(vertexTint());
+  const { color, normal } = skin(id);
+  const base = color.mul(vertexTint());
 
   const lichen = smoothstep(0.54, 0.57, aux.y.mul(0.62).add(n.b.oneMinus().mul(0.22)).add(n.r.sub(0.5).mul(0.6)).add(n.g.sub(0.5).mul(0.3)));
-  const crusted = mix(base, mix(vec3(0.3, 0.33, 0.25), vec3(0.42, 0.44, 0.36), n.g), lichen.mul(0.75));
+  // Painted bark and stone already carry some lichen of their own.
+  const crusted = mix(base, mix(vec3(0.3, 0.33, 0.25), vec3(0.42, 0.44, 0.36), n.g), lichen.mul(living ? 0.4 : id === 'stone' || id === 'earth' ? 0 : 0.75));
 
   const wound = smoothstep(0.44, 0.56, aux.z.add(n.g.sub(0.5).mul(0.22)).add(n.r.sub(0.5).mul(0.16)));
   const age = aux.w;
@@ -76,32 +117,9 @@ function solidMaterial(id: Exclude<SurfaceId, 'noise' | 'litter'>): THREE.MeshSt
   const surface = mix(crusted, wood, wound);
 
   const up = normalWorldGeometry.y;
-  const moss = smoothstep(0.46, 0.6, aux.x.mul(up.mul(0.42).add(0.6)).add(n.r.sub(0.5).mul(0.55)).add(n.g.sub(0.5).mul(0.35)).sub(smoothstep(0, 0.15, aux.x).oneMinus()));
-  const mossTone = mix(vec3(0.022, 0.034, 0.008), vec3(0.105, 0.13, 0.026), n.g.mul(0.75).add(n.a.mul(0.45)));
-  mat.colorNode = mix(surface, mossTone, moss.mul(0.94));
-  const relief = reliefNormal(map, RELIEF[id]);
-  mat.normalNode = BARKS.has(id) ? mix(relief, reliefNormal(surfaceTexture('wood'), RELIEF.wood), wound).normalize() : relief;
-  if (id === 'rust') mat.metalness = 0.25;
-  return mat;
-}
-
-/** Leaf-littered ground. `aux`: x moss, y coverage (frays out to nothing at 0), z bare soil, w wetness. */
-function litterMaterial(): THREE.MeshStandardNodeMaterial {
-  const map = surfaceTexture('litter');
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.96, alphaTest: 0.5 });
-  const aux = attribute('aux', 'vec4');
-  const n = texture(surfaceTexture('noise'), uv().mul(0.61));
-  const fine = texture(surfaceTexture('noise'), uv().mul(3.1));
-  const leaves = texture(map, uv());
-  const soil = fine.g.mul(0.7).add(n.g.mul(0.5)).add(0.35);
-  const bare = smoothstep(0.42, 0.58, aux.z.add(n.r.sub(0.5).mul(0.5)));
-  const ground = vertexTint().mul(mix(leaves.rgb.mul(2), vec3(soil), bare));
-  const moss = smoothstep(0.46, 0.6, aux.x.mul(0.95).add(n.r.sub(0.5).mul(0.6)).sub(smoothstep(0, 0.15, aux.x).oneMinus()));
-  const mossTone = mix(vec3(0.022, 0.034, 0.008), vec3(0.105, 0.13, 0.026), fine.g.mul(0.75).add(n.a.mul(0.45)));
-  mat.colorNode = mix(ground, mossTone, moss.mul(0.94)).mul(aux.w.mul(0.62).oneMinus());
-  mat.roughnessNode = float(0.96).sub(aux.w.mul(0.6));
-  mat.opacityNode = step(n.g.mul(0.55).add(leaves.a.mul(0.4)), aux.y);
-  mat.normalNode = mix(reliefNormal(map, RELIEF.litter), reliefNormal(surfaceTexture('stone'), 0.03), bare).normalize();
+  const moss = aux.x.mul(up.mul(0.42).add(0.6)).add(n.r.sub(0.5).mul(0.55)).add(n.g.sub(0.5).mul(0.35)).sub(smoothstep(0, 0.15, aux.x).oneMinus()).sub(0.04);
+  mat.colorNode = mossOver(surface as never, moss as never, uv().mul(0.9) as never, pixelSize());
+  mat.normalNode = BARKS.has(id) ? mix(normal, heightNormal(surfaceTexture('wood'), RELIEF.wood), wound).normalize() : normal;
   return mat;
 }
 
@@ -134,8 +152,8 @@ export function layerMaterial(id: LayerId): THREE.MeshStandardNodeMaterial {
   if (id === 'duff') return layerMaterial('needles');
   let m = materials.get(id);
   if (!m) {
-    m = id === 'leaves' || id === 'needles' || id === 'flowers' ? sprayMaterial(id) : id === 'litter' ? litterMaterial() : solidMaterial(id);
-    m.name = `evidence-${id}`;
+    m = id === 'leaves' || id === 'needles' || id === 'flowers' ? sprayMaterial(id) : id === 'litter' ? groundMaterial(true) : solidMaterial(id);
+    if (id !== 'litter') m.name = `evidence-${id}`;
     materials.set(id, m);
   }
   return m;
@@ -175,11 +193,21 @@ export interface Paint {
   aux?: [number, number, number, number];
 }
 
+const luminance = (c: V3) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+const MOSS = COVERS.indexOf('feather_moss');
+/** Plain leaf litter, where there is no land to ask. */
+const OPEN_WOODS: CoverSampler = (_x, _z, out) => {
+  out.weights.fill(0)[COVERS.indexOf('hardwood_litter')] = 1;
+  out.tint.fill(1);
+  out.wet = 0;
+  out.deciduous = 1;
+  return out;
+};
 const PLAIN: [number, number, number, number] = [0, 0, 0, 0.5];
 
 /** Size (m) of one texture tile, across and along the grain. */
-const TILE: Record<LayerId, [number, number]> = {
-  stone: [1.3, 1.3], ledge: [1.7, 2.6], furrowed: [0.85, 1.05], plated: [0.8, 0.9], scaly: [0.65, 0.7], smooth: [1.2, 1.2], papery: [0.7, 0.9],
+const TILE: Record<LayerId, readonly [number, number]> = {
+  ...BARK_SIZE, stone: [1.8, 1.8], earth: [1.2, 1.2], ledge: [1.7, 2.6], scaly: [0.65, 0.7], smooth: [1.2, 1.2],
   striped: [0.24, 0.7], diseased: [0.62, 0.62], wood: [0.55, 1.5], endgrain: [1, 1], rust: [0.9, 0.9], litter: [1.7, 1.7], leaves: [1, 1], needles: [1, 1], flowers: [1, 1], duff: [1, 1],
 };
 
@@ -225,7 +253,8 @@ export interface TubeOptions {
   focus?: { angle: number; strength: number };
   /** Row spacing exponent: > 1 packs rows toward the start. */
   bias?: number;
-  /** Explicit row positions (fractions of length, 0 – 1), instead of ows and ias. */
+  /** Explicit row positions (fractions of length, 0 – 1), instead of 
+ows and ias. */
   stops?: number[];
   capStart?: Cap;
   capEnd?: Cap;
@@ -331,9 +360,9 @@ export class Sculpt {
   }
 
   /** Draped or raised patch of ground. (u, v) run over 0–1; `at` returns the surface point and its paint. */
-  patch(rows: number, cols: number, at: (u: number, v: number) => { p: V3; paint: Paint }, closed = false, steep = 0.4): void {
-    const [tw, th] = TILE.litter;
-    this.lattice('litter', rows, cols, closed, (i, j) => {
+  patch(rows: number, cols: number, at: (u: number, v: number) => { p: V3; paint: Paint }, closed = false, steep = 0.4, layer: 'litter' | 'earth' = 'litter'): void {
+    const [tw, th] = TILE[layer];
+    this.lattice(layer, rows, cols, closed, (i, j) => {
       const { p, paint } = at(j / cols, i / rows);
       return { p, uv: [p[0] / tw, (p[2] + p[1] * steep) / th], paint };
     }, true);
@@ -509,6 +538,8 @@ export class Sculpt {
     const [tw, th] = TILE[o.layer];
     const mid = radiusAt(0.35);
     const around = Math.max(1, Math.round((mid * Math.PI * 2) / tw));
+    // Thin limbs cannot carry a whole tile at true scale; shorten it to match, so bark is never stretched.
+    const squash = isBark(o.layer) ? Math.max(1, (around * tw) / (mid * Math.PI * 2)) : 1;
     const ou = this.rand();
     const ov = this.rand();
     const angle = (j: number) => {
@@ -522,7 +553,7 @@ export class Sculpt {
       const t = row(i);
       const a = angle(j);
       const p = surface(a, t);
-      return { p, uv: [((a - angle(0)) / (Math.PI * 2)) * around + ou, along(t) / th + ov], paint: o.paint(a, along(t), t, p) };
+      return { p, uv: [((a - angle(0)) / (Math.PI * 2)) * around + ou, (along(t) / th) * squash + ov], paint: o.paint(a, along(t), t, p) };
     });
     for (const [cap, t] of [[o.capStart, 0], [o.capEnd, 1]] as const) {
       if (!cap) continue;
@@ -616,8 +647,40 @@ export class Sculpt {
     face(d, [[at(1, 1, -1), 0, 0], [at(1, -1, -1), width, 0], [at(1, -1, 1), width, thick], [at(1, 1, 1), 0, thick]]);
   }
 
+  /**
+   * Lays the land's own cover over a piece's earthworks, then adds what was painted on them: moss, bare soil and wet. At
+   * their edges nothing differs from the ground around, so no outline shows.
+   */
+  private layGround(l: Layer, g: THREE.BufferGeometry, cover: CoverSampler): void {
+    const ground = new GroundAttributes(l.pos.length / 3);
+    const p = groundPoint();
+    const plain = luminance(tint('#7b6a55'));
+    const paint = () => {
+      for (let i = 0; i < l.pos.length / 3; i++) {
+        const [x, z] = [l.pos[i * 3], l.pos[i * 3 + 2]];
+        const [moss, there, bare, wet] = l.aux.slice(i * 4, i * 4 + 4);
+        cover(x, z, p);
+        const known = smooth(0, 0.6, there);
+        trample(p.weights, clamp01(bare * 1.25) * known);
+        const green = clamp01(moss * 1.15) * known;
+        for (let k = 0; k < p.weights.length; k++) p.weights[k] *= 1 - green * 0.75;
+        p.weights[MOSS] += green;
+        p.wet = Math.max(p.wet, wet * known);
+        const shade = lerp(1, Math.min(1.2, Math.max(0.62, luminance([l.col[i * 3], l.col[i * 3 + 1], l.col[i * 3 + 2]]) / plain)), known);
+        for (let k = 0; k < 3; k++) p.tint[k] *= shade;
+        ground.write(i, p, there);
+      }
+    };
+    paint();
+    ground.attach(g);
+    g.userData.repaint = () => {
+      paint();
+      ground.touch(g);
+    };
+  }
+
   /** Merges everything into one mesh per surface. */
-  build(name: string): THREE.Group {
+  build(name: string, cover: CoverSampler = OPEN_WOODS): THREE.Group {
     const group = new THREE.Group();
     group.name = name;
     for (const [id, l] of this.layers) {
@@ -625,9 +688,12 @@ export class Sculpt {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(l.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(l.nrm, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(l.col, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(l.uv, 2));
-      g.setAttribute('aux', new THREE.Float32BufferAttribute(l.aux, 4));
+      if (id === 'litter') this.layGround(l, g, cover);
+      else {
+        g.setAttribute('color', new THREE.Float32BufferAttribute(l.col, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(l.uv, 2));
+        g.setAttribute('aux', new THREE.Float32BufferAttribute(l.aux, 4));
+      }
       g.setIndex(l.idx);
       g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, layerMaterial(id));

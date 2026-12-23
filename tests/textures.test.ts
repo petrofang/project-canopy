@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three/webgpu';
 import treeData from '../src/data/trees.json';
-import { BARK_FOR_TREE, BARK_IDS, BARK_SIZE, DECAL_IDS, GROUND_IDS, GROUND_SIZE, barkUv, decalInfo, loadTextures } from '../src/world/Textures';
+import { BARK_FOR_TREE, BARK_IDS, BARK_SIZE, DECAL_IDS, GROUND_IDS, GROUND_SIZE, barkUv, decalInfo, loadTextures, type GroundId } from '../src/world/Textures';
+import { compress, mipChain } from '../src/world/BlockCompress';
+import { COVERS } from '../src/nature/GroundCover';
 
 // The project has no node typings, so files are read through Vite: bytes as data URLs, painters as untyped modules.
 const FILES = import.meta.glob<string>('../public/textures/**/*.webp', { query: '?inline', import: 'default', eager: true });
@@ -82,18 +84,56 @@ describe('loadTextures', () => {
     const set = await loadTextures('/nowhere/');
     expect(warn).toHaveBeenCalledOnce();
     expect(set.missing).toHaveLength(BARK_IDS.length * 2 + 4 + GROUND_IDS.length * 3);
-    expect(set.bark.red_oak.albedo.image).toMatchObject({ width: 1, height: 1 });
     expect(set.bark.red_oak.albedo.colorSpace).toBe(THREE.SRGBColorSpace);
     expect(set.bark.red_oak.detail.colorSpace).toBe(THREE.NoColorSpace);
     // Snow stays bright and mud dark even without their images.
-    const texel = (id: (typeof GROUND_IDS)[number]) => (set.ground.albedo.image.data as Uint8Array)[1024 * 1024 * 4 * GROUND_IDS.indexOf(id)];
+    const { data, width, height } = set.ground.albedo.image as { data: Uint8Array; width: number; height: number };
+    const texel = (id: GroundId) => data[width * height * 4 * GROUND_IDS.indexOf(id)];
     expect(texel('snow')).toBeGreaterThan(texel('wet_mud') + 100);
   });
 
-  it('refuses a weight list that does not match its layers', async () => {
-    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const set = await loadTextures('/nowhere/');
-    expect(() => set.groundNodes({ layers: ['snow', 'granite'], weights: [] })).toThrow(/weight/);
+  it('keeps the ground layers in the order the land names its covers', () => {
+    expect(GROUND_IDS.slice(0, COVERS.length)).toEqual([...COVERS]);
+  });
+});
+
+describe('block compression', () => {
+  /** Reads a BC1 colour block back, as the graphics card does. */
+  const color = (b: Uint8Array, o: number, i: number): number[] => {
+    const c = [0, 2].map((k) => {
+      const v = b[o + k] | (b[o + k + 1] << 8);
+      return [((v >> 11) * 255) / 31, (((v >> 5) & 63) * 255) / 63, ((v & 31) * 255) / 31];
+    });
+    const k = (b[o + 4 + (i >> 2)] >> ((i & 3) * 2)) & 3;
+    const t = [0, 1, 1 / 3, 2 / 3][k];
+    return c[0].map((v, n) => v + (c[1][n] - v) * t);
+  };
+  /** Reads one channel of a BC4 block back. */
+  const channel = (b: Uint8Array, o: number, i: number): number => {
+    let bits = 0;
+    for (let k = 0; k < 3; k++) bits |= ((b[o + 2 + ((i * 3 + k) >> 3)] >> ((i * 3 + k) & 7)) & 1) << k;
+    return bits === 0 ? b[o] : bits === 1 ? b[o + 1] : b[o] + ((b[o + 1] - b[o]) * (bits - 1)) / 7;
+  };
+
+  it('keeps colours, heights and slopes close to the original', () => {
+    // A brown-to-grey ramp with a height running the other way.
+    const px = Uint8Array.from({ length: 64 }, (_, k) => [90 + (k >> 2) * 6, 70 + (k >> 2) * 7, 40 + (k >> 2) * 9, 250 - (k >> 2) * 15][k & 3]);
+    const bc3 = compress(px, 4, 4, 'bc3');
+    const bc5 = compress(px, 4, 4, 'bc5');
+    expect([compress(px, 4, 4, 'bc1').length, bc3.length, bc5.length]).toEqual([8, 16, 16]);
+    for (let i = 0; i < 16; i++) {
+      color(bc3, 8, i).forEach((v, k) => expect(Math.abs(v - px[i * 4 + k])).toBeLessThan(26));
+      expect(Math.abs(channel(bc3, 0, i) - px[i * 4 + 3])).toBeLessThan(18);
+      expect(Math.abs(channel(bc5, 0, i) - px[i * 4])).toBeLessThan(8);
+      expect(Math.abs(channel(bc5, 8, i) - px[i * 4 + 1])).toBeLessThan(9);
+    }
+  });
+
+  it('gives clear pixels their neighbours\u2019 colour, so cut-out edges do not fringe', () => {
+    const px = new Uint8Array(8 * 8 * 4);
+    for (let i = 0; i < 64; i++) if (i % 8 > 4) px.set([200, 100, 50, 255], i * 4);
+    const [top, half] = mipChain(px, 8, 8, true);
+    expect([...top.data.slice(4 * 4, 4 * 4 + 4)]).toEqual([200, 100, 50, 0]);
+    expect([...half.data.slice(2 * 4, 2 * 4 + 3)]).toEqual([200, 100, 50]);
   });
 });

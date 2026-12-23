@@ -211,7 +211,7 @@ async function main() {
   await sleep(200);
   await click('argue');
   await sleep(300);
-  check('the right case is solved and earns the hand lens', await cdp.eval(`!!canopy.hud.expedition.cases.state('bare_banks').solved && canopy.hud.expedition.tools.has('loupe') && canopy.hud.expedition.revealed.has('farm')`));
+  check('the right case is solved and opens the old farm', await cdp.eval(`!!canopy.hud.expedition.cases.state('bare_banks').solved && canopy.hud.expedition.tools.has('corer') && canopy.hud.expedition.revealed.has('farm')`));
   await cdp.screenshot('story-solved');
   await cdp.press('Tab');
   await sleep(300);

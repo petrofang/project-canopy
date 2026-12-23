@@ -53,8 +53,8 @@ export class Glasses {
       return true;
     }
     if (!this.up) return false;
-    // Reaching for the compass, the camera, a map, the journal or a tool lets them down first.
-    if (PUT_DOWN.has(e.code) || e.code.startsWith('Digit')) this.raise(false);
+    // Reaching for the compass, the camera, a map or the journal lets them down first. The toolbar sees to its own keys.
+    if (PUT_DOWN.has(e.code)) this.raise(false);
     if (e.code === 'KeyV') this.studied = true;
     return false;
   }

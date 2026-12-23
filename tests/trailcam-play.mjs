@@ -25,7 +25,8 @@ async function main() {
     await waitFor(() => cdp.eval(`!!window.canopy?.hud && canopy.scene.fps > 0`), 90000, 'HUD');
     await cdp.eval(`canopy.hud.hidePause(); document.querySelector('.tutorial')?.classList.add('hidden')`);
   };
-  await start('sandbox');
+  // The sandbox hands out every tool, so hers would already be off its tree.
+  await start('naturalist');
   await cdp.eval(`canopy.sim.day = 33; canopy.scene.syncFromSim(); canopy.scene.atmosphere.phase = 0.42;`);
 
   // Maren's own, on the wolf tree.

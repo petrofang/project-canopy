@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
+import { buildFieldTool, type FieldKind } from './HeldModels';
 
-export type ToolKind = 'corer' | 'net' | 'cobble' | 'seed' | 'amend' | 'clear';
+export type ToolKind = 'corer' | 'net' | 'cobble' | 'seed' | 'amend' | 'clear' | FieldKind;
+const KINDS: ToolKind[] = ['corer', 'net', 'cobble', 'seed', 'amend', 'clear', 'loupe', 'borer', 'tape', 'ear', 'tracks'];
 
 function mat(color: number, roughness = 0.8, metalness = 0): THREE.MeshStandardMaterial {
   // Drawn over the world so tools never clip into nearby ground.
@@ -56,6 +58,8 @@ function buildTool(kind: ToolKind): THREE.Group {
       add(new THREE.CylinderGeometry(0.014, 0.014, 0.75, 8), wood, [0, 0.1, 0]);
       add(new THREE.BoxGeometry(0.13, 0.17, 0.008), steel, [0, -0.35, 0]);
       break;
+    default:
+      buildFieldTool(kind, add, mat);
   }
   return g;
 }
@@ -66,7 +70,7 @@ export class HeldTool {
   /** A soft fill so whatever is in hand reads even in deep shade; dimmed at night. Never hidden, or every material would rebuild. */
   readonly fill = new THREE.PointLight(0xfff1e0, 0.6, 1.5);
   private readonly tools = new Map<ToolKind, THREE.Group>();
-  private current: ToolKind = 'corer';
+  private current: ToolKind | null = null;
   private use = 0;
   /** 0 (in hand) – 1 (put away while the hands are busy with something else). */
   stowed = 0;
@@ -76,7 +80,7 @@ export class HeldTool {
   private swap = 0;
 
   constructor(camera: THREE.Camera) {
-    for (const kind of ['corer', 'net', 'cobble', 'seed', 'amend', 'clear'] as ToolKind[]) {
+    for (const kind of KINDS) {
       const t = buildTool(kind);
       t.visible = kind === this.current;
       this.tools.set(kind, t);
@@ -88,7 +92,8 @@ export class HeldTool {
     camera.add(this.fill);
   }
 
-  set(kind: ToolKind): void {
+  /** Takes something in hand, or null for empty hands. */
+  set(kind: ToolKind | null): void {
     if (kind === this.current) return;
     this.current = kind;
     this.swap = 1;
@@ -106,11 +111,13 @@ export class HeldTool {
     const u = Math.sin(this.use * Math.PI);
     const bob = Math.sin(time * 9) * 0.012 * walk;
     this.root.position.set(0.32 + Math.cos(time * 4.5) * 0.008 * walk, -0.3 + bob - this.swap * 0.25 - u * 0.12, -0.62 - u * 0.12);
-    const tool = this.tools.get(this.current)!;
     this.rest = Math.min(1, Math.max(0, this.rest + (this.resting && !this.use ? dt * 0.7 : -dt * 4)));
     const away = Math.max(this.stowed, this.rest * this.rest * (3 - 2 * this.rest));
-    tool.position.y = -0.8 * away;
-    tool.visible = away < 0.99;
+    const tool = this.current && this.tools.get(this.current);
+    if (tool) {
+      tool.position.y = -0.8 * away;
+      tool.visible = away < 0.99;
+    }
     this.root.rotation.set(-0.15 - u * 0.9, -0.25, 0.08 + Math.sin(time * 4.5) * 0.02 * walk);
   }
 }

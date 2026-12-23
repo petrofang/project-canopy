@@ -33,13 +33,13 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'Ask the water',
-    body: 'Take the <b>kick-net</b> (2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is.',
+    body: 'You carry two tools to begin with. Take the <b>kick-net</b> (key 2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is, and the thermometer on the frame tells you how warm.',
     until: 'kicknet',
     cue: 'Kick-net <b>2</b>, then <b>E</b> at the brook',
   },
   {
     title: 'Ask the land',
-    body: 'Something shaded this brook once. Look closely at the odd things along its banks. The question you are working on stands above. When it has folded away, <b>Enter</b> opens it again.',
+    body: 'Something shaded this brook once. Look closely at the odd things along its banks. The question you are working on stands above, with what there is still to do. When it has folded away, <b>Enter</b> opens it again.',
     until: 'ready',
     cue: 'Look closely at whatever is odd along the banks',
     asks: true,
@@ -49,6 +49,10 @@ const STORY_STEPS: Step[] = [
     body: 'When you have enough clues, press <b>Tab</b> to open the logbook. Under <b>Cases</b>, choose what you think happened and pin the evidence that supports it. You can be wrong; you will learn why.',
     until: 'answer',
     cue: '<b>Tab</b>, then Cases, when you have enough clues',
+  },
+  {
+    title: 'One place leads to the next',
+    body: 'What you find out at one place gives you what you need for another. There is a <b>soil corer</b> on key 3 now, and there is ground at the old farm worth using it on. You may come to a story you cannot read yet. Leave it. You will be back with the right tool.',
   },
   {
     title: 'Let time pass',
@@ -73,9 +77,9 @@ const STEPS: Step[] = [
   },
   {
     title: 'Read the soil',
-    body: 'Hold the <b>soil corer</b> (key 1), aim at the ground and press <b>E</b> or click.',
+    body: 'Hold the <b>soil corer</b> (key 3), aim at the ground and press <b>E</b> or click.',
     until: 'soil',
-    cue: 'Soil corer <b>1</b>, then <b>E</b> at the ground',
+    cue: 'Soil corer <b>3</b>, then <b>E</b> at the ground',
   },
   {
     title: 'Sample the stream',
@@ -85,15 +89,15 @@ const STEPS: Step[] = [
   },
   {
     title: 'Shade the channel',
-    body: 'Take <b>seedlings</b> (4) and scroll the mouse wheel (or press <b>Q</b>) to choose <b>Speckled Alder</b>. Plant it on the bank right beside the water.',
+    body: 'Take the <b>planting kit</b> (4). The mouse wheel goes through the seedlings; choose <b>Speckled Alder</b> and plant it on the bank right beside the water.',
     until: 'plant:speckled_alder',
-    cue: 'Seedlings <b>4</b>: plant speckled alder on the bank',
+    cue: 'Planting kit <b>4</b>: plant speckled alder on the bank',
   },
   {
     title: 'Give the water a voice',
-    body: 'Take <b>river cobbles</b> (3) and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
+    body: 'In the same kit, press <b>Q</b> until you have <b>river cobbles</b>, and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
     until: 'riffle',
-    cue: 'River cobbles <b>3</b>, stacked in the channel',
+    cue: 'Planting kit <b>4</b>, <b>Q</b> for cobbles, stacked in the channel',
   },
   {
     title: 'Your field journal',

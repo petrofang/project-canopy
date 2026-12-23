@@ -1,5 +1,4 @@
-import { MeshBasicMaterial } from 'three/webgpu';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { WatershedSim } from '../src/sim/WatershedSim';
 import { loadForest, ringsFor, type Forest, type GrownTree } from '../src/nature/Forest';
 import type { PlaceId } from '../src/nature/Land';
@@ -8,9 +7,6 @@ import { MAX_SLOPE, REACH_HALF, slopeAt } from '../src/nature/StandSite';
 import { createValley } from '../src/nature/StreamLine';
 import type { HabitatId } from '../src/nature/types';
 import { TerrainMesh } from '../src/world/TerrainMesh';
-
-// Ground paint needs a canvas; only the shape of the ground matters here.
-vi.mock('../src/world/GroundMaterial', () => ({ groundMaterial: () => new MeshBasicMaterial(), wildGround: () => 0 }));
 
 // The project carries no node typings, so name just what is used.
 const { readFileSync } = (await import('node:fs' as string)) as { readFileSync(path: URL): Uint8Array<ArrayBuffer> };

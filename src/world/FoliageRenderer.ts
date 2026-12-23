@@ -8,6 +8,7 @@ import type { FloraForm, Season, Tile } from '../sim/Types';
 const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
 import type { HabitatId, Observable } from '../nature/types';
 import { snowLineUniform } from './GroundMaterial';
+import { MatteMaterial } from './MatteMaterial';
 import { bendNode, dusted, windStrength } from './weather/WeatherNodes';
 import { TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 import { FarGrass } from './FarGrass';
@@ -36,8 +37,8 @@ export { windStrength };
  * Smooth-shaded vertex-coloured material whose vertices sway on the GPU.
  * Sway grows with height², so stems stay planted while tips move.
  */
-export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side });
+export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide, mat = new THREE.MeshStandardNodeMaterial()): THREE.MeshStandardNodeMaterial {
+  mat.setValues({ roughness: 0.85, side });
   // Height above the plant's own base. positionLocal is already instance-transformed (world
   // elevation), which made trees on high ridges whip tens of metres.
   const h = positionGeometry.y.max(0);
@@ -406,7 +407,7 @@ export class FoliageRenderer {
       const meshes = this.herbMeshes([model.near.base, model.near.bloom], [model.far.base, model.far.bloom], mat, capacity, model.castShadow);
       this.batches.set(sp.id, { model, meshes, colonies: new Map() });
     }
-    const blades = windMaterial(0.35);
+    const blades = windMaterial(0.35, THREE.DoubleSide, new MatteMaterial());
     // Blades are too thin to be lit as walls: they take the light of the sky above, as the ground they stand on does.
     blades.normalNode = transformNormalToView(vec3(0, 1, 0));
     this.grass = makeInstanced(grassTuftGeometry(), blades, MAX_GRASS);
