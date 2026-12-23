@@ -1,5 +1,5 @@
 import type { Expedition, ExpeditionEvent } from '../nature/Expedition';
-import { FIELD_TOOLS, OBSTACLE_TEXT, pickSubject, studySeconds, type FocusTarget } from '../nature/Field';
+import { FIELD_TOOLS, OBSTACLE_TEXT, identifyRange, pickSubject, studySeconds, type FocusTarget } from '../nature/Field';
 import type { PlaceId } from '../nature/Land';
 import type { CatalogueEntry, RecordResult } from '../nature/Logbook';
 import type { Observable, Observation } from '../nature/types';
@@ -183,6 +183,15 @@ export class FieldStudy {
     this.renderLabel();
   }
 
+  /** What to say when something is out of reach and the glasses are, or might be, the answer. */
+  private glassesHelp(t: FocusTarget): string | null {
+    const { raised } = this.scene.binoculars;
+    if (t.obstacle === 'too_dark' && raised) return 'Too dark to be sure from here.';
+    if (t.obstacle !== 'too_far' || t.subject.kind !== 'fauna') return null;
+    if (raised) return this.scene.binoculars.seeing.power < 4 ? 'Too far off for unsteady hands. Stand still, crouch, or lean on a tree.' : null;
+    return this.expedition.tools.has('binoculars') && t.distance < identifyRange(t.subject.radius, { power: 6 }) ? 'Too far off to be sure. Raise your glasses with <kbd>G</kbd>, or go closer, slowly.' : null;
+  }
+
   private renderLabel(): void {
     const t = this.target;
     const entry = t ? this.expedition.logbook.entry(t.subject.id, t.subject.kind) : undefined;
@@ -196,7 +205,7 @@ export class FieldStudy {
     const help = t.obstacle
       ? t.obstacle === 'too_dark' && this.scene.flashlight.on
         ? 'Too dark to be sure. Go closer with your light.'
-        : OBSTACLE_TEXT[t.obstacle]
+        : this.glassesHelp(t) ?? OBSTACLE_TEXT[t.obstacle]
       : t.byEar && !this.looking
         ? 'You can hear it. Hold <kbd>V</kbd> to listen.'
         : level === 'unknown' && !this.looking

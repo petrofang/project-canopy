@@ -34,6 +34,8 @@ const RAD = Math.PI / 180;
 const FAINTEST = 5.4;
 /** Degrees. The real moon is 0.26; drawn half as large again, since the eye always makes it bigger than a picture does. */
 export const MOON_RADIUS = 0.37;
+/** No star shines through the dark part of the moon. */
+const MOON_EDGE = Math.cos(MOON_RADIUS * RAD);
 const HALO = 11;
 /** Degrees from a figure's lines within which the eye is taken to rest on it. */
 const NEAR_FIGURE = 7;
@@ -198,7 +200,7 @@ export class NightSky {
     this.moon = this.buildMoon();
     this.meteor = this.buildMeteor();
     this.lights = this.buildAurora();
-    this.deep = new DeepSky({ toWorld: this.toWorld, limit: this.limit.sub(this.moonWash), extra: this.extra, clear: (dir) => this.clear(dir, float(1)) });
+    this.deep = new DeepSky({ toWorld: this.toWorld, limit: this.limit.sub(this.moonWash), extra: this.extra, moonDir: this.moonDir, clear: (dir) => this.clear(dir, float(1)) });
     // Before every other see-through thing: mist, water and smoke lie in front of the sky.
     Object.entries({ galaxy: this.galaxy, aurora: this.lights, stars: this.stars, figures: this.figures, meteor: this.meteor, deep: this.deep.mesh, moon: this.moon }).forEach(([name, m], i) => {
       m.name = name;
@@ -228,7 +230,7 @@ export class NightSky {
       const magnitude = place.w.add(air.sub(1).mul(AIR_LOSS)).toVar();
       const nearSun = max(dot(normalize(dir.xz), this.state.sunBearing), 0).mul(float(1).sub(this.state.dark)).mul(1.6);
       const nearMoon = this.moonWash.mul(pow(max(dot(dir, this.moonDir), 0), 6).mul(1.7).add(0.9));
-      const seen = smoothstep(0, 1.6, this.limit.add(this.extra).sub(nearSun).sub(nearMoon).sub(magnitude)).mul(step(-0.01, dir.y)).toVar();
+      const seen = smoothstep(0, 1.6, this.limit.add(this.extra).sub(nearSun).sub(nearMoon).sub(magnitude)).mul(step(-0.01, dir.y)).mul(step(dot(dir, this.moonDir), MOON_EDGE)).toVar();
       const zoom = clamp(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y.div(1.483), 1, 6);
       const power = min(pow(10, magnitude.sub(1).mul(-0.25)).mul(3.1), 14).mul(pow(zoom, 0.6));
       const twitch = min(pow(air, 0.75).mul(0.085), 0.62).mul(step(0.05, tint.w));
@@ -238,7 +240,7 @@ export class NightSky {
       glow.assign(tint.xyz.mul(red).mul(shimmer).mul(power).mul(seen).mul(beat.mul(twitch).add(1)).mul(this.clear(dir as unknown as V3, float(1))));
       const unit = max(screenSize.y.div(900), 0.75);
       // A planet is all light and no width; in glasses its glare must leave room for its moons.
-      const bare = mix(float(0.62), float(1), max(step(0.05, tint.w), step(zoom, 2)));
+      const bare = mix(float(0.45), float(1), max(step(0.05, tint.w), step(zoom, 2)));
       const size = float(2).add(float(1).sub(exp(max(float(4.2).sub(magnitude), 0).mul(-0.4))).mul(1.9)).mul(unit).mul(pow(zoom, 0.25)).mul(bare).toVar();
       soft.assign(clamp(size.sub(2.2).mul(0.12), 0, 0.5));
       const clip = onScreen(dir as unknown as V3).toVar();
@@ -311,7 +313,9 @@ export class NightSky {
     })();
     material.colorNode = Fn(() => {
       const light = texture(milkyWayTexture(), uv()).rgb;
-      return vec4(light.mul(light).mul(shine), 1);
+      // Glasses show the real things where the bare eye has faint smudges, away from the Milky Way itself.
+      const smudge = smoothstep(16, 20, uv().y.mul(2).sub(1).abs().mul(MILKY_WAY_LATITUDE)).mul(step(0.1, this.extra));
+      return vec4(light.mul(light).mul(shine).mul(float(1).sub(smudge)), 1);
     })();
     return new THREE.Mesh(g, material);
   }

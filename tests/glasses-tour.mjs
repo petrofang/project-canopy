@@ -12,7 +12,7 @@ const ANIMALS = {
   'deer-150-dusk': { id: 'white_tailed_deer', place: 'reach', distance: 150, light: 'evening' },
   'deer-80-night': { id: 'white_tailed_deer', place: 'reach', distance: 80, light: 'night', day: 14 },
   'moose-120': { id: 'moose', place: 'beaver', distance: 120, light: 'noon' },
-  'bird-60': { id: 'wood_thrush', place: 'reach', distance: 60, light: 'noon' },
+  'bird-60': { id: 'wood_thrush', place: 'farm', distance: 60, light: 'noon' },
   'bird-25': { id: 'black_capped_chickadee', place: 'farm', distance: 25, light: 'noon' },
   'heron-90': { id: 'great_blue_heron', place: 'beaver', distance: 90, light: 'dusk' },
 };
@@ -31,13 +31,16 @@ async function main() {
   const stats = () => cdp.eval(`(() => { const s = canopy.scene, b = s.binoculars; return s.fps + ' fps, ' + s.renderer.info.render.triangles + ' triangles, ' + s.renderer.info.render.drawCalls + ' draws, focus ' + b.focusDistance.toFixed(0) + ' m, power ' + b.seeing.power.toFixed(1) + ', seen: ' + (canopy.hud.subject()?.id ?? 'nothing') + ' | ' + document.querySelector('.look-label').textContent; })()`);
   const raise = (up) => cdp.eval(`canopy.hud.glasses.raise(${up})`).then(() => waitFor(() => cdp.eval(`canopy.scene.binoculars.${up ? 'raise === 1' : 'raise === 0'}`), 30000, 'the glasses'));
 
-  for (const [name, a] of Object.entries(ANIMALS)) {
+  const tries = {};
+  const shots = Object.entries(ANIMALS);
+  while (shots.length) {
+    const [name, a] = shots.shift();
     if (!on(name)) continue;
     await light(a.light, a.day);
     // Look for ground the animal is in plain view from.
     const placed = await cdp.eval(`(() => {
       const s = canopy.scene, p = s.terrain.land.place('${a.place}');
-      for (let i = 0; i < 400; i++) {
+      for (let i = ${(tries[name] ?? 0) * 37}; i < 500; i++) {
         const t = i * 2.39996, r = Math.sqrt(i) * 2.4, x = p.x + Math.cos(t) * r, z = p.z + Math.sin(t) * r;
         const b = i * 1.7, px = x + Math.sin(b) * ${a.distance}, pz = z - Math.cos(b) * ${a.distance};
         if (s.terrain.waterSurfaceAt(px, pz) !== null) continue;
@@ -46,6 +49,7 @@ async function main() {
         if (s.sight.blocked(eye, body)) continue;
         s.player.teleport(px, pz);
         s.player.crouching = false;
+        s.fauna.brain.animals.length = 0;
         const at = s.fauna.force('${a.id}', x, z);
         if (!at) continue;
         const one = s.fauna.brain.animals.at(-1);
@@ -72,6 +76,12 @@ async function main() {
       await cdp.eval(follow);
       await sleep(400);
     }
+    // Shrubs far off are only planted once the glasses are on them; try elsewhere if one is in the way.
+    if ((tries[name] = (tries[name] ?? 0) + 1) < 8 && (await cdp.eval(`(() => { const s = canopy.scene, o = window.star; return s.sight.blocked(s.camera.position, { x: o.x, y: o.y + o.size * 0.35, z: o.z, radius: o.size * 0.5 }); })()`))) {
+      await raise(false);
+      shots.unshift([name, a]);
+      continue;
+    }
     const state = await cdp.eval(follow);
     await sleep(120);
     await cdp.screenshot(`glasses-${name}`);
@@ -86,7 +96,7 @@ async function main() {
     for (const at of [0.25, 0.45, 0.58, 0.68]) {
       await cdp.eval(`(() => { const b = canopy.scene.binoculars; b.up = false; b.tick = function (dt, h, sky) { this.raise = ${at}; this.show(sky); return false; }; })()`);
       await sleep(500);
-      await cdp.screenshot(`glasses-raise-${at * 100}`);
+      await cdp.screenshot(`glasses-raise-${Math.round(at * 100)}`);
     }
     await cdp.eval(`(() => { const b = canopy.scene.binoculars; delete b.tick; })()`);
     await sleep(800);
@@ -136,8 +146,9 @@ async function main() {
         await aim('jupiter', `(n) => n.ephemeris.planets.find((p) => p.id === 'Jupiter').dir`, day);
       }
     }
-    await aim('milky-way', star(305, 38), 38);
-    await aim('andromeda', star(10.7, 41.3), 38);
+    await aim('milky-way', star(305, 38), 36);
+    await aim('double-cluster', star(35.2, 57.1), 40);
+    await aim('andromeda', star(10.7, 41.3), 40);
     await aim('pleiades', star(56.8, 24.1), 50);
     await aim('orion', star(83.8, -5.4), 54);
   }

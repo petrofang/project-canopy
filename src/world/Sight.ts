@@ -1,8 +1,9 @@
-import { ENOUGH, firstScreen, shareSeen, type Screen } from '../nature/Sightline';
+import { ENOUGH, firstScreen, shareSeen, type CrownProfile, type Screen } from '../nature/Sightline';
 import type { Landscape } from './Landscape';
 import type { TerrainMesh } from './TerrainMesh';
 import { speciesLooks } from './trees/TreeMaterials';
 import type { TreeRenderer } from './trees/TreeRenderer';
+import type { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 
 interface Point {
   x: number;
@@ -19,11 +20,13 @@ export class Sight {
   private readonly terrain: TerrainMesh;
   private readonly landscape: Landscape;
   private readonly planted: TreeRenderer;
+  private readonly shrubs: UnderstoryRenderer;
 
-  constructor(terrain: TerrainMesh, landscape: Landscape, planted: TreeRenderer) {
+  constructor(terrain: TerrainMesh, landscape: Landscape, planted: TreeRenderer, shrubs: UnderstoryRenderer) {
     this.terrain = terrain;
     this.landscape = landscape;
     this.planted = planted;
+    this.shrubs = shrubs;
   }
 
   /** Trees near a line across the ground, in no particular order. */
@@ -46,6 +49,7 @@ export class Sight {
       if (!crown || Math.hypot(t.x - eye.x, t.z - eye.z) > length + ASIDE) continue;
       out.push({ x: t.x, y: this.terrain.heightAt(t.x, t.z), z: t.z, scale: t.height / crown.height, trunk: t.height * 0.009, crown, leaf: leafOf(looks.get(t.id)) });
     }
+    this.shrubs.thickets(eye.x, eye.z, dx, dz, length, (x, y, z, radius, height) => out.push({ x, y, z, scale: 1, trunk: 0, crown: bush(radius, height), leaf: 1 }));
     return out;
   }
 
@@ -92,6 +96,11 @@ export class Sight {
     return this.landscape.trees.near(x, z, 1.3).some((t) => t.dbhCm > 12 && Math.hypot(t.x - x, t.z - z) < t.dbhCm / 200 + 0.75);
   }
 }
+
+/** A shrub as a sight line meets it: leafy from a little above the ground, thickest in the middle. */
+const bush = (radius: number, height: number): CrownProfile => ({ height, radius: BUSH_SHAPE.map((r) => r * radius), thickness: BUSH_LEAF });
+const BUSH_SHAPE = Float32Array.from([0.15, 0.3, 0.5, 0.7, 0.85, 1, 1, 1, 0.95, 0.8, 0.6, 0.35]);
+const BUSH_LEAF = new Float32Array(12).fill(0.75);
 
 /** Bare twigs still break up a view a little. */
 const leafOf = (look: { leafAmount: { value: number } } | undefined): number => 0.08 + 0.92 * (look?.leafAmount.value ?? 1);

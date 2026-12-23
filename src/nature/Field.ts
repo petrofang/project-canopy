@@ -45,6 +45,8 @@ export interface FocusTarget {
 const TINY = 0.035;
 const EAR_RANGE = 70;
 const EAR_CONE = 0.2;
+/** An animal is noticed for one at this many times the distance at which it can be named. */
+const NOTICED = 4.5;
 
 /** Greatest distance (m) at which something of this radius can be identified, by eye or through raised glasses. */
 export function identifyRange(radius: number, seeing: Seeing = NAKED): number {
@@ -94,6 +96,8 @@ export function pickSubject(
     if (!aimed && !byEar) continue;
     const needsLens = tiny(s);
     const range = needsLens ? 1.9 : identifyRange(s.radius, seeing);
+    // Well beyond where it could be named, an animal is a dot among dots, and nothing should point it out.
+    if (s.kind === 'fauna' && !singing && distance > range * NOTICED) continue;
     let obstacle: Obstacle | null = null;
     if (!aimed || blocked(s)) obstacle = 'hidden';
     else if (needsLens && !tools.has('loupe')) obstacle = 'needs_loupe';

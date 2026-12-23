@@ -7,7 +7,7 @@
  * clusters and nebulae are where they really are (OpenNGC, J2000).
  */
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, exp, float, max, mix, normalize, positionGeometry, pow, screenSize, select, smoothstep, step, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, dot, exp, float, max, mix, normalize, positionGeometry, pow, screenSize, select, smoothstep, step, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { equatorial, precess, realDays, type Ephemeris, type Vec3 } from './Astronomy';
 import { jovianMoons } from './JovianMoons';
@@ -22,6 +22,8 @@ const MOVED = 2;
 const BRIGHTEST = 5.3;
 const FAINTEST = 9.3;
 const CELL = 4;
+/** Jupiter's family is drawn half as wide again as life, in keeping with the Moon, which is too. */
+const SPREAD = 1.42;
 /** Stars to the faint limit per square degree, averaged over the sky. */
 const DENSITY = 3.6;
 
@@ -45,7 +47,7 @@ const CLUSTERS: readonly Cluster[] = [
 /** Glows: half-length and half-width (degrees), position angle of the long axis east of north, brightness. */
 const CLOUDS = [
   { name: 'Andromeda Galaxy', ra: 10.6848, dec: 41.2691, long: 0.95, wide: 0.27, angle: 35, glow: 0.05, tint: [1, 0.95, 0.86] },
-  { name: 'Orion Nebula', ra: 83.8187, dec: -5.3897, long: 0.36, wide: 0.28, angle: 20, glow: 0.13, tint: [0.78, 1, 0.94] },
+  { name: 'Orion Nebula', ra: 83.8187, dec: -5.3897, long: 0.42, wide: 0.32, angle: 20, glow: 0.07, tint: [0.78, 1, 0.94] },
   { name: 'Lagoon Nebula', ra: 270.922, dec: -24.3802, long: 0.38, wide: 0.2, angle: 90, glow: 0.05, tint: [1, 0.93, 0.93] },
   { name: 'Hercules Cluster', ra: 250.4235, dec: 36.4613, long: 0.13, wide: 0.13, angle: 0, glow: 0.08, tint: [1, 0.97, 0.88] },
 ] as const;
@@ -57,9 +59,11 @@ export interface SkyShare {
   limit: Node<'float'>;
   /** Magnitudes gained through the glasses. */
   extra: Node<'float'>;
+  moonDir: Node<'vec3'>;
   clear(dir: V3): Node<'float'>;
 }
 
+const MOON_EDGE = Math.cos(0.37 * RAD);
 const hash = (n: number): number => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
@@ -112,7 +116,7 @@ export class DeepSky {
     m.depthWrite = false;
     m.fog = false;
     m.side = THREE.DoubleSide;
-    // Direction and magnitude; colour and brightness; half-length and half-width of a glow (zero for a star).
+    // Direction and magnitude (or, for a glow, the angle of its long axis east of north); colour and brightness; half-length and half-width of a glow (zero for a star).
     const place = attribute<'vec4'>('place', 'vec4');
     const tint = attribute<'vec4'>('tint', 'vec4');
     const shape = attribute<'vec2'>('shape', 'vec2');
@@ -126,25 +130,26 @@ export class DeepSky {
       const isCloud = step(1e-6, shape.x).toVar();
       cloudy.assign(isCloud);
       const air = float(1).div(max(dir.y, 0.03));
-      const magnitude = place.w.add(min1(air).mul(0.21));
-      const seen = smoothstep(0, 1.8, sky.limit.add(sky.extra).sub(magnitude)).mul(step(0, dir.y)).toVar();
-      const star = pow(10, magnitude.sub(5.5).mul(-0.24)).mul(1.5);
+      const magnitude = place.w.add(min1(air).mul(0.21)).toVar();
+      const seen = smoothstep(0, 0.9, sky.limit.add(sky.extra).sub(magnitude)).mul(step(0, dir.y)).mul(step(dot(dir, sky.moonDir), MOON_EDGE)).toVar();
+      const star = pow(10, magnitude.sub(5.5).mul(-0.2)).mul(1.6);
       light.assign(tint.xyz.mul(mix(clamp(star, 0.03, 3.4).mul(seen), tint.w.mul(smoothstep(8, 13, sky.limit.add(sky.extra).add(4))), isCloud)).mul(sky.clear(dir as unknown as V3)));
       // Width of one pixel, as an angle.
       const pixel = float(2).div(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y.mul(screenSize.y));
       const point = pixel.mul(mix(float(2), float(1.35), smoothstep(5.5, 9, magnitude)));
       const size = mix(vec2(point), shape, isCloud);
-      const at = dir.add(east.mul(positionGeometry.x.mul(size.x))).add(north.mul(positionGeometry.y.mul(size.y)));
+      const turn = place.w.mul(isCloud);
+      const p = positionGeometry.xy.mul(size).toVar();
+      const at = dir.add(east.mul(p.x.mul(turn.sin()).sub(p.y.mul(turn.cos())))).add(north.mul(p.x.mul(turn.cos()).add(p.y.mul(turn.sin()))));
       const clip = cameraProjectionMatrix.mul(vec4(cameraViewMatrix.mul(vec4(at, 0)).xyz, 1)).toVar();
       const hidden = seen.mul(float(1).sub(isCloud)).add(isCloud).lessThan(0.003).or(clip.w.lessThan(0));
       return vec4(select(hidden, vec2(2, 2), clip.xy), select(hidden, float(1), clip.w), select(hidden, float(1), clip.w));
     })();
     m.colorNode = Fn(() => {
       const p = positionGeometry.xy;
-      // A glow is laid out square to north, then turned to its own angle by its shape.
       const r = p.length();
       const star = exp(r.mul(r).mul(-3.6));
-      const cloud = exp(r.mul(-4.2)).mul(1.25).add(exp(r.mul(r).mul(-3)).mul(0.35));
+      const cloud = exp(r.mul(-5.5)).mul(1.1).add(exp(r.mul(r).mul(-4.5)).mul(0.3));
       return vec4(light.mul(mix(star, cloud, cloudy)).mul(smoothstep(1, 0.75, r)), 1);
     })();
     return m;
@@ -232,14 +237,7 @@ export class DeepSky {
     for (const c of CLOUDS) {
       precess(equatorial(c.ra, c.dec), v);
       if (v.x * gaze.x + v.y * gaze.y + v.z * gaze.z < near) continue;
-      // A string of round glows along the long axis makes an oval lying at any angle.
-      const beads = Math.max(1, Math.round((c.long / c.wide) * 2 - 1));
-      for (let k = 0; k < beads; k++) {
-        const at = beads === 1 ? 0 : ((k / (beads - 1)) * 2 - 1) * (c.long - c.wide);
-        precess(equatorial(c.ra + (at * Math.sin(c.angle * RAD)) / Math.cos(c.dec * RAD), c.dec + at * Math.cos(c.angle * RAD)), v);
-        const fall = Math.exp(-3 * (at / c.long) ** 2);
-        this.put(v, 5, c.tint, (c.glow / Math.sqrt(beads)) * fall, c.wide * 1.5, c.wide * 1.5);
-      }
+      this.put(v, c.angle * RAD, c.tint, c.glow, c.long * 1.5, c.wide * 1.5);
     }
     this.moonsFrom = this.count;
     this.moonsAt = NaN;
@@ -259,7 +257,7 @@ export class DeepSky {
     const { v } = this;
     for (const m of jovianMoons(day)) {
       if (m.hidden) continue;
-      const k = ((m.west / 3600) * RAD) / length;
+      const k = ((m.west / 3600) * RAD * SPREAD) / length;
       v.x = map.x + west.x * k;
       v.y = map.y + west.y * k;
       v.z = map.z + west.z * k;

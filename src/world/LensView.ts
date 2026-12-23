@@ -23,8 +23,13 @@ const WIDEST = 0.042;
 /** Dioptres of misfocus the eye takes up by itself; the same as in Optics. */
 const EYE_TAKES_UP = 1;
 
-/** Share of the screen's height that the round field fills, for a naked-eye view this tall (degrees). */
-export const fieldShare = (fov: number): number => (MAGNIFICATION * Math.tan((TRUE_FIELD / 2) * RAD)) / Math.tan((fov / 2) * RAD);
+/**
+ * Share of the screen's height that the round field fills. Strictly 8x against the naked-eye view would fill 0.78 of it;
+ * a screen shows far less detail than an eye does, so the field is given nearly all the room there is.
+ */
+const FIELD_SHARE = 0.93;
+/** How far a turn of the hand moves the view, against the naked eye's, for things to cross the screen at the same rate. */
+export const lensTurn = (fov: number): number => Math.tan((TRUE_FIELD / 2) * RAD) / FIELD_SHARE / Math.tan((fov / 2) * RAD);
 
 export class LensView {
   /** Reciprocal of the distance focused on (1/m). */
@@ -39,15 +44,14 @@ export class LensView {
   readonly eye = uniform(new THREE.Vector2());
   private readonly near = uniform(0.08);
   private readonly far = uniform(4200);
-  private readonly share: ReturnType<typeof uniform<'float', number>>;
+  private readonly share = uniform(FIELD_SHARE);
   private readonly target: THREE.RenderTarget;
   private readonly pipeline: THREE.RenderPipeline;
   private readonly renderer: THREE.WebGPURenderer;
   private readonly size = new THREE.Vector2();
 
-  constructor(renderer: THREE.WebGPURenderer, nakedFov: number) {
+  constructor(renderer: THREE.WebGPURenderer) {
     this.renderer = renderer;
-    this.share = uniform(fieldShare(nakedFov)) as unknown as typeof this.share;
     // The same kind of target the renderer keeps for the whole screen, so every material's pipeline serves both.
     this.target = new THREE.RenderTarget(8, 8, {
       type: THREE.HalfFloatType,

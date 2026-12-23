@@ -266,6 +266,26 @@ export class UnderstoryRenderer {
     return this.seen;
   }
 
+  /**
+   * Tall shrubs standing near a line of sight (a unit bearing over the ground), for judging what they hide.
+   * Only planted ground is known: round the player, and where the glasses are pointed.
+   */
+  thickets(x: number, z: number, dx: number, dz: number, length: number, add: (x: number, y: number, z: number, radius: number, height: number) => void): void {
+    let last = '';
+    for (let at = CELL / 2; at < length; at += CELL / 2) {
+      const [i, j] = [Math.floor((x + dx * at) / CELL), Math.floor((z + dz * at) / CELL)];
+      const key = `${i},${j}`;
+      if (key === last) continue;
+      last = key;
+      for (const p of this.cells.get(key)?.plants ?? []) {
+        const { record, shown, near } = this.species[p.species];
+        if (!shown || (shown === 'winter' && !record.evergreen) || record.heightCm < 70) continue;
+        const { center, radius } = near.geometry.boundingSphere!;
+        add(p.x, p.y, p.z, radius * p.scale * 0.6, (center.y + radius * 0.75) * p.scale * p.stretch);
+      }
+    }
+  }
+
   /** Swaps in the models for a species' new season. */
   private dress(sp: Species): void {
     const stage = sp.wanted;

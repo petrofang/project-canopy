@@ -1,8 +1,9 @@
 /* Behind the eyepieces there is only the view: the belt, prompts and pointer step aside. */
 .glasses-rising .hotbar-wrap, .glasses-rising .prompt, .glasses-up .camp-hint, .glasses-up .reticle, .glasses-up .lead-question, .glasses-up .look-vignette { opacity: 0; }
 .glasses-up .reticle, .glasses-up .look-vignette { transition: none; }
+/* Words go in the dark beside the round field, which leaves about half the width of the screen less half its height. */
+.glasses-up .look-label { top: 50%; left: calc(50% + 49vh); width: calc(50% - 51vh); min-width: 120px; transform: translateY(-50%); text-align: left; white-space: normal; }
 .glasses-up .find-card { bottom: 24px; }
-.glasses-up .look-label { top: auto; bottom: calc(11% - 44px); }
-.glasses-note { position: absolute; left: 26px; bottom: 26px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: rgba(232, 228, 216, 0.72); opacity: 0; }
+.glasses-note { position: absolute; left: 22px; bottom: 24px; width: calc(50% - 51vh); min-width: 120px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; color: rgba(232, 228, 216, 0.72); opacity: 0; }
 .glasses-note.on { animation: glasses-hint 9s ease forwards; }
 @keyframes glasses-hint { 0%, 8% { opacity: 0; } 14%, 82% { opacity: 1; } 100% { opacity: 0; } }

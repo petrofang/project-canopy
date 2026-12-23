@@ -13,7 +13,7 @@ import { IRON_STRENGTH } from '../nature/Wayfinding';
 import { FaunaDirector } from './fauna/FaunaDirector';
 import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
-import { Binoculars, LENS_FOV } from './Binoculars';
+import { Binoculars, LENS_FOV, lensTurn } from './Binoculars';
 import { Compass } from './Compass';
 import { Flashlight } from './Flashlight';
 import { HeldTool } from './HeldTool';
@@ -30,6 +30,7 @@ import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH, dayOfSeason } from '../sim/Seasons';
 import { lingering, siteReport, type SiteConditions, type SiteReport } from '../nature/Campsite';
+import { SkyHold } from '../sky/SkyHold';
 import { MAGNIFICATION, STAR_GAIN } from '../nature/Optics';
 import { snowAt, snowLine, vernalFillAt } from '../nature/Land';
 import type { PlacedEvidence } from '../nature/EvidencePlan';
@@ -147,6 +148,7 @@ export class SceneManager {
   /** The sharpness that belongs to the view not in use: through the glasses, or without them. */
   private otherSharpness = 1;
   private readonly farView = { distance: 60 };
+  private readonly skyHold = new SkyHold();
   private readonly starGaze = { gain: STAR_GAIN, dir: new THREE.Vector3() };
   private readonly falls: THREE.Vector3;
   private readonly evidencePlan: readonly PlacedEvidence[];
@@ -216,8 +218,8 @@ export class SceneManager {
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
     this.compass = new Compass(this.camera);
-    this.sight = new Sight(this.terrain, this.landscape, this.trees);
-    this.binoculars = new Binoculars(this.camera, this.renderer, container, this.sight, BASE_FOV);
+    this.sight = new Sight(this.terrain, this.landscape, this.trees, this.understory);
+    this.binoculars = new Binoculars(this.camera, this.renderer, container, this.sight);
     this.binoculars.living = () => [...this.fauna.observables(), ...this.wildlife.observables()];
     this.binoculars.onSound = (kind, volume) => this.cues?.play(kind === 'up' ? 'glassesUp' : kind === 'down' ? 'glassesDown' : 'focusWheel', volume);
     this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
@@ -553,7 +555,7 @@ export class SceneManager {
     this.camera.fov = glass ? LENS_FOV : BASE_FOV;
     this.camera.aspect = glass ? 1 : this.container.clientWidth / this.container.clientHeight;
     this.camera.updateProjectionMatrix();
-    this.player.lookScale = glass ? 1 / MAGNIFICATION : 1;
+    this.player.lookScale = glass ? lensTurn(BASE_FOV) : 1;
     this.view.zoom = this.fauna.zoom = glass ? MAGNIFICATION : 1;
     if (!glass) this.view.glass = this.atmosphere.nightSky.glasses = null;
     // The round field is a third of the screen, so it can be drawn sharper than the whole; each keeps its own measure.
@@ -567,10 +569,12 @@ export class SceneManager {
     const { atmosphere: a, binoculars: b } = this;
     const light = Math.min(1, a.daylight + 0.3 * a.nightSky.ephemeris.moonlight);
     if (b.tick(dt, this.player, { light, haze: (this.scene.fog as THREE.FogExp2).color })) this.changeView();
-    if (!b.raised) return;
+    if (!b.raised) return this.skyHold.letGo();
     this.farView.distance = THREE.MathUtils.clamp(b.focusDistance, 25, 260);
     this.view.glass = this.farView;
     this.camera.getWorldDirection(this.starGaze.dir);
+    if (b.skyward) this.skyHold.follow(a.nightSky.ephemeris.rotation, this.starGaze.dir, this.player);
+    else this.skyHold.letGo();
     a.nightSky.glasses = this.starGaze;
   }
 
@@ -680,7 +684,7 @@ export class SceneManager {
     this.applyYear(dt);
     if (viewChanged) this.landscape.updateLod(this.view);
     this.understory.update(this.view, viewChanged, this.season, dayOfSeason(this.sim.day));
-    this.landscape.wild.update(this.camera.position, 7, this.view.glass ? this.view.centre : null);
+    this.landscape.wild.update(this.camera.position, 5, this.view.glass ? this.view.centre : null);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     const ahead = this.player.forward();
@@ -724,7 +728,8 @@ export class SceneManager {
     });
     this.updateVoices(dt, reach.dist, storm);
 
-    this.landscape.forest.detailScale = 1 - 0.3 * this.atmosphere.canopy;
+    // Eight times nearer would put every leaf on trees 400 m off; half that is as much as shows.
+    this.landscape.forest.detailScale = (1 - 0.3 * this.atmosphere.canopy) * (this.binoculars.raised ? 0.55 : 1);
     this.onFrame?.(dt);
     const shadow = this.atmosphere.sun.shadow;
     shadow.autoUpdate = false;

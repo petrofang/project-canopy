@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { FocusWheel, Hands, MAGNIFICATION, lightGain, sharpness, usefulPower, type Seeing } from '../nature/Optics';
 import { buildBinoculars, createBinocularUniforms } from './BinocularModel';
-import { LENS_FOV, LensView } from './LensView';
+import { LensView } from './LensView';
 import type { Sight } from './Sight';
 
 const RAD = Math.PI / 180;
@@ -70,6 +70,7 @@ export class Binoculars {
   private subject = 60;
   private aimTimer = 0;
   private settle = 0;
+  private dimmer = 0;
   private readonly eye = new THREE.Vector3();
   private readonly dir = new THREE.Vector3(0, 0, -1);
   private readonly lastDir = new THREE.Vector3(0, 0, -1);
@@ -77,13 +78,13 @@ export class Binoculars {
   private readonly turn = new THREE.Vector2();
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
 
-  constructor(camera: THREE.PerspectiveCamera, renderer: THREE.WebGPURenderer, container: HTMLElement, sight: Sight, nakedFov: number) {
+  constructor(camera: THREE.PerspectiveCamera, renderer: THREE.WebGPURenderer, container: HTMLElement, sight: Sight) {
     this.camera = camera;
     this.sight = sight;
     this.root = buildBinoculars(this.uniforms);
     this.root.visible = false;
     camera.add(this.root);
-    this.lens = new LensView(renderer, nakedFov);
+    this.lens = new LensView(renderer);
     this.cover = document.createElement('div');
     this.cover.className = 'glasses-cover';
     Object.assign(this.cover.style, { position: 'absolute', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none' });
@@ -113,6 +114,11 @@ export class Binoculars {
   /** 0 (hanging at the chest) – 1 (at the eyes), for whatever else the hands hold. */
   get busy(): number {
     return smooth(0, 0.3, this.raise);
+  }
+
+  /** Whether they are pointed at open sky. */
+  get skyward(): boolean {
+    return this.raised && this.subject > 3000;
   }
 
   /** How sharp something at this distance (m) looks now, 0 – 1. */
@@ -214,7 +220,9 @@ export class Binoculars {
     const u = this.lens;
     u.focus.value = 1 / this.focus.distance;
     u.open.value = smooth(AT_EYE, 1, this.raise);
-    u.gain.value = lightGain(this.light);
+    // The sky behind the stars gains nothing: magnified, it is spread as thin as it is gathered.
+    this.dimmer += ((this.skyward && this.light < 0.4 ? 1 : 0) - this.dimmer) * (1 - Math.exp(-dt * 4));
+    u.gain.value = THREE.MathUtils.lerp(lightGain(this.light), 1.05, this.dimmer);
     u.pupil.value = THREE.MathUtils.lerp(0.0052, 0.0027, this.light);
     u.eye.value.copy(this.swim);
   }
@@ -233,4 +241,4 @@ export class Binoculars {
   }
 }
 
-export { LENS_FOV };
+export { LENS_FOV, lensTurn } from './LensView';
