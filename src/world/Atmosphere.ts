@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { cameraPosition, densityFogFactor, fog, max, positionWorld, uniform } from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { Fn, abs, cameraPosition, clamp, exp, float, fog, max, mix, positionWorld, sin, uniform, vec2 } from 'three/tsl';
 import { DAWN_PHASE, momentOf, sunTimes, type SunTimes } from '../sky/Astronomy';
 import { NightSky, type NightConditions } from '../sky/NightSky';
 import { SkyDome, type SkyConditions } from '../sky/SkyDome';
-import { cloudCover } from '../sky/SkyWeather';
-import { fbm } from './TerrainMesh';
+import { CloudTowers } from '../sky/CloudTowers';
+import { plainSky, type SkyLook } from '../sky/SkyWeather';
 
 const smooth = (e0: number, e1: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)));
@@ -13,10 +14,15 @@ const smooth = (e0: number, e1: number, v: number) => {
 
 const SKY_SCALE = 1500;
 const SHAFTS = 10;
-const MIST_PUFFS = 70;
 const ENV_REFRESH_PHASE = 0.012;
-const RAIN_DROPS = 2200;
-const RAIN_RADIUS = 22;
+/** Fog thins away through this much height (m) at its top, and hill cloud through this much at its foot. */
+const FOG_EDGE = 13;
+const CLOUD_EDGE = 26;
+/** Light lost per metre in the thickest valley fog and in cloud on a hill. */
+const FOG_THICK = 0.034;
+const CLOUD_THICK = 0.03;
+/** Shares of change in the weather that call for the land's skylight to be worked out again. */
+const RELIGHT = 0.07;
 
 export type TimePreset = 'cycle' | 'dawn' | 'noon' | 'dusk' | 'night';
 /** Moments that move with the seasons: just after sunrise, just before sunset, last light, full dark, and getting up. */
@@ -29,6 +35,8 @@ const C = {
   moon: new THREE.Color(0x8ea4cf),
   hemiSkyNight: new THREE.Color(0x4a6094),
   hemiSkyDay: new THREE.Color(0xc3ccc4),
+  /** Light of a cloudy day, which has no colour to speak of. */
+  cloudLight: new THREE.Color(0xc6cad2),
   /** Light filtered through leaves: what fills the shade inside a forest. */
   canopy: new THREE.Color(0xb9c48a),
   hemiGround: new THREE.Color(0x5c4c34),
@@ -58,32 +66,9 @@ function shaftTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function mistTexture(): THREE.CanvasTexture {
-  const size = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d')!;
-  const img = g.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = (x / size) * 2 - 1;
-      const v = (y / size) * 2 - 1;
-      const r = Math.sqrt(u * u + v * v);
-      const n = fbm(x * 0.06, y * 0.06);
-      const a = Math.max(0, 1 - r) ** 1.6 * (0.5 + n * 0.8);
-      const i = (y * size + x) * 4;
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
-      img.data[i + 3] = Math.min(255, a * 255);
-    }
-  }
-  g.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 /**
- * Sky, sun/moon, fog, image-based lighting, light shafts and valley mist on a day/night cycle.
+ * Sky, sun/moon, fog, image-based lighting and light shafts on a day/night cycle. The weather
+ * comes in as `look`; rain, snow and mist themselves are drawn by world/weather.
  * `phase` is local solar time: 0 = midnight, 0.5 = noon. Sunrise and sunset move with the season.
  */
 export class Atmosphere {
@@ -105,20 +90,38 @@ export class Atmosphere {
   private readonly renderer: THREE.WebGPURenderer;
   /** Stars, moon and planets; ask it what the player is looking at. */
   readonly nightSky: NightSky;
-  /** Cloud cover, 0 – 1; null lets the date decide. */
+  /** Set to replace the weather's clouds with plain fair-weather ones covering this much of the sky (0 – 1), for looking at stars. */
   clouds: number | null = null;
+  /** The weather to show. Whoever decides the weather writes into this. */
+  look: SkyLook = plainSky(0.2);
+  readonly towers: CloudTowers;
+  /** Unit bearing (x, z) of the lightning now flashing. */
+  readonly flashFrom = new THREE.Vector2(1, 0);
+  /** Share of direct sun or moonlight reaching the ground here, eased as clouds go over. */
+  sunThrough = 1;
+  /** Snow on the ground here, 0 – 1: it throws the light of the sky back up. */
+  snowLight = 0;
+  /** Set when time has leapt, so that light does not ease in from another day. */
+  leapt = true;
   private readonly dome: SkyDome;
   private readonly envScene = new THREE.Scene();
   private readonly pmrem: THREE.PMREMGenerator;
   private envTarget: THREE.CubeRenderTarget | null = null;
   private lastEnvPhase = -1;
-  private lastEnvStorm = 0;
+  private lastEnvLook = 0;
   private readonly hemi: THREE.HemisphereLight;
   private readonly fog: THREE.FogExp2;
   private readonly fogDensity = uniform(0.0011);
+  /** Valley fog: light lost per metre, and height of its top. */
+  private readonly valleyFog = uniform(0);
+  private readonly fogTop = uniform(12);
+  /** Cloud on the hills: light lost per metre, height of its foot, and its thickness below the eye. */
+  private readonly hillCloud = uniform(0);
+  private readonly cloudFoot = uniform(260);
+  private readonly cloudAtEye = uniform(0);
+  private readonly plain = plainSky();
   private readonly shafts: THREE.Mesh[] = [];
   private readonly shaftAnchors: THREE.Vector3[] = [];
-  private readonly mist: THREE.Sprite[] = [];
   private readonly sunDir = new THREE.Vector3();
   private readonly moonDir = new THREE.Vector3();
   private day = 0;
@@ -127,23 +130,21 @@ export class Atmosphere {
   private timesDay = NaN;
   private timesCache: SunTimes | null = null;
   private readonly sunColor = new THREE.Color();
-  private storm = 0;
   private time = 0;
-  private readonly rain: THREE.InstancedMesh;
-  private readonly rainDrops: Float32Array;
   /** 0 (open sky) – 1 (closed canopy) above the viewer. */
   canopy = 0;
   /** 0–1 lightning flash level, decays quickly. */
   flash = 0;
 
-  constructor(scene: THREE.Scene, renderer: THREE.WebGPURenderer, mistAnchors: THREE.Vector3[]) {
+  constructor(scene: THREE.Scene, renderer: THREE.WebGPURenderer) {
     this.scene = scene;
     this.renderer = renderer;
 
     this.dome = new SkyDome(SKY_SCALE);
     this.nightSky = new NightSky(this.dome.state);
-    this.conditions = { sky: this.nightSky.ephemeris, yearDay: 0, phase: 0, cameraPos: new THREE.Vector3(), twilight: 0, cloud: 0, cover: 0, storm: 0, time: 0 };
-    scene.add(this.dome.mesh, this.nightSky.group);
+    this.conditions = { sky: this.nightSky.ephemeris, yearDay: 0, phase: 0, cameraPos: new THREE.Vector3(), twilight: 0, cloud: 0, storm: 0, look: this.look, dt: 0, fogAbove: 0, flash: 0, flashX: 1, flashZ: 0 };
+    this.towers = new CloudTowers(this.dome.state);
+    scene.add(this.dome.mesh, this.nightSky.group, this.towers.mesh);
     this.envScene.add(this.dome.envMesh);
     this.pmrem = new THREE.PMREMGenerator(renderer);
 
@@ -166,8 +167,7 @@ export class Atmosphere {
     scene.add(this.hemi);
     this.fog = new THREE.FogExp2(0xc9a681, 0.009);
     scene.fog = this.fog;
-    const away = positionWorld.sub(cameraPosition).xz;
-    scene.fogNode = fog(this.dome.state.fogColor(away.div(max(away.length(), 1e-4))), densityFogFactor(this.fogDensity));
+    scene.fogNode = this.fogNode();
     scene.background = new THREE.Color(0x000000);
 
     const shaftMat = new THREE.MeshBasicMaterial({
@@ -188,40 +188,6 @@ export class Atmosphere {
       scene.add(m);
     }
 
-    const mistTex = mistTexture();
-    for (let i = 0; i < MIST_PUFFS; i++) {
-      const anchor = mistAnchors[Math.floor((i / MIST_PUFFS) * mistAnchors.length)] ?? new THREE.Vector3();
-      const mat = new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0, color: 0xffffff });
-      const s = new THREE.Sprite(mat);
-      const size = 14 + Math.random() * 18;
-      s.scale.set(size * 1.8, size * 0.35, 1);
-      s.position.copy(anchor).add(new THREE.Vector3((Math.random() - 0.5) * 10, 0.6 + Math.random() * 1.5, (Math.random() - 0.5) * 10));
-      s.userData.base = s.position.clone();
-      s.userData.drift = Math.random() * Math.PI * 2;
-      s.renderOrder = 15;
-      this.mist.push(s);
-      scene.add(s);
-    }
-
-    const drop = new THREE.PlaneGeometry(0.012, 0.6);
-    const crossed = drop.clone().rotateY(Math.PI / 2);
-    const dropGeo = new THREE.BufferGeometry();
-    dropGeo.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute([...drop.toNonIndexed().attributes.position.array, ...crossed.toNonIndexed().attributes.position.array], 3),
-    );
-    this.rain = new THREE.InstancedMesh(
-      dropGeo,
-      new THREE.MeshBasicMaterial({ color: 0xa8b4bf, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }),
-      RAIN_DROPS,
-    );
-    this.rain.frustumCulled = false;
-    this.rain.count = 0;
-    this.rainDrops = new Float32Array(RAIN_DROPS * 3);
-    for (let i = 0; i < RAIN_DROPS; i++) {
-      this.rainDrops.set([(Math.random() - 0.5) * 2 * RAIN_RADIUS, Math.random() * 18, (Math.random() - 0.5) * 2 * RAIN_RADIUS], i * 3);
-    }
-    scene.add(this.rain);
     this.update(0, new THREE.Vector3(30, 20, 30));
   }
 
@@ -259,14 +225,56 @@ export class Atmosphere {
     return 0.97;
   }
 
+  /** Mean colour of the haze round the horizon, and of fog one stands in. */
+  get haze(): THREE.Color {
+    return this.dome.haze;
+  }
+
+  get fogWhite(): THREE.Color {
+    return this.dome.state.fogWhite.value;
+  }
+
   setPreset(preset: TimePreset): void {
     this.preset = preset;
     if (preset !== 'cycle') this.phase = this.phaseAt(preset);
   }
 
-  /** 0–1 storm darkness (thunderstorms in the simulation). */
-  setStorm(amount: number): void {
-    this.storm = amount;
+  /**
+   * Air between the eye and everything else: haze everywhere, fog lying level in the valley with an open sky over it,
+   * and cloud down on the hills. Each layer is thinned at its edge, and how much of it a line of sight passes through
+   * is worked out exactly, so one can walk up out of the fog and look down on it.
+   */
+  private fogNode() {
+    // x: how much of what is seen is air; y: how much of that air is fog rather than haze.
+    const air = Fn(() => {
+      const ray = positionWorld.sub(cameraPosition).toVar();
+      const far = ray.length().toVar();
+      const y = positionWorld.y;
+      // Slow swells keep the top of the fog from looking like a sheet of glass.
+      const top = this.fogTop.add(sin(positionWorld.x.mul(0.021)).add(sin(positionWorld.z.mul(0.017).add(1))).mul(1.6));
+      // Fog above a height: the thinning edge, then the full layer below it. Likewise cloud below a height.
+      const fogOver = (at: Node<'float'>) => {
+        const under = top.sub(at);
+        const u = clamp(under.div(FOG_EDGE), 0, 1).toVar();
+        return { u, over: u.mul(u).mul(FOG_EDGE / 2).add(max(under.sub(FOG_EDGE), 0)) };
+      };
+      const there = fogOver(y);
+      const eye = fogOver(cameraPosition.y);
+      const over = y.sub(this.cloudFoot);
+      const w = clamp(over.div(CLOUD_EDGE), 0, 1);
+      const cloudUnder = w.mul(w).mul(CLOUD_EDGE / 2).add(max(over.sub(CLOUD_EDGE), 0));
+      const rise = abs(ray.y).max(0.25);
+      const slant = far.div(rise);
+      const thick = abs(there.over.sub(eye.over)).mul(this.valleyFog).add(abs(cloudUnder.sub(this.cloudAtEye)).mul(this.hillCloud)).mul(slant);
+      // Level lines of sight pass through whatever is at the eye's own height.
+      const level = far.mul(there.u.mul(this.valleyFog).add(w.mul(this.hillCloud)));
+      const layer = mix(level, thick, clamp(abs(ray.y).sub(0.25).mul(2), 0, 1)).toVar();
+      const haze = far.mul(this.fogDensity).toVar();
+      const depth = haze.mul(haze).add(layer).toVar();
+      return vec2(float(1).sub(exp(depth.negate())), layer.div(layer.add(haze.mul(haze).mul(0.4)).add(1e-4)));
+    })().toVar();
+    const away = positionWorld.sub(cameraPosition).xz;
+    return fog(mix(this.dome.state.fogColor(away.div(max(away.length(), 1e-4))), this.dome.state.fogWhite as never, air.y), air.x);
   }
 
   /** 0 (day) – 1 (deep night) for nocturnal effects. */
@@ -274,7 +282,8 @@ export class Atmosphere {
     return 1 - smooth(-0.12, 0.05, this.sunDir.y);
   }
 
-  update(dt: number, cameraPos: THREE.Vector3): void {
+  /** @param shaded middle of the area where shadows are drawn */
+  update(dt: number, cameraPos: THREE.Vector3, shaded = cameraPos): void {
     this.time += dt;
     if (this.preset === 'cycle') {
       const before = this.phase;
@@ -286,14 +295,26 @@ export class Atmosphere {
     ephemeris.update(this.day, this.phase);
     this.sunDir.copy(ephemeris.sun.dir);
     this.moonDir.copy(ephemeris.moon.dir);
-    const cover = Math.max(this.clouds ?? cloudCover(ephemeris.moment), this.storm * 0.9);
+    let look = this.look;
+    if (this.clouds !== null) {
+      look = this.plain;
+      look.clouds.cumulus = this.clouds;
+    }
+    const { clouds, gloom } = look;
+    const closed = 1 - (1 - clouds.nimbus) * (1 - 0.88 * clouds.alto);
+    const fogAbove = this.setFog(look, cameraPos.y);
     const now = this.conditions;
     now.yearDay = this.day;
     now.phase = this.phase;
     now.cameraPos = cameraPos;
-    now.cover = now.cloud = cover;
-    now.storm = this.storm;
-    now.time = this.time;
+    now.look = look;
+    now.cloud = Math.max(closed, clouds.cumulus);
+    now.storm = Math.max(closed, 1 - Math.exp(-fogAbove * 1.5));
+    now.dt = dt;
+    now.fogAbove = fogAbove;
+    now.flash = this.flash;
+    now.flashX = this.flashFrom.x;
+    now.flashZ = this.flashFrom.y;
     this.dome.update(now);
     now.twilight = this.dome.state.dark.value;
     night.update(now);
@@ -302,52 +323,61 @@ export class Atmosphere {
     this.daylight = smooth(-0.1, 0.22, e);
     this.golden = smooth(-0.05, 0.05, e) * (1 - smooth(0.17, 0.4, e));
 
+    // The sun goes in and out as heaps of cloud cross it.
+    const lamp = e > -0.04 ? ephemeris.sun.dir : ephemeris.moon.dir;
+    const through = (1 - this.dome.state.cloudAt(lamp)) ** 1.15;
+    this.sunThrough += (through - this.sunThrough) * (dt > 0 && !this.leapt ? 1 - Math.exp(-dt * 1.3) : 1);
+    this.leapt = false;
     // Moonlight goes with the square root of its strength, as the eye judges it.
     const moonlight = Math.sqrt(ephemeris.moonlight) * smooth(-0.04, -0.17, e);
     if (e > -0.04) {
       this.lightDir.copy(this.sunDir);
       if (e < 0.12) this.sunColor.copy(C.sunLow).lerp(C.sunGolden, smooth(-0.04, 0.12, e));
       else this.sunColor.copy(C.sunGolden).lerp(C.sunHigh, smooth(0.12, 0.6, e));
-      this.sun.intensity = smooth(-0.04, 0.08, e) * (2.4 + 0.9 * Math.min(1, e)) * (1 - this.storm * 0.65) * (1 - cover * 0.25);
+      this.sun.intensity = smooth(-0.04, 0.08, e) * (2.4 + 0.9 * Math.min(1, e)) * (0.02 + 0.98 * this.sunThrough);
     } else {
       // With no moon up there is no light to cast a shadow; leave the lamp overhead, unlit.
       if (moonlight > 0.001) this.lightDir.copy(this.moonDir);
       else this.lightDir.set(0.25, 0.94, 0.23).normalize();
       this.sunColor.copy(C.moon);
-      this.sun.intensity = 1.7 * moonlight * (1 - this.storm * 0.8) * (1 - cover * 0.6);
+      this.sun.intensity = 1.7 * moonlight * this.sunThrough;
     }
     this.sun.color.copy(this.sunColor);
-    this.sun.target.position.copy(cameraPos).setY(cameraPos.y - 2);
+    this.sun.target.position.copy(shaded).setY(shaded.y - 2);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.lightDir, 120);
 
     // The sky goes on lighting the land well after sunset; by full dark the eye has opened to what is left.
     const skylight = smooth(-0.29, 0.05, e) * (1 - this.daylight);
     this.hemi.color.copy(C.hemiSkyNight).lerp(C.hemiSkyDay, Math.max(this.daylight, 0.4 * skylight));
     this.hemi.groundColor.copy(C.hemiGround).multiplyScalar(0.45 + 0.55 * this.daylight);
+    this.hemi.color.lerp(C.cloudLight, closed * 0.8 * this.daylight);
     this.hemi.color.lerp(C.canopy, this.canopy * 0.7 * this.daylight);
-    this.hemi.intensity = (0.78 + 0.25 * moonlight + 1.1 * skylight + (0.16 + 0.75 * this.canopy) * this.daylight) * (1 - this.storm * 0.3);
+    this.hemi.intensity = (0.78 + 0.25 * moonlight + 1.1 * skylight + (0.16 + 0.75 * this.canopy) * this.daylight) * (1 + closed * Math.max(-0.05, 0.85 - 1.05 * gloom) * this.daylight) * (1 + 0.55 * this.snowLight * closed) * (1 + 0.45 * (1 - this.sunThrough) * (1 - closed) * this.daylight);
 
     this.fog.color.copy(this.dome.haze);
-    this.fog.density = this.fogDensity.value = 0.0011 + 0.0006 * (1 - this.daylight) + 0.0009 * this.golden + 0.008 * this.storm;
+    this.fog.density = this.fogDensity.value = 0.0006 + 0.0016 * look.haze + 0.0005 * (1 - this.daylight) + 0.0007 * this.golden * (1 - closed) + 0.0042 * look.rain ** 1.3 + 0.0125 * look.snowfall ** 1.2;
+    this.placeTowers(look, dt);
     this.dome.mesh.position.copy(cameraPos);
     night.group.position.copy(cameraPos);
 
     this.updateShafts(cameraPos);
-    this.updateMist(dt);
-    this.updateRain(dt, cameraPos);
     if (this.flash > 0) {
       this.flash = Math.max(0, this.flash - dt * 3.5);
-      this.hemi.intensity += this.flash * 3;
+      this.hemi.intensity += this.flash * 2.4 * (1 - 0.6 * this.daylight);
     }
 
     // Midday sun is HDR-bright; pull exposure down so the valley doesn't wash out.
     const high = smooth(0.25, 0.8, e);
     // Under trees the eye opens up, and leaves hide the blue sky that would otherwise tint the shade.
-    this.renderer.toneMappingExposure = (0.62 - 0.2 * high + 0.3 * (1 - this.daylight)) * (1 + 0.55 * this.canopy * this.daylight);
-    this.scene.environmentIntensity = (0.1 + 0.18 * this.daylight + 0.3 * skylight - 0.06 * high) * (1 - 0.65 * this.canopy);
+    this.renderer.toneMappingExposure = (0.62 - 0.2 * high + 0.3 * (1 - this.daylight)) * (1 + 0.55 * this.canopy * this.daylight) * (1 + 0.32 * closed * this.daylight);
+    this.scene.environmentIntensity = (0.1 + 0.18 * this.daylight + 0.3 * skylight - 0.06 * high) * (1 - 0.65 * this.canopy) * (1 + 1.9 * closed * this.daylight);
     (this.scene.background as THREE.Color).copy(this.fog.color);
     const step = Math.abs(e) < 0.2 ? ENV_REFRESH_PHASE / 2 : ENV_REFRESH_PHASE;
-    if (this.ready && (Math.abs(this.phase - this.lastEnvPhase) > step || this.storm !== this.lastEnvStorm || this.lastEnvPhase < 0)) this.refreshEnvironment();
+    const signature = closed + 0.6 * gloom + 0.4 * clouds.cumulus + Math.min(1, fogAbove) * 0.5;
+    if (this.ready && (Math.abs(this.phase - this.lastEnvPhase) > step || Math.abs(signature - this.lastEnvLook) > RELIGHT || this.lastEnvPhase < 0)) {
+      this.lastEnvLook = signature;
+      this.refreshEnvironment();
+    }
   }
 
   private refreshEnvironment(): void {
@@ -358,11 +388,10 @@ export class Atmosphere {
       console.warn('Environment map unavailable', err);
     }
     this.lastEnvPhase = this.phase;
-    this.lastEnvStorm = this.storm;
   }
 
   private updateShafts(cameraPos: THREE.Vector3): void {
-    const strength = this.golden * smooth(-0.02, 0.05, this.sunDir.y) * (1 - this.storm);
+    const strength = this.golden * smooth(-0.02, 0.05, this.sunDir.y) * this.sunThrough;
     const mat = this.shafts[0].material as THREE.MeshBasicMaterial;
     mat.opacity = strength * 0.055;
     mat.color.copy(this.sunColor);
@@ -388,36 +417,37 @@ export class Atmosphere {
     });
   }
 
-  private updateRain(dt: number, cameraPos: THREE.Vector3): void {
-    if (this.storm <= 0) {
-      this.rain.count = 0;
-      return;
-    }
-    const m = new THREE.Matrix4();
-    const d = this.rainDrops;
-    for (let i = 0; i < RAIN_DROPS; i++) {
-      d[i * 3 + 1] -= dt * 14;
-      if (d[i * 3 + 1] < -2) d[i * 3 + 1] += 20;
-      // Wrap drops in a box around the viewer so rain always surrounds you.
-      const x = ((((d[i * 3] - cameraPos.x) % (RAIN_RADIUS * 2)) + RAIN_RADIUS * 3) % (RAIN_RADIUS * 2)) - RAIN_RADIUS + cameraPos.x;
-      const z = ((((d[i * 3 + 2] - cameraPos.z) % (RAIN_RADIUS * 2)) + RAIN_RADIUS * 3) % (RAIN_RADIUS * 2)) - RAIN_RADIUS + cameraPos.z;
-      m.makeTranslation(x + d[i * 3 + 1] * 0.06, cameraPos.y - 3 + d[i * 3 + 1], z);
-      this.rain.setMatrixAt(i, m);
-    }
-    this.rain.count = Math.floor(RAIN_DROPS * this.storm);
-    this.rain.instanceMatrix.needsUpdate = true;
+  /** Sets the layers of fog and hill cloud; returns how thick the fog is straight up from the eye. */
+  private setFog(look: SkyLook, y: number): number {
+    const fogLoss = FOG_THICK * look.fog ** 1.4;
+    const cloudLoss = CLOUD_THICK * look.deck;
+    this.valleyFog.value = fogLoss;
+    this.fogTop.value = look.fogTop;
+    this.hillCloud.value = cloudLoss;
+    this.cloudFoot.value = look.cloudBase;
+    const under = look.fogTop - y;
+    const u = Math.min(1, Math.max(0, under / FOG_EDGE));
+    const over = y - look.cloudBase;
+    const w = Math.min(1, Math.max(0, over / CLOUD_EDGE));
+    this.cloudAtEye.value = (w * w * CLOUD_EDGE) / 2 + Math.max(0, over - CLOUD_EDGE);
+    return ((u * u * FOG_EDGE) / 2 + Math.max(0, under - FOG_EDGE)) * fogLoss + cloudLoss * w * 110;
   }
 
-  private updateMist(dt: number): void {
-    const amount = (0.25 + 0.75 * Math.max(this.golden, 1 - this.daylight)) * (1 - this.daylight * 0.55) + this.storm * 0.3;
-    const tint = this.fog.color.clone().lerp(new THREE.Color(0xffffff), 0.25 * this.daylight);
-    for (const s of this.mist) {
-      const mat = s.material as THREE.SpriteMaterial;
-      mat.opacity = Math.min(0.32, amount * 0.22);
-      mat.color.copy(tint);
-      s.userData.drift += dt * 0.05;
-      const base = s.userData.base as THREE.Vector3;
-      s.position.set(base.x + Math.sin(s.userData.drift) * 4, base.y + Math.sin(s.userData.drift * 1.7) * 0.3, base.z + Math.cos(s.userData.drift * 0.8) * 4);
-    }
+  private placeTowers(look: SkyLook, dt: number): void {
+    const { clouds, stormKm, stormFrom } = look;
+    const t = this.towers;
+    // Some heaps always ride higher than others; a closed sky hides them all.
+    const open = (1 - clouds.nimbus) * (1 - clouds.alto);
+    t.amount.value = open * smooth(0.06, 0.6, clouds.cumulus) * (0.55 + 0.45 * clouds.tower);
+    t.growth.value = clouds.tower;
+    const pace = ((look.windMs + 4) / 1000) * 14 * dt;
+    t.travel.value.x = (t.travel.value.x + look.windX * pace) % 1000;
+    t.travel.value.y = (t.travel.value.y + look.windZ * pace) % 1000;
+    const bearing = (stormFrom * Math.PI) / 180;
+    const km = Math.min(60, Math.max(14, stormKm * 1.7));
+    t.head.value.set(Math.sin(bearing) * km, -Math.cos(bearing) * km);
+    t.headPower.value = Number.isFinite(stormKm) ? smooth(32, 20, stormKm) * smooth(4, 9, stormKm) * smooth(0.25, 0.7, clouds.tower) * open : 0;
+    t.lensPower.value = clouds.lenticular * open;
+    t.settle();
   }
 }

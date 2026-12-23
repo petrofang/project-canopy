@@ -84,10 +84,31 @@ async function main() {
   await cdp.screenshot('fp-journal-map');
   await cdp.eval(`canopy.hud.closeJournal(); canopy.hud.hidePause()`);
 
+  const before = errors.length;
+  await cdp.press('KeyM');
+  await waitFor(() => cdp.eval(`canopy.hud.mapDesk.isOpen && canopy.hud.mapDesk.map.sharp !== null`), 60000, 'paper map');
+  await cdp.screenshot('fp-paper-map');
+  const mapDrawn = await cdp.eval(`(() => { const c = document.querySelector('.paper-map > canvas'); return c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`);
+  await cdp.press('KeyM');
+  await sleep(300);
+  check('M unfolds the paper map and folds it away', mapDrawn && !(await cdp.eval(`canopy.hud.mapDesk.isOpen`)) && errors.length === before);
+  await cdp.eval(`canopy.hud.hidePause()`);
+
   await cdp.press('KeyO');
   await sleep(300);
   check('O toggles the survey lens overlay', await cdp.eval(`canopy.scene.scene.getObjectByName('analysis-overlay').visible`));
   for (let i = 0; i < 5; i++) await cdp.press('KeyO');
+
+  // Aimed five metres along the line of sight; the beam follows the view a frame later.
+  const beam = `(() => { const { camera, flashlight } = canopy.scene; const p = camera.getWorldDirection(camera.position.clone()).multiplyScalar(5).add(camera.position); return flashlight.beamHits(p.x, p.y, p.z); })()`;
+  const torch = [];
+  for (const mode of ['white', 'red', 'off']) {
+    await cdp.press('KeyL');
+    const shown = await cdp.eval(`document.querySelector('.torch').dataset.mode`);
+    const lit = await waitFor(() => cdp.eval(mode === 'off' ? `${beam} === 0` : `${beam} > 0.5`), 15000, `the beam (${mode})`).catch(() => false);
+    torch.push(shown === mode && lit);
+  }
+  check('L cycles the flashlight: white, red, off', torch.every(Boolean) && errors.length === 0, torch.join(', '));
 
   const day = await cdp.eval(`canopy.sim.day`);
   await cdp.eval(`(() => { const c = canopy.scene.landscape.camp; canopy.scene.player.teleport(c.x + 1.5, c.z + 2.5); })()`);
@@ -158,6 +179,8 @@ async function main() {
   const wildlife = await cdp.eval(`canopy.scene.wildlife.activeCount`);
   check('restored reach spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
   const fps = await waitFor(() => cdp.eval(`canopy.scene.fps`), 5000, 'frame counter');
+  const inTheWay = await cdp.eval(`canopy.scene.trails.network.trails.reduce((n, t) => n + t.points.filter((p) => canopy.scene.landscape.trees.near(p.x, p.z, 1).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.34 * q.scale)).length, 0)`);
+  check('no tree stands in a footpath', inTheWay === 0, `${inTheWay} blocked points`);
   check('render loop is running', fps > 0, `${fps} fps`);
   // Solve the first mystery the way a player would: walk up, look closely, open the book, make the case.
   await cdp.eval(`canopy.scene.setTimeOfDay('noon'); canopy.hud.hidePause()`);
@@ -207,6 +230,47 @@ async function main() {
   await cdp.keyUp('KeyV');
   check('a constellation can be studied into the logbook', !!learned);
   await cdp.eval(`canopy.scene.setTimeOfDay('noon')`);
+
+  // Watch a deer from right across the reach, with the glasses and without.
+  await cdp.eval(`(() => { const s = canopy.scene, p = s.terrain.land.place('reach'); s.fauna.brain.animals.length = 0;
+    for (let i = 0; i < 900; i++) { const a = i * 2.39996, r = Math.sqrt(i) * 2.2, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r, b = i * 1.7, px = x + Math.sin(b) * 130, pz = z - Math.cos(b) * 130;
+      const eye = { x: px, y: s.terrain.heightAt(px, pz) + 1.65, z: pz }, body = { x, y: s.terrain.heightAt(x, z) + 0.8, z, radius: 0.8 };
+      if (s.terrain.waterSurfaceAt(px, pz) !== null || s.sight.blocked(eye, body) || !s.fauna.force('white_tailed_deer', x, z)) continue;
+      s.player.teleport(px, pz); return; } })()`);
+  const watch = () => cdp.eval(`(() => { const o = canopy.scene.fauna.observables().find((o) => o.id === 'white_tailed_deer'); if (o) canopy.scene.player.lookAt(o.x, o.y, o.z); return !!canopy.hud.expedition.sightings.get('white_tailed_deer') && !!document.querySelector('.idn-choices button'); })()`);
+  await cdp.keyDown('KeyV');
+  for (let i = 0; i < 12; i++) await watch().then(() => sleep(200));
+  check('a deer 130 m off cannot be named by eye', !(await watch()));
+  await cdp.keyUp('KeyV');
+  await cdp.press('KeyG');
+  await waitFor(() => cdp.eval(`canopy.scene.binoculars.raised`), 20000, 'the glasses').catch(() => undefined);
+  await cdp.keyDown('KeyV');
+  const named = await waitFor(watch, 60000, 'the deer to be noted').catch(() => false);
+  const note = await cdp.eval(`(() => { const o = canopy.hud.expedition.sightings.get('white_tailed_deer')?.seen[0]; return o && { means: o.means, distanceM: o.distanceM }; })()`);
+  await cdp.screenshot('story-glasses');
+  check('G raises the glasses, and through them it can', !!named && note?.means === 'glasses' && note.distanceM > 100, JSON.stringify(note));
+  await cdp.eval(`[...document.querySelectorAll('.idn-choices button')].find((b) => /Deer/.test(b.textContent))?.click()`);
+  await cdp.keyUp('KeyV');
+  check('naming it from its field marks puts it in the logbook', await cdp.eval(`canopy.hud.expedition.logbook.isFound('white_tailed_deer')`));
+  await cdp.press('KeyG');
+  await waitFor(() => cdp.eval(`!canopy.scene.binoculars.raised && canopy.scene.camera.fov > 60`), 20000, 'the glasses to come down').catch(() => undefined);
+  await cdp.keyDown('KeyG');
+  await waitFor(() => cdp.eval(`canopy.scene.binoculars.raised`), 20000, 'a quick look').catch(() => undefined);
+  await sleep(500);
+  await cdp.keyUp('KeyG');
+  check('a tap toggles them; held, they come down on release', await waitFor(() => cdp.eval(`!canopy.scene.binoculars.raised`), 20000, 'release').catch(() => false));
+
+  // Weather passes over without a new shader, and the almanac keeps account of it.
+  await cdp.eval(`canopy.scene.setTimeOfDay('noon'); canopy.scene.weather.force('noreaster')`);
+  await waitFor(() => cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6`), 60000, 'the snow').catch(() => undefined);
+  await sleep(1500);
+  await cdp.screenshot('story-snow');
+  check('a snowstorm falls when the weather calls for one', await cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6 && canopy.scene.weather.words.includes('snow')`), await cdp.eval('canopy.scene.weather.words'));
+  await cdp.eval(`canopy.scene.weather.force(null); canopy.hud.journal('almanac')`);
+  await sleep(500);
+  check('the almanac page opens', await cdp.eval(`/Reading the weather/.test(document.querySelector('.journal .page, .page').textContent)`));
+  await cdp.screenshot('story-almanac');
+  await cdp.press('Escape');
 
   // Core a real tree in the sugarbush and mark the year the loggers came through.
   await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);

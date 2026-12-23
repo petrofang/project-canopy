@@ -32,10 +32,10 @@ const FIXED = 0;
 const SHED = 1;
 const HINGED = 2;
 
-type V2 = [number, number];
-type V3 = [number, number, number];
+export type V2 = [number, number];
+export type V3 = [number, number, number];
 
-interface Look {
+export interface Look {
   color: number;
   roughness: number;
   metalness?: number;
@@ -64,7 +64,7 @@ const plateUv = (x: number, y: number): V2 => [(x + PLATE.half) / (PLATE.half * 
 const FACE = '"Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", Arial, sans-serif';
 
 /** Cuts a mark into the surface: a dark lip toward the light and a pale one away from it, then the paint. */
-function engrave(g: CanvasRenderingContext2D, lip: number, paint: string, draw: () => void): void {
+export function engrave(g: CanvasRenderingContext2D, lip: number, paint: string, draw: () => void): void {
   g.save();
   g.translate(-lip, -lip);
   g.fillStyle = g.strokeStyle = 'rgba(0,0,0,0.75)';
@@ -78,7 +78,7 @@ function engrave(g: CanvasRenderingContext2D, lip: number, paint: string, draw: 
   g.restore();
 }
 
-function grain(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, amount: number, seed: number): void {
+export function grain(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, amount: number, seed: number): void {
   for (let i = 0; i < (w * h) / 26; i++) {
     const light = rnd(i * 1.7 + seed) > 0.5;
     g.fillStyle = `rgba(${light ? '255,255,250' : '0,0,0'},${amount * rnd(i * 3.1 + seed)})`;
@@ -179,7 +179,7 @@ function drawDial(g: CanvasRenderingContext2D): void {
 }
 
 /** Old deerskin: pebbled grain, soft creases across the joints, darkened where it is handled, and a stitched seam. */
-function drawHide(g: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number): void {
+export function drawHide(g: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number): void {
   g.save();
   g.beginPath();
   g.rect(x0, y0, w, h);
@@ -342,7 +342,7 @@ function plateTexture(): THREE.CanvasTexture {
 /* --------------------------------------------------------------- geometry */
 
 /** Collects triangles with everything the shaders need at each corner. */
-class Mould {
+export class Mould {
   private readonly position: number[] = [];
   private readonly normal: number[] = [];
   private readonly uvs: number[] = [];

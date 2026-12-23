@@ -33,7 +33,7 @@ describe('expedition', () => {
       play(e, next.id);
     }
     expect(e.solvedCount).toBe(e.cases.cases.length);
-    expect(e.tools.size).toBe(4);
+    expect(e.tools.size).toBe(5);
     expect(e.revealed.size).toBe(land.places.length);
     expect(e.pages.at(-1)!.text).toContain('Maren Thorne');
     expect(events.filter((x) => x.type === 'case_solved')).toHaveLength(e.cases.cases.length);

@@ -21,9 +21,14 @@ def load(name: str) -> tuple[dict, tuple[int, int]]:
 
 def encode(name: str) -> int:
     info, size = load(name)
-    opts = info["encode"]
     folder = OUT / info["kind"]
     folder.mkdir(parents=True, exist_ok=True)
+    if info.get("raw"):
+        # Measurements, not a picture: every channel must survive exactly.
+        path = folder / f"{name}.webp"
+        Image.frombytes("RGBA", size, (CACHE / f"{name}.rgb").read_bytes()).save(path, lossless=True, exact=True, method=6)
+        return path.stat().st_size
+    opts = info["encode"]
 
     def save(img: Image.Image, suffix: str, quality: int) -> int:
         path = folder / f"{name}{suffix}.webp"

@@ -22,6 +22,10 @@ export interface NoticeOptions {
   join?: string;
   /** Seconds after which it is no longer worth saying, if sooner than usual. */
   fresh?: number;
+  /** Something longer, with a heading: written on a page in the corner instead of across the view. */
+  page?: boolean;
+  /** Called as it is shown. */
+  onShow?: () => void;
 }
 
 export interface NoticeLine {
@@ -34,6 +38,8 @@ export interface Notice {
   priority: Priority;
   group: string | null;
   fresh: number;
+  page: boolean;
+  onShow: (() => void) | null;
   lines: NoticeLine[];
   /** Seconds spent in the queue, and on screen. */
   waited: number;
@@ -56,9 +62,9 @@ const MAX_WAITING = 10;
 const lineText = (l: NoticeLine) => l.text.replace('{}', () => joinWords(l.items)).replace(/(\?(?:<\/\w+>)?)\./g, '$1');
 
 /** Seconds needed to read some marked-up text at an easy pace. */
-export function readingTime(html: string): number {
+export function readingTime(html: string, most = 16): number {
   const words = html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
-  return Math.min(16, Math.max(3, 1.8 + words * 0.32));
+  return Math.min(most, Math.max(3, 1.8 + words * 0.32));
 }
 
 /** One message at a time, the most important first. Pure logic; {@link Notices} draws it. */
@@ -91,7 +97,7 @@ export class NoticeQueue {
         return this.raise(n, priority);
       }
     }
-    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], lines: [line], waited: 0, shown: 0 };
+    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], page: !!o.page, onShow: o.onShow ?? null, lines: [line], waited: 0, shown: 0 };
     if (priority !== 'answer') {
       this.waiting.push(made);
       if (this.waiting.length > MAX_WAITING) this.waiting.splice(this.waiting.indexOf(this.least()), 1);
@@ -112,7 +118,7 @@ export class NoticeQueue {
   }
 
   private stay(n: Notice): number {
-    return readingTime(this.textOf(n));
+    return n.page ? readingTime(this.textOf(n), 32) + 3 : readingTime(this.textOf(n));
   }
 
   textOf(n: Notice): string {
@@ -157,10 +163,11 @@ export class NoticeQueue {
     return true;
   }
 
-  /** Forgets all but the news, as after a night's sleep. */
+  /** Forgets all but the news and any pages, as after a night's sleep. */
   settle(): void {
-    this.waiting = this.waiting.filter((n) => n.priority === 'news');
-    if (this.current?.priority === 'news' && this.current.shown < 2) this.waiting.unshift({ ...this.current, shown: 0 });
+    const lasting = (n: Notice) => n.priority === 'news' || n.page;
+    this.waiting = this.waiting.filter(lasting);
+    if (this.current && lasting(this.current) && this.current.shown < 2) this.waiting.unshift({ ...this.current, shown: 0 });
     this.current = null;
     this.gap = 0;
   }
@@ -176,6 +183,7 @@ export class NoticeQueue {
 export class Notices {
   readonly queue = new NoticeQueue();
   private readonly el: HTMLElement;
+  private readonly page: HTMLElement;
   private shown: Notice | null = null;
   private html = '';
   private last = performance.now();
@@ -183,9 +191,14 @@ export class Notices {
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
     this.el.className = 'notice';
-    this.el.setAttribute('role', 'status');
-    this.el.setAttribute('aria-live', 'polite');
     host.prepend(this.el);
+    this.page = document.createElement('aside');
+    this.page.className = 'notice-page';
+    host.before(this.page);
+    for (const el of [this.el, this.page]) {
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+    }
   }
 
   /** Tells the player something. `text` may carry simple markup, so never pass it anything the player typed. */
@@ -210,14 +223,18 @@ export class Notices {
 
   private draw(): void {
     const n = this.queue.current;
-    this.el.classList.toggle('on', !!n);
+    this.el.classList.toggle('on', !!n && !n.page);
+    this.el.classList.toggle('answer', n?.priority === 'answer');
+    this.page.classList.toggle('on', !!n?.page);
     if (!n) {
       this.shown = null;
       return;
     }
-    const html = n.lines.map((l) => `<p class="t-${l.kind}">${lineText(l)}</p>`).join('');
+    const html = n.page ? n.lines.map(lineText).join('') : n.lines.map((l) => `<p class="t-${l.kind}">${lineText(l)}</p>`).join('');
     if (this.shown === n && html === this.html) return;
+    if (this.shown !== n) n.onShow?.();
     this.shown = n;
-    this.html = this.el.innerHTML = html;
+    this.html = html;
+    (n.page ? this.page : this.el).innerHTML = html;
   }
 }

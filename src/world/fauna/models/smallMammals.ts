@@ -74,7 +74,7 @@ export function hare(winter: boolean): QuadSpec {
 
 /* ---------------------------------------------------------------- squirrels (outline unit = head and body) */
 
-const RODENT: Station[] = [
+export const RODENT: Station[] = [
   [-0.44, 0.2, -0.425, 0.115, 0.048],
   [-0.395, 0.315, -0.39, 0.06, 0.108],
   [-0.26, 0.42, -0.26, 0.045, 0.148],
@@ -89,7 +89,7 @@ const RODENT: Station[] = [
   [0.49, 0.318, 0.484, 0.291, 0.012],
 ];
 
-const rodentLegs = (c: Rgb, r: number, under: Rgb): Pick<QuadSpec, 'fore' | 'hind'> => {
+export const rodentLegs = (c: Rgb, r: number, under: Rgb): Pick<QuadSpec, 'fore' | 'hind'> => {
   const paint: PaintFn = (p) => fur(mixRgb(c, under, p.side * p.x < 0 ? 0.6 : 0));
   return {
     fore: {

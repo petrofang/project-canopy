@@ -12,6 +12,8 @@ import speciesData from '../data/species.json';
 import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
 import { FIELD_TOOLS, type FieldTool } from './Field';
+import { fieldGuide } from './FieldMarks';
+import { Sightings, type Answer, type FieldGuide } from './Identify';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
 import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord } from './types';
@@ -61,6 +63,9 @@ const FIRST_TOOLS: FieldTool[] = ['binoculars'];
 export class Expedition {
   readonly logbook: Logbook;
   readonly cases: CaseBook;
+  /** What each animal looks like, and the ones seen but not yet named. */
+  readonly guide: FieldGuide;
+  readonly sightings: Sightings;
   readonly tools = new Set<FieldTool>(FIRST_TOOLS);
   /** Places marked on the compass and map. */
   readonly revealed = new Set<PlaceId>(FIRST_PLACES);
@@ -89,6 +94,8 @@ export class Expedition {
       }),
     );
     this.cases = new CaseBook(casesData.cases as unknown as StoryCase[], this.logbook);
+    this.guide = fieldGuide(this.logbook.entries.flatMap((e) => (e.subject.kind === 'fauna' ? [e.subject.record] : [])));
+    this.sightings = new Sightings(this.guide);
   }
 
   /** Cases the player may know about, in story order. */
@@ -124,9 +131,23 @@ export class Expedition {
   observe(o: Observation): RecordResult | null {
     const result = this.logbook.record(o);
     if (!result) return null;
+    if (result.entry.kind === 'fauna') this.sightings.settle(result.entry.id);
     if (!result.suppressed) this.onEvent?.({ type: 'recorded', result });
     this.review();
     return result;
+  }
+
+  /** Names an animal seen earlier, or with null leaves it open. The right name puts every sighting of it on record. */
+  identify(id: string, guess: string | null): Answer {
+    const answer = this.sightings.answer(id, guess);
+    const [first, ...rest] = answer.record;
+    if (!first) return answer;
+    // One find is news; the other places it was met go in quietly, and cases see them all.
+    const result = this.logbook.record(first);
+    for (const o of rest) this.logbook.record(o);
+    if (result) this.onEvent?.({ type: 'recorded', result });
+    this.review();
+    return answer;
   }
 
   /** Marks arrival at a place. Call as often as convenient; it only acts once per visit worth noting. */
@@ -198,6 +219,7 @@ export class Expedition {
     return JSON.stringify({
       version: SAVE_VERSION,
       logbook: this.logbook.serialize(),
+      sightings: this.sightings.serialize(),
       cases: this.cases.serialize(),
       tools: [...this.tools],
       revealed: [...this.revealed],
@@ -207,13 +229,14 @@ export class Expedition {
 
   /** Restores a save; anything missing or damaged falls back to a fresh start for that part. */
   load(saved: string | null | undefined): void {
-    let raw: { logbook?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown } = {};
+    let raw: { logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
       // Unreadable: start fresh.
     }
     this.logbook.load(raw.logbook ?? '{"version":1,"entries":{}}');
+    this.sightings.load(raw.sightings);
     this.cases.load(raw.cases ?? '{"version":1,"cases":{}}');
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
     const known = (id: string): id is PlaceId => this.land.places.some((p) => p.id === id);

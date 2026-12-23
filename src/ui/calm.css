@@ -25,7 +25,7 @@
 .tutorial.slim h3 { display: none; }
 .tutorial.slim p:not(.cue) { display: none; }
 .tutorial.slim .cue { display: block; }
-.tutorial.aside, .way-lesson.aside { opacity: 0; }
+.tutorial.aside, .glasses-up .hud-margin { opacity: 0; }
 
 .hotbar-wrap, .hud-foot .camp-hint, .prompt { transition: opacity 0.7s; }
 .tools-idle .hotbar-wrap { opacity: 0; }
@@ -41,6 +41,6 @@
 .pause:not(.hidden) ~ .backend { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-margin *, .hotbar-wrap, .hud-foot *, .find-card, .way-lesson, .prompt { transition-duration: 0.01s !important; animation: none !important; }
+  .hud-margin *, .hotbar-wrap, .hud-foot *, .find-card, .prompt { transition-duration: 0.01s !important; animation: none !important; }
   .find-card.leaving { transform: none; }
 }

@@ -1,0 +1,12 @@
+.wonder-page h3 {
+  margin: 0 0 8px;
+  font: italic 600 21px/1.2 Georgia, 'Times New Roman', serif;
+}
+.wonder-page p {
+  margin: 0 0 10px;
+  font: 15px/1.5 Georgia, 'Times New Roman', serif;
+}
+.wonder-page small {
+  font: italic 13px/1.4 Georgia, 'Times New Roman', serif;
+  opacity: 0.75;
+}

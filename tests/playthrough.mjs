@@ -18,6 +18,7 @@ const FAUNA = new Set(read('fauna').fauna.map((e) => e.id));
 const FLORA = new Set(read('flora').flora.map((e) => e.id));
 
 const NEED = Object.fromEntries([...read('fauna').fauna, ...read('flora').flora].map((r) => [r.id, { seasons: r.seasons, active: r.active }]));
+const NAMES = Object.fromEntries(read('fauna').fauna.map((f) => [f.id, f.name]));
 const AQUATIC = new Set(read('species').fauna.filter((f) => f.group === 'aquatic').map((f) => f.id));
 
 /** The season and light in which most of a case's living clues are about; null means any will do. */
@@ -48,7 +49,7 @@ const HELPERS = `(() => {
   const play = window.play = { aim: null, notices: [] };
   (function loop() { const a = play.aim?.(); if (a) p.lookAt(a.x, a.y, a.z); requestAnimationFrame(loop); })();
   const seen = new Set();
-  new MutationObserver(() => { for (const el of document.querySelectorAll('#hud .toast-line, #hud .notice')) { const t = el.textContent.trim().replace(/\\s+/g, ' '); if (t && !seen.has(t)) { seen.add(t); play.notices.push(t); } } }).observe(document.querySelector('#hud'), { childList: true, subtree: true, characterData: true });
+  new MutationObserver(() => { for (const el of document.querySelectorAll('#hud .notice.on, #hud .notice-page.on')) { const t = el.textContent.trim().replace(/\\s+/g, ' '); if (t && !seen.has(t)) { seen.add(t); play.notices.push(t); } } }).observe(document.querySelector('#hud'), { childList: true, subtree: true, characterData: true });
   play.at = () => ({ x: p.position.x, z: p.position.z });
   play.ground = (x, z) => s.terrain.heightAt(x, z);
   play.piece = (id, place) => {
@@ -142,7 +143,9 @@ async function main() {
     // No use holding on when the label already says why not.
     if (await js(`/way|far|side|small to tell|dark to be/.test(document.querySelector('.look-label span')?.textContent.replace(/right mouse.*/, '') ?? '')`)) return false;
     await cdp.keyDown('KeyV');
-    const ok = await waitFor(() => js(`play.found('${id}')`), ms, id).catch(() => false);
+    // An animal is named by choosing it from the page of field marks, once there are marks enough to choose by.
+    const answer = NAMES[id] ? `[...document.querySelectorAll('.idn-choices button')].find((b) => b.querySelector('b')?.textContent === ${JSON.stringify(NAMES[id])})?.click(); ` : '';
+    const ok = await waitFor(() => js(`${answer}play.found('${id}')`), ms, id).catch(() => false);
     if (ok) await sleep(250);
     await cdp.keyUp('KeyV');
     return !!ok;
@@ -202,7 +205,7 @@ async function main() {
       await sleep(700);
       if (!photographed) await shoot(`${tag}-near`);
       photographed = true;
-      ok = await study(id, 5000);
+      ok = await study(id, 12000);
       if (!ok && note.length < 4) note.push(`aimed at ${await js(`JSON.stringify([canopy.hud.subject()?.id ?? null, document.querySelector('.look-label').textContent.trim().slice(0, 70)])`)}`);
     }
     await js(`canopy.scene.player.crouching = false; play.aim = null`);
@@ -270,6 +273,8 @@ async function main() {
     const want = when(c, await js(`canopy.scene.season`));
     await restUntil(want.season, want.day);
     await js(`canopy.scene.setTimeOfDay('${want.light}')`);
+    // Nobody finds a salamander in the dark without a light.
+    for (let i = 0; i < 3 && (await js(`canopy.scene.flashlight.mode`)) !== (want.light === 'night' ? 'white' : 'off'); i++) await cdp.press('KeyL');
     row.when = `${want.season} ${await js(`(canopy.scene.day % 15) + 1`)}, ${want.light}`;
 
     const centre = await place(c.place);

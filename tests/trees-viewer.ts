@@ -48,7 +48,7 @@ const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 2
 const ground = new THREE.Mesh(new THREE.CircleGeometry(900, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: '#5c6238', roughness: 1 }));
 ground.receiveShadow = true;
 scene.add(ground);
-const atmosphere = new Atmosphere(scene, renderer, [new THREE.Vector3(0, -500, 0)]);
+const atmosphere = new Atmosphere(scene, renderer);
 const shown = new THREE.Group();
 scene.add(shown);
 const labels = document.querySelector('#labels')!;

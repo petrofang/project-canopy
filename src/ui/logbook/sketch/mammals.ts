@@ -1,5 +1,6 @@
 /** Field sketches of mammals, facing left, built like an artist's drawing: far limbs, body, near limbs, then the head. */
 import type { FaunaRecord } from '../../../nature/types';
+import { NEIGHBOUR_MAMMALS } from './neighbourMammals';
 import { INK, dark, light, luma, mix, type Joint, type P, type Pen, type Pt } from './pen';
 
 export type MammalPlan =
@@ -12,7 +13,7 @@ function hoof(pen: Pen, x: number, y: number, s: number): void {
   pen.fill(poly, '#2a221c', 0.95);
 }
 
-function paw(pen: Pen, x: number, y: number, s: number, color: string, claws = false): void {
+export function paw(pen: Pen, x: number, y: number, s: number, color: string, claws = false): void {
   const poly = pen.curve([[x + 8 * s, y - 9 * s], [x - 4 * s, y - 9 * s], [x - 13 * s, y - 4 * s], [x - 13 * s, y], [x + 8 * s, y + 0.5]], true);
   pen.wash(poly, color, { shade: 0.2, edge: 0.1 });
   pen.outline(poly, 1.1);
@@ -22,7 +23,7 @@ function paw(pen: Pen, x: number, y: number, s: number, color: string, claws = f
   });
 }
 
-function ear(pen: Pen, pts: P[], color: string, inner?: string): void {
+export function ear(pen: Pen, pts: P[], color: string, inner?: string): void {
   const poly = pen.shape(pts, color, { line: 1.2, shade: 0.15 });
   if (inner && !pen.flat) {
     const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length;
@@ -196,11 +197,12 @@ function fox(pen: Pen, r: FaunaRecord): void {
   pen.ground(GROUND, 90, 330);
   pen.limb([[178, 178, 12], [192, 208, 6.5], [204, 232, 5], [212, 254, 4.4], [208, 262, 5]], dark(accent, 0.1), { openTop: false });
   pen.limb([[262, 176, 17], [250, 208, 9], [266, 230, 5.4], [256, 256, 4.4], [252, 262, 5]], dark(accent, 0.1), { openTop: false });
-  // Brush, as long as the body, with its white tip.
+  // Brush, as long as the body: tipped with white on the fox, black on the coyote.
+  const tip = /coyote/.test(r.id) ? '#211b18' : '#f4efe2';
   const brush = pen.curve([[264, 150], [290, 152], [320, 170], [348, 200], [366, 232], [362, 244], [340, 236], [314, 218], [290, 194], [266, 170]], true);
   pen.wash(brush, main, { shade: 0.35 });
   pen.detail(() => pen.clip(brush, () => {
-    pen.fill(pen.curve([[340, 212], [354, 206], [372, 236], [362, 250], [336, 236]], true), '#f4efe2', 1);
+    pen.fill(pen.curve([[340, 212], [354, 206], [372, 236], [362, 250], [336, 236]], true), tip, 1);
     pen.coat(brush, 120, 0.8, 13, dark(main, 0.55), 0.35);
     pen.blush(316, 204, 26, 9, accent, 0.35, 0.75);
   }));
@@ -428,7 +430,7 @@ function rodent(pen: Pen, r: FaunaRecord): void {
       : [[258, 230], [282, 214], [286, 176], [272, 134], [270, 92], [290, 62], [320, 60], [334, 84], [324, 100], [336, 130], [334, 178], [318, 220], [286, 246]],
     true,
   );
-  pen.wash(tail, chipmunk ? main : mix(main, '#a8482c', 0.25), { shade: 0.3 });
+  pen.wash(tail, chipmunk || /gray/.test(r.id) ? main : mix(main, '#a8482c', 0.25), { shade: 0.3 });
   pen.detail(() => pen.clip(tail, () => pen.coat(tail, 130, -1.4, 15, dark(main, 0.6), 0.45)));
   pen.outline(tail, 1.1);
   pen.fur(tail, 9, 4, 0.7, chipmunk ? dark(main, 0.4) : light(second, 0), 1, 0.8);
@@ -688,11 +690,11 @@ const DRAW: Record<MammalPlan, (pen: Pen, r: FaunaRecord) => void> = { deer, moo
 export function mammalPlan(r: FaunaRecord): MammalPlan {
   const t = `${r.id} ${r.name}`.toLowerCase();
   if (/moose/.test(t)) return 'moose';
-  if (/deer|elk|caribou/.test(t)) return 'deer';
+  if (/deer(?!.?mouse)|elk|caribou/.test(t)) return 'deer';
   if (/bear/.test(t)) return 'bear';
   if (/fox|coyote|wolf/.test(t)) return 'fox';
   if (/bobcat|lynx|\bcat\b|cougar/.test(t)) return 'cat';
-  if (/otter|mink|fisher|marten|weasel|ermine|skunk/.test(t)) return 'weasel';
+  if (/otter|mink|fisher|marten|weasel|ermine|skunk|raccoon/.test(t)) return 'weasel';
   if (/hare|rabbit|cottontail/.test(t)) return 'hare';
   if (/porcupine/.test(t)) return 'porcupine';
   if (/beaver|muskrat|woodchuck|marmot/.test(t)) return 'beaver';
@@ -704,5 +706,5 @@ export function drawMammal(pen: Pen, r: FaunaRecord): void {
   const plan = mammalPlan(r);
   // Black animals still need their form to read against the ink.
   const main = luma(r.colors.main) < 0.12 && plan !== 'bear' ? light(r.colors.main, 0.12) : r.colors.main;
-  DRAW[plan](pen, { ...r, colors: { ...r.colors, main } });
+  (NEIGHBOUR_MAMMALS[r.id] ?? DRAW[plan])(pen, { ...r, colors: { ...r.colors, main } });
 }

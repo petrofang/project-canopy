@@ -27,7 +27,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'Look closely',
-    body: 'Walk up to a tree or a flower. Hold <b>V</b> (or the right mouse button) with the dot on it until the ring fills. What you recognise goes into your logbook.',
+    body: 'Walk up to a tree or a flower. Hold <b>V</b> (or the right mouse button) with the dot on it until the ring fills. What you recognise goes into your logbook. Animals take longer: watch one until you have noted enough to say what it is.',
     until: 'look',
     cue: 'Hold <b>V</b> on a tree or a flower',
   },

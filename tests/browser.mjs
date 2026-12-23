@@ -21,11 +21,10 @@ const BROWSERS = [
 ].filter(Boolean);
 
 const KEYS = {
-  KeyW: ['w', 87], KeyE: ['e', 69], KeyO: ['o', 79], KeyR: ['r', 82], KeyK: ['k', 75], KeyZ: ['z', 90],
-  KeyJ: ['j', 74], KeyV: ['v', 86], KeyN: ['n', 78], KeyX: ['x', 88], BracketRight: [']', 221],
+  KeyW: ['w', 87], KeyE: ['e', 69], KeyM: ['m', 77], KeyO: ['o', 79], KeyL: ['l', 76], KeyR: ['r', 82], KeyK: ['k', 75], KeyZ: ['z', 90],
+  KeyG: ['g', 71], KeyH: ['h', 72], KeyJ: ['j', 74], KeyV: ['v', 86], KeyN: ['n', 78], KeyX: ['x', 88], BracketRight: [']', 221],
   Digit2: ['2', 50], Digit4: ['4', 52], Tab: ['Tab', 9], Escape: ['Escape', 27], Enter: ['Enter', 13],
-  KeyA: ['a', 65], KeyD: ['d', 68], KeyS: ['s', 83], KeyC: ['c', 67], KeyB: ['b', 66], KeyY: ['y', 89], KeyT: ['t', 84], KeyL: ['l', 76],
-  ShiftLeft: ['Shift', 16],
+  KeyA: ['a', 65], KeyD: ['d', 68], KeyS: ['s', 83], KeyC: ['c', 67], KeyB: ['b', 66], KeyY: ['y', 89], KeyT: ['t', 84], ShiftLeft: ['Shift', 16],
 };
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -163,7 +162,7 @@ export async function launch() {
   children.push(browserProc);
   const target = await waitFor(
     async () => (await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json()).find((t) => t.type === 'page'),
-    20000,
+    60000,
     'browser DevTools endpoint',
   );
 

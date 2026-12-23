@@ -78,9 +78,10 @@ describe('the notice queue', () => {
     const q = new NoticeQueue();
     q.say('Rain is coming.');
     q.say('You found her lens.', 'news');
+    q.say('A lesson.', 'note', { page: true, fresh: Infinity });
     q.settle();
-    q.say('Day 4, spring.', 'note');
-    expect(run(q, 12)).toEqual(['You found her lens.', 'Day 4, spring.']);
+    q.say('Day 4, spring.', 'answer');
+    expect(run(q, 20)).toEqual(['Day 4, spring.', 'You found her lens.', 'A lesson.']);
   });
 
   it('takes back what is no longer true', () => {

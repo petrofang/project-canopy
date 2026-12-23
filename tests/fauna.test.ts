@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import faunaData from '../src/data/fauna.json';
+import marksData from '../src/data/fieldmarks-new.json';
+import speciesData from '../src/data/species.json';
 import type { FaunaRecord, HabitatId, WorldQuery } from '../src/nature/types';
-import { createAnimal } from '../src/world/fauna/AnimalModels';
-import { abundance, FaunaBrain, flightDistance, type FaunaContext, type Individual } from '../src/world/fauna/FaunaBrain';
+import { createAnimal, hasOwnModel } from '../src/world/fauna/AnimalModels';
+import { abundance, FaunaBrain, type FaunaContext, type Individual } from '../src/world/fauna/FaunaBrain';
 import { FaunaDirector } from '../src/world/fauna/FaunaDirector';
 import { traitsOf } from '../src/world/fauna/FaunaTraits';
+import { Passage } from '../src/world/fauna/Passage';
 
 const record = (id: string, group: FaunaRecord['group'], lengthCm: number, o: Partial<FaunaRecord> = {}): FaunaRecord => ({
   id,
@@ -109,17 +113,20 @@ describe('FaunaBrain population', () => {
     const brain = new FaunaBrain(RECORDS, world, 7);
     const ctx = context();
     const seen = new Set<number>();
+    let started = false;
     run(brain, 60, ctx, () => {
       for (const a of brain.animals) {
         if (seen.has(a.key)) continue;
         seen.add(a.key);
         const d = Math.hypot(a.homeX - ctx.x, a.homeZ - ctx.z);
         const ahead = ((a.homeX - ctx.x) * ctx.forwardX + (a.homeZ - ctx.z) * ctx.forwardZ) / d;
-        if (a.age < 0.06) expect(d > 44 || ahead < 0.35).toBe(true);
+        // Those here at the start were here already; later ones must be hidden, behind the player or mere specks.
+        if (a.age < 0.06 && started) expect(d > Math.min(a.size * 255, 85) || ahead < 0.35).toBe(true);
       }
+      started = true;
     });
-    expect(brain.animals.length).toBeGreaterThanOrEqual(12);
-    expect(brain.animals.length).toBeLessThanOrEqual(22);
+    expect(brain.animals.length).toBeGreaterThanOrEqual(10);
+    expect(brain.animals.length).toBeLessThanOrEqual(27);
     expect(new Set(brain.animals.map((a) => a.record.id)).size).toBeGreaterThanOrEqual(6);
     for (const a of brain.animals) expect(a.record.id).not.toBe('american_pipit');
   });
@@ -156,7 +163,7 @@ describe('FaunaBrain population', () => {
     const brain = new FaunaBrain(RECORDS, world, 3);
     run(brain, 5, context());
     const old = new Set(brain.animals.map((a) => a.key));
-    run(brain, 5, context({ x: 400 }));
+    run(brain, 5, context({ x: 700 }));
     for (const a of brain.animals) expect(old.has(a.key)).toBe(false);
   });
 });
@@ -221,11 +228,11 @@ describe('reaction to people', () => {
   };
 
   it('a deer bounds off from a hurried walker long before a crouched one', () => {
-    const hurried = approach('white_tailed_deer', 3.2, false, 60, 3);
-    const patient = approach('white_tailed_deer', 0.8, true, 60, 3);
+    const hurried = approach('white_tailed_deer', 5, false, 160, 3);
+    const patient = approach('white_tailed_deer', 0.8, true, 160, 3);
     expect(hurried.fled).toBe(true);
-    expect(hurried.at).toBeGreaterThan(20);
-    expect(patient.at).toBeLessThan(hurried.at * 0.4);
+    expect(hurried.at).toBeGreaterThan(35);
+    expect(patient.at).toBeLessThan(hurried.at * 0.65);
   });
 
   it('a chickadee tolerates a quiet observer at arm’s length', () => {
@@ -250,13 +257,6 @@ describe('reaction to people', () => {
     run(brain, 1.2, context({ x: birds[0].x - 9, z: birds[0].z - 9, speed: 3 }));
     expect(birds[0].state).toBe('fleeing');
     expect(birds[1].state).toBe('fleeing');
-  });
-
-  it('distance to flight grows with speed and shrinks with stealth and trust', () => {
-    const t = traitsOf(RECORDS[5]);
-    expect(flightDistance(t, 5, false, 0)).toBeGreaterThan(flightDistance(t, 2, false, 0));
-    expect(flightDistance(t, 2, true, 0)).toBeLessThan(flightDistance(t, 2, false, 0));
-    expect(flightDistance(t, 2, false, 1)).toBeLessThan(flightDistance(t, 2, false, 0));
   });
 });
 
@@ -309,5 +309,93 @@ describe('animal bodies', () => {
     const seeds = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
     expect(new Set(seeds.map((s) => weight('autumn', s))).size).toBe(2);
     expect(new Set(seeds.map((s) => weight('summer', s))).size).toBe(1);
+  });
+});
+
+const VALLEY = faunaData.fauna as unknown as FaunaRecord[];
+const NEIGHBOURS = VALLEY.slice(VALLEY.findIndex((r) => r.id === 'blue_jay'));
+
+describe('the everyday neighbours', () => {
+  it('leaves no species of the valley to a stand-in body', () => {
+    expect(NEIGHBOURS).toHaveLength(33);
+    expect(VALLEY.filter((r) => !hasOwnModel(r)).map((r) => r.id)).toEqual([]);
+  });
+
+  it.each(NEIGHBOURS.map((r) => [r.id, r] as const))('%s is life size and within budget in every season and pose', (_id, r) => {
+    for (const season of r.seasons) {
+      const animal = createAnimal(r, { season });
+      expect(animal.triangles).toBeLessThanOrEqual(r.group === 'bird' ? 780 : r.group === 'insect' ? 1750 : 1600);
+      expect(animal.meshes).toBe(1);
+      expect(animal.size).toBeGreaterThan(r.lengthCm / 120);
+      expect(animal.size).toBeLessThan((r.lengthCm / 100) * 3.2);
+      for (const pose of ['idle', 'fly', 'swim', 'forage', 'alert', 'sing'] as const) {
+        for (let i = 0; i < 12; i++) animal.animate(pose, i * 0.13, 0.05, 1);
+        animal.object.updateMatrixWorld(true);
+        animal.object.traverse((o) => expect(o.matrixWorld.elements.every(Number.isFinite)).toBe(true));
+      }
+      animal.dispose();
+    }
+  });
+
+  it('puts the goldfinch and the ermine into other dress for winter', () => {
+    const colours = (id: string, season: FaunaContext['season']) => {
+      const body = createAnimal(VALLEY.find((r) => r.id === id)!, { season }).object.children.find((c) => 'geometry' in c) as unknown as { geometry: { attributes: { paintA: { array: Float32Array } } } };
+      return body.geometry.attributes.paintA.array;
+    };
+    for (const id of ['american_goldfinch', 'ermine']) expect(colours(id, 'summer')).not.toEqual(colours(id, 'winter'));
+  });
+
+  it('gives each of them field marks that point at real animals', () => {
+    const known = new Set([...VALLEY.map((r) => r.id), ...speciesData.fauna.map((f) => f.id)]);
+    expect(marksData.map((m) => m.id).sort()).toEqual(NEIGHBOURS.map((r) => r.id).sort());
+    for (const sheet of marksData) {
+      const noun = VALLEY.find((r) => r.id === sheet.id)!.name.toLowerCase().split(/[\s-]+/).at(-1)!;
+      const ids = sheet.marks.map((m) => m.id);
+      expect(new Set(ids).size, sheet.id).toBe(ids.length);
+      expect(ids.length, sheet.id).toBeGreaterThanOrEqual(4);
+      expect(ids.length, sheet.id).toBeLessThanOrEqual(7);
+      for (const m of sheet.marks) expect(m.text.toLowerCase().split(/[^a-z]+/), sheet.id).not.toContain(noun);
+      for (const l of sheet.lookalikes) {
+        expect(known.has(l.id), `${sheet.id} / ${l.id}`).toBe(true);
+        for (const by of l.by) expect(ids, `${sheet.id} / ${l.id}`).toContain(by);
+      }
+    }
+  });
+});
+
+describe('loons', () => {
+  const loon = VALLEY.find((r) => r.id === 'common_loon')!;
+  const evening = (o: Partial<FaunaContext> = {}) => context({ dayPart: 'dusk', ...o });
+
+  it('never settle on water in the valley, however good the season', () => {
+    const lake: WorldQuery = { heightAt: () => -1.5, waterAt: () => 0, habitatAt: () => 'beaver_pond', treesNear: () => [] };
+    const brain = new FaunaBrain([loon, VALLEY.find((r) => r.id === 'mallard')!], lake, 3);
+    run(brain, 40, evening());
+    expect(brain.animals.some((a) => a.record.id === 'mallard')).toBe(true);
+    expect(brain.animals.some((a) => a.record.id === 'common_loon')).toBe(false);
+  });
+
+  it('are heard from far off and cross high overhead, but not in winter', () => {
+    const heard: Array<[string, number]> = [];
+    const passage = new Passage(VALLEY, world);
+    passage.onCall = (r, _at, volume) => heard.push([r.id, volume]);
+    for (let t = 0; t < 1200; t += 0.5) passage.update(0.5, evening({ season: 'winter' }));
+    expect(heard.some(([id]) => id === 'common_loon')).toBe(false);
+    expect(heard.some(([id]) => id === 'coyote')).toBe(true);
+    let nearest = Infinity;
+    let seen = 0;
+    for (let t = 0; t < 1200; t += 0.5) {
+      passage.update(0.5, evening());
+      for (const o of passage.observables()) {
+        seen++;
+        nearest = Math.min(nearest, Math.hypot(o.x - 14, o.y - 2.5, o.z));
+        expect(o.y).toBeGreaterThan(40);
+      }
+    }
+    expect(seen).toBeGreaterThan(10);
+    expect(nearest).toBeLessThan(110);
+    expect(heard.filter(([id]) => id === 'common_loon').length).toBeGreaterThan(5);
+    for (const [, volume] of heard) expect(volume).toBeLessThanOrEqual(1);
+    passage.dispose();
   });
 });

@@ -1,0 +1,967 @@
+{
+  "about": "Prints, gaits and other sign of the animals of the watershed. Sizes in cm. `ranges` are what a source gives, or, where `verified` is false, a common field-guide figure that has not been checked against a page. `sources` are pages actually read. `checkAgainst` names books that should be used to settle the unverified numbers; they were not consulted.",
+  "checkAgainst": [
+    "Paul Rezendes, Tracking and the Art of Seeing",
+    "Mark Elbroch, Mammal Tracks & Sign",
+    "Mark Elbroch and Eleanor Marks, Bird Tracks & Sign"
+  ],
+  "tracks": [
+    {
+      "id": "white_tailed_deer",
+      "name": "White-tailed deer",
+      "front": {
+        "stamp": "deer",
+        "toes": 2,
+        "lengthCm": [
+          6.4,
+          10.2
+        ]
+      },
+      "hind": {
+        "stamp": "deer",
+        "toes": 2,
+        "lengthCm": [
+          6.4,
+          10.2
+        ]
+      },
+      "claws": false,
+      "shape": "heart",
+      "usual": "walk",
+      "soil": 1,
+      "tells": "Two pointed halves that make a heart. The point shows which way it went.",
+      "gait": "Walks with each hind hoof set down in the print of the fore, so four feet leave two neat rows close together.",
+      "notes": "Dewclaw dots behind the heart mean speed or soft footing.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/white-tailed-deer"
+      ]
+    },
+    {
+      "id": "moose",
+      "name": "Moose",
+      "front": {
+        "stamp": "moose",
+        "toes": 2,
+        "lengthCm": [
+          8.9,
+          16.5
+        ]
+      },
+      "hind": {
+        "stamp": "moose",
+        "toes": 2,
+        "lengthCm": [
+          8.7,
+          15.6
+        ]
+      },
+      "claws": false,
+      "shape": "heart",
+      "usual": "walk",
+      "soil": 1.2,
+      "tells": "A deer's print grown to the length of your hand, in strides you must stretch to match.",
+      "gait": "A long walk, straight through snow and wet ground that a deer would go around.",
+      "verified": true,
+      "unchecked": [
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://www.bear-tracker.com/moose.html"
+      ]
+    },
+    {
+      "id": "black_bear",
+      "name": "Black bear",
+      "front": {
+        "stamp": "bear_front",
+        "toes": 5,
+        "lengthCm": [
+          9.5,
+          12.7
+        ]
+      },
+      "hind": {
+        "stamp": "bear_hind",
+        "toes": 5,
+        "lengthCm": [
+          15,
+          20.3
+        ]
+      },
+      "claws": true,
+      "shape": "sole",
+      "usual": "walk",
+      "soil": 1.1,
+      "tells": "Five toes in a shallow arc over a broad pad. The hind print has a heel, like a flat human foot.",
+      "gait": "A rolling walk. The hind foot often lands on or just past the front.",
+      "notes": "The smallest toe is on the inside and may not show. Claw points stand about a centimetre ahead of the toes, when they show at all.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/american-black-bear",
+        "https://dec.ny.gov/nature/animals-fish-plants/black-bear",
+        "https://wdfw.wa.gov/species-habitats/species/ursus-americanus"
+      ]
+    },
+    {
+      "id": "red_fox",
+      "name": "Red fox",
+      "front": {
+        "stamp": "red_fox",
+        "toes": 4,
+        "lengthCm": [
+          5.1,
+          6
+        ]
+      },
+      "hind": {
+        "stamp": "fox_hind",
+        "toes": 4,
+        "lengthCm": [
+          5,
+          5.5
+        ]
+      },
+      "claws": true,
+      "shape": "oval",
+      "usual": "trot",
+      "soil": 0.7,
+      "tells": "Small, oval, four toes with claw points. Fur softens the pads, and a lot of empty ground shows between them.",
+      "gait": "Trots in one line, hind foot in front foot, as if along a string.",
+      "notes": "The two middle claws are the likeliest to show.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/red-fox",
+        "https://en.wikipedia.org/wiki/Red_fox"
+      ]
+    },
+    {
+      "id": "bobcat",
+      "name": "Bobcat",
+      "front": {
+        "stamp": "bobcat",
+        "toes": 4,
+        "lengthCm": [
+          2.5,
+          7.5
+        ]
+      },
+      "hind": {
+        "stamp": "bobcat",
+        "toes": 4,
+        "lengthCm": [
+          2.5,
+          7.5
+        ]
+      },
+      "claws": false,
+      "shape": "round",
+      "usual": "walk",
+      "soil": 0.7,
+      "tells": "Round, four toes, no claws. One toe leads the others.",
+      "gait": "An unhurried walk with the hind feet in the front prints. The line wanders where a fox's runs straight.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/bobcat",
+        "https://en.wikipedia.org/wiki/Bobcat",
+        "https://wdfw.wa.gov/species-habitats/species/lynx-rufus"
+      ]
+    },
+    {
+      "id": "fisher",
+      "name": "Fisher",
+      "front": {
+        "stamp": "fisher",
+        "toes": 5,
+        "lengthCm": [
+          6.4,
+          10.2
+        ]
+      },
+      "hind": {
+        "stamp": "fisher",
+        "toes": 5,
+        "lengthCm": [
+          6.4,
+          10.2
+        ]
+      },
+      "claws": true,
+      "shape": "arc",
+      "usual": "two_by_two",
+      "soil": 0.6,
+      "tells": "Five clawed toes in a lopsided arc over a C-shaped pad, as wide as your palm.",
+      "gait": "Slanting pairs, one print a little ahead, about two or three feet apart. On firm snow it changes to groups of three and four.",
+      "notes": "The fifth toe is small and often leaves no mark. A marten's prints are the same shape and much smaller.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://dec.ny.gov/nature/animals-fish-plants/fisher"
+      ]
+    },
+    {
+      "id": "american_marten",
+      "name": "American marten",
+      "front": {
+        "stamp": "marten",
+        "toes": 5,
+        "lengthCm": [
+          4,
+          6.5
+        ]
+      },
+      "hind": {
+        "stamp": "marten",
+        "toes": 5,
+        "lengthCm": [
+          4,
+          6.5
+        ]
+      },
+      "claws": true,
+      "shape": "arc",
+      "usual": "two_by_two",
+      "soil": 0.3,
+      "tells": "A fisher's print at half size, blurred by the fur underfoot.",
+      "gait": "Slanting pairs that ride high on deep snow, from tree to tree.",
+      "notes": "In poor snow a small female fisher and a large marten cannot be told apart by prints alone.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://dec.ny.gov/nature/animals-fish-plants/american-marten"
+      ]
+    },
+    {
+      "id": "american_mink",
+      "name": "American mink",
+      "front": {
+        "stamp": "mink",
+        "toes": 5,
+        "lengthCm": [
+          2.3,
+          3.5
+        ]
+      },
+      "hind": {
+        "stamp": "mink",
+        "toes": 5,
+        "lengthCm": [
+          2.5,
+          5
+        ]
+      },
+      "claws": true,
+      "shape": "arc",
+      "usual": "two_by_two",
+      "soil": 1,
+      "tells": "Five little pointed toes in a print you could cover with a coin.",
+      "gait": "Pairs, a foot or two apart, that keep to the water's edge and look into every hole.",
+      "notes": "Toe and claw run together, so each toe seems to end in a point.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/american-mink",
+        "https://dec.ny.gov/nature/animals-fish-plants/mink"
+      ]
+    },
+    {
+      "id": "river_otter",
+      "name": "River otter",
+      "front": {
+        "stamp": "river_otter",
+        "toes": 5,
+        "lengthCm": [
+          6,
+          7.6
+        ]
+      },
+      "hind": {
+        "stamp": "river_otter",
+        "toes": 5,
+        "lengthCm": [
+          6.4,
+          7.6
+        ]
+      },
+      "claws": true,
+      "shape": "arc",
+      "usual": "three_by",
+      "soil": 1,
+      "tells": "Five teardrop toes in a wide round fan. Webbing shows only in the softest mud.",
+      "gait": "A loping run broken by long belly slides, with the thick tail dragging between.",
+      "verified": true,
+      "unchecked": [],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/north-american-river-otter",
+        "https://dec.ny.gov/nature/animals-fish-plants/river-otter",
+        "https://wdfw.wa.gov/species-habitats/species/lontra-canadensis"
+      ]
+    },
+    {
+      "id": "american_beaver",
+      "name": "American beaver",
+      "front": {
+        "stamp": "beaver_front",
+        "toes": 5,
+        "lengthCm": [
+          7.5,
+          8.9
+        ]
+      },
+      "hind": {
+        "stamp": "beaver_hind",
+        "toes": 5,
+        "lengthCm": [
+          15.2,
+          17.8
+        ]
+      },
+      "claws": true,
+      "shape": "web",
+      "usual": "waddle",
+      "soil": 1.1,
+      "tells": "A great webbed hind foot, longer than your hand is wide, with a small forefoot beside or under it.",
+      "gait": "A waddle, half wiped out by the tail dragged down the middle.",
+      "notes": "Often only three or four toes show. Its runs up the bank are 40 to 50 cm wide and slicked with mud.",
+      "verified": true,
+      "unchecked": [
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/american-beaver",
+        "https://wdfw.wa.gov/species-habitats/species/castor-canadensis"
+      ]
+    },
+    {
+      "id": "raccoon",
+      "name": "Raccoon",
+      "front": {
+        "stamp": "raccoon_front",
+        "toes": 5,
+        "lengthCm": [
+          6.4,
+          7.6
+        ]
+      },
+      "hind": {
+        "stamp": "raccoon_hind",
+        "toes": 5,
+        "lengthCm": [
+          9.5,
+          10.2
+        ]
+      },
+      "claws": true,
+      "shape": "hand",
+      "usual": "paired",
+      "soil": 1,
+      "tells": "Small bare hands and long narrow feet.",
+      "gait": "Pairs: a front print beside the opposite hind, first one way round and then the other.",
+      "verified": true,
+      "unchecked": [
+        "straddle"
+      ],
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/raccoon"
+      ]
+    },
+    {
+      "id": "snowshoe_hare",
+      "name": "Snowshoe hare",
+      "front": {
+        "stamp": "hare_front",
+        "toes": 5,
+        "lengthCm": [
+          3.8,
+          5.5
+        ]
+      },
+      "hind": {
+        "stamp": "hare_hind",
+        "toes": 4,
+        "lengthCm": [
+          9.5,
+          14
+        ]
+      },
+      "claws": false,
+      "shape": "snowshoe",
+      "usual": "hop",
+      "soil": 0.4,
+      "tells": "Huge furred hind feet, side by side, with two small round prints behind them.",
+      "gait": "Hops. The hind feet swing past and land ahead of the front, so the big prints lead.",
+      "notes": "Hares use the same paths night after night, and pack them into runways. Fur usually hides both toes and claws.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://www.pa.gov/agencies/pgc/wildlife/discover-pa-wildlife/snowshoe-hare",
+        "https://en.wikipedia.org/wiki/Snowshoe_hare"
+      ]
+    },
+    {
+      "id": "porcupine",
+      "name": "Porcupine",
+      "front": {
+        "stamp": "porcupine_front",
+        "toes": 4,
+        "lengthCm": [
+          5.5,
+          8
+        ]
+      },
+      "hind": {
+        "stamp": "porcupine_hind",
+        "toes": 5,
+        "lengthCm": [
+          7.5,
+          10
+        ]
+      },
+      "claws": true,
+      "shape": "pebbled",
+      "usual": "waddle",
+      "soil": 0.8,
+      "tells": "Pebbled oval soles, toed in, with long claw marks standing well out in front.",
+      "gait": "Waddles. In snow the belly ploughs a trough between den and feeding tree.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://www.bear-tracker.com/porcpine.html",
+        "https://icwdm.org/species/rodents/porcupines/porcupine-damage-identification/"
+      ]
+    },
+    {
+      "id": "red_squirrel",
+      "name": "Red squirrel",
+      "front": {
+        "stamp": "squirrel_front",
+        "toes": 4,
+        "lengthCm": [
+          1.8,
+          2.8
+        ]
+      },
+      "hind": {
+        "stamp": "squirrel_hind",
+        "toes": 5,
+        "lengthCm": [
+          2.5,
+          4.5
+        ]
+      },
+      "claws": true,
+      "shape": "hand",
+      "usual": "bound",
+      "soil": 0.3,
+      "tells": "Tiny hands: four toes in front, five behind.",
+      "gait": "Bounds from trunk to trunk. The front feet land side by side, the larger hind feet wide and ahead.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://icwdm.org/identification/tracks/",
+        "https://www.bear-tracker.com/gsquirel.html"
+      ]
+    },
+    {
+      "id": "meadow_vole",
+      "name": "Meadow vole",
+      "front": {
+        "stamp": "vole",
+        "toes": 4,
+        "lengthCm": [
+          0.8,
+          1.3
+        ]
+      },
+      "hind": {
+        "stamp": "vole",
+        "toes": 5,
+        "lengthCm": [
+          1.2,
+          1.9
+        ]
+      },
+      "claws": true,
+      "shape": "hand",
+      "usual": "scurry",
+      "soil": 0,
+      "tells": "Pinpricks of toes, between openings in the snow.",
+      "gait": "Short dashes from one tunnel mouth to the next.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://www.esf.edu/aec/adks/mammals/meadow_vole.php",
+        "https://icwdm.org/identification/tracks/"
+      ]
+    },
+    {
+      "id": "ruffed_grouse",
+      "name": "Ruffed grouse",
+      "front": {
+        "stamp": "ruffed_grouse",
+        "toes": 3,
+        "lengthCm": [
+          4,
+          5.7
+        ]
+      },
+      "hind": null,
+      "claws": true,
+      "shape": "bird",
+      "usual": "strut",
+      "soil": 0.3,
+      "tells": "Three toes in an arrow as long as your thumb joint. In winter a fringe makes the toes look thick.",
+      "gait": "One foot before the other in a careful line that ends at a hole in the snow, or in wing marks.",
+      "notes": "In autumn it grows combs of bristle along its toes, and wears them as snowshoes.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://dec.ny.gov/nature/animals-fish-plants/ruffed-grouse"
+      ]
+    },
+    {
+      "id": "wild_turkey",
+      "name": "Wild turkey",
+      "front": {
+        "stamp": "wild_turkey",
+        "toes": 3,
+        "lengthCm": [
+          7.6,
+          10.2
+        ]
+      },
+      "hind": null,
+      "claws": true,
+      "shape": "bird",
+      "usual": "strut",
+      "soil": 0.9,
+      "tells": "Three stout toes, as long as your palm is wide, and sometimes a dot behind.",
+      "gait": "A straight line of single prints, usually with others of the flock alongside.",
+      "verified": true,
+      "unchecked": [
+        "stride",
+        "straddle"
+      ],
+      "sources": [
+        "https://wdfw.wa.gov/species-habitats/species/meleagris-gallopavo"
+      ]
+    },
+    {
+      "id": "great_blue_heron",
+      "name": "Great blue heron",
+      "front": {
+        "stamp": "great_blue_heron",
+        "toes": 4,
+        "lengthCm": [
+          15,
+          20
+        ]
+      },
+      "hind": null,
+      "claws": true,
+      "shape": "bird",
+      "usual": "stalk",
+      "soil": 1,
+      "tells": "Four long thin toes, three ahead and one behind, as long as your hand.",
+      "gait": "Slow single steps through the shallows and along the mud.",
+      "verified": false,
+      "unchecked": [
+        "length",
+        "stride",
+        "straddle"
+      ],
+      "sources": []
+    }
+  ],
+  "gaits": {
+    "walk": {
+      "name": "walking, hind foot in the front print",
+      "words": "Single prints, left and right in turn"
+    },
+    "trot": {
+      "name": "trotting in a line",
+      "words": "Single prints in one straight line"
+    },
+    "two_by_two": {
+      "name": "loping two by two",
+      "words": "Slanting pairs, well spaced"
+    },
+    "three_by": {
+      "name": "loping in threes and fours",
+      "words": "Groups of three or four on a slant"
+    },
+    "hop": {
+      "name": "hopping, hind feet ahead",
+      "words": "Two small behind, two large in front"
+    },
+    "bound": {
+      "name": "bounding, front feet paired",
+      "words": "Tight squares of four, tree to tree"
+    },
+    "paired": {
+      "name": "pacing in pairs",
+      "words": "Pairs, one long foot and one short"
+    },
+    "waddle": {
+      "name": "waddling",
+      "words": "Wide, short steps, toed in"
+    },
+    "scurry": {
+      "name": "scurrying",
+      "words": "Tiny tight groups"
+    },
+    "strut": {
+      "name": "walking on two feet",
+      "words": "One row of three-toed arrows"
+    },
+    "stalk": {
+      "name": "stalking on two feet",
+      "words": "Long slow single steps"
+    },
+    "gallop": {
+      "name": "running flat out",
+      "words": "Four prints together, then a long gap"
+    }
+  },
+  "sign": [
+    {
+      "id": "white_tailed_deer",
+      "state": "scat",
+      "see": "A handful of dark pellets, dimpled at one end, dropped in a heap.",
+      "means": "Winter pellets are hard and dry because winter food is twigs. Soft clumps come with green food.",
+      "verified": true,
+      "sources": [
+        "https://www.bear-tracker.com/deer.html"
+      ],
+      "unchecked": [
+        "season of each form"
+      ]
+    },
+    {
+      "id": "white_tailed_deer",
+      "state": "bed",
+      "see": "A smooth oval as long as your leg, with the snow glazed by body heat.",
+      "means": "It lay here with its legs folded. A hard, icy bed was used for hours.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "white_tailed_deer",
+      "state": "browse",
+      "see": "Twig ends torn and stringy, at about the height of your hip.",
+      "means": "A deer has no upper front teeth. It grips the twig and pulls, so the end is never clean.",
+      "verified": true,
+      "sources": [
+        "https://winterberrywildlife.ouroneacrefarm.com/2019/08/09/moose-feeding-sign-with-video/"
+      ],
+      "unchecked": [
+        "height"
+      ]
+    },
+    {
+      "id": "white_tailed_deer",
+      "state": "rub",
+      "see": "Bark frayed off one side of a young tree, from the knee to the thigh.",
+      "means": "A buck polished his antlers here and left his scent. Rubs begin before the autumn breeding season.",
+      "verified": true,
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/white-tailed-deer",
+        "https://en.wikipedia.org/wiki/White-tailed_deer"
+      ],
+      "unchecked": [
+        "height"
+      ]
+    },
+    {
+      "id": "white_tailed_deer",
+      "state": "scrape",
+      "see": "Leaves pawed away to bare earth under a low branch, with the twig above chewed.",
+      "means": "A buck's notice board. He marks the earth and the twig, and does and other bucks stop to read.",
+      "verified": true,
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/white-tailed-deer",
+        "https://en.wikipedia.org/wiki/White-tailed_deer"
+      ],
+      "unchecked": [
+        "visits by does"
+      ]
+    },
+    {
+      "id": "moose",
+      "state": "scat",
+      "see": "A heap of oval pellets as big as grapes.",
+      "means": "Pressed sawdust: a winter of eating twigs.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "black_bear",
+      "state": "scat",
+      "see": "A large dark heap, full of seeds or skins.",
+      "means": "Food goes through a bear fast, so the heap is a list of what is ripe nearby.",
+      "verified": true,
+      "sources": [
+        "https://wdfw.wa.gov/species-habitats/species/ursus-americanus",
+        "https://dec.ny.gov/nature/animals-fish-plants/black-bear"
+      ],
+      "unchecked": [
+        "how fast food passes"
+      ]
+    },
+    {
+      "id": "snowshoe_hare",
+      "state": "browse",
+      "see": "Twigs near the snow cut clean on a slant, as if with a knife.",
+      "means": "Hares have sharp teeth above and below. On deep snow the cut can be higher than you would expect once the snow has gone.",
+      "verified": false,
+      "sources": [
+        "https://icwdm.org/species/other-mammals/hares/hare-damage-identification/"
+      ]
+    },
+    {
+      "id": "snowshoe_hare",
+      "state": "scat",
+      "see": "Round, dry, straw-coloured pellets scattered along a runway.",
+      "means": "Deer drop theirs in a heap. A hare drops a few at a time as it feeds.",
+      "verified": false,
+      "sources": [
+        "https://www.bear-tracker.com/deer.html"
+      ]
+    },
+    {
+      "id": "porcupine",
+      "state": "nip twigs",
+      "see": "Green hemlock tips lying on the ground, each cut at an angle.",
+      "means": "Look up. A porcupine sat overhead, ate the small twigs and let the rest fall. Deer and hares come for the leavings.",
+      "verified": true,
+      "sources": [
+        "https://icwdm.org/species/rodents/porcupines/porcupine-damage-identification/"
+      ],
+      "unchecked": [
+        "angle of the cut"
+      ]
+    },
+    {
+      "id": "porcupine",
+      "state": "scat",
+      "see": "A spill of curved, sawdusty pellets.",
+      "means": "It eats and dens in the same few trees all winter.",
+      "verified": true,
+      "sources": [
+        "https://www.esf.edu/aec/adks/mammals/porcupine.php"
+      ],
+      "unchecked": [
+        "shape of pellets",
+        "loyalty to the same trees"
+      ]
+    },
+    {
+      "id": "red_squirrel",
+      "state": "midden",
+      "see": "A soft heap of cone scales and bare cone cores under a favourite branch.",
+      "means": "One squirrel, and perhaps those before it, shelling cones on the same perch for years. It stores whole cones in the heap.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/American_red_squirrel",
+        "https://animaldiversity.org/accounts/Tamiasciurus_hudsonicus/"
+      ]
+    },
+    {
+      "id": "river_otter",
+      "state": "latrine",
+      "see": "Loose, dark droppings glittering with fish scales on a point above the water.",
+      "means": "Otters come back to the same spot to leave word for each other.",
+      "verified": true,
+      "sources": [
+        "https://dec.ny.gov/nature/animals-fish-plants/river-otter",
+        "https://wdfw.wa.gov/species-habitats/species/lontra-canadensis"
+      ]
+    },
+    {
+      "id": "river_otter",
+      "state": "slide",
+      "see": "A smooth trough, a hand and a half wide, with prints at its start and end.",
+      "means": "It ran a few steps, tucked in its feet and slid on its belly. It is easier than walking, and may be more fun.",
+      "verified": true,
+      "sources": [
+        "https://mdc.mo.gov/discover-nature/field-guide/north-american-river-otter"
+      ]
+    },
+    {
+      "id": "american_beaver",
+      "state": "chew",
+      "see": "Peeled sticks, white and grooved by paired teeth, cut at both ends on a slant.",
+      "means": "Supper. The bark was eaten and the bare stick left.",
+      "verified": true,
+      "sources": [
+        "https://wdfw.wa.gov/species-habitats/species/castor-canadensis"
+      ],
+      "unchecked": [
+        "angle of the cut"
+      ]
+    },
+    {
+      "id": "wild_turkey",
+      "state": "scratchings",
+      "see": "Leaves raked back from bare soil, patch after patch.",
+      "means": "A flock searching for acorns and beechnuts. The leaves are thrown behind, so the heap is on the side they came from.",
+      "verified": true,
+      "sources": [
+        "https://wdfw.wa.gov/species-habitats/species/meleagris-gallopavo"
+      ],
+      "unchecked": [
+        "which way the leaves are thrown"
+      ]
+    },
+    {
+      "id": "barred_owl",
+      "state": "wing marks",
+      "see": "A hole punched in the snow, with feathers printed like fans on either side. A small trail stops here.",
+      "means": "The owl heard a vole moving under the snow. Look for a second set of small prints going away. There is none.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "barred_owl",
+      "state": "pellet",
+      "see": "A grey felted lump, holding small bones and a jaw with orange teeth.",
+      "means": "An owl swallows its catch whole and coughs up what it cannot use. There will be a roost above.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Pellet_(ornithology)"
+      ],
+      "unchecked": [
+        "colour and size"
+      ]
+    },
+    {
+      "id": "red_fox",
+      "state": "scuffle",
+      "see": "Two trails run into one torn-up patch of snow. Only one leaves it.",
+      "means": "Follow each trail back. Where the stride lengthens is where each of them knew.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "red_fox",
+      "state": "scat",
+      "see": "A twisted, tapering rope with hair in it, left on a raised spot in the open.",
+      "means": "It is meant to be found. This is a signpost.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "bobcat",
+      "state": "scat",
+      "see": "A segmented dropping, half covered with scraped-up leaves or snow.",
+      "means": "Cats usually cover theirs. Foxes put theirs on show.",
+      "verified": true,
+      "sources": [
+        "https://wdfw.wa.gov/species-habitats/species/lynx-rufus"
+      ]
+    },
+    {
+      "id": "fisher",
+      "state": "scat",
+      "see": "A thin, twisted dropping on a log, sometimes full of porcupine quills.",
+      "means": "Fishers are among the few animals that eat porcupines. Berries, nuts, bone and fur turn up in it too.",
+      "verified": true,
+      "sources": [
+        "https://dec.ny.gov/nature/animals-fish-plants/fisher"
+      ]
+    },
+    {
+      "id": "ruffed_grouse",
+      "state": "snow roost",
+      "see": "A hole in soft snow with wing marks beside it, and no tracks leading in.",
+      "means": "It flew straight into the drift to sleep where the wind and cold could not reach, and burst out in the morning.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Ruffed_grouse"
+      ],
+      "unchecked": [
+        "wing marks"
+      ]
+    },
+    {
+      "id": "yellow_bellied_sapsucker",
+      "state": "sap wells",
+      "see": "Level rows of small square holes in living bark.",
+      "means": "It drinks the sap that wells up, and eats the insects that come for it.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Yellow-bellied_sapsucker",
+        "https://icwdm.org/species/birds/woodpeckers/woodpecker-damage-identification/"
+      ],
+      "unchecked": [
+        "insects at the wells"
+      ]
+    },
+    {
+      "id": "pileated_woodpecker",
+      "state": "feeding holes",
+      "see": "Tall, squared holes cut deep into a trunk, with long chips below.",
+      "means": "It was after carpenter ants, which nest in the softened heart of the tree.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Pileated_woodpecker"
+      ]
+    },
+    {
+      "id": "meadow_vole",
+      "state": "tunnel",
+      "see": "A ridge of snow no wider than two fingers, winding and caving in.",
+      "means": "Under the snow it is still, dark and near freezing, which to a vole is warm.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Subnivean_climate",
+        "https://en.wikipedia.org/wiki/Meadow_vole"
+      ],
+      "unchecked": [
+        "width"
+      ]
+    }
+  ]
+}

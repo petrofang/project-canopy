@@ -6,7 +6,6 @@ import {
   type Feat, type Lesson, type SetBearing, type SkyView,
 } from '../nature/Wayfinding';
 import type { SceneManager } from '../world/SceneManager';
-import { readingTime } from './Notices';
 
 /** How long (s) N must be held before the compass comes close. */
 const HOLD = 0.3;
@@ -30,10 +29,8 @@ export interface OrienteeringHooks {
   ahead(): string | null;
   /** Whether cloud hides the sun and stars. */
   overcast(): boolean;
-  /** Whether the player has eyes to spare for a lesson. */
-  free(): boolean;
-  /** Whether the card of a find is up. */
-  reading(): boolean;
+  /** Puts a lesson before the player when there is a quiet moment. */
+  lesson(html: string): void;
 }
 
 /** Everything the player does with the compass, and the quiet lessons that come of it. */
@@ -48,13 +45,10 @@ export class Orienteering {
   private readonly hooks: OrienteeringHooks;
   private readonly root: HTMLElement;
   private readonly note: HTMLElement;
-  private readonly card: HTMLElement;
   private readonly pace = new PaceCounter();
   private readonly apprentice = new Apprenticeship();
   private readonly journey = new Journey();
   private readonly mosses: string[];
-  private readonly queue: Lesson[] = [];
-  private cardTimer = 0;
   private timer = 0;
   private held: { since: number; raised: boolean } | null = null;
   private taking: { time: number; calm: number } | null = null;
@@ -74,10 +68,9 @@ export class Orienteering {
     this.sky = () => this.plainSky();
     this.mosses = expedition.logbook.entries.filter((e) => e.group === 'moss').map((e) => e.id);
     const host = document.createElement('div');
-    host.innerHTML = '<div class="compass-note"></div><aside class="way-lesson hidden"></aside>';
+    host.innerHTML = '<div class="compass-note"></div>';
     root.appendChild(host);
     this.note = host.querySelector('.compass-note')!;
-    this.card = host.querySelector('.way-lesson')!;
     const footstep = scene.player.onStep;
     scene.player.onStep = (surface, intensity) => {
       footstep?.(surface, intensity);
@@ -87,11 +80,6 @@ export class Orienteering {
 
   get up(): boolean {
     return this.scene.compass.up;
-  }
-
-  /** A lesson is up. */
-  get reading(): boolean {
-    return this.cardTimer > 0;
   }
 
   /** The bearing on the ring and where it was set, or null if none has been. For the map. */
@@ -289,7 +277,6 @@ export class Orienteering {
     if (this.timer < TICK) return;
     this.observe(this.timer);
     this.renderNote();
-    this.showLessons(this.timer);
     this.timer = 0;
   }
 
@@ -347,26 +334,8 @@ export class Orienteering {
   /** Opens a lesson and shows it once. Others may call this too: opening the map might teach 'declination'. */
   learn(id: string): boolean {
     const lesson = this.book.learn(id);
-    if (lesson) this.queue.push(lesson);
+    if (lesson) this.hooks.lesson(`<small>Finding your way</small><h3>${lesson.title}</h3><p>${lesson.body}</p>`);
     return !!lesson;
-  }
-
-  private showLessons(dt: number): void {
-    if (this.cardTimer > 0) {
-      // One card at a time: a lesson waits while the player reads about a find.
-      const aside = this.hooks.reading();
-      this.card.classList.toggle('aside', aside);
-      if (aside) return;
-      this.cardTimer -= dt;
-      this.card.classList.toggle('leaving', this.cardTimer < 1);
-      if (this.cardTimer > 0) return;
-      this.card.classList.add('hidden');
-    }
-    if (!this.queue.length || !this.hooks.free()) return;
-    const next = this.queue.shift()!;
-    this.card.innerHTML = `<small>Finding your way</small><h3>${next.title}</h3><p>${next.body}</p>`;
-    this.card.classList.remove('hidden', 'leaving');
-    this.cardTimer = readingTime(`${next.title} ${next.body}`) + 4;
   }
 
   private renderNote(): void {
@@ -419,8 +388,5 @@ export class Orienteering {
     this.pace.reset();
     this.taken = this.book.notes.length;
     this.noted = false;
-    this.queue.length = 0;
-    this.cardTimer = 0;
-    this.card.classList.add('hidden');
   }
 }

@@ -1,4 +1,5 @@
 import type { DayPart, HabitatId } from '../nature/types';
+import { cricketChirps } from '../nature/Weather';
 import type { Season } from '../sim/Types';
 import { limiter, loopBuffer, noteBuffer } from './graph';
 import { seededRng, Take, type Note } from './Score';
@@ -16,7 +17,11 @@ export interface AmbienceState {
   dayPart: DayPart;
   /** ~1 breeze, ~2.6 storm, as in Soundscape. */
   wind: number;
-  /** 0–1. */
+  /** The gust passing over just now, about 0.1 – 1.6. Left out, gusts are made up. */
+  gust?: number;
+  /** Air temperature (C), which sets the crickets' tempo. */
+  tempC?: number;
+  /** Rain, 0–1. */
   storm: number;
   /** Metres to running water, and to the nearest pond or vernal pool. */
   waterDistance: number;
@@ -154,6 +159,9 @@ export class Ambience {
   private creakTimer = 6;
   private dripTimer = 1;
   private crackTimer = 40;
+  private readonly chirps: AudioBuffer[] = [];
+  private chirpTimer = 0;
+  private chorus = 0;
 
   constructor(ctx: BaseAudioContext, output: AudioNode) {
     this.ctx = ctx;
@@ -186,6 +194,7 @@ export class Ambience {
     for (let i = 0; i < 4; i++) this.making.push([single(ctx, drip(i), 30 + i), (buffer) => this.drips.push(buffer)]);
     for (let i = 0; i < 4; i++) this.making.push([single(ctx, creak(i), 20 + i), (buffer) => this.creaks.push(buffer)]);
     this.making.push([single(ctx, frostCrack(), 40), (buffer) => this.cracks.push(buffer)]);
+    this.making.push([single(ctx, treeCrickets(), 41), (buffer) => this.chirps.push(buffer)]);
     this.prepare('startRendering' in ctx ? Infinity : SLICE);
   }
 
@@ -211,10 +220,11 @@ export class Ambience {
       this.gustTimer = 1.5 + Math.random() * 5;
       this.gustTarget = Math.random();
     }
+    if (p.gust !== undefined) this.gustTarget = Math.min(1, Math.max(0, (p.gust - 0.2) / 1.1));
     // The two ears hear the same gust arrive a moment apart, so it seems to cross the wood.
     this.gustL += (this.gustTarget - this.gustL) * Math.min(1, dt * 0.9);
     this.gustR += (this.gustL - this.gustR) * Math.min(1, dt * 1.6);
-    const raining = p.storm > 0.15 && p.season !== 'winter';
+    const raining = p.storm > 0.05;
     this.wetness = Math.min(1, Math.max(0, this.wetness + (raining ? dt / 12 : -dt / 100)));
     const blend = this.arrived ? 1 - Math.exp(-dt / 1.8) : 1;
     this.arrived = true;
@@ -268,8 +278,9 @@ export class Ambience {
     const life = (0.4 + 0.6 * p.health) * (1 - 0.85 * p.storm) * (1 - p.snow) * (1 - 0.8 * p.elevation) * (1 - 0.6 * this.wetness) * v.insects;
     this.drone.to(0.32 * life * DRONE[p.season] * DAY_INSECTS[p.dayPart], 2.5);
     this.crickets.to(0.42 * life * CRICKET[p.season] * NIGHT_INSECTS[p.dayPart], 2.5);
-    // A cricket is a thermometer: it chirps slower and a little lower in the cold.
-    this.crickets.hurry(0.76 + 0.3 * warm, 3);
+    // Field crickets, too, chirp slower and a little lower in the cold.
+    this.crickets.hurry(Math.min(1.12, Math.max(0.7, 0.76 + 0.3 * (p.tempC === undefined ? warm : (p.tempC - 10) / 15))), 3);
+    this.chorus = this.chirps.length ? 0.3 * life * CRICKET[p.season] * NIGHT_INSECTS[p.dayPart] * cover : 0;
 
     const pond = Math.max(0, p.pondDistance);
     const chorus = p.season === 'spring' ? PEEPING[p.dayPart] * (0.3 + 0.7 * p.health) * (1 - p.snow) : 0;
@@ -281,6 +292,13 @@ export class Ambience {
 
   private events(p: AmbienceState, dt: number): void {
     const v = this.around;
+    // Snowy tree crickets sing all together, at a rate fixed by the warmth of the air: count them and you have it.
+    const rate = cricketChirps(p.tempC ?? 20);
+    this.chirpTimer -= dt;
+    if (rate > 0 && this.chorus > 0.004 && this.chirpTimer <= 0) {
+      this.chirpTimer = Math.max(-0.05, this.chirpTimer) + 60 / rate;
+      this.strike(this.chirps, this.chorus, 0.86 + 0.007 * (p.tempC ?? 20));
+    } else if (this.chirpTimer <= 0) this.chirpTimer = 0;
     const strain = Math.max(0, p.wind * (0.6 + 0.8 * this.gustL) - 1.1) * v.creak * p.canopy;
     this.creakTimer -= dt * strain;
     if (this.creakTimer <= 0) {
@@ -400,13 +418,6 @@ function nightCrickets(): Note[] {
       for (let pulse = 0; pulse < 3; pulse++) s.put({ d: 0.021, f: [f * 1.01, f * 0.985], a: a * (0.7 + 0.15 * pulse), attack: 0.005, release: 0.01, pan }, 0.014);
     }
   }
-  // Snowy tree crickets throb together, softer and lower.
-  for (const [f, pan, a] of [[2700, -0.5, 0.09], [2760, 0.6, 0.07], [2650, 0.1, 0.05]]) {
-    for (let i = 0; i < 26; i++) {
-      s.at = (i * 12) / 26 + s.n(0, 0.03);
-      s.add({ d: 0.2, f, a, amp: [0.4, 1, 1, 0.3], am: [38, 0.9], attack: 0.03, release: 0.05, pan });
-    }
-  }
   // Ground crickets: a thin continuous trill, laid end over end.
   for (const [f, pan, a, rate] of [[6100, -0.7, 0.022, 24], [6450, 0.7, 0.018, 27]]) {
     for (s.at = 0; s.at < 12; s.rest(1)) s.add({ d: 1.25, f, a, am: [rate, 0.8], attack: 0.25, release: 0.25, pan });
@@ -476,6 +487,11 @@ function drip(kind: number): Note[] {
     { t: 0, d: 0.012, f: 2600, a: 0.5, noise: 1, q: 1, attack: 0.001, decay: 0.003 },
     { t: 0.006, d: 0.08, f: [f, f * 1.35, f * 1.6], a: 0.8, attack: 0.002, decay: 0.016 },
   ];
+}
+
+/** One chirp of all the snowy tree crickets within earshot, soft and low, near enough together to sound as one. */
+function treeCrickets(): Note[] {
+  return [[2700, -0.5, 0.5, 0], [2760, 0.6, 0.4, 0.012], [2650, 0.1, 0.3, 0.026]].map(([f, pan, a, t]) => ({ t, d: 0.2, f, a, amp: [0.4, 1, 1, 0.3], am: [38, 0.9] as [number, number], attack: 0.03, release: 0.05, pan }));
 }
 
 function frostCrack(): Note[] {

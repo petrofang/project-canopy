@@ -6,10 +6,10 @@ const SIDES = [['L', 1], ['R', -1]] as const;
 
 /* ---------------------------------------------------------------- butterflies and moths (unit = body length) */
 
-type Outline = ReadonlyArray<readonly [number, number]>;
+export type Outline = ReadonlyArray<readonly [number, number]>;
 
 /** Smooth closed-form point along an outline, v from the leading to the trailing root edge. */
-function along(o: Outline, v: number): [number, number] {
+export function along(o: Outline, v: number): [number, number] {
   const n = o.length - 1;
   const t = v * n;
   const i = Math.min(n - 1, Math.floor(t));
@@ -22,7 +22,7 @@ function along(o: Outline, v: number): [number, number] {
   return [c(0), c(1)];
 }
 
-interface LepOpts {
+export interface LepOpts {
   /** Outer edge of each wing (outboard, forward) from its root, front to back. */
   fore: Outline;
   hind: Outline;
@@ -137,9 +137,9 @@ const lepMotion =
     }
   };
 
-const lep = (o: LepOpts, hz: number, rest: number, bask: number): AnimalModel => ({ build: (cm) => buildLep(o, cm), animate: lepMotion(hz, rest, bask), stride: 1, blend: 6 });
+export const lep = (o: LepOpts, hz: number, rest: number, bask: number): AnimalModel => ({ build: (cm) => buildLep(o, cm), animate: lepMotion(hz, rest, bask), stride: 1, blend: 6 });
 
-const velvet = (c: Rgb, extra: Omit<Paint, 'c'> = {}): Paint => ({ c, grain: 0.3, gloss: 0.08, ...extra });
+export const velvet = (c: Rgb, extra: Omit<Paint, 'c'> = {}): Paint => ({ c, grain: 0.3, gloss: 0.08, ...extra });
 
 const maroon = rgb(0x43201f);
 const cloakEdge: SheetPaint = (u) => velvet(mixRgb(maroon, rgb(0x2a1517), ramp(0.5, 0.85, u)), { m: rgb(0xd3bd84), d: (u - 0.87) * 0.5, spots: u > 0.95 ? 0.3 : 0 });

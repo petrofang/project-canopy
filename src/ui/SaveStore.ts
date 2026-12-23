@@ -2,6 +2,8 @@ const SAVE_KEY = 'canopy.save.v3';
 const TUTORIAL_KEY = 'canopy.tutorialDone.fp';
 const TUTORIAL_STEP_KEY = 'canopy.tutorialStep';
 const SETTINGS_KEY = 'canopy.settings';
+const HINTS_KEY = 'canopy.hints';
+const shownHints = new Set<string>();
 
 export interface ExpeditionSave {
   sim: string;
@@ -13,6 +15,14 @@ export interface ExpeditionSave {
   camp?: { x: number; z: number; yaw: number } | null;
   /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
   wayfinding?: string;
+  /** Trail cameras, their cards and the album (see nature/TrailCamBook). */
+  trailcam?: string;
+  /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
+  map?: string;
+  /** Weather signs noticed (see ui/Almanac). */
+  signs?: string;
+  /** The great moments witnessed, and when each last came (see nature/Wonders). */
+  wonders?: string;
 }
 
 export interface Settings {
@@ -68,6 +78,22 @@ export const SaveStore = {
   set tutorialStep(at: number | null) {
     if (at === null) storage()?.removeItem(TUTORIAL_STEP_KEY);
     else storage()?.setItem(TUTORIAL_STEP_KEY, String(at));
+  },
+  /** Whether a one-time hint is still to be shown; asking marks it as shown. */
+  firstTime(hint: string): boolean {
+    try {
+      for (const h of JSON.parse(storage()?.getItem(HINTS_KEY) ?? '[]') as string[]) shownHints.add(h);
+    } catch {
+      // Unreadable: rely on this session's memory.
+    }
+    if (shownHints.has(hint)) return false;
+    shownHints.add(hint);
+    try {
+      storage()?.setItem(HINTS_KEY, JSON.stringify([...shownHints]));
+    } catch {
+      // Storage full or blocked; the hint may return next session.
+    }
+    return true;
   },
   get settings(): Settings {
     try {

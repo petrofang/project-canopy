@@ -1,0 +1,36 @@
+/* Studying a print: an open spread of the field notebook. Paper colours come from style.css. */
+.track-panel { position: fixed; inset: 0; z-index: 32; display: flex; align-items: center; justify-content: center; background: rgba(4, 5, 4, 0.5); pointer-events: auto; font: 15px/1.45 Georgia, 'Times New Roman', serif; color: var(--paper-ink, #2c261c); }
+.track-panel.hidden { display: none; }
+.track-card { display: grid; grid-template-columns: 1fr 1fr; max-width: 96vw; max-height: 96vh; overflow: auto; border-left: 12px solid #3d2e22; border-radius: 3px 8px 8px 3px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  background-color: var(--paper, #ece3cb); background-image: radial-gradient(ellipse at 20% 10%, rgba(255, 252, 240, 0.5), transparent 60%); }
+.track-card.small { grid-template-columns: 1fr; width: min(470px, 94vw); }
+.track-page { width: 400px; padding: 18px 26px 14px; box-sizing: content-box; }
+.track-card.small .track-page { width: auto; }
+.track-page + .track-page { border-left: 1px solid rgba(80, 56, 30, 0.2); box-shadow: inset 18px 0 26px -22px rgba(60, 40, 20, 0.5); }
+.track-card h2 { margin: 0 0 6px; font: 400 23px Georgia, serif; }
+.track-card h3 { margin: 10px 0 5px; font: italic 400 16px Georgia, serif; color: #5a4a32; }
+.track-card p { margin: 5px 0; font-size: 15px; }
+.track-card .track-quiet { font-size: 13px; color: var(--paper-muted, #786c55); }
+.track-card kbd { color: inherit; border-color: currentColor; }
+.track-sheet { position: relative; width: 400px; height: 440px; overflow: hidden; background: repeating-linear-gradient(transparent 0 18.9px, rgba(80, 110, 140, 0.1) 18.9px 19.9px); border: 1px solid rgba(80, 56, 30, 0.16); }
+.track-ruler { position: absolute; left: 0; top: 0; cursor: grab; box-shadow: 1px 2px 5px rgba(50, 30, 10, 0.4); touch-action: none; }
+.track-ruler:active { cursor: grabbing; }
+.track-trail { display: block; border-bottom: 1px solid rgba(80, 56, 30, 0.2); margin-bottom: 6px; }
+.track-ask { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+.track-ask > span { width: 54px; font-style: italic; color: #5a4a32; }
+.track-card button { font: inherit; color: inherit; background: none; border: 1px solid rgba(80, 56, 30, 0.35); border-radius: 3px; padding: 2px 10px; cursor: pointer; }
+.track-card button:hover { background: rgba(138, 90, 50, 0.12); }
+.track-card button.on { background: #6b4a2e; color: #f4ecd8; border-color: #6b4a2e; }
+.track-card :focus-visible { outline: 2px solid #8a5a32; outline-offset: 1px; }
+.track-ask input { width: 62px; font: inherit; color: inherit; background: rgba(255, 252, 240, 0.6); border: 1px solid rgba(80, 56, 30, 0.35); border-radius: 3px; padding: 2px 6px; }
+.track-suspects { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.track-suspects button { display: flex; flex-direction: column; align-items: center; padding: 3px 2px 4px; transition: opacity 0.2s; }
+.track-suspects span { font-size: 13px; line-height: 1.2; }
+.track-suspects .aside { opacity: 0.28; }
+.track-card .wrong { text-decoration: line-through; opacity: 0.45; }
+.track-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.track-names button { padding: 5px 13px; }
+.track-card .track-verdict { min-height: 44px; color: #7a3f22; }
+.track-card .track-fresh { color: #7a3f22; font-style: italic; }
+.track-card .track-foot { margin-top: 12px; }
+@media (max-width: 960px) { .track-card { grid-template-columns: 1fr; } }
