@@ -5,10 +5,13 @@ import type { PlacedEvidence } from '../../nature/EvidencePlan';
 import { pathLength, surveySteps, type Pt, type TopoSheet } from '../../nature/Topo';
 import type { TrailNetwork } from '../../nature/Trails';
 import { MapNotes, paces, type Landmark, type PencilMark } from './MapNotes';
-import { alongBearing, describeFix, drawnBearing, resect, type BearingLine } from './plotting';
+import { describeFix, drawnBearing, resect, type BearingLine } from './plotting';
 import { Grips, HAND_SIZE, wrapPi, type Keep, type Pose, type Side, type View } from './grip';
 import { Hands, castOnly } from './hands';
-import { FOLDS, SHEET, SheetArt } from './sheet';
+import { paintExact, paintNotes, paintTicks } from './pencil';
+import { PlaceTag } from './PlaceTag';
+import { FOLDS, SHEET, SheetArt, onName } from './sheet';
+import { reachInView, TracingSlip, type Tracing } from './tracing';
 
 export type MapTool = 'hold' | 'mark' | 'measure' | 'bearing' | 'pin' | 'rub';
 
@@ -19,6 +22,8 @@ export interface MapWorld {
   trails: TrailNetwork;
   evidence: readonly PlacedEvidence[];
   station: Pt;
+  /** The stream survey, traced over the reach. */
+  tracing?: Tracing;
 }
 
 export interface MapHooks {
@@ -28,6 +33,12 @@ export interface MapHooks {
   player(): { x: number; z: number; bearing: number; day: number };
   guided(): boolean;
   onClose(): void;
+  /** The player's tent. Only ever shown when wayfinding is guided; otherwise they mark it themselves. */
+  tent?(): Pt | null;
+  /** How many different things have been recorded at each visited place. */
+  counts?(): ReadonlyMap<PlaceId | 'station', number>;
+  /** Turns to a visited place's page in the logbook. */
+  openPage?(id: PlaceId): void;
   cue?(kind: 'unfold' | 'pencil'): void;
 }
 
@@ -111,6 +122,9 @@ export class PaperMap {
   private settleTimer = 0;
   private prepareTimer = 0;
   private guidedTimer = 0;
+  private readonly slip: TracingSlip | null;
+  private readonly tag: PlaceTag | null;
+  private ticks: Array<Pt & { id: PlaceId; n: number }> = [];
 
   constructor(parent: HTMLElement, world: MapWorld, hooks: MapHooks) {
     this.world = world;
@@ -147,6 +161,8 @@ export class PaperMap {
     this.note = this.root.querySelector('.pm-note')!;
     this.form = this.root.querySelector('.pm-bearing')!;
     this.label = this.root.querySelector('.pm-label')!;
+    this.slip = world.tracing ? new TracingSlip(this.root, world.tracing, () => this.changed()) : null;
+    this.tag = hooks.openPage ? new PlaceTag(this.root, this.canvas, { find: (x, y) => this.placeUnder(x, y), open: hooks.openPage }) : null;
     this.bind();
   }
 
@@ -171,9 +187,42 @@ export class PaperMap {
     this.art = new SheetArt({ land: this.world.land, topo: s.value, trails: this.world.trails, evidence: this.world.evidence, station: this.world.station });
   }
 
+  /** The sheet itself, for the copies in the books. Finishes the survey first if need be. */
+  get sheet(): SheetArt {
+    while (!this.art) this.advance();
+    return this.art;
+  }
+
+  /** Unfolds the sheet with a point (m) in the middle. Scale is pixels to a metre; without one, the whole sheet shows. */
+  openAt(x: number, z: number, scale?: number): void {
+    this.open();
+    if (scale) this.look(x, z, clamp(scale, this.fitScale * 0.75, 5));
+    else this.fit();
+    this.unfoldHere();
+  }
+
+  /** Unfolds it over the restorable reach, with the stream survey traced on top. */
+  openTracing(): void {
+    const { tracing } = this.world;
+    if (!tracing) return this.open();
+    tracing.laid = true;
+    this.open();
+    const f = tracing.frame;
+    this.look(f.x, f.z, Math.min((this.canvas.clientHeight - 40) / f.height, (this.canvas.clientWidth - 420) / f.width));
+    this.unfoldHere();
+    this.slip!.update();
+  }
+
+  /** The view was chosen after the sheet began to open, so the hands must take hold where it will now lie. */
+  private unfoldHere(): void {
+    if (this.motion) this.motion.grips = this.foldingHands();
+  }
+
   open(): void {
     if (this.isOpen) return;
     while (!this.topo) this.advance();
+    const counts = this.hooks.counts?.();
+    this.ticks = counts ? this.world.land.places.filter((p) => this.hooks.visited().has(p.id)).map((p) => ({ id: p.id, x: p.x, z: p.z, n: counts.get(p.id) ?? 0 })) : [];
     this.isOpen = true;
     this.root.classList.remove('hidden', 'folding');
     this.lower(false);
@@ -194,6 +243,7 @@ export class PaperMap {
     this.isOpen = false;
     this.finishLabel();
     this.closeForm();
+    this.tag?.hide();
     this.drag = null;
     this.root.classList.add('folding');
     this.motion = { open: this.motion?.open ?? 1, opening: false, grips: this.motion?.grips ?? this.foldingHands() };
@@ -298,6 +348,12 @@ export class PaperMap {
     switch (e.code) {
       case 'KeyM':
         this.close();
+        break;
+      case 'KeyO':
+        if (this.slip?.offered) this.slip.next();
+        break;
+      case 'Enter':
+        this.tag?.open();
         break;
       case 'Escape':
         if (this.pending) this.closeForm();
@@ -1012,108 +1068,22 @@ export class PaperMap {
   /** Everything the player has drawn, over the print. */
   private paintPencil(g: CanvasRenderingContext2D): void {
     const art = this.art!;
-    const { notes } = this;
-    const half = this.topo!.half;
-    // Pencil is a real width on the paper, but never too fine to see.
-    const lead = Math.max(1.5, 1.3 / this.view.scale);
-    const text = Math.max(14, 12.5 / this.view.scale);
-    g.save();
-    g.beginPath();
-    g.rect(-half, -half, half * 2, half * 2);
-    g.clip();
-    notes.lines.forEach((l, i) => {
-      art.scrawl(g, l.points, lead * 1.15, i + 3, 'graphite', 0.4);
-      const mid = l.points[Math.floor(l.points.length / 2)];
-      const m = pathLength(l.points);
-      art.write(g, `${Math.round(m)} m, ${paces(m)} p`, mid.x + text * 0.6, mid.z - text * 0.9, text * 0.95);
-    });
-    if (this.drawing.length > 1) art.scrawl(g, this.drawing, lead * 1.15, 1, 'graphite', 0.4);
-
-    const fix = resect(notes.bearings);
-    if (fix && fix.cuts.length === 3) {
-      g.save();
-      g.beginPath();
-      fix.cuts.forEach((c) => g.lineTo(c.x, c.z));
-      g.closePath();
-      g.globalAlpha = 0.3;
-      g.fillStyle = art.pencilStyle(g, 'red');
-      g.fill();
-      g.restore();
-      art.scrawl(g, [...fix.cuts, fix.cuts[0]], lead, 71, 'red', 0.3);
-    }
-    notes.bearings.forEach((b, i) => this.paintBearing(g, b, lead, text, i + 11));
-    if (this.pending) this.paintBearing(g, this.pending, lead, text, 99);
-    if (fix) this.ring(g, fix.at, Math.max(7, 7 / this.view.scale), lead, 'red', 83);
-
-    for (const [i, m] of notes.marks.entries()) {
-      const r = Math.max(4.5, 5 / this.view.scale);
-      art.scrawl(g, [{ x: m.x - r, z: m.z - r }, { x: m.x + r, z: m.z + r }], lead * 1.2, i, 'graphite', 0.4);
-      art.scrawl(g, [{ x: m.x + r, z: m.z - r }, { x: m.x - r, z: m.z + r }], lead * 1.2, i + 50, 'graphite', 0.4);
-      if (m.label && m !== this.labelling) art.write(g, m.label, m.x + r * 1.9, m.z - r * 0.4, text * 1.15, -2);
-    }
-    this.paintPin(g, lead, text);
-    if (this.hooks.guided()) {
-      const p = this.hooks.player();
-      const r = 13 / this.view.scale;
-      const tip = (turn: number, k: number) => alongBearing(p, p.bearing + turn, r * k);
-      g.save();
-      g.beginPath();
-      for (const q of [tip(0, 1.3), tip(142, 1), tip(180, 0.4), tip(218, 1)]) g.lineTo(q.x, q.z);
-      g.closePath();
-      g.globalAlpha = 0.85;
-      g.fillStyle = '#a8331f';
-      g.fill();
-      g.restore();
-    }
-    g.restore();
+    const { scale } = this.view;
+    this.world.tracing?.paint(g, art);
+    paintTicks(g, art, this.ticks.filter((t) => !this.world.tracing?.covers(t)), scale, 10);
+    paintNotes(g, art, this.notes, { half: this.topo!.half, scale, drawing: this.drawing, pending: this.pending, writing: this.labelling });
+    if (this.hooks.guided()) paintExact(g, { player: this.hooks.player(), tent: this.hooks.tent?.() ?? null }, scale);
+    this.slip?.offer(reachInView(this.view, this.canvas.clientWidth, this.canvas.clientHeight));
     if (this.pending) this.paintDial(g, this.pending);
   }
 
-  private ring(g: CanvasRenderingContext2D, p: Pt, r: number, lead: number, color: 'graphite' | 'red', seed: number): void {
-    const pts = Array.from({ length: 19 }, (_, i) => ({ x: p.x + Math.cos(i * 0.37) * r, z: p.z + Math.sin(i * 0.37) * r }));
-    this.art!.scrawl(g, pts, lead, seed, color, 0.35);
-  }
-
-  private paintBearing(g: CanvasRenderingContext2D, b: BearingLine, lead: number, text: number, seed: number): void {
-    const art = this.art!;
-    const way = drawnBearing(b);
-    // As far as the edge of the map.
-    const half = this.topo!.half;
-    const d = alongBearing({ x: 0, z: 0 }, way, 1);
-    const reach = Math.min(d.x ? ((d.x > 0 ? half : -half) - b.x) / d.x : Infinity, d.z ? ((d.z > 0 ? half : -half) - b.z) / d.z : Infinity);
-    art.scrawl(g, [b, alongBearing(b, way, reach)], lead * 0.85, seed, 'graphite', 0.25);
-    this.ring(g, b, Math.max(5, 5 / this.view.scale), lead, 'graphite', seed + 20);
-    const out = Math.min(reach * 0.6, 120 / this.view.scale);
-    if (b.use === 'heading') {
-      const tip = alongBearing(b, way, out * 1.5);
-      const barb = Math.max(9, 9 / this.view.scale);
-      art.scrawl(g, [alongBearing(tip, way + 155, barb), tip, alongBearing(tip, way + 205, barb)], lead, seed + 5, 'graphite', 0.2);
-    }
-    const at = alongBearing(b, way, out);
-    // Written along the line, and never upside down on the sheet.
-    const tilt = wrap360(way - 90 + 90) - 90;
-    const flip = tilt > 90 ? 180 : 0;
-    const lift = alongBearing(at, tilt + flip, text * 0.75);
-    art.write(g, `${Math.round(b.bearing)}° ${b.north === 'magnetic' ? 'mag' : 'true'}`, lift.x, lift.z, text * 0.95, tilt + flip, 'center');
-  }
-
-  private paintPin(g: CanvasRenderingContext2D, lead: number, text: number): void {
-    const pin = this.notes.pin;
-    if (!pin) return;
-    const art = this.art!;
-    const r = Math.max(8, 9 / this.view.scale);
-    this.ring(g, pin, r, lead * 1.3, 'graphite', 61);
-    this.ring(g, pin, r * 0.22, lead * 1.5, 'graphite', 62);
-    art.write(g, 'here?', pin.x + r * 1.5, pin.z - r * 0.7, text * 1.2, -3);
-    if (!pin.settled) return;
-    // The truth, in red, once it can no longer spoil anything.
-    this.ring(g, pin.truth, r * 0.8, lead * 1.2, 'red', 63);
-    const l = Math.hypot(pin.truth.x - pin.x, pin.truth.z - pin.z);
-    if (l > r * 2.2) {
-      const at = (k: number) => ({ x: pin.x + (pin.truth.x - pin.x) * k, z: pin.z + (pin.truth.z - pin.z) * k });
-      art.scrawl(g, [at(r / l), at(1 - (r * 0.8) / l)], lead, 64, 'red', 0.4);
-    }
-    art.write(g, `was here, ${pin.settled.metres} m`, pin.truth.x + r * 1.3, pin.truth.z + r * 1.1, text, -2, 'left', 'red');
+  /** The visited place whose name or tick is at a point on the screen. */
+  private placeUnder(sx: number, sy: number): { id: PlaceId; name: string; words: string } | null {
+    if (!this.art || this.tool !== 'hold') return null;
+    const p = this.toSheet(sx, sy);
+    const t = this.ticks.find((q) => Math.hypot(q.x - p.x, q.z - p.z) * this.view.scale < 18 || onName(this.art!.names.get(q.id) ?? { x: 0, z: 0, w: -99, size: 0, tilt: 0, align: 'left' }, p));
+    if (!t) return null;
+    return { id: t.id, name: this.world.land.place(t.id).name, words: `${t.n ? `${t.n} ${t.n === 1 ? 'thing' : 'things'} recorded here. ` : ''}Turn to its page` };
   }
 
   /** A celluloid protractor, its zero on whichever north the figure is measured from. */

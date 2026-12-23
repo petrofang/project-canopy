@@ -1,21 +1,19 @@
 import { fieldGuide, rankTrees, soilCore, waterQualityLabel } from '../sim/Diagnostics';
-import { FAUNA, GRID_SIZE, getFlora, type WatershedSim } from '../sim/WatershedSim';
+import { FAUNA, getFlora, type WatershedSim } from '../sim/WatershedSim';
 import { TREE_RECORDS } from '../sim/TreeSpecies';
 import { drawSpecimen, type LeafKind } from '../world/trees/LeafAtlas';
 import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
 import type { Tile } from '../sim/Types';
 import type { SceneManager } from '../world/SceneManager';
-import { OVERLAYS, overlayColor, type OverlayMode } from '../world/OverlayRamps';
-import { HALF_EXTENT, TILE_SIZE, tileAt, tileCenterXZ } from '../world/TerrainMesh';
+import { tileAt } from '../world/TerrainMesh';
 
-export type JournalPage = 'objectives' | 'survey' | 'here' | 'trees' | 'map' | 'almanac' | 'log' | 'controls';
+export type JournalPage = 'objectives' | 'survey' | 'here' | 'trees' | 'almanac' | 'log' | 'controls';
 
 const PAGES: Array<[JournalPage, string]> = [
   ['objectives', 'Objectives'],
   ['survey', 'Survey'],
   ['here', 'Here'],
   ['trees', 'Trees'],
-  ['map', 'Map'],
   ['almanac', 'Almanac'],
   ['log', 'Log'],
   ['controls', 'Controls'],
@@ -29,12 +27,13 @@ export class Journal {
   private readonly sim: WatershedSim;
   private readonly scene: SceneManager;
   private page: JournalPage = 'objectives';
-  private mapMode: OverlayMode = 'none';
   private tree = TREE_RECORDS[0].id;
   isOpen = false;
   onClose: (() => void) | null = null;
   /** Field notes on finding the way, shown under the log. */
   wayfinding: (() => string) | null = null;
+  /** Lays a copy of the map, with the survey traced on it, into the survey page. */
+  sheet: ((host: HTMLElement) => void) | null = null;
   /** Weather, season and the great moments of the year. */
   almanac: (() => string) | null = null;
 
@@ -100,9 +99,6 @@ export class Journal {
       case 'trees':
         content = this.treesPage();
         break;
-      case 'map':
-        content = this.mapPage();
-        break;
       case 'almanac':
         content = this.almanac?.() ?? '';
         break;
@@ -118,7 +114,7 @@ export class Journal {
         break;
     }
     this.body.innerHTML = header + content;
-    if (this.page === 'map') this.drawMap();
+    if (this.page === 'survey') this.sheet?.(this.body.querySelector<HTMLElement>('.survey-sheet')!);
     if (this.page === 'trees') this.wireTrees();
   }
 
@@ -150,7 +146,7 @@ export class Journal {
     const w = this.sim.weather;
     const weather = [w.stormDays ? `thunderstorm (${w.stormDays}d)` : '', w.heatDays ? `heat wave (${w.heatDays}d)` : ''].filter(Boolean).join(', ') || 'settled';
     return `<h2>Watershed survey</h2>
-      <div class="survey-grade"><b>${h.grade}</b><span>Health ${h.score}/100</span></div>
+      <div class="survey-top"><div><div class="survey-grade"><b>${h.grade}</b><span>Health ${h.score}/100</span></div>
       <dl class="readings">
         <dt>Mean stream temp</dt><dd>${h.meanTempC.toFixed(1)} °C</dd>
         <dt>Dissolved O₂</dt><dd>${h.meanDO.toFixed(1)} mg/L</dd>
@@ -158,7 +154,8 @@ export class Journal {
         <dt>Weather</dt><dd>${weather}</dd>
         <dt>Knotweed</dt><dd>${this.sim.tiles.filter((t) => t.invasive > 0).length} tiles</dd>
         <dt>Beaver dams</dt><dd>${this.sim.streamPath.filter((t) => t.hasDam).length}</dd>
-      </dl>
+      </dl></div>
+      <figure class="survey-map"><div class="survey-sheet"></div><figcaption>Traced over your map. Click to unfold it.</figcaption></figure></div>
       <h3>Indicator species</h3><ul class="species-list">${species}</ul>`;
   }
 
@@ -249,103 +246,6 @@ export class Journal {
     if (canvas && r) drawSpecimen(canvas.getContext('2d')!, r.look.leaf as LeafKind, canvas.width, canvas.height);
   }
 
-  private mapPage(): string {
-    return `<h2>Survey map</h2>
-      <div class="map-modes"><button data-map="none" class="${this.mapMode === 'none' ? 'active' : ''}">Terrain</button>${OVERLAYS.map(
-        (o) => `<button data-map="${o.id}" class="${this.mapMode === o.id ? 'active' : ''}">${o.label}</button>`,
-      ).join('')}</div>
-      <canvas class="map-canvas" width="560" height="560"></canvas>
-      <p class="muted small">▲ you · ⌂ field station · △ your tent · ■ riffle · ≡ beaver dam · ✕ knotweed · ● plantings</p>`;
-  }
-
-  private drawMap(): void {
-    this.body.querySelectorAll<HTMLButtonElement>('[data-map]').forEach((b) =>
-      b.addEventListener('click', () => {
-        this.mapMode = b.dataset.map as OverlayMode;
-        this.render();
-      }),
-    );
-    const canvas = this.body.querySelector<HTMLCanvasElement>('.map-canvas')!;
-    const g = canvas.getContext('2d')!;
-    const W = canvas.width;
-    const cell = W / GRID_SIZE;
-    const def = OVERLAYS.find((o) => o.id === this.mapMode);
-    g.fillStyle = '#e9e0c9';
-    g.fillRect(0, 0, W, W);
-    for (const t of this.sim.tiles) {
-      let fill: string;
-      const rgb = def ? overlayColor(def, t) : null;
-      if (rgb) fill = `rgb(${rgb.map((v) => Math.round(v * 255)).join(',')})`;
-      else if (def) fill = '#d8cfb8';
-      else fill = t.terrain === 'stream' ? '#8aa3a3' : t.terrain === 'bank' ? '#b9bf98' : '#d3cfa6';
-      g.fillStyle = fill;
-      g.globalAlpha = def ? 0.85 : 0.75;
-      g.fillRect(t.x * cell, t.z * cell, cell, cell);
-    }
-    g.globalAlpha = 1;
-    // Pencil grid and the stream's true course.
-    g.strokeStyle = 'rgba(60, 50, 35, 0.15)';
-    for (let i = 0; i <= GRID_SIZE; i++) {
-      g.beginPath();
-      g.moveTo(i * cell, 0);
-      g.lineTo(i * cell, W);
-      g.moveTo(0, i * cell);
-      g.lineTo(W, i * cell);
-      g.stroke();
-    }
-    const toMap = (wx: number, wz: number): [number, number] => [((wx + HALF_EXTENT) / (TILE_SIZE * GRID_SIZE)) * W, ((wz + HALF_EXTENT) / (TILE_SIZE * GRID_SIZE)) * W];
-    g.strokeStyle = '#3f6a78';
-    g.lineWidth = 4;
-    g.beginPath();
-    this.scene.terrain.centerline.forEach((p, i) => {
-      const [x, y] = toMap(p.x, p.y);
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    });
-    g.stroke();
-    g.font = '14px Georgia, serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    for (const t of this.sim.tiles) {
-      const [cx, cz] = tileCenterXZ(t.x, t.z);
-      const [x, y] = toMap(cx, cz);
-      g.fillStyle = '#2d281f';
-      if (t.hasRiffle) g.fillText('■', x, y);
-      if (t.hasDam) g.fillText('≡', x, y);
-      if (t.invasive > 0) {
-        g.fillStyle = '#8a2f2a';
-        g.fillText('✕', x + cell * 0.25, y - cell * 0.25);
-      }
-      t.plants.forEach((_, i) => {
-        g.fillStyle = '#3d5a2c';
-        g.beginPath();
-        g.arc(x - cell * 0.28 + i * cell * 0.18, y + cell * 0.28, 3.2, 0, Math.PI * 2);
-        g.fill();
-      });
-    }
-    g.font = '18px Georgia, serif';
-    for (const m of this.scene.camp.markers) {
-      // A camp beyond the survey sits on the edge of the map, in its direction.
-      const [mx, my] = toMap(m.x, m.z);
-      g.fillStyle = m.id === 'tent' ? '#8a5a32' : '#2d281f';
-      g.fillText(m.glyph, Math.min(W - 12, Math.max(12, mx)), Math.min(W - 12, Math.max(10, my)));
-    }
-    const p = this.scene.player.position;
-    const [px, py] = toMap(p.x, p.z);
-    g.save();
-    g.translate(Math.min(W - 8, Math.max(8, px)), Math.min(W - 8, Math.max(8, py)));
-    g.rotate(-this.scene.player.yaw + Math.PI);
-    g.fillStyle = '#9a3b22';
-    g.beginPath();
-    g.moveTo(0, -11);
-    g.lineTo(7, 8);
-    g.lineTo(0, 4);
-    g.lineTo(-7, 8);
-    g.closePath();
-    g.fill();
-    g.restore();
-  }
-
   private controls(): string {
     const rows: Array<[string, string]> = [
       ['Click', 'Capture mouse / resume'],
@@ -370,7 +270,8 @@ export class Journal {
       ['Tab', 'Logbook'],
       ['J', 'Stream survey (this book)'],
       ['F', 'Journal: here'],
-      ['M', 'Unfold the paper map'],
+      ['M', 'Unfold the map; again to fold it away'],
+      ['O', 'With the map open at the reach: the stream survey, traced'],
       ['O', 'Cycle survey lens'],
       ['Ctrl+Z', 'Undo last action'],
       ['Esc', 'Pause'],

@@ -196,10 +196,6 @@ kbd {
 .journal-log li.log-warning { color: #8a3a2a; }
 .journal-log li.log-goal { color: #8a5a32; }
 .journal-log li.log-event { font-style: italic; }
-.map-modes { display: flex; gap: 4px; margin-bottom: 8px; }
-.map-modes button { background: rgba(60, 50, 35, 0.06); border-color: rgba(60, 50, 35, 0.25); color: var(--paper-ink); padding: 3px 10px; font: 13px Georgia, serif; }
-.map-modes button.active { background: rgba(138, 90, 50, 0.18); border-color: #8a5a32; }
-.map-canvas { width: 420px; height: 420px; border: 1px solid rgba(60, 50, 35, 0.35); box-shadow: 2px 3px 0 rgba(60, 50, 35, 0.1); }
 
 /* ---------- soil core / litmus ---------- */
 .readings { display: grid; grid-template-columns: 82px 1fr; gap: 4px 10px; margin: 8px 0; align-items: center; }

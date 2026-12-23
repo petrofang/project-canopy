@@ -115,7 +115,6 @@
 .lb-charts figcaption { font-size: 12.5px; font-style: italic; color: var(--paper-muted, #786c55); }
 .lb-chart { display: block; width: 100%; aspect-ratio: 1; overflow: visible; }
 .lb-chart text { font: 10px Georgia, serif; fill: #5a4a32; paint-order: stroke; stroke: rgba(240, 232, 210, 0.9); stroke-width: 3px; }
-.lb-charts .lb-map { width: 88%; margin: 6% auto; border: 1px solid rgba(60, 50, 35, 0.35); }
 .lb-habitats { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 3px 0 7px !important; }
 .lb-habitats li { font-size: 12.5px; padding: 0 8px; border: 1px dashed rgba(60, 50, 35, 0.32); border-radius: 9px; color: var(--paper-muted, #786c55); }
 .lb-habitats li.seen { border-style: solid; background: rgba(111, 138, 90, 0.18); color: var(--paper-ink, #2c261c); }
@@ -140,13 +139,7 @@
 .lb-places button > span:nth-child(2) { grid-row: 2; grid-column: 1 / -1; font-size: 13px; line-height: 1.35; color: var(--paper-muted, #786c55); }
 .lb-places button > span:nth-child(3) { grid-row: 1; grid-column: 2; align-self: center; }
 .lb-places .unknown b { font-style: italic; color: rgba(60, 50, 35, 0.6); }
-.lb-page > .lb-map { width: min(100%, 72vh); aspect-ratio: 1; align-self: center; border: 1px solid rgba(60, 50, 35, 0.4); box-shadow: 2px 3px 0 rgba(60, 50, 35, 0.1); }
 .lb-key { text-align: center; font-size: 13px; padding-top: 6px !important; color: var(--paper-muted, #786c55); }
-.lb-key span::before { content: ''; display: inline-block; width: 9px; height: 9px; margin: 0 5px 0 12px; border-radius: 50%; border: 1.5px solid #5a3f24; vertical-align: -1px; }
-.lb-key .k-visited::before { background: radial-gradient(#8a5a32 45%, transparent 50%); }
-.lb-key .k-marked::before { border-style: dashed; }
-.lb-key .k-seen::before { width: 6px; height: 6px; border: none; background: #5c7042; vertical-align: 1px; }
-.lb-key .k-you::before { border: none; border-radius: 0; background: #9a3b22; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
 
 /* ---------- cases ---------- */
 .lb-caselist { display: flex; flex-direction: column; gap: 6px; }

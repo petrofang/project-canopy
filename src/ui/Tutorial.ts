@@ -60,7 +60,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'The valley is open',
-    body: 'There is a compass in your pocket: press <b>N</b>. Turn its ring with the wheel until N sits on the red end, and the letter at the arrow is the way you face. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
+    body: 'There is a compass in your pocket: press <b>N</b>. Turn its ring with the wheel until N sits on the red end, and the letter at the arrow is the way you face. The map is on <b>M</b>. It will not tell you where you are, but you can write on it, and your logbook copies what you write. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
   },
 ];
 
@@ -101,7 +101,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Your field journal',
-    body: 'Press <b>J</b> for the stream survey: objectives, readings, a map, and what lives here. <b>Tab</b> opens your logbook. <b>O</b> toggles the survey lens.',
+    body: 'Press <b>J</b> for the stream survey: objectives, readings, and what lives here. <b>M</b> unfolds the map, where the same readings can be laid over the brook. <b>Tab</b> opens your logbook. <b>O</b> toggles the survey lens.',
     until: 'journal',
     cue: '<b>J</b> opens the stream survey',
   },

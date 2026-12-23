@@ -7,7 +7,7 @@ import type { GroundTarget, SceneManager } from '../world/SceneManager';
 import type { ToolKind } from '../world/HeldTool';
 import { OVERLAYS, type OverlayMode } from '../world/OverlayRamps';
 import { Expedition, GLOSSARY } from '../nature/Expedition';
-import { BASE_ELEVATION_M, WORLD_HALF } from '../nature/Land';
+import { BASE_ELEVATION_M } from '../nature/Land';
 import { HABITAT_LABEL } from '../nature/Logbook';
 import type { TorchMode } from '../nature/NightSight';
 import type { Observable } from '../nature/types';
@@ -30,13 +30,13 @@ import { IdentifyPanel } from './IdentifyPanel';
 import { SightingsPage } from './logbook/SightingsPage';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
-import { valleyChart } from './valleyChart';
 import { Calm } from './Calm';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
 import { Notices, type Attention, type NoticeOptions, type Priority } from './Notices';
 import { Orienteering } from './Orienteering';
+import type { SheetView } from './map/SheetView';
 import { Wayfinding as MapDesk } from './map/Wayfinding';
 import { SaveStore } from './SaveStore';
 import { TrailCamera } from './TrailCamera';
@@ -203,12 +203,11 @@ export class HudController {
     };
     q('.hud-margin').append(q('.status'), q('.lead-question'), q('.trip-slip'), q('.tutorial'));
     const land = scene.terrain.land;
-    const chart = valleyChart(land);
     const summit = land.place('summit');
     this.logbook = new LogbookView(root, this.expedition.logbook, this.expedition.cases, {
       now: () => {
         const p = this.scene.player.position;
-        return { day: scene.day, season: scene.season, hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z };
+        return { day: scene.day, season: scene.season, hour: scene.hour, habitat: land.habitatAt(p.x, p.z) };
       },
       rank: () => this.expedition.rank,
       openCases: () => this.expedition.openCases,
@@ -229,15 +228,12 @@ export class HudController {
       prints: (id) => this.trailcam.pasted(id),
       sightings: new SightingsPage(this.expedition, () => this.scene.cues?.pencil()),
       revealedPlaces: () => this.expedition.revealed,
-      mapHalfExtent: WORLD_HALF,
+      sheet: (host, options) => this.mapDesk.copy(host, options),
+      whereWords: (records) => this.mapDesk.whereWords(records),
+      openMap: (at) => this.toMap(at),
       elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
-      drawMap: (g, _size, toMap) => {
-        const [x0, y0] = toMap(-WORLD_HALF, -WORLD_HALF);
-        const [x1, y1] = toMap(WORLD_HALF, WORLD_HALF);
-        g.drawImage(chart(), x0, y0, x1 - x0, y1 - y0);
-      },
     });
-    this.logbook.onClose = () => this.scene.lockPointer();
+    this.logbook.onClose = () => this.mapDesk.resume() || this.scene.lockPointer();
     this.tent = new CampSetup(root, scene, { toast: (m, k) => this.toast(m, k), fade: (change) => this.pass(change, true), changed: () => this.save() });
     this.core = new CorePanel(root);
     this.core.onClose = () => this.scene.lockPointer();
@@ -280,7 +276,16 @@ export class HudController {
     this.journal.wayfinding = () => `${this.wayfinding.journalPage()}<h2>Reading the map</h2><div class="way-lessons">${mapLessons}</div>`;
     this.expedition.load(options.field, sim.mode);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
-    this.mapDesk = new MapDesk(root, scene, this.expedition, (m, k) => this.toast(m, k));
+    this.mapDesk = new MapDesk(root, scene, this.expedition, () => sim.tiles, (m, k) => this.toast(m, k));
+    this.mapDesk.onPage = (id) => {
+      this.logbook.showEntry(`place:${id}`);
+      this.scene.cues?.pageTurn();
+    };
+    let traced: SheetView | null = null;
+    this.journal.sheet = (host) => {
+      traced?.dispose();
+      traced = this.mapDesk.copy(host, { ...this.mapDesk.reach(host), tracing: true, onOpen: () => this.toMap('tracing') });
+    };
     this.mapDesk.bearingSource = () => {
       const b = this.wayfinding.bearing;
       return b && { magnetic: trueToDial(b.true, 0), declinationSet: b.reference === 'true' };
@@ -406,7 +411,7 @@ export class HudController {
       if (this.logbook.isOpen) return;
       if (this.journal.isOpen) {
         if (e.code === 'Escape') this.journal.close();
-        if (e.code === 'KeyM') this.journal.open('map');
+        if (e.code === 'KeyM') this.toMap();
         if (e.code === 'KeyF') this.journal.open('here');
         return;
       }
@@ -437,10 +442,7 @@ export class HudController {
       else if (e.code === 'KeyH' && !e.repeat) this.trailcam.press();
       else if (e.code === 'KeyJ') this.openJournal();
       else if (e.code === 'KeyF') this.openJournal('here');
-      else if (e.code === 'KeyM') {
-        this.wayfinding.learn('declination');
-        this.mapDesk.open();
-      }
+      else if (e.code === 'KeyM') this.toMap();
       else if (e.code === 'KeyO') this.cycleLens();
       else if (e.code === 'KeyL' && !e.repeat) this.toggleTorch();
     });
@@ -749,6 +751,19 @@ export class HudController {
     document.exitPointerLock();
     this.journal.open(page);
     this.tutorial.notify('journal');
+  }
+
+  /** Unfolds the map, over whichever book is open; folding it away brings the book back at the same page. */
+  private toMap(at?: Parameters<MapDesk['open']>[0]): void {
+    const book = this.logbook.isOpen ? this.logbook : this.journal.isOpen ? this.journal : null;
+    if (book) {
+      const { onClose } = book;
+      book.onClose = null;
+      book.close();
+      book.onClose = onClose;
+    }
+    this.wayfinding.learn('declination');
+    this.mapDesk.open(at, book && (() => book.open()));
   }
 
   /** The Moon or the constellation in a direction, if it can be seen. */

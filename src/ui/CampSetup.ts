@@ -2,6 +2,7 @@ import { HABITAT_LABEL } from '../nature/Logbook';
 import { morningAt, slopeDegrees, type CampSpot, type SiteReport } from '../nature/Campsite';
 import { CAMP_RANGE } from '../world/Camp';
 import type { SceneManager } from '../world/SceneManager';
+import { SaveStore } from './SaveStore';
 
 /** Metres ahead of the player at which the tent goes up. */
 const AHEAD = 4.4;
@@ -104,6 +105,8 @@ export class CampSetup {
       this.scene.camp.pitch(spot);
       const { fire } = this.scene.camp;
       this.hooks.toast(`Your tent is up. ${fire.why}`, 'info');
+      // Guided wayfinding draws the tent on the map; otherwise it is for the player to remember.
+      if (SaveStore.settings.wayfinding !== 'guided' && SaveStore.firstTime('tent-on-map')) this.hooks.toast('Your tent is not on the map. Unfold it with <kbd>M</kbd> and pencil a mark where you think you have pitched it, to find your way back.', 'info');
       this.hooks.changed();
     });
   }
