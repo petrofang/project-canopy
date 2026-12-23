@@ -12,6 +12,9 @@
     "perf": "vite build && node tests/perf.mjs"
   },
   "devDependencies": {
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/gelasio": "^5.3.1",
+    "@fontsource/kalam": "^5.3.1",
     "@types/three": "^0.187.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",

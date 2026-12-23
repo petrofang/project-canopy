@@ -111,6 +111,8 @@ kbd {
 .lede { line-height: 1.6; color: #cfccbd; font-size: 14px; }
 .title-actions, .pause-actions { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 12px; }
 .title-actions button, .pause-actions button { text-align: left; }
+.title-actions button:disabled { opacity: 0.35; cursor: default; }
+.title-card .needs-keys, .title-card .loading-note.failed { color: #f0cf8e; font-size: 14px; line-height: 1.5; }
 .title-actions button small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 .settings { display: grid; gap: 8px; margin-top: 14px; font-size: 12px; color: var(--muted); }
 .settings label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

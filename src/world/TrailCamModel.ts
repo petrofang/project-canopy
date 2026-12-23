@@ -87,7 +87,7 @@ function skin(): THREE.CanvasTexture {
   }
   g.globalAlpha = 0.86;
   g.fillStyle = '#27313d';
-  g.font = 'italic 40px "Segoe Script", "Bradley Hand", "Comic Sans MS", cursive';
+  g.font = 'italic 40px "Segoe Script", "Maren", "Bradley Hand", cursive';
   g.save();
   g.translate(272, 378);
   g.rotate(-0.03);

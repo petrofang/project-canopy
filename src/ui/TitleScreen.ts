@@ -24,6 +24,7 @@ export class TitleScreen {
             <small>Seasons only. Wander and experiment.</small></button>
         </div>
         <p class="muted small">Everything you carry is in your pack, on <b>B</b>. Best with headphones.</p>
+        ${matchMedia('(any-pointer: fine)').matches ? '' : '<p class="small needs-keys">You will need a keyboard, and a mouse or trackpad, to walk here. It will not work on a phone or tablet alone.</p>'}
         <p class="loading-note muted small">Loading 3D watershed…</p>
       </div>`;
     parent.appendChild(this.root);
@@ -32,6 +33,14 @@ export class TitleScreen {
   setLoaded(backend: string): void {
     const note = this.root.querySelector('.loading-note');
     if (note) note.textContent = `Renderer ready · ${backend}`;
+  }
+
+  /** The valley cannot be drawn, so there is nothing to choose. */
+  setFailed(): void {
+    const note = this.root.querySelector('.loading-note');
+    note?.classList.add('failed');
+    if (note) note.textContent = 'The valley could not be loaded. Reload the page to try again. If it still fails, use an up-to-date Chrome or Edge on a laptop or desktop, with hardware acceleration switched on.';
+    this.root.querySelectorAll<HTMLButtonElement>('[data-choice]').forEach((b) => (b.disabled = true));
   }
 
   choose(): Promise<TitleChoice> {

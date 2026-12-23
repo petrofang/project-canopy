@@ -110,7 +110,7 @@ function atlas(): THREE.CanvasTexture {
       g.save();
       g.translate(x0 + w * 0.72, y0 + h * 0.66);
       g.rotate(-0.12);
-      g.font = `400 ${5 * px}px "Segoe Print", "Bradley Hand", cursive`;
+      g.font = `400 ${5 * px}px "Field Pencil", "Bradley Hand", cursive`;
       g.fillStyle = 'rgba(214,190,132,0.75)';
       g.fillText('M.T.', 0, 0);
       g.restore();

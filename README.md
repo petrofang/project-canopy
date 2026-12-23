@@ -2,6 +2,8 @@
 
 A first-person watershed-restoration game built with TypeScript, Vite and Three.js (WebGPU, with automatic WebGL2 fallback). You walk a real-scale valley, read its soil and water, and bring a degraded stream back to life with shade, stone, roots and time.
 
+**Play it in your browser: <https://petrofang.github.io/project-canopy/>**. It needs a keyboard and a mouse or trackpad, and runs best in an up-to-date Chrome or Edge. Saves stay in the browser you play in.
+
 ## Quick start
 
 ```bash
@@ -15,6 +17,10 @@ npm run dev        # http://localhost:5173 (headphones recommended)
 | `npm run build` | Type-check (`tsc`) and production build to `dist/` |
 | `npm test` | Headless ecology unit tests (vitest) |
 | `npm run test:e2e` | Build, serve with `vite preview`, and drive headless Edge/Chrome over the DevTools Protocol, using real keyboard input. Fails on any console error. No extra dependencies, localhost only. Set `SMOKE_BROWSER` to use another browser, or `SMOKE_SCREENSHOTS=<dir>` to save PNGs. |
+
+### Publishing
+
+Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/pages.yml`. The build uses relative addresses, so `dist/` works from any folder on any web host. After a build, `node tests/hosted.mjs` checks it the way a host serves it, with and without WebGPU; give it an address to check a published copy. The typefaces that stand in for Georgia and the two handwritings are open, and their licences are in `public/THIRD-PARTY.txt`.
 
 ## Playing
 

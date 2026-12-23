@@ -38,7 +38,7 @@
 .paper-map .pm-row .primary { background: #5c4526; color: #f3ead2; padding: 7px 13px; }
 .paper-map .pm-row .primary:hover { background: #6d5330; }
 
-.pm-label { position: absolute; width: 210px; padding: 4px 8px; font: 17px 'Segoe Print', 'Bradley Hand', 'Ink Free', cursive; color: #35333a; background: rgba(247, 241, 223, 0.95); border: 0; border-bottom: 1.5px solid #55525c; }
+.pm-label { position: absolute; width: 210px; padding: 4px 8px; font: 17px 'Field Pencil', 'Bradley Hand', cursive; color: #35333a; background: rgba(247, 241, 223, 0.95); border: 0; border-bottom: 1.5px solid #55525c; }
 
 .trail-sign { position: absolute; left: 50%; bottom: 158px; transform: translateX(-50%); min-width: 250px; padding: 11px 18px 12px; border-radius: 4px; background: linear-gradient(#574632, #493a29); border: 1px solid #2c2217; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 200, 0.14); color: #efe2bd; font: 15px 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif; letter-spacing: 0.06em; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55); }
 .trail-sign div { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; padding: 2px 0; text-transform: uppercase; }

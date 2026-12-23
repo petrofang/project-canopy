@@ -1,7 +1,18 @@
 import './ui/style.css';
 import { WatershedSim } from './sim/WatershedSim';
+import { fontsReady } from './ui/fonts/fonts';
 import { SaveStore } from './ui/SaveStore';
 import { TitleScreen } from './ui/TitleScreen';
+
+/** A page kept from before an update asks for files that are gone. Fetch the new page, but only once. */
+function renewIfStale(): void {
+  const KEY = 'canopy.renewed';
+  window.addEventListener('vite:preloadError', () => {
+    if (Date.now() - Number(sessionStorage.getItem(KEY) ?? 0) < 60000) return;
+    sessionStorage.setItem(KEY, String(Date.now()));
+    location.reload();
+  });
+}
 
 async function main(): Promise<void> {
   const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -9,12 +20,18 @@ async function main(): Promise<void> {
 
   const sim = new WatershedSim({ mode: 'expedition' });
   const title = new TitleScreen(app, SaveStore.hasSave());
+  renewIfStale();
 
   // Three.js and the HUD live in lazily loaded chunks so the title screen paints immediately.
   const worldReady = Promise.all([import('./world/SceneManager'), import('./ui/HudController')]).then(async ([world, hud]) => {
+    await fontsReady();
     const scene = await world.SceneManager.create(app.querySelector('#viewport')!, sim);
     title.setLoaded(scene.backend);
     return { scene, HudController: hud.HudController };
+  });
+  worldReady.catch((err) => {
+    console.error(err);
+    title.setFailed();
   });
 
   const choice = await title.choose();

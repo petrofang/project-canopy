@@ -17,7 +17,7 @@
 .bk-todo li:has(kbd)::before { display: none; }
 .bk-todo kbd { position: absolute; left: 0; top: 0.35em; margin: 0; }
 .bk-slip { margin-top: 1em; padding: 0.55em 1.1em 0.65em; background: repeating-linear-gradient(transparent 0 1.58em, rgba(80, 110, 140, 0.17) 1.58em 1.64em) 0 0.5em, #f4ecd6; box-shadow: 0.08em 0.14em 0.45em rgba(60, 40, 20, 0.17); }
-.bk-slip p, .lb-letter p { font-family: 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Apple Chancery', 'URW Chancery L', Georgia, cursive; color: #2f3a52; }
+.bk-slip p, .lb-letter p { font-family: 'Segoe Script', 'Maren', 'Bradley Hand', cursive; color: #2f3a52; }
 .bk-slip p { font-size: 0.95em; line-height: 1.68; }
 .bk-also { margin-top: auto !important; padding-top: 0.6em !important; font-size: 0.94em; }
 .bk-also .bk-new { margin: 0 0.5em 0 0; vertical-align: 0.1em; }

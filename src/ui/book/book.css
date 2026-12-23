@@ -11,7 +11,7 @@
   --green: #47703a;
   --red-pencil: #a03c2c;
   --pencil: #5f5a50;
-  --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Segoe Script', 'URW Chancery L', Georgia, serif;
+  --hand: 'Field Pencil', 'Bradley Hand', cursive;
   --card: rgba(255, 251, 238, 0.5);
   position: fixed; inset: 0; z-index: 32; pointer-events: auto;
   display: flex; align-items: center; justify-content: center;

@@ -33,7 +33,7 @@ const BARE = '#f3ecd6';
 const PENCIL = '#3f3d45';
 export const SANS = "'Franklin Gothic Book', 'Franklin Gothic Medium', 'Gill Sans', 'Arial Narrow', Arial, sans-serif";
 const SERIF = "'Century Schoolbook', 'Palatino Linotype', Palatino, Georgia, serif";
-export const HAND = "'Segoe Print', 'Bradley Hand', 'Ink Free', 'Comic Sans MS', cursive";
+export const HAND = "'Field Pencil', 'Bradley Hand', cursive";
 
 const trace = (path: Path2D, pts: readonly Pt[], close = false): void => {
   pts.forEach((p, i) => (i ? path.lineTo(p.x, p.z) : path.moveTo(p.x, p.z)));

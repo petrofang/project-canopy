@@ -1,6 +1,6 @@
 /* Watching and naming animals: the notebook page at the edge of the view. What is left unnamed is in the field book. */
 .idn {
-  --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Segoe Script', 'URW Chancery L', Georgia, serif;
+  --hand: 'Field Pencil', 'Bradley Hand', cursive;
   --pencil: #6a655b;
   --red-pencil: #a03c2c;
 }

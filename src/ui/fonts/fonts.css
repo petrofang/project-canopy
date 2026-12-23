@@ -1,0 +1,13 @@
+/*
+ * Typefaces for computers that lack the ones the game was drawn with (all open licences: public/THIRD-PARTY.txt).
+ * Georgia is used where it is installed. Gelasio, which stands in for it, has the same widths.
+ */
+@font-face { font-family: 'Georgia'; font-style: normal; font-weight: 400; font-display: swap; src: local('Georgia'), url('@fontsource/gelasio/files/gelasio-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Georgia'; font-style: italic; font-weight: 400; font-display: swap; src: local('Georgia Italic'), local('Georgia-Italic'), url('@fontsource/gelasio/files/gelasio-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Georgia'; font-style: normal; font-weight: 700; font-display: swap; src: local('Georgia Bold'), local('Georgia-Bold'), url('@fontsource/gelasio/files/gelasio-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Georgia'; font-style: italic; font-weight: 700; font-display: swap; src: local('Georgia Bold Italic'), local('Georgia-BoldItalic'), url('@fontsource/gelasio/files/gelasio-latin-700-italic.woff2') format('woff2'); }
+
+/* The player's pencil, after Segoe Print, and Maren's pen, after Segoe Script. */
+@font-face { font-family: 'Field Pencil'; font-style: normal; font-weight: 400; font-display: swap; src: local('Segoe Print'), url('@fontsource/kalam/files/kalam-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Field Pencil'; font-style: normal; font-weight: 700; font-display: swap; src: local('Segoe Print Bold'), url('@fontsource/kalam/files/kalam-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Maren'; font-style: normal; font-weight: 400; font-display: swap; size-adjust: 125%; src: url('@fontsource/caveat/files/caveat-latin-400-normal.woff2') format('woff2'); }

@@ -4,7 +4,7 @@
  */
 .pk-roll {
   --u: clamp(12px, min(2.1vh, 1.18vw), 30px);
-  --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Segoe Script', 'URW Chancery L', Georgia, serif;
+  --hand: 'Field Pencil', 'Bradley Hand', cursive;
   --thread: #d9c796;
   position: absolute; z-index: 20; left: 50%; bottom: 0.5em; width: 82em; margin-left: -41em; visibility: hidden;
   font: var(--u)/1.4 Georgia, 'Times New Roman', serif; color: #f1e7cd; transition: visibility 0s 0.16s;
