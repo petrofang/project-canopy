@@ -194,7 +194,7 @@ const HABITS: Record<string, 'stand_and_strike' | 'pounce' | 'plunge' | 'swoop' 
 };
 
 /** How far off (m) a species is met. */
-const rangeOf = (t: Traits): number => (t.near >= 80 ? 210 : t.near >= 60 ? 120 : t.near);
+const rangeOf = (t: Traits): number => (t.near >= 80 ? 235 : t.near >= 60 ? 120 : t.near);
 const isFar = (t: Traits): boolean => rangeOf(t) > 100;
 
 type Kind = keyof typeof KIND_LIMIT;
@@ -230,6 +230,8 @@ export class FaunaBrain {
   onLesson: ((id: LessonId) => void) | null = null;
   /** How loudly the player moves, 0 – 1.6. */
   noise = 0;
+  /** Above 1 while the player looks through glasses. */
+  zoom = 1;
   private clock = 0;
   private stillFor = 0;
   private lastX = Infinity;
@@ -491,7 +493,12 @@ export class FaunaBrain {
   private couldSee(ctx: FaunaContext, x: number, z: number, size: number): boolean {
     const d = Math.hypot(x - ctx.x, z - ctx.z);
     if (d < 1) return true;
-    if (d > size / SPECK || !this.inCone(ctx, x, z)) return false;
+    if (!this.inCone(ctx, x, z)) return false;
+    if (d * SPECK > size) {
+      // Too small for the eye alone, but not for glasses pointed straight at it.
+      const on = ((x - ctx.x) * ctx.forwardX + (z - ctx.z) * ctx.forwardZ) / (d * (Math.hypot(ctx.forwardX, ctx.forwardZ) || 1));
+      if (this.zoom <= 1 || on < 0.985 || d * SPECK > size * this.zoom) return false;
+    }
     const between = Math.max(openness(this.here, ctx.season), openness(this.world.habitatAt(x, z), ctx.season));
     if (between <= 1 && d > 1.9 * Math.max(sightline(this.here, ctx.season), sightline(this.world.habitatAt(x, z), ctx.season))) return false;
     return !this.blocked(ctx, x, this.airBase(x, z) + size * 0.6, z);
@@ -583,13 +590,15 @@ export class FaunaBrain {
     const cast = (): void => {
       const angle = rng.next() * TAU;
       // Small creatures are denser close by: they only count if the player can walk up to them.
-      const d = distant ? 38 + 165 * rng.next() ** 1.2 : MIN_SPAWN + 2 + 46 * rng.next() ** 1.5;
+      // Large ones may be right across the valley, for whoever looks with glasses.
+      const d = distant ? 38 + 190 * rng.next() ** 1.15 : MIN_SPAWN + 2 + 46 * rng.next() ** 1.5;
       x = ctx.x + Math.cos(angle) * d;
       z = ctx.z + Math.sin(angle) * d;
     };
     cast();
     // Brooks and pools are narrow, so look for them on purpose.
-    if (rng.next() < 0.35) {
+    const bank = STREAMSIDE.has(this.here);
+    if (rng.next() < (bank && !distant ? 0.6 : 0.35)) {
       const w = this.search(rng, x, z, distant ? 40 : 16, (px, pz) => this.world.waterAt(px, pz) !== null);
       if (w) [x, z] = w;
     }
@@ -602,7 +611,8 @@ export class FaunaBrain {
       const again = this.recent.includes(r.id) ? 0.25 : 1;
       // Nothing shy walks in on a commotion.
       const ease = fresh || dist > 110 ? 1 : 0.1 + 0.9 * this.hush.ease(warinessOf(r, t.wary).settles);
-      const w = abundance(r, habitat, ctx) * again * ease * warinessOf(r, t.wary).shows;
+      // A creature of one habitat only is thick on the ground where that habitat is.
+      const w = abundance(r, habitat, ctx) * again * ease * warinessOf(r, t.wary).shows * (r.habitats.length === 1 ? 3 : 1) * (bank && t.niche === 'underwater' ? 2 : 1);
       total += w;
       return w;
     });

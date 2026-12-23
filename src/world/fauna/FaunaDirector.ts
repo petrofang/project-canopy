@@ -67,6 +67,8 @@ export class FaunaDirector {
   private readonly shine = new Eyeshine();
   private readonly alive = new Set<number>();
   private time = 0;
+  /** Above 1 through glasses, which show small bodies farther off. */
+  zoom = 1;
 
   constructor(records: readonly FaunaRecord[], world: WorldQuery, seed?: number) {
     this.group.name = 'fauna';
@@ -104,7 +106,8 @@ export class FaunaDirector {
     this.eye.set(ctx.x, ctx.y, ctx.z);
     const alive = this.alive;
     alive.clear();
-    this.shine.begin(this.eye);
+    this.brain.zoom = this.zoom;
+    this.shine.begin(this.eye, this.zoom);
     let builds = BUILDS_PER_FRAME;
     for (const one of this.brain.animals) {
       alive.add(one.key);
@@ -139,7 +142,7 @@ export class FaunaDirector {
     object.position.set(one.x, one.y, one.z);
     const d = object.position.distanceTo(this.eye);
     const glows = one.record.id === 'eastern_firefly' && one.pose === 'fly';
-    object.visible = !one.hidden && (glows || size / Math.max(1, d) > VISIBLE_RATIO);
+    object.visible = !one.hidden && (glows || (size * this.zoom) / Math.max(1, d) > VISIBLE_RATIO);
     if (view.perch) view.perch.visible = object.visible;
     if (!object.visible) return;
     object.rotation.set(one.tilt, one.heading, one.bank);

@@ -248,7 +248,7 @@ describe('clues that are animals', () => {
     let minutes = 0;
     let found = false;
     for (let seed = 1; seed <= 8 && !found; seed++) {
-      const range = small ? 40 : Math.min(110, identifyRange(r.lengthCm / 200, new Set(['binoculars'])));
+      const range = small ? 40 : Math.min(110, identifyRange(r.lengthCm / 200, { power: 5 }));
       outing({
         gait: seed % 2 ? 'walker' : 'sitter', place: place as PlaceId, season, dayPart, seed, seconds: 300,
         each: (brain, c, t) => {

@@ -79,7 +79,8 @@ export function outing({ gait, place, season = 'summer', dayPart = 'dusk', seed 
   const views = new Map<number, { t: number; calm: boolean; large: boolean; id: string }>();
   const lost = new Set<number>();
   let nearest = Infinity;
-  const tools = new Set(['binoculars'] as const);
+  // Glasses in steady hands.
+  const seeing = { power: 5 };
   for (let t = 0; t < seconds; t += dt) {
     const speed = gait === 'runner' ? 6.2 : gait === 'walker' ? 3.2 : gait === 'stalker' ? (t % 18 < 7 ? 1.6 : 0) : 0;
     turnIn -= dt;
@@ -111,7 +112,7 @@ export function outing({ gait, place, season = 'summer', dayPart = 'dusk', seed 
       const dz = a.z - ctx.z;
       const d = Math.hypot(dx, dz);
       if ((dx * ctx.forwardX + dz * ctx.forwardZ) / Math.max(d, 1) < 0.72) continue;
-      if (d > Math.min(identifyRange(bodyOf(a), tools), a.size * (a.state === 'frozen' ? 20 : NOTICED)) || d > sightline(land.habitatAt(ctx.x, ctx.z), season) || hidden(ctx, a)) continue;
+      if (d > Math.min(identifyRange(bodyOf(a), seeing), a.size * (a.state === 'frozen' ? 20 : NOTICED)) || d > sightline(land.habitatAt(ctx.x, ctx.z), season) || hidden(ctx, a)) continue;
       const large = a.size >= 0.6 && a.record.group !== 'reptile';
       if (a.leaving || a.state === 'fleeing') {
         if (large && !views.has(a.flock)) lost.add(a.flock);

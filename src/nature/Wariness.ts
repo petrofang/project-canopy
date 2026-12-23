@@ -68,10 +68,10 @@ const nesting = { spring: 0.85, summer: 0.8 };
 
 const TABLE: Record<string, Row> = {
   // Does with fawns are touchier; bucks in the November rut and deer yarded up in deep snow less so.
-  white_tailed_deer: { flight: 66, sight: 125, hearing: 95, scent: 190, eyes: 'both', settles: 0.2, tames: 0.5, alarm: 'call', seasons: { spring: 1.15, summer: 1.1, autumn: 0.9, winter: 0.85 }, measured: true, source: 'deer' },
+  white_tailed_deer: { flight: 66, shows: 0.8, sight: 125, hearing: 95, scent: 190, eyes: 'both', settles: 0.2, tames: 0.5, alarm: 'call', seasons: { spring: 1.15, summer: 1.1, autumn: 0.9, winter: 0.85 }, measured: true, source: 'deer' },
   // Poor eyes, superb nose and ears. Bulls in the rut hold their ground, which is not friendliness.
-  moose: { flight: 42, shows: 0.32, sight: 65, hearing: 110, scent: 210, eyes: 'both', settles: 0.24, tames: 0.45, alarm: 'bound', seasons: { spring: 1.25, autumn: 0.75 }, source: 'ungulates' },
-  black_bear: { flight: 78, shows: 0.32, sight: 85, hearing: 95, scent: 260, eyes: 'both', settles: 0.16, tames: 0.4, spread: 0.5, alarm: 'bound', seasons: { spring: 1.1, autumn: 0.85 }, measured: true, source: 'bear' },
+  moose: { flight: 42, shows: 0.2, sight: 65, hearing: 110, scent: 210, eyes: 'both', settles: 0.24, tames: 0.45, alarm: 'bound', seasons: { spring: 1.25, autumn: 0.75 }, source: 'ungulates' },
+  black_bear: { flight: 78, shows: 0.16, sight: 85, hearing: 95, scent: 260, eyes: 'both', settles: 0.16, tames: 0.4, spread: 0.5, alarm: 'bound', seasons: { spring: 1.1, autumn: 0.85 }, measured: true, source: 'bear' },
   red_fox: { flight: 72, shows: 0.45, sight: 105, hearing: 130, scent: 120, eyes: 'night', settles: 0.18, tames: 0.45, alarm: 'none', source: 'thresholds' },
   bobcat: { flight: 74, shows: 0.18, sight: 115, hearing: 120, scent: 45, eyes: 'night', settles: 0.14, tames: 0.35, alarm: 'none', source: 'thresholds' },
   fisher: { flight: 45, shows: 0.2, sight: 45, hearing: 75, scent: 80, eyes: 'both', settles: 0.2, tames: 0.4, alarm: 'none', source: 'thresholds' },
@@ -87,7 +87,7 @@ const TABLE: Record<string, Row> = {
   eastern_chipmunk: { flight: 6, sight: 22, hearing: 26, scent: 4, eyes: 'day', settles: 0.5, tames: 0.85, sentinel: true, alarm: 'call', source: 'eavesdrop' },
   little_brown_bat: { flight: 2, sight: 3, hearing: 8, scent: 0, eyes: 'night', settles: 1, tames: 0, alarm: 'none', source: 'fear' },
 
-  wild_turkey: { flight: 70, sight: 150, hearing: 85, scent: 0, eyes: 'day', settles: 0.18, tames: 0.4, alarm: 'call', seasons: { spring: 0.85 }, source: 'birds' },
+  wild_turkey: { flight: 70, shows: 0.5, sight: 150, hearing: 85, scent: 0, eyes: 'day', settles: 0.18, tames: 0.4, alarm: 'call', seasons: { spring: 0.85 }, source: 'birds' },
   great_blue_heron: { flight: 58, sight: 115, hearing: 45, scent: 0, eyes: 'both', settles: 0.22, tames: 0.5, spread: 0.5, alarm: 'call', measured: true, source: 'waders' },
   // Molting drakes cannot fly for weeks in summer and slip away early.
   wood_duck: { flight: 55, sight: 100, hearing: 60, scent: 0, eyes: 'both', settles: 0.24, tames: 0.45, alarm: 'call', seasons: { summer: 1.25 }, source: 'waders' },

@@ -19,6 +19,7 @@ export class Eyeshine {
   private readonly matrix = new THREE.Matrix4();
   private readonly color = new THREE.Color();
   private count = 0;
+  private smallest = SMALLEST;
 
   constructor() {
     const material = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -31,7 +32,8 @@ export class Eyeshine {
     this.mesh.count = 1;
   }
 
-  begin(eye: THREE.Vector3): void {
+  begin(eye: THREE.Vector3, zoom: number): void {
+    this.smallest = SMALLEST / zoom;
     this.eye.copy(eye);
     this.eye.y += 1.5;
     this.count = 0;
@@ -55,7 +57,7 @@ export class Eyeshine {
     const glow = Math.min(1, light * 1.3) * Math.min(1, Math.max(0, (facing + 0.1) * 1.6)) * blink;
     if (glow < 0.02) return;
     const half = Math.max(0.004, one.size * (one.record.group === 'mammal' ? 0.032 : 0.05));
-    const r = Math.min(half * 0.55, Math.max(half * 0.2, d * SMALLEST));
+    const r = Math.min(half * 0.55, Math.max(half * 0.2, d * this.smallest));
     const side = 1 / (Math.hypot(m[0], m[1], m[2]) || 1);
     for (const s of [1, -1]) {
       this.matrix.makeScale(r, r, r).setPosition(
