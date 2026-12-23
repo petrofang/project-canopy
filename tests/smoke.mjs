@@ -45,10 +45,26 @@ async function main() {
   const dial = await cdp.eval(`(() => { const c = canopy.scene.compass; const heading = ((-canopy.scene.player.yaw * 180) / Math.PI + 360) % 360; return { reading: c.reading, heading, error: ((c.reading - heading - 14 + 540) % 360) - 180, pull: c.pull }; })()`);
   check('N raises the compass, which reads heading plus declination', Math.abs(dial.error) < 1.5, `heading ${dial.heading.toFixed(1)}, reads ${dial.reading.toFixed(1)}`);
   await cdp.screenshot('fp-compass');
+  // Read it as a player would: which letter stands at the travel arrow, and does N lie under the red end?
+  const letters = [];
+  for (const [want, dialBearing] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]]) {
+    await cdp.eval(`canopy.scene.player.yaw = ${(-(dialBearing - 14) * Math.PI) / 180}`);
+    await sleep(400);
+    await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
+    await sleep(600);
+    letters.push(await cdp.eval(`(() => { const c = canopy.scene.compass, deg = (r) => ((r * 180) / Math.PI + 720) % 360, ring = deg(c.parts.bezel.rotation.z), needle = deg(new c.parts.needle.rotation.constructor().setFromQuaternion(c.parts.needle.quaternion, 'ZYX').z); return { want: '${want}', at: 'NESW'[Math.round(ring / 90) % 4], apart: Math.abs(((ring - needle + 540) % 360) - 180) }; })()`));
+  }
+  check('the letter at the arrow is the way the player faces, with N on the red end', letters.every((l) => l.want === l.at && l.apart < 3), letters.map((l) => `${l.want}:${l.at} ${l.apart.toFixed(1)}`).join(', '));
+  await cdp.eval(`canopy.scene.player.yaw = -1.1`);
+  await sleep(300);
+  await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
   await cdp.press('KeyE');
   await waitFor(() => cdp.eval(`canopy.hud.wayfinding.book.notes.length === 1`), 60000, 'the bearing');
   const taken = await cdp.eval(`({ set: canopy.hud.wayfinding.bearing, off: canopy.scene.compass.off })`);
   check('E takes a magnetic bearing and turns the ring to it', taken.set.reference === 'magnetic' && Math.abs(taken.set.true - dial.heading) < 2 && Math.abs(taken.off) < 2, `${taken.set.dial} magnetic, ${taken.set.true} true`);
+  await cdp.press('KeyE');
+  await sleep(300);
+  check('E on the same bearing lets the ring go again', await cdp.eval(`canopy.scene.compass.free && !canopy.hud.wayfinding.bearing`));
   await cdp.press('KeyN');
   await waitFor(() => cdp.eval(`!canopy.scene.compass.up && !canopy.scene.compass.root.visible`), 30000, 'the compass to be lowered');
   check('N lowers it again', true);

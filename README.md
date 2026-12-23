@@ -31,7 +31,7 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | `E` / left click | Use the tool in your hands |
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
-| Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
+| Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, hold the bearing you face (or let it go), hold to turn the declination screw |
 | `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
 | `R` | Sleep until dawn (at the station or your tent) |
 | `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |

@@ -62,6 +62,7 @@ async function show(o: CompassShot = {}) {
   atmosphere.update(0.016, camera.position);
   compass.up = true;
   compass.close = o.close ?? false;
+  compass.free = false;
   compass.bezel = o.bezel ?? 0;
   compass.adjustment = o.adjustment ?? 0;
   const holder = { yaw: yaw + 1.2, pitch, speed: 0, position: { x: 0, z: 0 } };
