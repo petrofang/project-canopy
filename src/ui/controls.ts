@@ -19,7 +19,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
   {
     title: 'Looking',
     list: [
-      { keys: 'V or right mouse', does: 'Hold to look closely, and write down what you see', words: 'study identify record observe' },
+      { keys: 'V, right mouse', does: 'Hold to look closely, and write down what you see', words: 'study identify record observe' },
       { keys: 'G', does: 'Field glasses up or down; hold for a quick look. The wheel focuses', words: 'binoculars' },
       { keys: 'L', does: 'Flashlight: white, red, off', words: 'torch light night dark' },
       { keys: 'O', does: 'Paint the brook’s readings on the land, one after another', words: 'survey lens temperature oxygen turbidity ph moisture' },
@@ -29,7 +29,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'Tools',
     list: [
       { keys: '1 – 9, 0', does: 'Take up a tool, in the order you earned them' },
-      { keys: 'E or left mouse', does: 'Use what is in your hands' },
+      { keys: 'E, left mouse', does: 'Use what is in your hands' },
       { keys: 'Wheel, Q', does: 'In the planting kit: next choice, next kind of work', words: 'seedlings cobbles amendments plant' },
       { keys: 'Ctrl + Z', does: 'Undo your last planting or digging' },
       { keys: 'B', does: 'Core the tree in front of you, once you have the borer', words: 'increment rings age' },
@@ -39,7 +39,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
   {
     title: 'The book and the map',
     list: [
-      { keys: 'Tab', does: 'Field book, where you left it. While a find or a message is showing, its own page', words: 'journal logbook notebook' },
+      { keys: 'Tab', does: 'Field book, where you left it. While a message is showing, the page it is about', words: 'journal logbook notebook' },
       { keys: 'J', does: 'The brook’s page', words: 'stream survey health restore objectives' },
       { keys: 'F', does: 'What is known about where you stand', words: 'here soil habitat' },
       { keys: 'M', does: 'Paper map', words: 'lost where' },
@@ -60,7 +60,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'With the compass up',
     list: [
       { keys: 'N', does: 'Raise or lower it; hold, or hold right mouse, to look closer', words: 'compass north direction' },
-      { keys: 'Wheel or [ ]', does: 'Turn the ring' },
+      { keys: 'Wheel, [ ]', does: 'Turn the ring' },
       { keys: 'E', does: 'Take a bearing on what is ahead' },
       { keys: 'X', does: 'Hold to turn the declination screw, once you know what it is for' },
     ],
@@ -69,7 +69,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'In the field book',
     list: [
       { keys: '1 – 6', does: 'Sections' },
-      { keys: 'Arrows, Enter', does: 'Move about and open' },
+      { keys: 'Arrows', does: 'Move about; Enter opens' },
       { keys: 'PgUp, PgDn', does: 'Turn the page' },
       { keys: 'Backspace', does: 'Back to where you came from' },
       { keys: '/', does: 'Search the whole book' },
@@ -78,4 +78,4 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
 ];
 
 export const controlsHtml = (): string =>
-  CONTROLS.map((g) => `<section><h3>${g.title}</h3><dl>${g.list.map((c) => `<dt>${c.keys.split(/( or |, )/).map((k) => (/^( or |, )$/.test(k) ? `<span>${k}</span>` : `<kbd>${k}</kbd>`)).join('')}</dt><dd>${c.does}</dd>`).join('')}</dl></section>`).join('');
+  `<div>${CONTROLS.map((g) => `<section><h3>${g.title}</h3><dl>${g.list.map((c) => `<dt>${c.keys.split(/(, )/).map((k) => (k === ', ' ? `<span>${k}</span>` : `<kbd>${k}</kbd>`)).join('')}</dt><dd>${c.does}</dd>`).join('')}</dl></section>`).join('')}</div>`;

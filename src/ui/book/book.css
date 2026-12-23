@@ -70,7 +70,7 @@
 
 /* ---------- paper ---------- */
 .bk-paper {
-  flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; border-radius: 0.2em; perspective: 130em;
+  flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; border-radius: 0.2em; perspective: 520em;
   background:
     radial-gradient(ellipse at 4% 97%, rgba(150, 108, 56, 0.2), transparent 13%), radial-gradient(ellipse at 97% 3%, rgba(150, 108, 56, 0.16), transparent 12%),
     radial-gradient(ellipse at 25% 20%, rgba(255, 252, 240, 0.65), transparent 55%), radial-gradient(ellipse at 76% 30%, rgba(255, 252, 240, 0.45), transparent 50%),

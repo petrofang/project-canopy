@@ -80,20 +80,18 @@ async function main() {
     await size(w, h);
     const tag = `-${h}`;
     const click = async (act, arg, name) => {
-      await cdp.eval(`document.querySelector('[data-act="${act}"]${arg ? `[data-arg="${arg}"]` : ''}')?.click()`);
+      await cdp.eval(act === 'open' ? `canopy.hud.logbook.open('${arg}')` : `document.querySelector('[data-act="${act}"]${arg ? `[data-arg="${arg}"]` : ''}')?.click()`);
       await sleep(900);
       await shot(name + tag);
       const spill = await cdp.eval(`[...document.querySelectorAll('.lb-page')].map((p) => p.scrollHeight - p.clientHeight).filter((n) => n > 1).join()`);
       if (spill) console.log(`    ${name}${tag} needs scrolling by ${spill} px`);
     };
-    await click('tab', 'progress', 'progress-mid');
-    await click('pp-craft', 'woods', 'craft');
-    await click('pp-back', '', 'back');
-    await click('pp-trip', 'frog_night', 'trip');
-    await click('tab', 'progress', 'back');
-    await click('pp-trip', 'dawn_count', 'trip-done');
-    await click('tab', 'contents', 'contents-mid');
-    await click('tab', 'cases', 'cases-mid');
+    await click('open', 'skills', 'progress-mid');
+    await click('open', 'craft:woods', 'craft');
+    await click('open', 'trip:frog_night', 'trip');
+    await click('open', 'trip:dawn_count', 'trip-done');
+    await click('open', 'today', 'contents-mid');
+    await click('open', 'mysteries', 'cases-mid');
     await cdp.eval(`canopy.hud.logbook.showCase('never_cut')`);
     await sleep(900);
     await shot(`case-ravine${tag}`);
@@ -159,18 +157,18 @@ async function main() {
   console.log(`    ${learned} craft steps earned`);
   for (const [w, h] of [[1920, 1080], [1280, 720]]) {
     await size(w, h);
-    await cdp.eval(`canopy.hud.logbook.open('progress'); document.querySelector('[data-act="pp-book"]').click()`);
+    await cdp.eval(`canopy.hud.logbook.open('own')`);
     await sleep(700);
     await shot(`book-0-${h}`);
     for (let i = 1; i < 6; i++) {
-      await cdp.eval(`document.querySelector('[data-act="pp-turn"][data-arg="1"]:not(:disabled)')?.click()`);
+      await cdp.eval(`document.querySelector('.lb-pager [data-act="turn"][data-arg="1"]:not(:disabled)')?.click()`);
       await sleep(900);
       await shot(`book-${i}-${h}`);
       const spill = await cdp.eval(`[...document.querySelectorAll('.lb-page')].map((p) => p.scrollHeight - p.clientHeight).filter((n) => n > 1).join()`);
       if (spill) console.log(`    book-${i}-${h} needs scrolling by ${spill} px`);
     }
   }
-  await cdp.eval(`canopy.hud.logbook.open('progress'); document.querySelector('[data-act="pp-book"]').click(); document.querySelector('[data-act="pp-shelve"]')?.click()`);
+  await cdp.eval(`canopy.hud.logbook.open('own'); document.querySelector('[data-act="pp-shelve"]')?.click()`);
   await sleep(700);
   await shot('closing-720');
   check('her last pages turn up when the book is finished', await cdp.eval(`canopy.hud.expedition.pages.at(-1).id === 'closing_shelf' && /brook still talked/.test(document.querySelector('.lb-spread').textContent)`));

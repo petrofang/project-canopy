@@ -12,7 +12,9 @@ import { argOf, pageOf, type Route } from './route';
 import type { Findable } from './search';
 import { foundAt } from './whereabouts';
 
-const PER_SHEET = 12;
+/** Room on the page for the list, and what each row takes of it, in lines of text. */
+const ROOM = 20.5;
+const LINES = { been: 1.33, told: 2.15, long: 3 };
 /** Finds pictured on a place's page. */
 const PICTURED = 8;
 
@@ -94,15 +96,25 @@ export class Places implements Section {
       const note = !this.visited(e.id) ? esc(logbook.hint(e)) : n ? `${plural(n, 'thing')} found` : 'nothing written down yet';
       return `<li ${this.desk.item(this.itemKey(e))}>${go(`place:${e.id}`, `<b>${esc(e.name)}${this.desk.dot(this.itemKey(e))}</b><span>${note}</span>`, this.visited(e.id) ? 'been' : 'told')}</li>`;
     };
-    const rows = [...been, ...told].map(row);
-    const sheets = Math.max(1, Math.ceil(rows.length / PER_SHEET));
+    const pages: string[][] = [[]];
+    let left = ROOM;
+    for (const e of [...been, ...told]) {
+      const takes = this.visited(e.id) ? LINES.been : logbook.hint(e).length > 82 ? LINES.long : LINES.told;
+      if (takes > left) {
+        pages.push([]);
+        left = ROOM;
+      }
+      left -= takes;
+      pages[pages.length - 1].push(row(e));
+    }
+    const sheets = pages.length;
     // Directions to a few of the others; the rest will keep.
-    const few = rows.length > 8 ? 1 : rows.length > 5 ? 3 : 4;
-    const heard = rest.length ? `<h3>Beyond those</h3><ul class="bk-heard">${rest.slice(0, few).map((e) => `<li>${esc(logbook.hint(e))}</li>`).join('')}</ul><p class="lb-quiet">${plural(rest.length, 'place')} you have still to hear of or walk into.</p>` : '';
+    const few = Math.min(4, Math.floor((left - 3) / 1.5));
+    const heard = rest.length && few > 0 ? `<h3>Beyond those</h3><ul class="bk-heard">${rest.slice(0, few).map((e) => `<li>${esc(logbook.hint(e))}</li>`).join('')}</ul><p class="lb-quiet">${plural(rest.length, 'place')} you have still to hear of or walk into.</p>` : '';
     return {
       sheets,
       left: `<header class="lb-head"><h2 tabindex="-1">Places</h2><span class="lb-quiet">${been.length ? `${been.length} visited` : 'none visited yet'}</span></header>
-        <ul class="lb-places">${rows.slice(sheet * PER_SHEET, (sheet + 1) * PER_SHEET).join('')}</ul>${sheet === sheets - 1 ? heard : ''}`,
+        <ul class="lb-places">${(pages[sheet] ?? pages[0]).join('')}</ul>${sheet === sheets - 1 ? heard : ''}`,
       right: '<div class="bk-sheet" data-place=""></div><p class="lb-quiet bk-caption">Rings are places you have been, broken rings places you have been told of. Dots are where you wrote something down. The map to find your way by is the one in your pocket, on <kbd>M</kbd>.</p>',
     };
   }

@@ -368,7 +368,7 @@ export class FieldStudy {
       }
     }
     const more = progress.needed - progress.found.length;
-    const state = progress.status === 'ready' ? 'Ready to answer. Press Tab' : more > 0 ? `${progress.found.length} of ${progress.needed} clues` : 'One more thing to measure';
+    const state = progress.status === 'ready' ? 'Ready to answer in your field book' : more > 0 ? `${progress.found.length} of ${progress.needed} clues` : 'One more thing to measure';
     const task = progress.status !== 'ready' && place && Math.hypot(place.x - p.x, place.z - p.z) < place.radius + 30 ? this.notes.nextTask(c.id) : '';
     // A new question, a new clue, a new task or a new place: worth reading again.
     const key = [c.id, state, task, directions ? '' : place?.id].join();

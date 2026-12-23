@@ -405,8 +405,7 @@ export class HudController {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.code === 'Tab') {
         e.preventDefault();
-        // Whatever has just been said is what the player wants to read about.
-        if (!this.logbook.isOpen && !this.microscope.isOpen) this.openBook(this.notices.queue.current?.leads ?? undefined);
+        if (!this.logbook.isOpen && !this.microscope.isOpen) this.openBook(this.pressing());
         return;
       }
       if (this.logbook.isOpen) return;
@@ -768,6 +767,15 @@ export class HudController {
     this.tutorial.notify('journal');
   }
 
+  /** What the player most likely opens the book for: whatever has just been said, or a question that can now be answered. */
+  private pressing(): string | undefined {
+    const said = this.notices.queue.current?.leads;
+    if (said) return said;
+    const { x, z } = this.scene.player.position;
+    const lead = this.expedition.leadCase(x, z);
+    return lead && this.expedition.cases.progress(lead.id).status === 'ready' && this.logbook.newness.isNew(`c:${lead.id}:ready`) ? `case:${lead.id}` : undefined;
+  }
+
   /** Puts the book away without going back to the game, for something else that wants the screen. */
   private leaveBook(): void {
     const back = this.logbook.onClose;
@@ -1007,9 +1015,9 @@ export class HudController {
     }
   }
 
-  /** Says plainly that a save was lost, rather than opening an empty logbook without a word. */
+  /** Says plainly that a save was lost, rather than opening an empty book without a word. */
   warnDamagedSave(copied: boolean): void {
-    this.toast(`Your saved logbook could not be read, so this is a fresh one.${copied ? ' The damaged file is kept in this browser as <b>canopy.save.damaged</b>.' : ''}`, 'warning');
+    this.toast(`Your saved field book could not be read, so this is a fresh one.${copied ? ' The damaged file is kept in this browser as <b>canopy.save.damaged</b>.' : ''}`, 'warning');
   }
 
   private toast(message: string, kind: string, options: NoticeOptions = {}): void {
@@ -1085,6 +1093,7 @@ export class HudController {
       look: (on: boolean) => (this.study.looking = on),
       trackCard: this.trackCard,
       subject: () => this.study.subject,
+      noticeSign: (id: string) => this.almanac.noticed.add(id),
       notices: this.notices,
       calm: this.calm,
     };
