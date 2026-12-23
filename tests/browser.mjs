@@ -22,7 +22,7 @@ const BROWSERS = [
 
 const KEYS = {
   KeyW: ['w', 87], KeyE: ['e', 69], KeyO: ['o', 79], KeyR: ['r', 82], KeyK: ['k', 75], KeyZ: ['z', 90],
-  KeyJ: ['j', 74], KeyV: ['v', 86], KeyN: ['n', 78], KeyX: ['x', 88], BracketRight: [']', 221],
+  KeyG: ['g', 71], KeyJ: ['j', 74], KeyV: ['v', 86], KeyN: ['n', 78], KeyX: ['x', 88], BracketRight: [']', 221],
   Digit2: ['2', 50], Digit4: ['4', 52], Tab: ['Tab', 9], Escape: ['Escape', 27],
 };
 

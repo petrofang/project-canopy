@@ -146,7 +146,7 @@ export class UnderstoryRenderer {
   private readonly cells = new Map<string, Cell>();
   /** Cells still to plant, nearest last. */
   private queue: Array<[number, number]> = [];
-  private readonly around = { x: Infinity, z: Infinity, radius: 0 };
+  private readonly around = { x: Infinity, z: Infinity, radius: 0, far: false };
   private readonly eye = new THREE.Vector3(Infinity, 0, 0);
   private season: Season | null = null;
   private day = 0;
@@ -222,7 +222,7 @@ export class UnderstoryRenderer {
 
     const { x, z } = view.position;
     this.eye.copy(view.position);
-    if (Math.hypot(x - this.around.x, z - this.around.z) > 2 || this.around.radius !== this.radius) this.survey(x, z);
+    if (Math.hypot(x - this.around.x, z - this.around.z) > 2 || this.around.radius !== this.radius || (view.glass ? viewChanged : this.around.far)) this.survey(x, z, view);
     let planted = false;
     while (this.queue.length) {
       const [i, j] = this.queue[this.queue.length - 1];
@@ -288,17 +288,30 @@ export class UnderstoryRenderer {
   }
 
   /** Lists the cells to plant around a point and forgets those left far behind. */
-  private survey(x: number, z: number): void {
-    Object.assign(this.around, { x, z, radius: this.radius });
+  private survey(x: number, z: number, view: ViewDetail): void {
+    Object.assign(this.around, { x, z, radius: this.radius, far: view.glass !== null });
     const r = this.radius + CELL;
     const away = (i: number, j: number) => Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - z);
     const [i0, i1, j0, j1] = this.span(x, z, r);
     const todo: Array<[number, number, number]> = [];
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (away(i, j) < r && !this.cells.has(`${i},${j}`)) todo.push([i, j, away(i, j)]);
+    if (view.glass) {
+      // The far ground in the glasses, from what they are pointed at outward; the player's own plot can wait.
+      const { centre } = view;
+      const span = (a: number, b: number): [number, number] => [Math.floor((Math.min(a, b) - 25) / CELL), Math.floor((Math.max(a, b) + 25) / CELL)];
+      const [p0, p1] = span(x, centre.x + view.ahead.x * 45);
+      const [q0, q1] = span(z, centre.z + view.ahead.z * 45);
+      for (let j = q0; j <= q1; j++) {
+        for (let i = p0; i <= p1; i++) {
+          const [cx, cz] = [(i + 0.5) * CELL, (j + 0.5) * CELL];
+          if (away(i, j) >= r && !this.cells.has(`${i},${j}`) && view.throughGlass(cx, cz, CELL * 0.71)) todo.push([i, j, Math.hypot(cx - centre.x, cz - centre.z) * 0.2]);
+        }
+      }
+    }
     this.queue = todo.sort((a, b) => b[2] - a[2]).map(([i, j]) => [i, j]);
     for (const key of this.cells.keys()) {
       const [i, j] = key.split(',').map(Number);
-      if (away(i, j) > this.radius * 1.5 + CELL) this.cells.delete(key);
+      if (away(i, j) > this.radius * 1.5 + CELL && !view.throughGlass((i + 0.5) * CELL, (j + 0.5) * CELL, 15)) this.cells.delete(key);
     }
   }
 

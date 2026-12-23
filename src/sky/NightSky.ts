@@ -5,6 +5,7 @@ import figureData from '../data/constellations.json';
 import catalogue from '../data/stars.json';
 import { Ephemeris, METEOR_SHOWERS, airmass, altitudeOf, equatorial, horizontal, precess, rotate, showerActivity, starMap, unrotate, type MeteorShower, type PlanetId, type StarName, type Vec3 } from './Astronomy';
 import { MILKY_WAY_LATITUDE, milkyWayTexture, moonTexture } from './NightTextures';
+import { DeepSky } from './DeepSky';
 import { SkyState, skyNoise } from './SkyDome';
 import { auroraStrength } from './SkyWeather';
 
@@ -112,6 +113,7 @@ export class NightSky {
   private readonly toWorld = uniform(new THREE.Matrix3());
   private readonly galaxyToWorld = uniform(new THREE.Matrix3());
   private readonly limit = uniform(-5);
+  private readonly extra = uniform(0);
   private readonly moonWash = uniform(0);
   private readonly clock = uniform(0);
   private readonly moonDir = uniform(new THREE.Vector3(0, -1, 0));
@@ -135,6 +137,9 @@ export class NightSky {
   private readonly figures: THREE.Mesh;
   private readonly meteor: THREE.Mesh;
   private readonly lights: THREE.Mesh;
+  private readonly deep: DeepSky;
+  /** Magnitudes gained and the way they point, while field glasses are up; null for the bare eye. */
+  glasses: { gain: number; dir: THREE.Vector3 } | null = null;
 
   private planetsAt = NaN;
   /** Everything is shown for the first few updates, so that its shaders are built behind the title screen. */
@@ -193,8 +198,9 @@ export class NightSky {
     this.moon = this.buildMoon();
     this.meteor = this.buildMeteor();
     this.lights = this.buildAurora();
+    this.deep = new DeepSky({ toWorld: this.toWorld, limit: this.limit.sub(this.moonWash), extra: this.extra, clear: (dir) => this.clear(dir, float(1)) });
     // Before every other see-through thing: mist, water and smoke lie in front of the sky.
-    Object.entries({ galaxy: this.galaxy, aurora: this.lights, stars: this.stars, figures: this.figures, meteor: this.meteor, moon: this.moon }).forEach(([name, m], i) => {
+    Object.entries({ galaxy: this.galaxy, aurora: this.lights, stars: this.stars, figures: this.figures, meteor: this.meteor, deep: this.deep.mesh, moon: this.moon }).forEach(([name, m], i) => {
       m.name = name;
       m.frustumCulled = false;
       m.renderOrder = -60 + i;
@@ -222,7 +228,7 @@ export class NightSky {
       const magnitude = place.w.add(air.sub(1).mul(AIR_LOSS)).toVar();
       const nearSun = max(dot(normalize(dir.xz), this.state.sunBearing), 0).mul(float(1).sub(this.state.dark)).mul(1.6);
       const nearMoon = this.moonWash.mul(pow(max(dot(dir, this.moonDir), 0), 6).mul(1.7).add(0.9));
-      const seen = smoothstep(0, 1.6, this.limit.sub(nearSun).sub(nearMoon).sub(magnitude)).mul(step(-0.01, dir.y)).toVar();
+      const seen = smoothstep(0, 1.6, this.limit.add(this.extra).sub(nearSun).sub(nearMoon).sub(magnitude)).mul(step(-0.01, dir.y)).toVar();
       const zoom = clamp(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y.div(1.483), 1, 6);
       const power = min(pow(10, magnitude.sub(1).mul(-0.25)).mul(3.1), 14).mul(pow(zoom, 0.6));
       const twitch = min(pow(air, 0.75).mul(0.085), 0.62).mul(step(0.05, tint.w));
@@ -231,7 +237,9 @@ export class NightSky {
       const shimmer = vec3(1).add(vec3(0.5, -0.2, -0.45).mul(beat).mul(twitch));
       glow.assign(tint.xyz.mul(red).mul(shimmer).mul(power).mul(seen).mul(beat.mul(twitch).add(1)).mul(this.clear(dir as unknown as V3, float(1))));
       const unit = max(screenSize.y.div(900), 0.75);
-      const size = float(2).add(float(1).sub(exp(max(float(4.2).sub(magnitude), 0).mul(-0.4))).mul(1.9)).mul(unit).mul(pow(zoom, 0.25)).toVar();
+      // A planet is all light and no width; in glasses its glare must leave room for its moons.
+      const bare = mix(float(0.62), float(1), max(step(0.05, tint.w), step(zoom, 2)));
+      const size = float(2).add(float(1).sub(exp(max(float(4.2).sub(magnitude), 0).mul(-0.4))).mul(1.9)).mul(unit).mul(pow(zoom, 0.25)).mul(bare).toVar();
       soft.assign(clamp(size.sub(2.2).mul(0.12), 0, 0.5));
       const clip = onScreen(dir as unknown as V3).toVar();
       const spread = positionGeometry.xy.mul(size).mul(2).div(screenSize).mul(clip.w);
@@ -420,6 +428,10 @@ export class NightSky {
     if (!(Math.abs(sky.moment - this.planetsAt) < 0.02)) this.placePlanets();
 
     const warming = this.warmUp > 0;
+    this.extra.value = this.glasses && s < 0 ? this.glasses.gain : 0;
+    if (this.glasses && s < -5 && storm < 0.6) this.deep.update(unrotate(m, this.glasses.dir, this.spot), sky);
+    else this.deep.update(null, sky);
+    if (warming) this.deep.mesh.visible = true;
     if (warming) this.warmUp--;
     this.starry = limit > 1.2 && storm < 0.4 && cloud < 0.85;
     this.stars.visible = (limit > -4.5 && storm < 0.9) || warming;

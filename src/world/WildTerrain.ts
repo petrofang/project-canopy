@@ -48,13 +48,15 @@ export class WildTerrain {
   }
 
   /** Raises or lowers chunk detail around the viewer, building at most a little new ground per call. */
-  update(viewer: THREE.Vector3, budgetMs = 7): void {
+  update(viewer: THREE.Vector3, budgetMs = 7, far: THREE.Vector3 | null = null): void {
     const start = performance.now();
     const wanted: Array<[Chunk, number, number]> = [];
     for (const c of this.chunks) {
       const dx = Math.max(c.x - viewer.x, 0, viewer.x - c.x - CHUNK);
       const dz = Math.max(c.z - viewer.z, 0, viewer.z - c.z - CHUNK);
-      const d = Math.hypot(dx, dz);
+      let d = Math.hypot(dx, dz);
+      // Ground seen through glasses, where feet would show if they did not meet it.
+      if (far) d = Math.min(d, Math.hypot(Math.max(c.x - far.x, 0, far.x - c.x - CHUNK), Math.max(c.z - far.z, 0, far.z - c.z - CHUNK)));
       const level = LEVELS.findIndex((l) => d < l.reach + (l === LEVELS[c.level] ? 15 : 0));
       if (level !== c.level) wanted.push([c, level, d]);
     }
