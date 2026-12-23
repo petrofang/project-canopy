@@ -58,6 +58,8 @@ export interface Pose {
   strain: number;
   /** Not in view, and so taken to be holding an edge that is not in view either. */
   gone: boolean;
+  /** On its way in or out of view, thumb and all behind the sheet. */
+  behind: boolean;
 }
 
 interface Hand {
@@ -346,9 +348,10 @@ export class Grips {
     const strained = other.mode === 'hold' ? smooth(0.7, 1, this.reach(other, 0).strain) : 0;
     const pace = 1 + Math.abs(this.speed) / (260 * RAD) + strained * 1.4;
     h.t = Math.min(1, h.t + (dt / h.seconds) * pace);
-    h.lift = mix(h.liftFrom, 1, smooth(0, 0.34, h.t)) * (1 - smooth(0.64, 1, h.t));
+    h.lift = mix(h.liftFrom, 1, smooth(0, 0.34, h.t)) * (h.awayTo ? 1 : 1 - smooth(0.64, 1, h.t));
     h.u = mix(h.from, h.to, smooth(0.08, 0.9, h.t));
-    h.away = mix(h.awayFrom, h.awayTo, smooth(0, 1, h.t));
+    // Clear of the edge before it drops away, and drawn up to the edge before it closes on it.
+    h.away = mix(h.awayFrom, h.awayTo, h.awayTo ? smooth(0.2, 1, h.t) : smooth(0, 0.72, h.t));
     h.slack = 0;
     if (h.awayTo) {
       if (h.t === 1) Object.assign(h, { mode: 'gone', away: 1, lift: 0 });
@@ -605,12 +608,16 @@ export class Grips {
         x = mix(x, this.view.width / 2 + h.side * (REST.x + 90) * k, h.away);
         y = mix(y, this.view.height + 210 * k, h.away);
       }
-      return this.poseAt(h.side, x, y, p.inward, { open: Math.max(h.lift, h.slack, h.away && h.mode === 'move' ? Math.min(1, h.away * 3) : 0), gone: h.mode === 'gone' });
+      return this.poseAt(h.side, x, y, p.inward, {
+        open: Math.max(h.lift, h.slack, h.away && h.mode === 'move' ? Math.min(1, h.away * 3) : 0),
+        gone: h.mode === 'gone',
+        behind: h.mode === 'move' && (h.awayTo ? h.t > 0.34 : h.awayFrom > 0.02 && h.t < 0.64),
+      });
     }) as [Pose, Pose];
   }
 
   /** A hand with its fork at any spot, for when the sheet is being unfolded between them. */
-  poseAt(side: Side, x: number, y: number, inward: number, rest: { open: number; gone: boolean } = { open: 0, gone: false }): Pose {
+  poseAt(side: Side, x: number, y: number, inward: number, rest: Pick<Pose, 'open' | 'gone' | 'behind'> = { open: 0, gone: false, behind: false }): Pose {
     const { width, height } = this.view;
     const a = this.arm(side, x, y, inward);
     return { side, x, y, hand: a.hand, arm: a.arm, bend: a.bend, wristX: width / 2 + side * a.wristX * this.k, wristY: height / 2 + a.wristY * this.k, size: this.size, strain: a.strain, ...rest };

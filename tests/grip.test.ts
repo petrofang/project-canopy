@@ -141,6 +141,18 @@ describe('hands and what is in view', () => {
     expect(r.gone).toBe(true);
   });
 
+  it('passes behind the sheet, never over it, on the way out of view', () => {
+    // A corner in view and a hand on it, and then only the middle of the sheet.
+    const g = held({ ...whole, x: -300, z: -200, scale: fit * 1.4 });
+    settle(g, close, [], () => {
+      for (const p of g.poses()) {
+        const inside = Math.abs(p.x - 800) < SHEET.right * close.scale - 60 && p.y < 450 + 972 * close.scale - 60;
+        if (!p.gone && p.open > 0.98 && inside) expect(p.behind).toBe(true);
+      }
+    });
+    expect(g.poses().every((p) => p.gone)).toBe(true);
+  });
+
   it('is carried by a small pan and never leaves the edge in a large one', () => {
     const g = held();
     const before = g.spots().map((s) => s.u);

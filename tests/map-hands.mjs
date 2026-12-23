@@ -29,6 +29,9 @@ const MOVES = {
   open: { seconds: 1.3, every: 3, start: `map.isOpen = false; map.look(0, 100, map.fitScale); map.open()`, during: `` },
   fold: { seconds: 0.6, every: 1, start: `map.look(0, 100, map.fitScale)`, during: `if (first) map.close()`, after: `map.open()` },
   'open-turned': { seconds: 1.3, every: 3, start: `map.isOpen = false; map.look(0, 100, map.fitScale, 70); map.open()`, during: `` },
+  lower: { seconds: 1.6, every: 3, start: `map.look(0, 100, map.fitScale)`, during: `if (first || n === 48) map.key({ code: 'Space', preventDefault() {} })` },
+  'zoom-to-corner': { seconds: 2.6, every: 5, start: `map.look(0, 100, map.fitScale, 20)`, during: `if (n % 7 === 0 && t < 2.3) map.zoomAt(1100, 620, Math.exp(t < 1.1 ? 0.16 : -0.16))` },
+  'lower-close': { seconds: 1.9, every: 4, start: `map.look(-300, -200, 1.6, 35)`, during: `if (first || n === 60) map.key({ code: 'Space', preventDefault() {} })` },
   cursor: { seconds: 2.6, every: 5, start: `map.fit()`, during: `map.move({ offsetX: 560 - 160 * Math.min(1, t / 0.8), offsetY: 610 + 70 * Math.max(0, t - 0.8) })`, after: `map.cursor = null` },
 };
 
@@ -68,7 +71,7 @@ const LAB = `(() => {
       const g = c.getContext('2d');
       g.imageSmoothingQuality = 'high';
       map.ask = () => undefined;
-      map.cursor = null; map.motion = null; mouse = null;
+      map.cursor = null; map.motion = null; map.clock = 0; mouse = null;
       new Function('map', m.start)(map);
       const full = [];
       for (let i = 0, s = 0; i < n; i++) {

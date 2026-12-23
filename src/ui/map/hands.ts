@@ -459,11 +459,12 @@ export class Hands {
     FINGERS.forEach((f, i) => this.lay(g, pair.fingers[i], base, k, pose.side, f.root, pose.open * f.opens));
     this.lay(g, pair.ball, base, k, pose.side);
     this.lay(g, pair.arm, new DOMMatrix([1, 0, 0, 1, pose.wristX * ratio, pose.wristY * ratio]).rotate((pose.side * pose.arm * 180) / Math.PI), k, pose.side);
+    if (pose.behind) this.thumb(g, pose, ratio);
   }
 
   /** The thumb's shadow, which the caller keeps to the paper. */
   shadow(g: CanvasRenderingContext2D, pose: Pose, ratio: number): void {
-    if (pose.gone || !this.pairs) return;
+    if (pose.gone || pose.behind || !this.pairs) return;
     const pair = this.pairs[pose.side < 0 ? 0 : 1];
     const k = pose.size * ratio;
     const fall = 5 + pose.open * 24;
@@ -475,10 +476,11 @@ export class Hands {
 
   /** The thumb, over the paper. */
   front(g: CanvasRenderingContext2D, pose: Pose, ratio: number): void {
-    if (pose.gone || !this.pairs) return;
-    const pair = this.pairs[pose.side < 0 ? 0 : 1];
-    const k = pose.size * ratio;
-    this.lay(g, pair.thumb, this.stand(pose, ratio), k, pose.side, THUMB_ROOT, -pose.open * 0.3);
+    if (!pose.gone && !pose.behind) this.thumb(g, pose, ratio);
+  }
+
+  private thumb(g: CanvasRenderingContext2D, pose: Pose, ratio: number): void {
+    if (this.pairs) this.lay(g, this.pairs[pose.side < 0 ? 0 : 1].thumb, this.stand(pose, ratio), pose.size * ratio, pose.side, THUMB_ROOT, -pose.open * 0.3);
   }
 
   private stand(pose: Pose, ratio: number): DOMMatrix {

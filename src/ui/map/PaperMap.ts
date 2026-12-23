@@ -48,6 +48,10 @@ const KEPT = 1.5;
 const SETTLE_MS = 130;
 const UNFOLD_MS = 900;
 const FOLD_MS = 460;
+const LOWER_MS = 480;
+/** At the waist the sheet lies nearly flat: what is left of its height, and how far down the view its middle is. */
+const FLAT = 0.36;
+const WAIST = 0.385;
 const TURN_STEP = (5 * Math.PI) / 180;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -76,6 +80,8 @@ export class PaperMap {
   /** The whole sheet at moderate resolution, and the part in view drawn sharp once it lies still. */
   private kept: HTMLCanvasElement | null = null;
   private keptFor = '';
+  /** The same at half the size, for when all of it is in view: a third of the work for a small graphics chip. */
+  private half: { canvas: HTMLCanvasElement; of: string } | null = null;
   private sharp: { canvas: HTMLCanvasElement; view: string } | null = null;
   private view = { x: 0, z: 100, scale: 0, turn: 0 };
   /** Who has hold of the sheet, and the gloves they wear. */
@@ -87,6 +93,9 @@ export class PaperMap {
   /** Where a zoom step is heading, about a point that stays put; or on the way back to the whole sheet. */
   private nearing: { scale: number; x: number; y: number } | null = null;
   private homing = false;
+  /** Whether the map is held down at the waist, and how far it has got there. */
+  private lowered = false;
+  private low = 0;
   /** Time of the last frame while anything moves, 0 when all is still. */
   private clock = 0;
   private tool: MapTool = 'hold';
@@ -166,7 +175,9 @@ export class PaperMap {
     if (this.isOpen) return;
     while (!this.topo) this.advance();
     this.isOpen = true;
-    this.root.classList.remove('hidden', 'folding', 'lowered');
+    this.root.classList.remove('hidden', 'folding');
+    this.lower(false);
+    this.low = 0;
     this.resize();
     if (!this.view.scale) this.fit();
     this.keepSheet();
@@ -325,7 +336,7 @@ export class PaperMap {
       case 'Space':
         // Drop the map to the waist for a look at the land, and up again.
         e.preventDefault();
-        this.root.classList.toggle('lowered');
+        this.lower(!this.lowered);
         break;
       default:
         return false;
@@ -333,10 +344,18 @@ export class PaperMap {
     return true;
   }
 
+  private lower(down: boolean): void {
+    this.lowered = down;
+    this.root.classList.toggle('lowered', down);
+    if (this.grips.still) this.low = +down;
+    this.ask();
+  }
+
   private down(e: PointerEvent): void {
+    // A touch brings the map back up before anything is drawn on it.
+    if (this.lowered) return this.lower(false);
     this.canvas.setPointerCapture(e.pointerId);
     this.finishLabel();
-    this.root.classList.remove('lowered');
     this.cursor = { x: e.offsetX, y: e.offsetY };
     this.homing = false;
     const mode = e.button === 2 ? 'turn' : e.button === 0 && this.tool === 'measure' ? 'draw' : e.button === 0 && this.onDial(e) ? 'dial' : 'pan';
@@ -768,7 +787,8 @@ export class PaperMap {
     const { x, z, scale, turn } = this.view;
     const { sag } = this.grips;
     const k = this.ratio;
-    g.setTransform(k, 0, 0, k, this.canvas.width / 2 + sag.x * k, this.canvas.height / 2 + sag.y * k);
+    const flat = this.tilt(1) - this.tilt(0);
+    g.setTransform(k, 0, 0, k * flat, this.canvas.width / 2 + sag.x * k, this.canvas.height * this.tilt(0.5) + sag.y * k);
     g.rotate(turn + sag.turn);
     g.scale(scale, scale);
     g.translate(-x, -z);
@@ -780,10 +800,13 @@ export class PaperMap {
     // After a rest, the first frame is one frame long.
     const dt = this.clock ? clamp((now - this.clock) / 1000, 0.001, 0.25) : 1 / 60;
     this.clock = now;
+    const own = this.view;
     if (motion) {
       motion.open += (motion.opening ? 1000 / UNFOLD_MS : -1000 / FOLD_MS) * dt;
       if (motion.open > 0 && motion.open < 1) {
+        if (this.low) this.view = this.lowView(own);
         this.paintFolding(motion.open, motion.grips);
+        this.view = own;
         this.ask();
         return;
       }
@@ -795,23 +818,35 @@ export class PaperMap {
       return;
     }
     this.approach(dt);
-    const busy = this.grips.step(dt, this.held, this.wanted()) || !!this.nearing || this.homing;
-    this.view.turn = wrapPi(this.grips.turn);
+    this.low = clamp(this.low + ((this.lowered ? 1 : -1) * dt * 1000) / LOWER_MS, 0, 1);
+    // Held away from the eye, all of the sheet comes into view, wherever one was reading.
+    if (this.low) this.view = this.lowView(own);
+    const busy = this.grips.step(dt, this.held, this.low ? [] : this.wanted()) || !!this.nearing || this.homing || (this.low > 0 && this.low < 1);
+    own.turn = this.view.turn = wrapPi(this.grips.turn);
     const { sag } = this.grips;
     const poses = (this.poses = this.grips.poses());
+    if (this.low) {
+      const h = canvas.clientHeight;
+      for (const p of poses) {
+        const by = this.tilt(p.y / h) * h - p.y;
+        p.y += by;
+        p.wristY += by;
+      }
+    }
     const view = Object.values(this.view).join();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, canvas.width, canvas.height);
     for (const p of poses) this.hands.back(g, p, this.ratio);
     this.paintShade(g);
     this.transform(g);
-    if (this.sharp?.view === view && !sag.turn) {
+    if (this.sharp?.view === view && !sag.turn && !this.low) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.drawImage(this.sharp.canvas, 0, 0);
       this.transform(g);
     } else {
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(this.kept, SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
+      // Lying flat it is squeezed one way only, which shimmers without the slower filter.
+      g.imageSmoothingQuality = this.low ? 'high' : 'low';
+      g.drawImage(this.view.scale * this.ratio < KEPT * 0.45 ? this.halved() : this.kept, SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
       clearTimeout(this.settleTimer);
       this.settleTimer = window.setTimeout(() => this.sharpen(view), SETTLE_MS);
     }
@@ -819,8 +854,37 @@ export class PaperMap {
     this.paintPencil(g);
     this.transform(g);
     this.paintThumbs(g, poses);
+    this.view = own;
     if (busy) this.ask();
     else this.clock = 0;
+  }
+
+  private lowView(own: { x: number; z: number; scale: number; turn: number }): typeof own {
+    const k = smooth(this.low);
+    const z = (SHEET.top + SHEET.bottom) / 2;
+    const scale = own.scale * (Math.min(own.scale, this.fitScale) / own.scale) ** k;
+    // The middle goes back in step with the scale, so the sheet draws straight away.
+    const t = own.scale === scale ? k : (1 / scale - 1 / own.scale) / (1 / this.fitScale - 1 / own.scale);
+    return { x: own.x * (1 - t), z: own.z + (z - own.z) * t, scale, turn: own.turn };
+  }
+
+  /** Where a height in the view (0 – 1) goes as the map is lowered. */
+  private tilt(y: number): number {
+    const k = smooth(this.low);
+    return 0.5 + WAIST * k + (y - 0.5) * (1 - (1 - FLAT) * k);
+  }
+
+  private halved(): HTMLCanvasElement {
+    if (this.half?.of === this.keptFor) return this.half.canvas;
+    const kept = this.kept!;
+    const canvas = this.half?.canvas ?? document.createElement('canvas');
+    canvas.width = kept.width >> 1;
+    canvas.height = kept.height >> 1;
+    const g = canvas.getContext('2d')!;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(kept, 0, 0, canvas.width, canvas.height);
+    this.half = { canvas, of: this.keptFor };
+    return canvas;
   }
 
   /** The sheet's own shadow, on the hands and the ground below it. */
@@ -869,7 +933,7 @@ export class PaperMap {
 
   /** Redraws what is in view at full resolution once the map lies still. */
   private sharpen(view: string): void {
-    if (!this.isOpen || this.drag || this.motion || this.clock || Object.values(this.view).join() !== view) return;
+    if (!this.isOpen || this.drag || this.motion || this.clock || this.low || Object.values(this.view).join() !== view) return;
     const c = this.sharp?.canvas ?? document.createElement('canvas');
     c.width = this.canvas.width;
     c.height = this.canvas.height;
@@ -1054,6 +1118,7 @@ export class PaperMap {
 
   /** A celluloid protractor, its zero on whichever north the figure is measured from. */
   private paintDial(g: CanvasRenderingContext2D, l: BearingLine): void {
+    if (this.low) return;
     const [x, y] = this.toScreen(l);
     const k = this.ratio;
     const r = this.dialRadius;
