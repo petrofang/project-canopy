@@ -372,7 +372,7 @@ export class TrailCams {
     const near = Math.hypot(s.player.position.x - mount.x, s.player.position.z - mount.z) < 30;
     s.landscape.wild.update(this.lens.position, near ? 8 : 40);
     let more = false;
-    do more = s.evidence.update(mount.x, mount.z);
+    do more = s.trails.update(mount.x, mount.z) || s.evidence.update(mount.x, mount.z);
     while (more && performance.now() < until);
     s.landscape.updateLod(view);
     s.trees.tick();

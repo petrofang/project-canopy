@@ -13,7 +13,8 @@ import type { Observable } from '../nature/types';
 import { MIN_CORE_CM } from '../nature/FieldCore';
 import type { GrownTree } from '../nature/Forest';
 import { Vector3 } from 'three/webgpu';
-import type { SkyView } from '../nature/Wayfinding';
+import { trueToDial, type SkyView } from '../nature/Wayfinding';
+import { MAP_LESSONS } from './map/lessons';
 import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection } from '../sky/Astronomy';
 import { CampSetup } from './CampSetup';
 import { CorePanel } from './CorePanel';
@@ -25,6 +26,7 @@ import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
 import { Orienteering } from './Orienteering';
+import { Wayfinding as MapDesk } from './map/Wayfinding';
 import { SaveStore } from './SaveStore';
 import { TrailCamera } from './TrailCamera';
 import { Tutorial } from './Tutorial';
@@ -90,6 +92,8 @@ export class HudController {
   /** The compass in use, bearings and lessons. */
   readonly wayfinding: Orienteering;
   readonly trailcam: TrailCamera;
+  /** The paper map and the trail signs. */
+  readonly mapDesk: MapDesk;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -200,9 +204,16 @@ export class HudController {
       save: () => this.save(),
       resume: () => scene.lockPointer(),
     });
-    this.journal.wayfinding = () => this.wayfinding.journalPage();
+    const mapLessons = MAP_LESSONS.map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p></details>`).join('');
+    this.journal.wayfinding = () => `${this.wayfinding.journalPage()}<h2>Reading the map</h2><div class="way-lessons">${mapLessons}</div>`;
     this.expedition.load(options.field);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
+    this.mapDesk = new MapDesk(root, scene, this.expedition, (m, k) => this.toast(m, k));
+    this.mapDesk.bearingSource = () => {
+      const b = this.wayfinding.bearing;
+      return b && { magnetic: trueToDial(b.true, 0), declinationSet: b.reference === 'true' };
+    };
+    if (options.field) this.mapDesk.load(SaveStore.read()?.map);
     this.trailcam.load(options.field ? SaveStore.read()?.trailcam : null);
     this.applySettings();
     this.bind();
@@ -320,6 +331,10 @@ export class HudController {
         if (e.code === 'KeyF') this.journal.open('here');
         return;
       }
+      if (this.mapDesk.isOpen) {
+        this.mapDesk.key(e);
+        return;
+      }
       if (this.microscope.isOpen || this.trailcam.isOpen) return;
       if (!this.sleeping && this.tent.keyDown(e)) return;
       if (!this.sleeping && this.wayfinding.keyDown(e)) return;
@@ -342,7 +357,10 @@ export class HudController {
       else if (e.code === 'KeyH' && !e.repeat) this.trailcam.press();
       else if (e.code === 'KeyJ') this.openJournal();
       else if (e.code === 'KeyF') this.openJournal('here');
-      else if (e.code === 'KeyM') this.openJournal('map');
+      else if (e.code === 'KeyM') {
+        this.wayfinding.learn('declination');
+        this.mapDesk.open();
+      }
       else if (e.code === 'KeyO') this.cycleLens();
       else if (e.code === 'KeyL' && !e.repeat) this.toggleTorch();
     });
@@ -366,7 +384,7 @@ export class HudController {
   }
 
   private get modalOpen(): boolean {
-    return this.core.isOpen || this.journal.isOpen || this.logbook.isOpen || this.microscope.isOpen || this.trailcam.isOpen || !this.el.modal.classList.contains('hidden');
+    return this.core.isOpen || this.journal.isOpen || this.logbook.isOpen || this.mapDesk.isOpen || this.microscope.isOpen || this.trailcam.isOpen || !this.el.modal.classList.contains('hidden');
   }
 
   private applySettings(): void {
@@ -402,6 +420,7 @@ export class HudController {
         this.expedition.load(save.field);
         this.wayfinding.load(save.wayfinding);
         this.trailcam.load(save.trailcam);
+        this.mapDesk.load(save.map);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.scene.camp.load(save.camp);
@@ -417,6 +436,7 @@ export class HudController {
     this.expedition.load(null);
     this.tent.cancel();
     this.scene.camp.load(null);
+    this.mapDesk.load(null);
     this.wayfinding.load(null);
     this.trailcam.load(null);
     const camp = this.scene.landscape.camp;
@@ -437,6 +457,7 @@ export class HudController {
       camp: this.scene.camp.save(),
       wayfinding: this.wayfinding.serialize(),
       trailcam: this.trailcam.serialize(),
+      map: this.mapDesk.serialize(),
     });
   }
 
@@ -781,6 +802,7 @@ export class HudController {
     if (this.wayfinding.guided) this.renderCompass();
     this.study.update(dt);
     this.tent.update(dt);
+    this.mapDesk.update(dt);
     this.wayfinding.update(dt);
     this.trailcam.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
@@ -895,6 +917,7 @@ export class HudController {
       core: this.core,
       takeCore: () => this.takeCore(),
       camp: this.tent,
+      mapDesk: this.mapDesk,
       wayfinding: this.wayfinding,
       trailcam: this.trailcam,
       look: (on: boolean) => (this.study.looking = on),

@@ -84,6 +84,16 @@ async function main() {
   await cdp.screenshot('fp-journal-map');
   await cdp.eval(`canopy.hud.closeJournal(); canopy.hud.hidePause()`);
 
+  const before = errors.length;
+  await cdp.press('KeyM');
+  await waitFor(() => cdp.eval(`canopy.hud.mapDesk.isOpen && canopy.hud.mapDesk.map.sharp !== null`), 60000, 'paper map');
+  await cdp.screenshot('fp-paper-map');
+  const mapDrawn = await cdp.eval(`(() => { const c = document.querySelector('.paper-map > canvas'); return c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`);
+  await cdp.press('KeyM');
+  await sleep(300);
+  check('M unfolds the paper map and folds it away', mapDrawn && !(await cdp.eval(`canopy.hud.mapDesk.isOpen`)) && errors.length === before);
+  await cdp.eval(`canopy.hud.hidePause()`);
+
   await cdp.press('KeyO');
   await sleep(300);
   check('O toggles the survey lens overlay', await cdp.eval(`canopy.scene.scene.getObjectByName('analysis-overlay').visible`));
@@ -169,6 +179,8 @@ async function main() {
   const wildlife = await cdp.eval(`canopy.scene.wildlife.activeCount`);
   check('restored reach spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
   const fps = await waitFor(() => cdp.eval(`canopy.scene.fps`), 5000, 'frame counter');
+  const inTheWay = await cdp.eval(`canopy.scene.trails.network.trails.reduce((n, t) => n + t.points.filter((p) => canopy.scene.landscape.trees.near(p.x, p.z, 1).some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.34 * q.scale)).length, 0)`);
+  check('no tree stands in a footpath', inTheWay === 0, `${inTheWay} blocked points`);
   check('render loop is running', fps > 0, `${fps} fps`);
   // Solve the first mystery the way a player would: walk up, look closely, open the book, make the case.
   await cdp.eval(`canopy.scene.setTimeOfDay('noon'); canopy.hud.hidePause()`);

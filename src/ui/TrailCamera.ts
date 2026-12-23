@@ -1,6 +1,6 @@
 import { FAUNA_RECORDS, type Expedition } from '../nature/Expedition';
 import { HABITAT_LABEL } from '../nature/Logbook';
-import { PRESENCE, dayOf, findSpots, habitOf, hourOf, hoursAt, seasonAt, type CamWorld, type Spot, type Weathering } from '../nature/TrailCam';
+import { PRESENCE, dayOf, findSpots, habitOf, hourOf, hoursAt, pathSpots, seasonAt, type CamWorld, type Spot, type Weathering } from '../nature/TrailCam';
 import { TrailCamBook, photoSubject, type Deployment, type PhotoSubject, type Picture } from '../nature/TrailCamBook';
 import type { FaunaRecord } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
@@ -68,7 +68,7 @@ export class TrailCamera implements HandTool {
     root.appendChild(this.prompt);
     this.records = new Map(FAUNA_RECORDS.map((r) => [r.id, r]));
     const { terrain, landscape } = scene;
-    this.spots = findSpots(scene['evidencePlan'], terrain.land, (z) => terrain.axisX(z));
+    this.spots = [...findSpots(scene['evidencePlan'], terrain.land, (z) => terrain.axisX(z)), ...pathSpots(scene.trails.network)];
     this.world = { ...landscape.query, spots: this.spots };
     this.view = new TrailCamView(root, {
       book: this.book,

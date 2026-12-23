@@ -308,6 +308,8 @@ export class UnderstoryRenderer {
   }
 
   private bareGround: ReadonlyArray<{ x: number; z: number; radius: number }> = [];
+  /** How worn the ground is by feet, 0 to 1. */
+  tread: (x: number, z: number) => number = () => 0;
 
   /** Keeps wild plants out of tents and hearths. */
   setBareGround(circles: ReadonlyArray<{ x: number; z: number; radius: number }>): void {
@@ -325,7 +327,7 @@ export class UnderstoryRenderer {
 
   private plant(i: number, j: number): void {
     const cell = placeCell(this.records, this.world, i, j);
-    const open = (p: { x: number; z: number }) => this.bareGround.every((c) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > c.radius * c.radius);
+    const open = (p: { x: number; z: number }) => this.bareGround.every((c) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > c.radius * c.radius) && this.tread(p.x, p.z) < 0.3;
     const plants = cell.plants.filter(open);
     const props = cell.props.filter(open);
     const [x, z] = [(i + 0.5) * CELL, (j + 0.5) * CELL];

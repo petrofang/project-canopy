@@ -42,7 +42,7 @@ export interface Spot {
 
 /** What each kind of spot is called, and why it works. */
 export const SPOTS: Record<SpotKind, { name: string; why: string }> = {
-  trail: { name: 'an old road', why: 'Animals take the easy way too. A road nobody drives is a road somebody walks.' },
+  trail: { name: 'an old path', why: 'Animals take the easy way too. A path that people have forgotten still has walkers.' },
   crossing: { name: 'a brook crossing', why: 'Low banks on both sides. Anything that would rather not swim or jump comes to a place like this.' },
   bank: { name: 'the brook’s edge', why: 'A bank is a road for whatever hunts along water.' },
   pond: { name: 'the water’s edge', why: 'Everything drinks, and some of them feed standing in it.' },
@@ -100,6 +100,15 @@ export function findSpots(plan: readonly PlacedEvidence[], land: Land, axisX: (z
     }
   }
   return [...out, ...findCrossings(land, axisX)];
+}
+
+/** Footpaths, old roads and the ways over the brook, as places to watch. */
+export function pathSpots(net: { trails: ReadonlyArray<{ points: ReadonlyArray<{ x: number; z: number }> }>; crossings: ReadonlyArray<{ a: { x: number; z: number }; b: { x: number; z: number } }> }): Spot[] {
+  const out: Spot[] = [];
+  // Points lie about two metres apart; every other one is plenty.
+  for (const { points: p } of net.trails) for (let i = 2; i < p.length - 2; i += 2) out.push({ kind: 'trail', x: p[i].x, z: p[i].z, along: bearingTo(p[i - 2].x, p[i - 2].z, p[i + 2].x, p[i + 2].z) });
+  for (const { a, b } of net.crossings) out.push({ kind: 'crossing', x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, along: bearingTo(a.x, a.z, b.x, b.z) });
+  return out;
 }
 
 /** Places where both banks of the brook are lowest: where a walking animal chooses to cross. */
@@ -399,7 +408,7 @@ export function passRate(r: FaunaRecord, m: Mount, site: Site, at: number): numb
   const [sunrise, sunset] = sunHours(at);
   const home = r.habitats.includes(site.habitat) || (h.wet && site.water) ? 1 : h.roams ? 0.25 : 0.03;
   const draw = site.spots.reduce((sum, s) => sum + (h.lures?.[s.kind] ?? 0) * s.fit * (s.kind === 'mast' ? (season === 'autumn' ? 1.3 : 0.3) : 1), 0);
-  return (h.perDay / 24) * activityAt(r, hourOf(at), sunrise, sunset) * (h.year?.[YEAR.indexOf(season)] ?? 1) * home * (0.5 + draw) * noticed(site, m.height, r.lengthCm / 100);
+  return (h.perDay / 24) * activityAt(r, hourOf(at), sunrise, sunset) * (h.year?.[YEAR.indexOf(season)] ?? 1) * home * (0.42 + 1.2 * draw) * noticed(site, m.height, r.lengthCm / 100);
 }
 
 export interface Card {

@@ -16,6 +16,8 @@ export interface ExpeditionSave {
   wayfinding?: string;
   /** Trail cameras, their cards and the album (see nature/TrailCamBook). */
   trailcam?: string;
+  /** What the player has pencilled on the paper map (see ui/map/MapNotes). */
+  map?: string;
 }
 
 export interface Settings {
