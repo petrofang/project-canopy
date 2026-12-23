@@ -42,11 +42,10 @@ function boulderGeometry(seed: number): THREE.BufferGeometry {
 
 export class Landscape {
   readonly group = new THREE.Group();
-  /** Camp position (on the ground) and the direction it faces, down the valley. */
+  /** The field station's position, on the ground. Camp.ts builds what stands there. */
   readonly camp: THREE.Vector3;
-  readonly campFacing: number;
-  private readonly fireLight: THREE.PointLight;
-  private readonly flames: THREE.Mesh[] = [];
+  /** Boulders and logs, which leave no room for a tent. */
+  readonly litter: Array<{ x: number; z: number; radius: number }> = [];
   private readonly terrain: TerrainMesh;
   readonly forest: ForestRenderer;
   readonly wild: WildTerrain;
@@ -66,11 +65,8 @@ export class Landscape {
     this.trees = new TreeIndex(plan);
     this.forest = new ForestRenderer(plan);
     this.group.add(this.wild.group, this.ponds.group, this.forest.group);
-    this.buildRocks();
     this.camp = new THREE.Vector3(cx, terrain.heightAt(cx, cz), cz);
-    this.campFacing = 0;
-    this.fireLight = new THREE.PointLight(0xff8a3c, 0, 18, 1.8);
-    this.buildCamp();
+    this.buildRocks();
   }
 
   /** Plant cover the restorable reach can carry; grows as the brook heals. */
@@ -107,6 +103,7 @@ export class Landscape {
       const habitat = land.habitatAt(wx, wz);
       const d = this.terrain.distanceToStream(wx, wz);
       const nearBank = d > 2 && d < 8;
+      if (Math.hypot(wx - this.camp.x, wz - this.camp.z) < 11) continue;
       if (rnd(i + 1) > (nearBank ? 0.6 : BOULDERS[habitat])) continue;
       const k = i % 3;
       if (counts[k] >= ROCKS) continue;
@@ -116,6 +113,7 @@ export class Landscape {
       q.setFromUnitVectors(up, nrm).multiply(q2.setFromEuler(e.set((rnd(i + 3) - 0.5) * 0.4, rnd(i + 4) * 6.28, (rnd(i + 5) - 0.5) * 0.4)));
       m.compose(new THREE.Vector3(wx, land.height(wx, wz) - s * 0.35, wz), q, new THREE.Vector3(s, s, s));
       meshes[k].setMatrixAt(counts[k], m);
+      this.litter.push({ x: wx, z: wz, radius: s * 0.8 });
       // Granite greys with moss and lichen tints; mossier in deep shade.
       const moss = habitat === 'hemlock_ravine' || habitat === 'spruce_fir' ? 0.12 : 0;
       c.setHSL(0.1 + rnd(i + 6) * 0.15, 0.05 + rnd(i + 7) * 0.1 + moss, 0.34 + rnd(i + 8) * 0.12 - moss * 0.6);
@@ -134,6 +132,7 @@ export class Landscape {
       const wx = (rnd(i * 7.1) - 0.5) * LAND_HALF * 1.9;
       const wz = (rnd(i * 8.3 + 4) - 0.5) * LAND_HALF * 1.9;
       const habitat = land.habitatAt(wx, wz);
+      if (Math.hypot(wx - this.camp.x, wz - this.camp.z) < 14) continue;
       if (!['hardwood', 'rich_cove', 'hemlock_ravine', 'spruce_fir', 'vernal_pool'].includes(habitat) || this.terrain.distanceToStream(wx, wz) < 8) continue;
       const yaw = rnd(i + 1) * 6.28;
       const s = 0.6 + rnd(i + 2) * 0.7;
@@ -145,67 +144,12 @@ export class Landscape {
       e.set(0, yaw, Math.atan2(b - a, 6 * s), 'YZX');
       m.compose(new THREE.Vector3(wx, (a + b) / 2 + 0.1 * s, wz), q.setFromEuler(e), new THREE.Vector3(s, s, s));
       logs.setMatrixAt(n, m);
+      for (const t of [-0.8, 0, 0.8]) this.litter.push({ x: wx + dx * t, z: wz + dz * t, radius: s });
       logs.setColorAt(n++, c.setHSL(0.09 + rnd(i + 5) * 0.12, 0.18, 0.2 + rnd(i + 6) * 0.1));
     }
     logs.count = n;
     logs.castShadow = true;
     logs.receiveShadow = true;
     this.group.add(logs);
-  }
-
-  private buildCamp(): void {
-    const camp = new THREE.Group();
-    camp.position.copy(this.camp);
-    const canvas = new THREE.MeshStandardMaterial({ color: 0x6b6646, roughness: 0.9, side: THREE.DoubleSide });
-    const aFrame = new THREE.Shape([new THREE.Vector2(-1.05, 0), new THREE.Vector2(1.05, 0), new THREE.Vector2(0, 1.35)]);
-    const tent = new THREE.Mesh(new THREE.ExtrudeGeometry(aFrame, { depth: 2.6, bevelEnabled: false }).translate(0, 0, -1.3), canvas);
-    tent.castShadow = true;
-    tent.receiveShadow = true;
-    tent.position.set(-2.8, 0, -1.5);
-    tent.rotation.y = 0.5;
-    camp.add(tent);
-
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x5d5a55, roughness: 0.95 });
-    const stone = boulderGeometry(9.1);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2;
-      const s = new THREE.Mesh(stone, stoneMat);
-      s.scale.setScalar(0.16 + rnd(i) * 0.06);
-      s.position.set(Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55);
-      s.castShadow = true;
-      camp.add(s);
-    }
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0x3a2d22, roughness: 1 });
-    for (let i = 0; i < 4; i++) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.8, 6), woodMat);
-      w.rotation.set(Math.PI / 2 - 0.4, (i / 4) * Math.PI * 2, 0);
-      w.position.y = 0.15;
-      camp.add(w);
-    }
-    const flameMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    for (let i = 0; i < 4; i++) {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.16 - i * 0.025, 0.55 - i * 0.06, 8, 1, true), flameMat);
-      f.position.set((rnd(i) - 0.5) * 0.15, 0.35, (rnd(i + 2) - 0.5) * 0.15);
-      this.flames.push(f);
-      camp.add(f);
-    }
-    const sitLog = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 1.8, 9).rotateZ(Math.PI / 2), woodMat);
-    sitLog.position.set(0, 0.2, 1.6);
-    sitLog.castShadow = true;
-    camp.add(sitLog);
-
-    this.fireLight.position.set(0, 0.7, 0);
-    camp.add(this.fireLight);
-    this.group.add(camp);
-  }
-
-  /** Fire flickers; its light matters most after dusk. */
-  tick(time: number, night: number): void {
-    const flicker = 0.75 + Math.sin(time * 11) * 0.12 + Math.sin(time * 17.3) * 0.08 + Math.sin(time * 5.1) * 0.05;
-    this.fireLight.intensity = (8 + 22 * night) * flicker;
-    this.flames.forEach((f, i) => {
-      f.scale.set(1, 0.8 + Math.sin(time * (9 + i * 2.3) + i) * 0.25, 1);
-      f.rotation.y = time * (0.6 + i * 0.2);
-    });
   }
 }

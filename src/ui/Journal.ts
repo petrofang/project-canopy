@@ -247,7 +247,7 @@ export class Journal {
         (o) => `<button data-map="${o.id}" class="${this.mapMode === o.id ? 'active' : ''}">${o.label}</button>`,
       ).join('')}</div>
       <canvas class="map-canvas" width="560" height="560"></canvas>
-      <p class="muted small">▲ you · ⌂ camp · ■ riffle · ≡ beaver dam · ✕ knotweed · ● plantings</p>`;
+      <p class="muted small">▲ you · ⌂ field station · △ your tent · ■ riffle · ≡ beaver dam · ✕ knotweed · ● plantings</p>`;
   }
 
   private drawMap(): void {
@@ -315,11 +315,13 @@ export class Journal {
         g.fill();
       });
     }
-    const camp = this.scene.landscape.camp;
-    const [kx, ky] = toMap(camp.x, camp.z);
-    g.fillStyle = '#2d281f';
     g.font = '18px Georgia, serif';
-    g.fillText('⌂', kx, Math.max(10, ky));
+    for (const m of this.scene.camp.markers) {
+      // A camp beyond the survey sits on the edge of the map, in its direction.
+      const [mx, my] = toMap(m.x, m.z);
+      g.fillStyle = m.id === 'tent' ? '#8a5a32' : '#2d281f';
+      g.fillText(m.glyph, Math.min(W - 12, Math.max(12, mx)), Math.min(W - 12, Math.max(10, my)));
+    }
     const p = this.scene.player.position;
     const [px, py] = toMap(p.x, p.z);
     g.save();
@@ -349,6 +351,7 @@ export class Journal {
       ['R', 'Sleep until dawn (at camp)'],
       ['T', 'Wait for evening (at camp)'],
       ['Y', 'Rest five days (at camp)'],
+      ['K', 'Pitch your tent, or pack it up'],
       ['Tab', 'Logbook'],
       ['J', 'Stream survey (this book)'],
       ['F', 'Journal: here'],

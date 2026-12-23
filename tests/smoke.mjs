@@ -78,6 +78,40 @@ async function main() {
   await sleep(2600);
   check('R by the campfire sleeps until dawn', await cdp.eval(`canopy.sim.day === ${day + 1} && canopy.scene.atmosphere.phase > 0.25 && canopy.scene.atmosphere.phase < 0.3`));
 
+  // Carry the light camp into the woods, well away from the station.
+  const site = await cdp.eval(`(() => {
+    const s = canopy.scene;
+    for (let i = 1; i < 6000; i++) {
+      const r = 3 * Math.sqrt(i), x = 270 + Math.cos(i * 2.39996) * r, z = -60 + Math.sin(i * 2.39996) * r;
+      if (s.siteReport(x, z).quality < 0.7) continue;
+      s.player.teleport(x, z + 4.4, 0, -0.15);
+      return { x, z };
+    }
+    return null;
+  })()`);
+  await cdp.press('KeyK');
+  await sleep(700);
+  const verdict = await cdp.eval(`document.querySelector('.site-card:not(.hidden) h3')?.textContent`);
+  check('K shows a preview of the camp and judges the ground', !!verdict && (await cdp.eval(`canopy.scene.scene.getObjectByName('camp-ghost').visible`)), verdict ?? 'no card');
+  await cdp.screenshot('fp-camp-preview');
+  await cdp.press('KeyK');
+  await waitFor(() => cdp.eval(`canopy.scene.camp.spot !== null`), 6000, 'the tent').catch(() => undefined);
+  const spot = await cdp.eval(`canopy.scene.camp.spot`);
+  const fromStation = spot ? await cdp.eval(`Math.hypot(${spot.x} - canopy.scene.landscape.camp.x, ${spot.z} - canopy.scene.landscape.camp.z)`) : 0;
+  check('K again pitches it there, away from the station', !!site && !!spot && Math.hypot(spot.x - site.x, spot.z - site.z) < 1 && fromStation > 100, `${fromStation.toFixed(0)} m away`);
+  await sleep(1200);
+  await cdp.screenshot('fp-camp-tent');
+  const eve = await cdp.eval(`canopy.sim.day`);
+  await cdp.press('KeyR');
+  await sleep(2600);
+  const morning = await cdp.eval(`document.querySelector('.t-morning')?.textContent ?? ''`);
+  check('R sleeps in the tent and wakes among its habitat', (await cdp.eval(`canopy.sim.day === ${eve + 1} && canopy.scene.atmosphere.phase > 0.25 && canopy.scene.atmosphere.phase < 0.3`)) && /first light/.test(morning), morning.slice(0, 70));
+  await cdp.screenshot('fp-camp-morning');
+  check('the tent is in the save file', await cdp.eval(`Math.abs(JSON.parse(localStorage.getItem('canopy.save.v3')).camp.x - ${spot?.x ?? 0}) < 0.01`));
+  await cdp.press('KeyK');
+  await waitFor(() => cdp.eval(`canopy.scene.camp.spot === null`), 6000, 'packing').catch(() => undefined);
+  check('K beside the tent packs it up', await cdp.eval(`canopy.scene.camp.spot === null`));
+
   // Restore the reach and let it mature, then tour it.
   await cdp.eval(`(() => {
     const s = canopy.sim; s.reset('sandbox');

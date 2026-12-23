@@ -302,8 +302,24 @@ export class UnderstoryRenderer {
     }
   }
 
+  private bareGround: ReadonlyArray<{ x: number; z: number; radius: number }> = [];
+
+  /** Keeps wild plants out of tents and hearths. */
+  setBareGround(circles: ReadonlyArray<{ x: number; z: number; radius: number }>): void {
+    this.bareGround = circles;
+    // Replant around the player from the next update on.
+    this.cells.clear();
+    this.queue = [];
+    this.around.x = Infinity;
+    this.dirty = true;
+    this.version++;
+  }
+
   private plant(i: number, j: number): void {
-    const { plants, props } = placeCell(this.records, this.world, i, j);
+    const cell = placeCell(this.records, this.world, i, j);
+    const open = (p: { x: number; z: number }) => this.bareGround.every((c) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 > c.radius * c.radius);
+    const plants = cell.plants.filter(open);
+    const props = cell.props.filter(open);
     const [x, z] = [(i + 0.5) * CELL, (j + 0.5) * CELL];
     let [low, high] = [Infinity, -Infinity];
     for (const p of [...plants, ...props]) {

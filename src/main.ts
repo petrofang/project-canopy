@@ -39,6 +39,7 @@ async function main(): Promise<void> {
   if (restored && save) {
     scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
     scene.atmosphere.phase = save.phase;
+    scene.camp.load(save.camp);
   }
   const hud = new HudController(app.querySelector('#hud')!, sim, scene, {
     field: restored ? save?.field : undefined,

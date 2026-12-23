@@ -40,7 +40,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'Let time pass',
-    body: 'Some things only show themselves at dusk, in the rain, or for nine days in May. By the campfire: <b>R</b> sleeps until dawn, <b>T</b> waits for evening, <b>Y</b> rests five days.',
+    body: 'Some things only show themselves at dusk, in the rain, or for nine days in May. By the campfire: <b>R</b> sleeps until dawn, <b>T</b> waits for evening, <b>Y</b> rests five days. To wake somewhere else, press <b>K</b> to pitch your tent.',
   },
   {
     title: 'The valley is open',
@@ -85,7 +85,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Let time work',
-    body: 'Days pass as you explore, about eight minutes each. Back at camp, press <b>R</b> by the fire to sleep until dawn.',
+    body: 'Days pass as you explore, about eight minutes each. Back at camp, press <b>R</b> by the fire to sleep until dawn. Farther out, <b>K</b> pitches your tent.',
     until: 'sleep',
   },
   {

@@ -1,0 +1,132 @@
+{
+  "sources": [
+    "https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/",
+    "https://lnt.org/why/7-principles/minimize-campfire-impacts/",
+    "https://lnt.org/selecting-a-campsite/",
+    "https://greenmountainclub.org/hike/plan-and-prepare/get-started/leave-no-trace/",
+    "https://greenmountainclub.org/our-work/backcountry-caretakers/protecting-alpine-zones/",
+    "https://en.wikipedia.org/wiki/Widowmaker_(forestry)",
+    "https://en.wikipedia.org/wiki/Cold-air_pool"
+  ],
+  "site": {
+    "water": "Water is {m} m away. Seventy paces back (61 m) leaves the animals a quiet way down to drink.",
+    "bog": "The moss here is mostly water, and a footprint can last for years. Look for firm, dry ground.",
+    "alpine": "Above the trees the plants are tough against wind but not against feet, and some cushions are older than you are. Sleep lower down.",
+    "steep": "Too steep: you would wake up at the bottom of the tent. Look for a level bench.",
+    "evidence": "Something happened on this very spot, and it is worth keeping as it is. A few steps to one side will do.",
+    "room": "No room for a tent between the trunks and stones. Try a little to one side.",
+    "station": "The field station is just over there, with a dry cot. The tent is for farther out.",
+    "slope": "It tilts a little. Sleep with your head uphill.",
+    "deadwood": "Dead or broken tops stand close by. Loggers call them widowmakers; calm nights only, or move along.",
+    "hollow": "A low spot. Cold air and rain both run downhill and settle here.",
+    "wind": "Nothing here to break the wind, though you would have all the stars.",
+    "trail": "Close to the old haul road. Farther back, neither you nor the path would show.",
+    "fragile": "Soft, easily trodden plants here. Move the tent on after a night or two."
+  },
+  "ground": {
+    "meadow": "Dry grass springs back after a night or two. Check for ground nests first.",
+    "old_field": "Dry grass is durable ground: it springs back after a night or two.",
+    "hardwood": "Leaf litter over firm soil: a tent for a night or two leaves no mark.",
+    "rich_cove": "Pitch on bare leaves, between the flowers. A trillium may take seven years to bloom.",
+    "hemlock_ravine": "Bare needles under the hemlocks take a tent well.",
+    "oak_ridge": "Dry, stony ground that drains fast and takes a tent well.",
+    "spruce_fir": "Choose bare needles over the moss carpet, which is slow to mend.",
+    "snow": "Snow is the kindest ground of all: what you press down here melts away."
+  },
+  "fire": {
+    "duff": "Stove only: fire can creep down into needle duff and come up again days later.",
+    "ridge": "Stove only: dry oak leaves on a windy ridge are how this one burned before.",
+    "heat": "Stove only: the woods are too dry in this heat for an open flame.",
+    "storm": "Stove only: it is no night for sparks in this wind.",
+    "spring": "Stove only: until the leaves are out, last year's lie dry as paper in the sun.",
+    "grass": "Stove only: cured grass carries fire faster than you can run.",
+    "fragile": "Stove only: nothing here grows back quickly enough to burn.",
+    "ok": "A small fire is reasonable here: dead sticks you can break by hand, on a mound of bare mineral soil."
+  },
+  "morning": {
+    "hardwood": {
+      "spring": "Ovenbirds are calling teacher, teacher, teacher from the leaf litter. Look for trout lilies while the canopy is still open.",
+      "summer": "The thrushes sing first. Listen for a wood thrush's flute before the day warms.",
+      "autumn": "Most of the singers have gone south. Watch for chipmunks carrying nuts, and for bear claw marks on the beeches.",
+      "winter": "Quiet enough to hear a woodpecker two hills away. Fresh snow keeps a record of the night: look for deer and fisher."
+    },
+    "rich_cove": {
+      "spring": "The wildflowers are in a hurry: bloodroot, trillium, Dutchman's breeches, all before the maples shade them. Step between them.",
+      "summer": "A veery's song spirals down through the shade. Blue cohosh and wild ginger cover the ground now.",
+      "autumn": "The maples are dropping the leaves that keep this soil sweet. Lift a log gently for a red-backed salamander, and lay it back as it was.",
+      "winter": "All the flowers are underground. A barred owl may still be calling as the light comes."
+    },
+    "oak_ridge": {
+      "spring": "The sun reaches the ridge first. Listen for turkeys gobbling from the roost before they fly down.",
+      "summer": "Warm and dry even now. Ovenbirds are walking about under the oaks; look for lady's slippers gone to seed.",
+      "autumn": "Acorns are falling, and deer, turkeys and bears come for them at first light. Witch-hazel flowers now, after everything else has finished.",
+      "winter": "The snow thins first on this side. Look for bobcat tracks along the ledges, and listen for ravens."
+    },
+    "spruce_fir": {
+      "spring": "A winter wren pours out a song much too long for its size. White-throated sparrows whistle from the tops.",
+      "summer": "Bicknell's thrush sings at dawn and dusk high in woods like these, and almost nowhere else.",
+      "autumn": "Red squirrels are cutting cones for the winter. A Canada jay may come to see what you are eating.",
+      "winter": "Snowshoe hares were out in the night: look for big splayed prints, and a marten's paired ones following."
+    },
+    "old_field": {
+      "spring": "Woodcock were displaying until it got light: a nasal peent, then a twittering climb. They will be back at dusk.",
+      "summer": "Dew shows up every web. Look for the zigzag of the garden orbweaver in the tall grass.",
+      "autumn": "Deer come for the old apples at first light. The asters are for the last bumble bees, once the sun has warmed them.",
+      "winter": "A fox hunts this open ground by ear. Look for its prints, neat as stitching."
+    },
+    "meadow": {
+      "spring": "Bobolinks are back from South America and singing on the wing. They nest on the ground, so mind your feet.",
+      "summer": "The grass is soaked and the bees are still cold. Watch the flowers as the sun reaches them, and see who wakes first.",
+      "autumn": "Frost settles here first. When it warms up, look for green darners heading south.",
+      "winter": "Voles are tunnelling under the snow. Look for a line of fox prints that stops to listen."
+    },
+    "alder_bank": {
+      "spring": "Listen for a woodcock's nasal peent from the thickets before the light is full.",
+      "summer": "The veery sings from wet thickets at first light. Look for mink prints in the mud.",
+      "autumn": "Winterberry is red along the bank. White-throated sparrows are passing through and stop to feed.",
+      "winter": "Chickadees pick the seeds from the alder cones. Look for mink tracks along the edge of the ice."
+    },
+    "stream": {
+      "spring": "The snowmelt is loud this morning. When it warms, look for mayflies lifting off the riffles.",
+      "summer": "A heron or kingfisher may be fishing before anyone is about. Go down slowly.",
+      "autumn": "The water is low and clear: a good morning to look for caddis cases on the stones.",
+      "winter": "The brook runs under shelves of ice. Look for the long slides an otter leaves in snow."
+    },
+    "beaver_pond": {
+      "spring": "Wood ducks are looking for tree holes around the water. The peepers go quiet as the light comes.",
+      "summer": "The beavers finish their night about now. Watch the still water for a V-shaped wake.",
+      "autumn": "The beavers are sinking branches for the winter. A moose may come down at first light.",
+      "winter": "Frost at the top of the lodge means someone is breathing inside."
+    },
+    "bog": {
+      "spring": "Leatherleaf is the first shrub in flower. White-throated sparrows sing from the stunted spruces.",
+      "summer": "The sundews glisten in any weather, but those drops are glue. Look from the firm edge.",
+      "autumn": "The tamaracks turn gold and then drop their needles, the only conifers here that do.",
+      "winter": "Look for hare tracks between the spruces, and for a Canada jay checking its stores."
+    },
+    "vernal_pool": {
+      "spring": "Wood frogs quack like ducks here, and salamanders cross at night. Look for egg masses in the shallows without wading.",
+      "summer": "The pool is shrinking, and the tadpoles are racing it.",
+      "autumn": "Only a dark hollow of stained leaves now. Its salamanders are underground in the woods around you.",
+      "winter": "Fairy shrimp eggs are waiting in the frozen mud for spring."
+    },
+    "hemlock_ravine": {
+      "spring": "The ravine keeps its cool air late. Listen for a winter wren by the brook and black-throated green warblers in the tops.",
+      "summer": "The coolest shade in the valley. A hermit thrush often sings here well into the morning.",
+      "autumn": "Look under the big hemlocks for nipped twigs: a porcupine has been feeding overhead.",
+      "winter": "Deer shelter where the hemlocks hold the snow off the ground. Give them room; they have no energy to spare."
+    },
+    "krummholz": {
+      "spring": "Snow still lies between the fir mats. Juncos and white-throated sparrows are already singing.",
+      "summer": "Bicknell's thrush sings at first light from this knee-high forest.",
+      "autumn": "Mountain cranberries are ripe among the mats, and the juncos are gathering in flocks.",
+      "winter": "The firs grow no taller than the snow that covers them. Whatever sticks out, blown ice wears away."
+    },
+    "alpine": {
+      "spring": "The snow goes slowly up there. Keep to bare rock: the cushion plants are almost ready to flower.",
+      "summer": "Pipits nest among the stones. Keep to bare rock, and look for butterflies once the sun is on it.",
+      "autumn": "The sedges have turned tawny, and the pipits are gathering to go.",
+      "winter": "Rime grows into the wind, so its feathers point to where the storm came from."
+    }
+  }
+}

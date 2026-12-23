@@ -69,6 +69,7 @@ kbd {
 .prompt { position: absolute; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); font-size: 14px; white-space: nowrap; }
 .prompt.dim { opacity: 0.6; }
 .prompt .invalid { color: #d0c9b8; font-style: italic; }
+.camp-hint:not(.at-tent) .pack { display: none; }
 .camp-hint { position: absolute; left: 50%; top: calc(50% + 52px); transform: translateX(-50%); font-size: 13px; color: rgba(232, 228, 216, 0.8); }
 
 .toasts { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: 640px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -77,6 +78,8 @@ kbd {
 .toast-line.t-spawn, .toast-line.t-goal { color: #dbe8c6; }
 .toast-line.t-goal { color: var(--accent); font-weight: 600; }
 .toast-line.t-event { color: #d8dde3; font-style: italic; }
+.toast-line.t-morning { color: #ece4cf; font: 15px/1.45 Georgia, serif; }
+.toast-line.t-morning b { font-weight: 400; font-style: italic; color: var(--accent); }
 .toast-line.t-warning, .toast-line.t-despawn { color: #e6c2b6; }
 .toast-line.t-action { color: rgba(232, 228, 216, 0.85); font-size: 13px; }
 .toast-line.t-day { font: italic 22px Georgia, 'Times New Roman', serif; letter-spacing: 0.04em; color: #f0e8d4; margin-bottom: 6px; }
@@ -104,6 +107,20 @@ kbd {
 
 .fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 1.2s ease; pointer-events: none; }
 .fade.on { opacity: 1; }
+.fade.brief { transition-duration: 0.42s; }
+
+/* ---------- pitching the tent ---------- */
+.site-card { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); width: 430px; padding: 12px 16px 11px; background: rgba(12, 14, 13, 0.72); border-top: 2px solid var(--fair); border-radius: 4px; }
+.site-card.good { border-color: var(--good); }
+.site-card.bad { border-color: var(--poor); }
+.site-card h3 { margin: 0 0 5px; font: 400 18px Georgia, serif; color: #f0e8d4; }
+.site-card ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.42; color: #dcd8ca; }
+.site-card li { margin: 0 0 4px; }
+.site-card li.no { color: #ecc3b4; }
+.site-card li.but { color: #ead9a8; }
+.site-card li.wake { font-family: Georgia, serif; font-style: italic; color: #cfdcbc; }
+.site-card p { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.site-card kbd { margin: 0 2px; }
 
 /* ---------- pause / title / end ---------- */
 .pause, .title-screen, .end-modal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;

@@ -8,6 +8,8 @@ export interface ExpeditionSave {
   phase: number;
   /** Logbook, cases, tools and places (see nature/Expedition). */
   field?: string;
+  /** Where the light camp stands; null or missing while it is packed (see nature/Campsite). */
+  camp?: { x: number; z: number; yaw: number } | null;
 }
 
 export interface Settings {
