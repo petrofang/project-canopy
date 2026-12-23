@@ -20,7 +20,7 @@ import { Logbook, buildCatalogue, dayPartOf, type GameFaunaLike, type GameFloraL
 import { SurveyBook, findingId, isFinding, withSurveys, type Measure, type SurveyEvent, type SurveyTask } from './Survey';
 import { isTool, startingTools } from './Toolkit';
 import { CLOSING_PAGES, TripBook, type Trip, type TripContext, type TripEvent } from './Trips';
-import type { GameMode } from '../sim/Types';
+import type { GameMode, Season } from '../sim/Types';
 import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord, WeatherNow } from './types';
 
 export const FAUNA_RECORDS = faunaData.fauna as unknown as FaunaRecord[];
@@ -94,6 +94,8 @@ export class Expedition {
   readonly revealed = new Set<PlaceId>(FIRST_PLACES);
   readonly visited = new Set<PlaceId>();
   onEvent: ((e: ExpeditionEvent) => void) | null = null;
+  /** The year's great moments the player was there for, from whatever keeps count of them. */
+  moments: () => ReadonlyArray<{ name: string; day: number; season: Season }> = () => [];
   private readonly land: Land;
   private readonly status = new Map<string, CaseStatus>();
   readonly crafts: Crafts;
@@ -224,9 +226,10 @@ export class Expedition {
     this.tell(this.trips.pass(dt, { ...o, place: this.land.placeAt(o.x, o.z)?.id ?? null, compassUp }));
   }
 
-  /** Notes a wayfinding lesson (`lesson:polaris`) or feat (`feat:stars`). */
+  /** Notes a wayfinding lesson (`lesson:polaris`) or feat (`feat:stars`), or a sign of the weather (`sign:halo`). */
   learn(skill: string, quiet = false): void {
-    this.crafts.learn(skill);
+    if (skill.startsWith('sign:')) this.crafts.mark('sign', skill.slice(5));
+    else this.crafts.learn(skill);
     this.review(quiet);
   }
 

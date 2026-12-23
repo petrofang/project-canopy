@@ -21,6 +21,8 @@ export interface Now {
   x: number;
   z: number;
   weather?: WeatherNow;
+  /** Lines from Maren's almanac that hold for today, about things not yet witnessed. */
+  almanac?: readonly string[];
 }
 
 export interface Suggestion {
@@ -125,6 +127,9 @@ export function suggest(e: Expedition, now: Now, limit = 3): Suggestion[] {
     if (!entry || e.logbook.level(entry) === 'known') continue;
     add({ sort: 'season', link: null, score: v.sky === 'wet' ? 95 : 58 - when.soon * 6 - (e.logbook.level(entry) === 'unknown' ? 0 : 12), text: v.text });
   }
+
+  // The same line all day.
+  if (now.almanac?.length) add({ sort: 'season', link: null, score: 59, text: `Maren’s almanac: ${now.almanac[now.day % now.almanac.length]}` });
 
   if (e.crafts.has('bird_calendar') && now.dayOfSeason <= 5) {
     const before = SEASONS[(SEASONS.indexOf(now.season) + 3) % 4];

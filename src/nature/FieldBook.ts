@@ -128,9 +128,15 @@ export function assemble(e: Expedition): FieldBook {
   const heard = animals.filter((f) => ['singing', 'calling', 'drumming', 'heard'].some((s) => f.d.states[s])).map((f) => f.e.name);
   const nightly = animals.filter((f) => f.d.hours.some((n, h) => n && (h >= 21 || h < 4))).map((f) => f.e.name);
   const often = [...animals].sort((a, b) => b.d.days - a.d.days)[0];
+  const muddled = animals.flatMap((f) => {
+    const other = e.sightings.known(f.e.id)?.mistakenFor;
+    const name = other && e.guide.kind(other)?.name;
+    return name ? [`the ${plainName(f.e.name)} for the ${plainName(name)}`] : [];
+  });
   chapter('animals', 'The animals', [
     claim('beech_climber'), claim('lost_lake'), claim('vanishing_pool'),
     text(animals.length > 1 && `I have met ${animals.length} kinds. ${often.d.days > 2 ? `The one I met most often was the ${plainName(often.e.name)}, on ${words(often.d.days)} different days.` : ''}`.trim()),
+    text(muddled.length > 0 && `I got some of them wrong to begin with. I took ${joinWords(muddled.slice(0, 4))}, until I looked again.`),
     text(heard.length > 0 && `Some I knew by voice: ${some(heard)}.`),
     text(nightly.length > 0 && `These were abroad in the middle of the night: ${some(nightly)}.`),
   ], [often?.e.key, ...cluesOf(['beech_climber', 'lost_lake', 'vanishing_pool'])]);
@@ -150,9 +156,11 @@ export function assemble(e: Expedition): FieldBook {
     return { kind: 'record', label: capital(season), text: bits.filter(Boolean).join(' ') };
   };
   const seasons = SEASONS.filter((s) => living.some((f) => f.d.seasons[s]));
+  const moments = [...new Map(e.moments().map((m) => [m.name, m])).values()];
   const tree = e.trips.records().find((r) => r.choice);
   chapter('year', 'The year', [
     ...SEASONS.map(seasonal),
+    text(moments.length > 0 && `Some things happen once a year, and I was there for ${moments.length === 1 ? 'one of them' : `${words(moments.length)} of them`}: ${joinWords(moments.slice(0, 8).map((m) => `${m.name} (${when(m.day)})`))}.`),
     text(!!tree && `I kept to one tree through all of it: a ${plainName(book.nameOf(tree.choice!.id))}. I saw it on ${joinWords(tree.notes.map((n) => `${when(n.day)}, in ${n.season}`))}.`),
   ], [tree ? book.entry(tree.choice!.id)?.key : undefined, living.find((f) => f.d.states['in bloom'])?.e.key]);
 

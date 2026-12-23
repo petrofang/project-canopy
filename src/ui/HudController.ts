@@ -1,5 +1,6 @@
 import { AMENDMENTS, getFauna, getFlora, type WatershedSim } from '../sim/WatershedSim';
-import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
+import { SEASON_LENGTH, dayOfSeason, seasonOf } from '../sim/Seasons';
+import { wonder } from '../nature/Wonders';
 import type { ActionResult, ChangeKind, GameMode, Tile } from '../sim/Types';
 import { CAMP_RANGE } from '../world/Camp';
 import type { GroundTarget, SceneManager } from '../world/SceneManager';
@@ -207,7 +208,7 @@ export class HudController {
       },
       progress: new ProgressPages(this.expedition, () => {
         const p = this.scene.player.position;
-        return { day: scene.day, season: scene.season, dayOfSeason: dayOfSeason(scene.day), hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z, weather: scene.weatherNow };
+        return { day: scene.day, season: scene.season, dayOfSeason: dayOfSeason(scene.day), hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z, weather: scene.weatherNow, almanac: scene.wonders.almanac.signs(scene.day).filter((s) => !scene.wonders.almanac.witnessed(s.id)).map((s) => wonder(s.id).maren) };
       }, (tool) => this.toolbar.keyFor(tool)),
       pages: () => this.expedition.pages,
       glossary: GLOSSARY,
@@ -255,6 +256,8 @@ export class HudController {
       if (SaveStore.firstTime(`fauna-${id}`)) this.toast(text, 'info');
     };
     this.almanac = new AlmanacPages(root, scene, (m, k) => this.toast(m, k));
+    this.almanac.onNotice = (id) => this.expedition.learn(`sign:${id}`);
+    this.expedition.moments = () => scene.wonders.almanac.memories.map((m) => ({ name: wonder(m.id).name, day: m.day, season: seasonOf(m.day) }));
     this.almanac.load(options.field ? SaveStore.read()?.signs : null);
     this.journal.almanac = () => this.almanac.page();
     const mapLessons = MAP_LESSONS.map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p></details>`).join('');

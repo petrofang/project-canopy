@@ -238,6 +238,7 @@ describe('a whole game, walked through', () => {
     // Lessons of finding the way come from walking, not from the logbook.
     // So do prints in the mud, and weather.
     if (w.day % 5 === 2) for (const id of ['red_fox', 'moose', 'white_tailed_deer', 'fisher', 'bobcat', 'snowshoe_hare', 'american_mink'].slice(0, 1 + w.day / 5)) w.e.observe({ ...w.moment(), kind: 'fauna', id, state: 'tracks', means: 'sign' });
+    w.e.learn(`sign:${['halo', 'mares_tails', 'red_sky', 'smoke', 'dew'][w.day % 5]}`);
     w.sky = (['fair', 'rain', 'overcast', 'fog', 'clear'] as const)[w.day % 5];
     if (w.day === 6) for (const l of ['handrail', 'pacing', 'noon_sun', 'polaris']) w.e.learn(`lesson:${l}`);
     if (w.e.solvedCount === w.e.cases.cases.length && w.e.trips.done.size === TRIPS.length && w.e.crafts.stepsEarned === STEP_COUNT) break;
@@ -262,7 +263,10 @@ describe('a whole game, walked through', () => {
   });
 
   it('ends in a book made of what was really written and argued, and only then with her last pages', () => {
+    w.e.moments = () => [{ name: 'The big night', day: 3, season: 'spring' }];
     const book = assemble(w.e);
+    w.e.moments = () => [];
+    expect(JSON.stringify(book)).toContain('The big night (day 3)');
     expect(book.unwritten).toEqual([]);
     const claims = book.chapters.flatMap((c) => c.passages.filter((p) => p.kind === 'claim'));
     expect(claims).toHaveLength(w.e.cases.cases.length);
@@ -288,6 +292,26 @@ describe('a whole game, walked through', () => {
     expect(f.crafts.stepsEarned).toBe(w.e.crafts.stepsEarned);
     expect(assemble(f)).toEqual(assemble(w.e));
     expect(f.pages).toEqual(w.e.pages);
+  });
+});
+
+describe('animals named from their marks', () => {
+  it('count toward crafts, trips and surveys once they have a name, mistakes and all', () => {
+    const e = new Expedition(land);
+    e.trips.take('dawn_count', 2);
+    const p = land.place('reach');
+    const met = (day: number) => ({ kind: 'fauna' as const, id: 'hermit_thrush', day, season: 'spring' as const, hour: 6, habitat: 'hardwood' as const, elevationM: 400, x: p.x + day * 50, z: p.z, state: 'singing' });
+    e.sightings.note(met(1), []);
+    e.identify('hermit_thrush', 'veery');
+    expect(e.trips.got('dawn_count', 'voices')).toEqual([]);
+    e.identify('hermit_thrush', 'hermit_thrush');
+    // It was met before the trip was taken on, so it is known but does not count.
+    expect(e.logbook.level(e.logbook.entry('hermit_thrush')!)).not.toBe('unknown');
+    expect(e.trips.got('dawn_count', 'voices')).toEqual([]);
+    e.sightings.note({ ...met(3), id: 'ovenbird' }, []);
+    e.identify('ovenbird', 'ovenbird');
+    expect(e.trips.got('dawn_count', 'voices')).toEqual(['fauna:ovenbird']);
+    expect(JSON.stringify(assemble(e))).toContain('the hermit thrush for the veery');
   });
 });
 

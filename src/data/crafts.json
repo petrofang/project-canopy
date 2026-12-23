@@ -270,7 +270,8 @@
           "gives": "Look at the open sky and you have a fair idea of what the next day will bring.",
           "how": "High thin cloud that thickens from the west, a wind that backs into the south and a falling glass mean rain within a day or so. Wind going round to the northwest means it is over.",
           "needs": [
-            { "kind": "mark", "id": "weather", "n": 4, "text": "Be out and writing things down in four kinds of weather: clear, clouded over, fog, rain, thunder, snow or ice." }
+            { "kind": "mark", "id": "weather", "n": 4, "text": "Be out and writing things down in four kinds of weather: clear, clouded over, fog, rain, thunder, snow or ice." },
+            { "kind": "mark", "id": "sign", "n": 4, "text": "Notice four of the signs weather gives. They are kept in the Almanac, in the survey book." }
           ]
         }
       ]
