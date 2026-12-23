@@ -12,11 +12,13 @@ import speciesData from '../data/species.json';
 import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
 import { Crafts, type Craft, type CraftStep } from './Crafts';
-import { FIELD_TOOLS, type FieldTool } from './Field';
+import type { FieldTool } from './Field';
 import type { Land, PlaceId } from './Land';
-import { Logbook, buildCatalogue, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
+import { Logbook, buildCatalogue, dayPartOf, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
+import { SurveyBook, findingId, isFinding, withSurveys, type Measure, type SurveyEvent, type SurveyTask } from './Survey';
+import { isLive, startingTools } from './Toolkit';
 import { CLOSING_PAGES, TripBook, type Trip, type TripContext, type TripEvent } from './Trips';
-import { dayPartOf } from './Logbook';
+import type { GameMode } from '../sim/Types';
 import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord } from './types';
 
 export const FAUNA_RECORDS = faunaData.fauna as unknown as FaunaRecord[];
@@ -37,8 +39,17 @@ const MOON: SkyRecord = {
 };
 export const SKY_RECORDS: SkyRecord[] = [MOON, ...((Array.isArray(skyData) ? skyData : (skyData as { constellations: unknown }).constellations) as SkyRecord[])];
 
-/** A case, plus how many others must be solved before it is offered. */
-export type StoryCase = CaseRecord & { requires?: number };
+/** A case as the story tells it: what it takes to read, and the survey to be done there. */
+export type StoryCase = CaseRecord & {
+  /** Cases that must be solved first, and tools without which the place cannot be read. */
+  requires?: { cases?: number; tools?: FieldTool[] };
+  /** What somebody without those tools makes of it. */
+  tease?: string;
+  survey?: SurveyTask[];
+  surveySources?: string[];
+};
+
+const CASES = withSurveys(casesData.cases as unknown as StoryCase[]);
 
 export type ExpeditionEvent =
   | { type: 'recorded'; result: RecordResult }
@@ -49,6 +60,9 @@ export type ExpeditionEvent =
   | { type: 'craft'; craft: Craft; step: CraftStep }
   | { type: 'trip_offered'; trip: Trip }
   | TripEvent
+  | SurveyEvent
+  /** The player stands before a story they have not the tools to read. */
+  | { type: 'case_sealed'; case: StoryCase; missing: FieldTool[] }
   /** The player's own book of the valley has been put on the shelf. */
   | { type: 'book' }
   | { type: 'place_revealed' | 'place_reached'; place: PlaceId; name: string }
@@ -60,15 +74,17 @@ export interface Rank {
   next: string | null;
 }
 
-const SAVE_VERSION = 1;
-const FIRST_PLACES: PlaceId[] = ['reach'];
-/** Nobody goes birding without field glasses. */
-const FIRST_TOOLS: FieldTool[] = ['binoculars'];
+const SAVE_VERSION = 2;
+const FIRST_PLACES: PlaceId[] = ['reach', 'blowdown'];
+/** Before version 2 these were in every pack from the first morning. */
+const ONCE_FREE: FieldTool[] = ['net', 'corer', 'kit'];
 
 export class Expedition {
   readonly logbook: Logbook;
   readonly cases: CaseBook;
-  readonly tools = new Set<FieldTool>(FIRST_TOOLS);
+  /** In the order they were earned, which is their order on the toolbar. */
+  readonly tools = new Set<FieldTool>(startingTools());
+  readonly surveys: SurveyBook;
   /** Places marked on the compass and map. */
   readonly revealed = new Set<PlaceId>(FIRST_PLACES);
   readonly visited = new Set<PlaceId>();
@@ -80,6 +96,8 @@ export class Expedition {
   /** Day on which the player's book was finished. */
   bookDay: number | null = null;
   private readonly told = new Set<string>();
+  private readonly teased = new Set<string>();
+  private mode: GameMode = 'naturalist';
   private rankTitle = placesData.ranks[0].title;
 
   constructor(land: Land) {
@@ -100,28 +118,77 @@ export class Expedition {
         gameFauna: speciesData.fauna as unknown as GameFaunaLike[],
       }),
     );
-    this.cases = new CaseBook(casesData.cases as unknown as StoryCase[], this.logbook);
+    this.surveys = new SurveyBook(CASES, land);
+    const book = this.logbook;
+    // Things measured are evidence too, though they are nobody's entry in the logbook.
+    this.cases = new CaseBook(CASES, {
+      isFound: (id, place) => (isFinding(id) ? this.surveys.has(id) : book.isFound(id, place)),
+      nameOf: (id) => (isFinding(id) ? this.surveys.name(id) : book.nameOf(id)),
+      evidenceOf: (id) => (isFinding(id) ? ({ supports: [], rulesOut: [], means: this.surveys.means(id) } as unknown as EvidenceRecord) : book.evidenceOf(id)),
+      creditCase: (id, clues, place) => book.creditCase(id, clues.filter((k) => !isFinding(k)), place),
+    });
     const { logbook, cases, visited, trips } = this;
     this.crafts = new Crafts({ logbook, cases, visited, get trips() { return trips.done; } });
   }
 
   /** Cases the player may know about, in story order. */
   get openCases(): StoryCase[] {
-    const solved = this.solvedCount;
-    return (this.cases.cases as StoryCase[]).filter((c) => {
-      if (c.requires) return solved >= c.requires;
-      return this.revealed.has(c.place as PlaceId) || this.visited.has(c.place as PlaceId);
+    return (this.cases.cases as StoryCase[]).filter((c) => !!this.cases.state(c.id).solved || (this.known(c) && !this.lacking(c).length));
+  }
+
+  /** Stories the player has stood in front of without the means to read them. */
+  get sealedCases(): StoryCase[] {
+    return (this.cases.cases as StoryCase[]).filter((c) => !this.cases.state(c.id).solved && this.visited.has(c.place as PlaceId) && this.known(c) && this.lacking(c).length > 0);
+  }
+
+  private known(c: StoryCase): boolean {
+    if (c.requires?.cases) return this.solvedCount >= c.requires.cases;
+    return this.revealed.has(c.place as PlaceId) || this.visited.has(c.place as PlaceId);
+  }
+
+  /** Tools a case needs that the player does not carry. */
+  lacking(c: StoryCase): FieldTool[] {
+    return (c.requires?.tools ?? []).filter((t) => isLive(t) && !this.tools.has(t));
+  }
+
+  /** Unsolved cases, known or not, in which a tool is of use. */
+  usesFor(tool: FieldTool): StoryCase[] {
+    return (this.cases.cases as StoryCase[]).filter((c) => !this.cases.state(c.id).solved && (c.requires?.tools?.includes(tool) || c.survey?.some((t) => t.tool === tool)));
+  }
+
+  /** The survey of a case, with what has been done. */
+  survey(caseId: string): Array<{ task: SurveyTask; done: boolean; count: number; finding: string | null }> {
+    const c = this.cases.get(caseId) as StoryCase | undefined;
+    return (c?.survey ?? []).map((task) => {
+      const id = findingId(caseId, task.id);
+      const done = task.clue ? this.logbook.isFound(task.clue, c!.place) : task.act === 'core' ? this.cases.state(caseId).coreRead : this.surveys.has(id);
+      return { task, done, count: this.surveys.count(caseId, task.id), finding: done && task.finding ? this.surveys.name(id) : null };
     });
+  }
+
+  /** Reports something done with a tool. See {@link Measure} for what each kind means. */
+  measure(m: Measure): SurveyEvent[] {
+    const events = this.surveys.measure(m);
+    for (const e of events) this.onEvent?.(e);
+    this.tell(this.trips.act(m, this.land.placeAt(m.x, m.z)?.id ?? null));
+    this.review();
+    return events;
   }
 
   get solvedCount(): number {
     return this.cases.cases.filter((c) => this.cases.state(c.id).solved).length;
   }
 
+  /** A page as found: the part about a tool is only there if the tool is. */
+  private pageOf(c: StoryCase): string | undefined {
+    const { page, tool, toolPage } = c.reward;
+    return page && toolPage && tool && isLive(tool) ? page.replace(/ - M\.T\.$/, ` ${toolPage} - M.T.`) : page;
+  }
+
   /** Pages of Maren's found so far. */
   get pages(): Array<{ id: string; title: string; text: string }> {
     return [
-      ...this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: c.reward.page }] : [])),
+      ...this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: this.pageOf(c as StoryCase)! }] : [])),
       ...this.trips.records().map(({ trip }) => ({ id: trip.id, title: trip.title, text: trip.after })),
       ...(this.bookDay === null ? [] : CLOSING_PAGES),
     ];
@@ -133,6 +200,7 @@ export class Expedition {
       solved: (id) => (id ? Number(!!this.cases.state(id).solved) : this.solvedCount),
       visited: this.visited,
       revealed: this.revealed,
+      tools: this.tools,
     };
     return this.trips.offered(context);
   }
@@ -146,6 +214,9 @@ export class Expedition {
 
   /** Call about once a second with where the player is, so that standing still and listening can count. */
   pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false): void {
+    const heard = this.surveys.pass(dt, o, this.tools);
+    for (const e of heard) this.onEvent?.(e);
+    if (heard.length) this.review();
     this.tell(this.trips.pass(dt, { ...o, place: this.land.placeAt(o.x, o.z)?.id ?? null, compassUp }));
   }
 
@@ -179,6 +250,7 @@ export class Expedition {
     const { id, group } = result.entry;
     if (dayPartOf(o.hour) === 'dusk') this.crafts.mark('dusk', String(o.day));
     if (o.unaware && group === 'mammal') this.crafts.mark('unaware', id);
+    if (o.kind !== 'sky' && o.kind !== 'place') this.measure({ ...o, id, act: o.means === 'camera' ? 'camera' : 'look' });
     this.tell(this.trips.note({ ...o, id }, group, this.land.placeAt(o.x, o.z)?.id ?? null));
     this.review();
     return result;
@@ -203,16 +275,17 @@ export class Expedition {
     const c = this.cases.get(caseId) as StoryCase | undefined;
     if (verdict.outcome !== 'solved' || before || !c) return verdict;
     this.onEvent?.({ type: 'case_solved', case: c, verdict });
-    const { tool, reveals, page } = c.reward;
-    if (tool && FIELD_TOOLS.some((t) => t.id === tool)) {
-      this.tools.add(tool as FieldTool);
-      this.onEvent?.({ type: 'tool', tool: tool as FieldTool });
+    const { tool, reveals } = c.reward;
+    if (tool && isLive(tool) && !this.tools.has(tool)) {
+      this.tools.add(tool);
+      this.onEvent?.({ type: 'tool', tool });
     }
     for (const id of (reveals ?? []) as PlaceId[]) {
       if (this.revealed.has(id)) continue;
       this.revealed.add(id);
       this.onEvent?.({ type: 'place_revealed', place: id, name: this.land.place(id).name });
     }
+    const page = this.pageOf(c);
     if (page) this.onEvent?.({ type: 'page', case: c, text: page });
     this.review();
     return verdict;
@@ -248,6 +321,11 @@ export class Expedition {
       if (now === 'ready') this.onEvent?.({ type: 'case_ready', case: c });
       else if (now === 'open' && was !== 'ready') this.onEvent?.({ type: 'case_open', case: c });
     }
+    for (const c of this.sealedCases) {
+      if (this.teased.has(c.id)) continue;
+      this.teased.add(c.id);
+      if (!quiet) this.onEvent?.({ type: 'case_sealed', case: c, missing: this.lacking(c) });
+    }
     for (const trip of this.offeredTrips) {
       if (this.told.has(trip.id)) continue;
       this.told.add(trip.id);
@@ -267,6 +345,7 @@ export class Expedition {
       logbook: this.logbook.serialize(),
       cases: this.cases.serialize(),
       tools: [...this.tools],
+      surveys: this.surveys.serialize(),
       revealed: [...this.revealed],
       visited: [...this.visited],
       crafts: this.crafts.serialize(),
@@ -275,9 +354,13 @@ export class Expedition {
     });
   }
 
-  /** Restores a save; anything missing or damaged falls back to a fresh start for that part. */
-  load(saved: string | null | undefined): void {
-    let raw: { logbook?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
+  /**
+   * Restores a save; anything missing or damaged falls back to a fresh start for that part.
+   * @param mode decides what a new game sets out with
+   */
+  load(saved: string | null | undefined, mode: GameMode = this.mode): void {
+    this.mode = mode;
+    let raw: { version?: unknown; surveys?: unknown; logbook?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
@@ -288,16 +371,21 @@ export class Expedition {
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
     const known = (id: string): id is PlaceId => this.land.places.some((p) => p.id === id);
     this.tools.clear();
-    for (const t of [...FIRST_TOOLS, ...ids(raw.tools)]) if (FIELD_TOOLS.some((f) => f.id === t)) this.tools.add(t as FieldTool);
+    const old = saved && raw.logbook && !(Number(raw.version) >= 2);
+    // Nothing ever earned is taken away: not by the save's age, nor by a case that now rewards something else.
+    const earned = (this.cases.cases as StoryCase[]).flatMap((c) => (this.cases.state(c.id).solved && c.reward.tool ? [c.reward.tool] : []));
+    for (const t of [...ids(raw.tools), ...startingTools(mode), ...(old ? ONCE_FREE : []), ...earned]) if (isLive(t)) this.tools.add(t);
     this.revealed.clear();
     for (const p of [...FIRST_PLACES, ...ids(raw.revealed)]) if (known(p)) this.revealed.add(p);
     this.visited.clear();
     for (const p of ids(raw.visited)) if (known(p)) this.visited.add(p);
+    this.surveys.load(raw.surveys);
     this.crafts.load(raw.crafts);
     this.trips.load(raw.trips);
     this.bookDay = typeof raw.bookDay === 'number' ? raw.bookDay : null;
     this.status.clear();
     this.told.clear();
+    this.teased.clear();
     // Saves from before there were crafts earn whatever their logbook already shows.
     this.review(true);
   }

@@ -26,17 +26,21 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'Ask the water',
-    body: 'Take the <b>kick-net</b> (2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is.',
+    body: 'You carry two tools to begin with. Take the <b>kick-net</b> (key 2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is, and the thermometer on the frame tells you how warm.',
     until: 'kicknet',
   },
   {
     title: 'Ask the land',
-    body: 'Something shaded this brook once. Look closely at the odd things along its banks. Your current question is at the top left, with how many clues you have.',
+    body: 'Something shaded this brook once. Look closely at the odd things along its banks. Your current question is at the top left, with what there is still to do here.',
   },
   {
     title: 'Make your case',
     body: 'When you have enough clues, press <b>Tab</b> to open the logbook. Under <b>Cases</b>, choose what you think happened and pin the evidence that supports it. You can be wrong; you will learn why.',
     until: 'answer',
+  },
+  {
+    title: 'One place leads to the next',
+    body: 'What you find out at one place gives you what you need for another. There is a <b>soil corer</b> on key 3 now, and there is ground at the old farm worth using it on. You may come to a story you cannot read yet. Leave it. You will be back with the right tool.',
   },
   {
     title: 'Let time pass',
@@ -60,7 +64,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Read the soil',
-    body: 'Hold the <b>soil corer</b> (key 1), aim at the ground and press <b>E</b> or click.',
+    body: 'Hold the <b>soil corer</b> (key 3), aim at the ground and press <b>E</b> or click.',
     until: 'soil',
   },
   {
@@ -70,12 +74,12 @@ const STEPS: Step[] = [
   },
   {
     title: 'Shade the channel',
-    body: 'Take <b>seedlings</b> (4) and scroll the mouse wheel (or press <b>Q</b>) to choose <b>Speckled Alder</b>. Plant it on the bank right beside the water.',
+    body: 'Take the <b>planting kit</b> (4). The mouse wheel goes through the seedlings; choose <b>Speckled Alder</b> and plant it on the bank right beside the water.',
     until: 'plant:speckled_alder',
   },
   {
     title: 'Give the water a voice',
-    body: 'Take <b>river cobbles</b> (3) and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
+    body: 'In the same kit, press <b>Q</b> until you have <b>river cobbles</b>, and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
     until: 'riffle',
   },
   {

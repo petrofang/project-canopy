@@ -240,6 +240,26 @@
         { "id": "who", "text": "Write down three mammals in winter, or three kinds of sign they have left: cut stumps, torn twigs, clawed bark, tracks.", "short": "Write down a mammal, or its sign", "kind": "record", "groups": ["mammal"], "ids": ["beaver_stump", "beaver_dam", "moose_browse", "deer_browse_line", "bear_claw_marks"], "distinct": "subject", "n": 3, "seasons": ["winter"] }
       ],
       "after": "Drawn out on the map it is not a line at all. It is a sort of rope, frayed at the ends, from the spruce down through the ravine to the pond, and everything uses it, and it is forty steps wide where it crosses the haul road. I never saw a fisher cross there. I saw where one had stood and thought about it. - M.T."
+    },
+    {
+      "id": "row_of_alders",
+      "title": "A row of alders",
+      "opens": { "tool": "kit" },
+      "maren": "Close to the water, a pace and a half apart, and never mind if it looks thin. You are not planting trees. You are planting shade, and it has not arrived yet. Then leave it alone and come back in another season and ask the brook. - M.T.",
+      "programme": {
+        "name": "Trees for Streams",
+        "by": "Vermont's conservation districts",
+        "how": "The districts use grants to plant riparian buffers: strips of woody plants along the banks of streams. A buffer does several jobs at once. The roots hold the bank, the strip catches silt and nutrients before they reach the water, and the shade keeps the stream cool.",
+        "here": "Three alders on the bank, stones in the channel, and a second look at the water later in the year.",
+        "verified": true,
+        "sources": ["https://www.vacd.org/trees-for-streams/", "https://en.wikipedia.org/wiki/Riparian_buffer"]
+      },
+      "steps": [
+        { "id": "alders", "text": "Plant speckled alder at three spots along the reach.", "short": "Plant an alder on the bank", "kind": "act", "act": "plant", "ids": ["speckled_alder"], "places": ["reach"], "distinct": "spot", "apart": 3, "n": 3 },
+        { "id": "stones", "text": "Lay cobbles in the channel to make a riffle.", "short": "Lay a riffle in the reach", "kind": "act", "act": "riffle", "places": ["reach"], "distinct": "spot", "n": 1 },
+        { "id": "ask", "text": "Sweep the reach with the kick-net in a later season.", "short": "Sweep the reach again in another season", "kind": "act", "act": "net", "places": ["reach"], "distinct": "season", "later": true, "n": 1, "after": "alders" }
+      ],
+      "after": "I ordered two hundred alders in the spring of 2020 and planted eleven. My knees had an opinion about it. I sat on the bank and looked at the other hundred and eighty-nine in their buckets, and I thought, somebody is going to have to be told where I put the spade. - M.T."
     }
   ],
   "closing": [

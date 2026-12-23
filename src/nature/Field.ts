@@ -4,20 +4,7 @@
  */
 import type { Observable } from './types';
 
-export type FieldTool = 'loupe' | 'binoculars' | 'ear' | 'borer';
-
-export interface ToolInfo {
-  id: FieldTool;
-  name: string;
-  gives: string;
-}
-
-export const FIELD_TOOLS: readonly ToolInfo[] = [
-  { id: 'loupe', name: 'Hand lens', gives: 'Kneel and look: mosses, lichens and other small lives can now be told apart.' },
-  { id: 'borer', name: 'Increment borer', gives: 'Stand by any good-sized tree and press B to draw out a core and count back through its years.' },
-  { id: 'binoculars', name: 'Field glasses', gives: 'Study shy animals from four times as far away.' },
-  { id: 'ear', name: 'Listening horn', gives: 'Name a singing bird or calling frog by ear, without seeing it.' },
-];
+export type FieldTool = 'loupe' | 'binoculars' | 'ear' | 'borer' | 'net' | 'corer' | 'tape' | 'tracks' | 'camera' | 'kit';
 
 export interface Eye {
   x: number;

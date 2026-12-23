@@ -40,6 +40,9 @@ export function seasonOf(day: number): Season {
   return ORDER[Math.floor((((day % YEAR_LENGTH) + YEAR_LENGTH) % YEAR_LENGTH) / SEASON_LENGTH)];
 }
 
+/** Seasons since the first spring, so that two days can be told to lie in different ones. */
+export const seasonIndex = (day: number): number => Math.floor(day / SEASON_LENGTH);
+
 export function seasonEffects(day: number): SeasonEffects {
   const season = seasonOf(day);
   return { season, ...EFFECTS[season] };

@@ -1,10 +1,13 @@
 import type { Expedition, ExpeditionEvent } from '../nature/Expedition';
+import { toolRecord } from '../nature/Toolkit';
+import { toolGlyph } from './Toolbar';
 import { whenFor } from '../nature/Suggest';
 import { words } from '../nature/Insight';
 import type { SceneManager } from '../world/SceneManager';
 import './progress.css';
 
 const CARD_SECONDS = 13;
+const TOOL_SECONDS = 18;
 /** Abilities that speak when the player takes in a place, and so need the gesture explained once. */
 const TAKING_IN = new Set(['odd_one_out', 'stand_reading', 'ground_for_trees', 'animal_hours', 'water_glance', 'water_tenants', 'ghost_pool', 'water_upstream', 'light_left', 'weather_tomorrow', 'map_in_the_head', 'sun_and_star_north', 'way_home']);
 
@@ -22,7 +25,12 @@ export class ProgressNotes {
   private readonly lead: HTMLElement;
   private readonly slip: HTMLElement;
   private readonly card: HTMLElement;
+  private readonly tool: HTMLElement;
   private readonly queue: Card[] = [];
+  /** The key a tool is on. Set by whoever owns the toolbar. */
+  keyFor: (tool: string) => string | null = () => null;
+  toast: (message: string, kind: string) => void = () => undefined;
+  private toolTimer = 0;
   private timer = 0;
   private explained = false;
 
@@ -34,11 +42,21 @@ export class ProgressNotes {
     this.slip.className = 'trip-slip';
     this.card = document.createElement('aside');
     this.card.className = 'craft-card hidden';
-    host.append(this.slip, this.card);
+    this.tool = document.createElement('aside');
+    this.tool.className = 'tool-card hidden';
+    host.append(this.slip, this.card, this.tool);
   }
 
   announce(e: ExpeditionEvent): void {
-    if (e.type === 'craft') {
+    if (e.type === 'tool') this.present(e.tool);
+    else if (e.type === 'case_sealed') this.queue.push({ heading: 'A story you cannot read yet', title: e.case.title, text: e.case.tease ?? '' });
+    else if (e.type === 'survey') {
+      const title = this.expedition.cases.get(e.caseId)?.title;
+      const open = this.expedition.openCases.some((c) => c.id === e.caseId);
+      if (e.done && e.finding && open) this.toast(`<b>${e.finding}.</b> Pinned to the evidence for ${title}.`, 'goal');
+      else if (!e.done) this.toast('Good. One more like that, somewhere else here, would tell you something.', 'info');
+      this.scene.cues?.pencil();
+    } else if (e.type === 'craft') {
       const tip = !this.explained && TAKING_IN.has(e.step.id) ? 'Hold <kbd>V</kbd> on nothing in particular to take in where you are: the view, the ground, water or the sky.' : undefined;
       if (tip) this.explained = true;
       this.queue.push({ heading: e.craft.name, title: e.step.title, text: e.step.gives, tip });
@@ -51,16 +69,48 @@ export class ProgressNotes {
     if (e.type === 'craft') this.scene.cues?.newPage();
   }
 
+  /** The quiet moment when a tool joins the bar: what it is, what it shows, and which question it may answer. */
+  private present(id: string): void {
+    const t = toolRecord(id);
+    if (!t) return;
+    const known = new Set([...this.expedition.openCases, ...this.expedition.sealedCases].map((c) => c.id));
+    const uses = this.expedition.usesFor(t.id);
+    const next = uses.find((c) => known.has(c.id)) ?? uses[0];
+    const helps = !next ? '' : known.has(next.id) ? `It may be what you need for “${next.title}”.` : 'You have not come to the place it is for. You will know it when you do.';
+    const key = this.keyFor(id);
+    this.tool.innerHTML = `${toolGlyph(id)}<div><small>Now in your pack${key ? `, on key ${key}` : ''}</small><h3>${t.name}</h3><p>${t.gives}</p><p>${t.notice}</p>${helps ? `<p class="helps">${helps}</p>` : ''}</div>`;
+    this.tool.classList.remove('hidden', 'leaving');
+    this.toolTimer = TOOL_SECONDS;
+  }
+
+  /** What is still to be done on the survey of a case, in one line for the corner of the screen. */
+  nextTask(caseId: string): string {
+    const left = this.expedition.survey(caseId).filter((s) => !s.done && (!s.task.tool || this.expedition.tools.has(s.task.tool)));
+    // Measurements first: they are what the place has over a walk.
+    const next = left.find((s) => s.task.act) ?? left[0];
+    if (!next) return '';
+    const key = next.task.tool ? this.keyFor(next.task.tool) : null;
+    const some = next.count ? ` ${words(next.count).replace(/^./, (c) => c.toUpperCase())} done.` : '';
+    return `<p class="next-task">${key ? `<kbd>${key}</kbd> ` : ''}${next.task.text}${some}</p>`;
+  }
+
   /** Forgets anything still waiting to be shown, as when another game is loaded. */
   clear(): void {
     this.queue.length = 0;
     this.timer = 0;
     this.card.classList.add('hidden');
+    this.toolTimer = 0;
+    this.tool.classList.add('hidden');
   }
 
   /** Call about once a second. */
   update(dt: number): void {
     this.render();
+    if (this.toolTimer > 0) {
+      this.toolTimer -= dt;
+      this.tool.classList.toggle('leaving', this.toolTimer <= 1);
+      if (this.toolTimer <= 0) this.tool.classList.add('hidden');
+    }
     if (this.timer > 0) {
       this.timer -= dt;
       this.card.classList.toggle('leaving', this.timer <= 1);

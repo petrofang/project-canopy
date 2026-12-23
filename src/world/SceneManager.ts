@@ -141,6 +141,8 @@ export class SceneManager {
   private readonly evidencePlan: readonly PlacedEvidence[];
   /** How much slower than usual this morning passes. */
   private linger = 1;
+  /** Share of the player's usual noise that animals hear; less once they have learned to walk quietly. */
+  footfall = 1;
 
   private constructor(container: HTMLElement, sim: WatershedSim, forest: ArrayBuffer | null) {
     this.sim = sim;
@@ -451,6 +453,13 @@ export class SceneManager {
     return best;
   }
 
+  /** Compares the water of a reach with the water two reaches above it. Null at the head of the reach. */
+  waterAbove<T>(tile: Tile, compare: (here: NonNullable<Tile['water']>, above: NonNullable<Tile['water']>) => T): T | null {
+    const i = this.sim.streamPath.indexOf(tile);
+    const above = i >= 2 ? this.sim.streamPath[i - 2].water : null;
+    return above && tile.water ? compare(tile.water, above) : null;
+  }
+
   showTile(tile: Tile | null): void {
     if (tile) this.terrain.placeHighlight(this.highlight, tile.x, tile.z);
     else this.highlight.visible = false;
@@ -644,7 +653,7 @@ export class SceneManager {
       z: this.player.position.z,
       forwardX: ahead.x,
       forwardZ: ahead.z,
-      speed: this.player.speed,
+      speed: this.player.speed * this.footfall,
       crouching: this.player.crouching,
       season: this.season,
       dayPart: this.dayPart,

@@ -5,6 +5,7 @@
 import type { Season } from '../sim/Types';
 import { CRAFTS } from './Crafts';
 import type { Expedition } from './Expedition';
+import { plainName } from './FieldBook';
 import { SEASONS, type CatalogueEntry, type Logbook } from './Logbook';
 import { suits, type Setting, type Trip, type TripStep } from './Trips';
 import type { HabitatId, WeatherNow } from './types';
@@ -131,11 +132,11 @@ export function suggest(e: Expedition, now: Now, limit = 3): Suggestion[] {
     const back = birds.filter((b) => b.seasons.includes(now.season) && !b.seasons.includes(before));
     const gone = birds.filter((b) => !b.seasons.includes(now.season) && b.seasons.includes(before));
     const pick = (back.length ? back : gone)[now.day % (back.length || gone.length || 1)];
-    if (pick) add({ sort: 'season', link: { page: 'entry', id: pick.key }, score: 60, text: back.length ? `The ${pick.name.toLowerCase()} should be back about now.` : `The ${pick.name.toLowerCase()} will have gone by now, and will not be back until ${pick.seasons[0]}.` });
+    if (pick) add({ sort: 'season', link: { page: 'entry', id: pick.key }, score: 60, text: back.length ? `The ${plainName(pick.name)} should be back about now.` : `The ${plainName(pick.name)} will have gone by now, and will not be back until ${pick.seasons[0]}.` });
   }
 
   const old = again(e.logbook, now);
-  if (old) add({ sort: 'again', link: { page: 'entry', id: old.key }, score: 44, text: `You have never looked at the ${old.name.toLowerCase()} in ${now.season}.` });
+  if (old) add({ sort: 'again', link: { page: 'entry', id: old.key }, score: 44, text: `You have never looked at the ${plainName(old.name)} in ${now.season}.` });
 
   // The craft nearest to its next step, and the first thing still wanting.
   let craft: { score: number; id: string; text: string } | null = null;

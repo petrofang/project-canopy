@@ -8,6 +8,8 @@ import type { Season } from '../sim/Types';
 import type { EntryGroup } from './Catalogue';
 import type { PlaceId } from './Land';
 import { dayPartOf } from './Logbook';
+import type { Measure } from './Survey';
+import { seasonIndex } from '../sim/Seasons';
 import type { DayPart, HabitatId, Observation, SubjectKind } from './types';
 
 export interface Programme {
@@ -45,6 +47,8 @@ export type TripStep = Setting & {
     | { kind: 'record'; kinds?: SubjectKind[]; groups?: EntryGroup[]; ids?: string[]; not?: string[]; follow?: boolean }
     /** Standing still for a while. `apart`: metres between spots. */
     | { kind: 'listen'; seconds: number; apart?: number }
+    /** Something done with a tool. `later`: only in a season after the step before it. */
+    | { kind: 'act'; act: Measure['act']; ids?: string[]; apart?: number; later?: boolean }
     /** Reaching places on one night with the compass put away throughout. */
     | { kind: 'nightwalk' }
   );
@@ -52,7 +56,7 @@ export type TripStep = Setting & {
 export interface Trip {
   id: string;
   title: string;
-  opens: { cases?: number; solved?: string; visited?: PlaceId; revealed?: PlaceId; places?: number };
+  opens: { cases?: number; solved?: string; visited?: PlaceId; revealed?: PlaceId; places?: number; tool?: string };
   maren: string;
   programme: Programme | null;
   steps: TripStep[];
@@ -68,6 +72,7 @@ export interface TripContext {
   solved: (caseId?: string) => number;
   visited: ReadonlySet<string>;
   revealed: ReadonlySet<string>;
+  tools: ReadonlySet<string>;
 }
 
 /** Something written down in the course of a trip. */
@@ -83,6 +88,8 @@ interface TripState {
   done: number | null;
   /** What has counted toward each step. */
   got: Record<string, string[]>;
+  /** Day on which each step was finished. */
+  at: Record<string, number>;
   notes: TripNote[];
   /** The individual chosen by a `follow` step. */
   choice: { id: string; x: number; z: number } | null;
@@ -101,6 +108,12 @@ const SAME_TREE = 3;
 const NOTES_KEPT = 40;
 
 const within = (hour: number, [from, to]: [number, number]) => (from <= to ? hour >= from && hour < to : hour >= from || hour < to);
+
+/** Metres between a spot kept as "x,z" and a point. */
+function apart(spot: string, p: { x: number; z: number }): number {
+  const [x, z] = spot.split(',').map(Number);
+  return Math.hypot(x - p.x, z - p.z);
+}
 
 /** Whether a moment suits a step. Leave the place and habitat out to ask only about the time. */
 export function suits(s: Setting, m: { season: Season; hour: number; place?: PlaceId | null; habitat?: HabitatId }): boolean {
@@ -131,6 +144,7 @@ export class TripBook {
       if (opens.solved && !c.solved(opens.solved)) return false;
       if (opens.visited && !c.visited.has(opens.visited)) return false;
       if (opens.revealed && !c.revealed.has(opens.revealed)) return false;
+      if (opens.tool && !c.tools.has(opens.tool)) return false;
       return !opens.places || c.visited.size >= opens.places;
     });
   }
@@ -176,7 +190,7 @@ export class TripBook {
   /** Takes a trip on, or takes it in hand again. */
   take(id: string, day: number): boolean {
     if (!this.get(id) || this.status(id) === 'done') return false;
-    if (!this.states.has(id)) this.states.set(id, { begun: day, done: null, got: {}, notes: [], choice: null });
+    if (!this.states.has(id)) this.states.set(id, { begun: day, done: null, got: {}, at: {}, notes: [], choice: null });
     this.hand = id;
     return true;
   }
@@ -211,6 +225,7 @@ export class TripBook {
     const got = (s.got[step.id] ??= []);
     if (got.includes(key) || got.length >= step.n) return;
     got.push(key);
+    if (got.length >= step.n) s.at[step.id] = this.today;
     out.push({ type: got.length >= step.n ? 'trip_step' : 'trip_progress', trip, step, got: got.length });
     if (!trip.steps.every((x) => this.stepDone(trip, x))) return;
     s.done = this.today;
@@ -242,6 +257,22 @@ export class TripBook {
     return out;
   }
 
+  /** Weighs something done with a tool. */
+  act(m: Measure, place: PlaceId | null): TripEvent[] {
+    const out: TripEvent[] = [];
+    this.today = m.day;
+    for (const [trip, s, step] of [...this.open()]) {
+      if (step.kind !== 'act' || step.act !== m.act || !suits(step, { ...m, place }) || (step.ids && !step.ids.includes(m.id ?? ''))) continue;
+      if (step.later && step.after && seasonIndex(m.day) <= seasonIndex(s.at[step.after] ?? s.begun)) continue;
+      const got = s.got[step.id] ?? [];
+      if (step.distinct === 'spot' && got.some((g) => apart(g, m) < (step.apart ?? 0))) continue;
+      const spot = `${Math.round(m.x)},${Math.round(m.z)}`;
+      const key = { subject: m.id ?? null, habitat: m.habitat, season: m.season, day: String(m.day), part: dayPartOf(m.hour), place, spot }[step.distinct];
+      if (key) this.add(trip, s, step, key, out);
+    }
+    return out;
+  }
+
   /** Call about once a second with where the player is. */
   pass(dt: number, p: Presence): TripEvent[] {
     const out: TripEvent[] = [];
@@ -264,11 +295,7 @@ export class TripBook {
       const spot = `${Math.round(p.x)},${Math.round(p.z)}`;
       const key = { subject: null, habitat: p.habitat, season: p.season, day: String(p.day), part: dayPartOf(p.hour), place: p.place, spot }[step.distinct];
       if (!key || got.includes(key)) continue;
-      const near = (other: string) => {
-        const [x, z] = other.split(',').map(Number);
-        return Math.hypot(x - p.x, z - p.z) < (step.apart ?? 0);
-      };
-      if (step.distinct === 'spot' && got.some(near)) continue;
+      if (step.distinct === 'spot' && got.some((g) => apart(g, p) < (step.apart ?? 0))) continue;
       const share = Math.min(1, this.still.seconds / step.seconds);
       if (share >= 1) this.add(trip, s, step, key, out);
       else if (this.still.seconds >= 2 && (!this.waiting || trip.id === this.hand)) this.waiting = { trip, step, share };
@@ -305,6 +332,7 @@ export class TripBook {
         begun: number(v.begun) ? v.begun : 0,
         done: number(v.done) ? v.done : null,
         got,
+        at: object(v.at) ? (Object.fromEntries(Object.entries(v.at).filter(([, d]) => number(d))) as Record<string, number>) : {},
         notes: (Array.isArray(v.notes) ? v.notes : []).filter((n): n is TripNote => object(n) && typeof n.key === 'string' && number(n.day) && number(n.hour) && typeof n.season === 'string').slice(0, NOTES_KEPT),
         choice: object(c) && typeof c.id === 'string' && number(c.x) && number(c.z) ? { id: c.id, x: c.x, z: c.z } : null,
       };

@@ -1,5 +1,5 @@
 /* What the field crafts say while walking, and the slip for the field trip in hand. */
-.take-in { position: absolute; left: 50%; top: calc(50% + 46px); transform: translateX(-50%); width: min(560px, 80vw); text-align: center; font: italic 16px/1.5 Georgia, serif; color: #f0e8d4; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.8s; }
+.take-in { position: absolute; left: 50%; top: calc(50% + 60px); transform: translateX(-50%); width: min(560px, 80vw); text-align: center; font: italic 16px/1.5 Georgia, serif; color: #f0e8d4; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.8s; }
 .take-in.on { opacity: 1; }
 .compass-close .take-in { display: none; }
 .look-label .remark { width: max-content; max-width: 440px; margin: 4px auto 0; white-space: normal; font: italic 13.5px/1.4 Georgia, serif; color: rgba(240, 232, 212, 0.92); }
@@ -16,3 +16,88 @@
 .craft-card p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; }
 .craft-card .tip { padding-top: 6px; border-top: 1px dotted rgba(60, 50, 35, 0.35); font-size: 12.5px; }
 .craft-card kbd { color: inherit; border-color: currentColor; }
+
+.lead-question .next-task { margin-top: 6px; color: rgba(240, 232, 212, 0.95); }
+.lead-question .next-task kbd { margin-right: 2px; }
+
+/* ---------- logbook pages: crafts, trips, surveys and the player's book ---------- */
+.pp-intro { margin: -2px 0 6px !important; }
+.pp-crafts { display: flex; flex-direction: column; flex: 1; justify-content: space-between; gap: 2px; }
+.lb-book .pp-crafts button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 1px 14px; align-items: center; padding: 6px 8px 7px; border-bottom: 1px dotted var(--lb-line); border-radius: 0; }
+.lb-book .pp-crafts button:hover, .lb-book .pp-booklink:hover, .pp-next button:hover { background: rgba(138, 90, 50, 0.1); }
+.pp-crafts b { font-weight: 400; font-size: 17.5px; }
+.pp-crafts button > span:last-child { grid-column: 1 / -1; font-size: 13.5px; color: #5a4a32; }
+.pp-crafts em { color: var(--paper-muted, #786c55); }
+/* Notches cut in a stick, as a tally used to be kept. */
+.pp-notches { display: flex; gap: 7px; padding: 0 6px 2px; border-bottom: 3px solid #a98a5e; }
+.pp-notches i { width: 7px; height: 11px; border: 1px solid rgba(90, 63, 36, 0.4); border-bottom: none; clip-path: polygon(0 0, 100% 0, 50% 100%); background: rgba(90, 63, 36, 0.13); }
+.pp-notches i.cut { background: #5a3f24; }
+.pp-trips { margin-bottom: 4px !important; }
+.lb-book .pp-trips li button { padding: 4px 4px; font-size: 16px; }
+.pp-trips .done b, .pp-trips .done .lb-count { color: rgba(60, 50, 35, 0.55); }
+.pp-trips .under_way .lb-count { color: var(--lb-rust); }
+.lb-book .pp-booklink { width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 9px 14px; margin-top: 4px; background: rgba(255, 251, 238, 0.5); border: 1px solid rgba(60, 50, 35, 0.18); border-left: 6px double #8a5a32; }
+.pp-booklink b { font: italic 18px Georgia, serif; }
+.pp-booklink span { font-size: 13.5px; color: var(--paper-muted, #786c55); }
+.pp-about { margin: 3px 0 6px !important; font-size: 17px; }
+.pp-how { margin: 5px 0 11px !important; line-height: 1.55; }
+.pp-gives { margin-top: 12px !important; padding: 8px 14px !important; background: rgba(255, 251, 238, 0.55); border-left: 3px dotted #6f8a5a; }
+.pp-later { margin-top: 14px !important; }
+.pp-laterlist li { color: rgba(60, 50, 35, 0.55); padding: 1px 0; }
+.lb-book .pp-needs { margin: 5px 0 2px; }
+.pp-needs li { position: relative; padding: 4px 0 4px 26px; line-height: 1.4; }
+.pp-needs li::before { content: ''; position: absolute; left: 3px; top: 8px; width: 11px; height: 11px; border: 1.3px solid rgba(60, 50, 35, 0.5); border-radius: 2px; transform: rotate(-2deg); }
+.pp-needs li.met { color: rgba(60, 50, 35, 0.62); }
+.pp-needs li.met::after { content: '✓'; position: absolute; left: 3px; top: -1px; font-size: 19px; color: #4f7a3a; }
+.pp-needs em { color: var(--lb-rust); font-size: 0.93em; }
+.pp-hand { margin: 8px 0 8px; padding: 0 6px; font: italic 16.5px/1.6 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Apple Chancery', 'URW Chancery L', Georgia, cursive; color: #2f3a52; }
+.pp-hand cite { display: block; text-align: right; }
+.pp-prog { margin: 4px 0 5px !important; }
+.pp-prog b { font-weight: 400; color: var(--lb-rust); }
+.pp-here { margin-top: 7px !important; font-style: italic; color: #5a4a32; }
+.pp-said { font-size: 14px; line-height: 1.5; }
+.pp-said span { font-size: 12px; color: var(--paper-muted, #786c55); }
+.pp-actions { display: flex; gap: 16px; align-items: center; margin: 9px 0 6px; }
+.lb-book .pp-plain { color: var(--lb-rust); text-decoration: underline; }
+.lb-book .pp-next li { padding: 0; }
+.lb-book .pp-next li::before { top: 5px; left: 2px; }
+.pp-next li button, .pp-next li { width: 100%; font-size: 15px; }
+.lb-book .pp-next li button, .lb-book .pp-next li:not(:has(button)) { padding: 5px 4px 6px 22px; }
+.pp-title { text-align: center; }
+.pp-title > div { margin: auto 0; }
+.pp-title h1 { font: italic 34px/1.25 Georgia, serif; }
+.pp-title p { margin-top: 18px !important; font-style: italic; }
+.pp-chapters { margin: 2px 0 12px !important; counter-reset: ch; }
+.pp-chapters li { counter-increment: ch; padding: 3px 0; font-size: 16.5px; }
+.pp-chapters li::before { content: counter(ch, upper-roman); display: inline-block; width: 38px; color: var(--lb-rust); font-size: 13px; }
+.pp-chapters li.blank { color: rgba(60, 50, 35, 0.42); font-style: italic; }
+.pp-chapter p { line-height: 1.55; margin-bottom: 7px !important; }
+.pp-plates { display: flex; justify-content: center; gap: 18px; margin-bottom: 6px; }
+.pp-plates canvas { width: 148px; height: 111px; }
+.pp-claim { margin-bottom: 10px; }
+.pp-claim i { color: var(--lb-rust); line-height: 1.35; display: block; }
+.pp-claim p { margin: 1px 0 1px !important; }
+.pp-claim small { font-size: 13px; line-height: 1.4; display: block; color: #5a4a32; }
+.pp-survey { font-size: 14px; }
+.pp-survey li { padding-top: 2px; padding-bottom: 2px; }
+.pp-survey li::before { top: 5px; }
+.pp-survey li.met::after { top: -4px; }
+.pp-survey kbd { opacity: 0.75; }
+.pp-sealed li { padding: 5px 0 6px; border-bottom: 1px dotted var(--lb-line); font-size: 14px; font-style: italic; color: #5a4a32; }
+.pp-sealed b { display: block; font-weight: 400; font-style: normal; font-size: 16px; color: var(--paper-ink, #2c261c); }
+.pp-measure { width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(transparent 0 8px, rgba(80, 110, 140, 0.16) 8px 9px); }
+.lb-board:not([data-count='3'], [data-count='4']) .pp-measure { aspect-ratio: 5 / 3; }
+.pp-measure svg { height: 74%; fill: none; stroke: #4a3a2a; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.lb-clue.missing .pp-measure { opacity: 0.35; }
+.lb-board[data-count='7'] .lb-clues, .lb-board[data-count='8'] .lb-clues, .lb-board[data-count='9'] .lb-clues, .lb-board[data-count='10'] .lb-clues { grid-template-columns: repeat(5, 1fr); gap: 9px 8px; }
+@media (max-width: 1320px), (max-height: 760px) {
+  .pp-crafts b { font-size: 16px; }
+  .lb-book .pp-crafts button { padding: 4px 6px 5px; }
+  .pp-crafts button > span:last-child { font-size: 12.5px; }
+  .pp-hand { font-size: 14.5px; }
+  .pp-title h1 { font-size: 29px; }
+  .pp-chapters li { padding: 2px 0; font-size: 15px; }
+  .pp-plates canvas { width: 116px; height: 87px; }
+  .pp-chapter p { font-size: 13.5px; margin-bottom: 5px !important; }
+  .pp-claim small { font-size: 12.5px; }
+}

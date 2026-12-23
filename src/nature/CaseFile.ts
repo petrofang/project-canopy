@@ -43,9 +43,11 @@ export interface CaseRecord {
   core?: CaseCore;
   hypotheses: Hypothesis[];
   explanation: string;
-  reward: { tool?: string; reveals?: string[]; page?: string };
+  reward: { tool?: string; reveals?: string[]; page?: string; /** Added to the page when the tool comes with it. */ toolPage?: string };
   /** Clues needed before an answer may be offered. Default: 60 % of them. */
   enough?: number;
+  /** Clues without which there is no answering at all. */
+  key?: string[];
 }
 
 /** What the engine needs from the logbook. `Logbook` satisfies it. */
@@ -65,6 +67,8 @@ export interface CaseProgress {
   missing: string[];
   /** Clues needed before an answer may be offered. */
   needed: number;
+  /** Clues still wanted that no others can stand in for. */
+  lacking: string[];
   coreRead: boolean;
 }
 
@@ -136,15 +140,16 @@ export class CaseBook {
 
   progress(id: string): CaseProgress {
     const c = this.get(id);
-    if (!c) return { status: 'unopened', found: [], missing: [], needed: 0, coreRead: false };
+    if (!c) return { status: 'unopened', found: [], missing: [], needed: 0, lacking: [], coreRead: false };
     const s = this.state(id);
     const found = c.clues.filter((k) => this.lookup.isFound(k, c.place));
     const missing = c.clues.filter((k) => !found.includes(k));
     const needed = Math.min(c.clues.length, c.enough ?? Math.max(MIN_PINNED, Math.ceil(c.clues.length * 0.6)));
     const have = found.length + (s.coreRead ? 1 : 0);
     if (s.coreRead) found.push(CORE_CLUE);
-    const status = s.solved ? 'solved' : have >= needed ? 'ready' : have || this.lookup.isFound(c.place) ? 'open' : 'unopened';
-    return { status, found, missing, needed, coreRead: s.coreRead };
+    const lacking = (c.key ?? []).filter((k) => !found.includes(k));
+    const status = s.solved ? 'solved' : have >= needed && !lacking.length ? 'ready' : have || this.lookup.isFound(c.place) ? 'open' : 'unopened';
+    return { status, found, missing, needed, lacking, coreRead: s.coreRead };
   }
 
   /** Notes that the player has marked the growth release in the case's core. */
@@ -189,7 +194,7 @@ export class CaseBook {
       const more = p.needed - p.found.length;
       return {
         outcome: 'not_ready',
-        feedback: `Too early to say. Find at least ${more} more ${more === 1 ? 'clue' : 'clues'} here before you argue a case.`,
+        feedback: more > 0 ? `Too early to say. Find at least ${more} more ${more === 1 ? 'clue' : 'clues'} here before you argue a case.` : 'Too early to say. There is something still to be measured here.',
         clues: [],
         unexplained: [],
         credited: [],

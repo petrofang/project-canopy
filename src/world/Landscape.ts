@@ -16,7 +16,8 @@ import { surfaceTexture } from './evidence/EvidenceTextures';
 import type { ViewDetail } from './ViewDetail';
 
 /** Mature height (m) of each tree species. */
-const TREE_HEIGHT = new Map(RENDER_TREES.map((r) => [r.id, r.form.height]));
+/** Height (m) of a full-grown tree of each kind, as drawn. */
+export const SPECIES_HEIGHT = new Map(RENDER_TREES.map((r) => [r.id, r.form.height]));
 const ROCKS = 700;
 /** Chance that a boulder site is used, by habitat. */
 const BOULDERS: Record<HabitatId, number> = {
@@ -122,7 +123,7 @@ export class Landscape {
     waterAt: (x, z) => this.terrain.waterSurfaceAt(x, z),
     habitatAt: (x, z) => this.terrain.land.habitatAt(x, z),
     vigorAt: (x, z) => (Math.abs(x) < HALF_EXTENT && Math.abs(z) < HALF_EXTENT ? this.reachVigor : 1),
-    treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => ({ x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (TREE_HEIGHT.get(t.id) ?? 20) })),
+    treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => ({ x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (SPECIES_HEIGHT.get(t.id) ?? 20) })),
   };
 
   /** Picks which forest trees to draw, and how detailed, for the current view. */
@@ -205,7 +206,7 @@ export class Landscape {
     const e = new THREE.Euler();
     const c = new THREE.Color();
     snags.forEach((s, i) => {
-      const height = Math.max(1.5, s.scale * (TREE_HEIGHT.get(s.id) ?? 20) * s.standing);
+      const height = Math.max(1.5, s.scale * (SPECIES_HEIGHT.get(s.id) ?? 20) * s.standing);
       const r = s.dbhCm / 200;
       e.set((rnd(s.seed) - 0.5) * 0.12, rnd(s.seed + 1) * 6.28, (rnd(s.seed + 2) - 0.5) * 0.12);
       mesh.setMatrixAt(i, m.compose(new THREE.Vector3(s.x, s.y, s.z), q.setFromEuler(e), new THREE.Vector3(r, height, r)));
