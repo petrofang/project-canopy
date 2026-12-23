@@ -23,7 +23,7 @@ import {
   vertexColor,
 } from 'three/tsl';
 import { TREE_RECORDS, type TreeRecord } from '../../sim/TreeSpecies';
-import { windStrength } from '../FoliageRenderer';
+import { bendNode, coated, coatedFar, leafFlash, wetGround } from '../weather/WeatherNodes';
 import { barkTexture } from './BarkTexture';
 import { FoliageMaterial } from './FoliageMaterial';
 import { foliageSheet, LEAF_ALPHA_TEST, type LeafKind } from './LeafAtlas';
@@ -150,12 +150,10 @@ function swayNode(flex: number, flutter = 0) {
   // Gusts roll across the forest: phase comes from world position, which (unlike the instance index)
   // stays put when detail changes reshuffle the instances.
   const phase = positionLocal.x.mul(0.061).add(positionLocal.z.mul(0.047));
-  const gust = sin(time.mul(0.9).sub(phase)).mul(0.6).add(sin(time.mul(0.37).add(phase.mul(0.7))).mul(0.4));
-  const sway = gust.mul(windStrength).mul(flex).mul(h.mul(h));
-  if (!flutter) return positionLocal.add(vec3(sway, 0, sway.mul(0.6)));
+  const reach = h.mul(h).mul(flex);
+  if (!flutter) return positionLocal.add(bendNode(reach, 1.1, phase));
   const seed = attribute('seed', 'float');
-  const f = sin(time.mul(7).add(seed.mul(60))).mul(windStrength).mul(flutter);
-  return positionLocal.add(vec3(sway.add(f), f.mul(0.6), sway.mul(0.6).sub(f)));
+  return positionLocal.add(bendNode(reach, 1.1, phase, sin(time.mul(7).add(seed.mul(60))).mul(flutter)));
 }
 
 const TWIG_TILE = 3.5;
@@ -264,7 +262,7 @@ function buildLook(r: RenderTree): SpeciesLook {
   bark.translucencyNode = float(0) as never;
   const grain = texture(barkTexture(L.barkStyle), uv());
   const light = L.barkStyle === 'papery' ? grain.r.mul(mix(float(0.45), float(1), smoothstep(0.1, 1.6, positionGeometry.y))) : grain.r;
-  bark.colorNode = vertexColor().rgb.mul(light.mul(BARK_GAIN));
+  bark.colorNode = coated(vertexColor().rgb.mul(light.mul(BARK_GAIN)), grain.g, 0.3, 0.05).mul(wetGround.mul(0.3).oneMinus());
   bark.normalNode = normalMap(vec3(grain.g, grain.b, 1), vec2(1.1, 1.1));
   bark.positionNode = swayNode(flex);
 
@@ -289,7 +287,8 @@ function buildLook(r: RenderTree): SpeciesLook {
   // Twigs finer than a pixel cover part of its samples, so a bare crown is a haze, not a scatter of dots.
   const twig = spray.g.mul(2).clamp(0, 1);
   const alpha = max(isLeaf, twig);
-  leaves.colorNode = vec4(mix(vec3(TWIG.r, TWIG.g, TWIG.b), blade, isLeaf).mul(vertexColor().rgb), alpha);
+  const shown = conifer ? blade : leafFlash(blade, own);
+  leaves.colorNode = vec4(coated(mix(vec3(TWIG.r, TWIG.g, TWIG.b), shown, isLeaf).mul(vertexColor().rgb), own, conifer ? 1 : 0.7), alpha);
   leaves.maskNode = alpha.greaterThan(0.1);
   leaves.maskShadowNode = max(leaf, twig.mul(0.8)).greaterThan(LEAF_ALPHA_TEST);
   leaves.translucencyNode = isLeaf.mul(conifer ? 0.45 : 1) as never;
@@ -299,7 +298,7 @@ function buildLook(r: RenderTree): SpeciesLook {
 
   const far = new FoliageMaterial({ roughness: 0.92, side: THREE.DoubleSide });
   const leafyAttr = attribute('leafy', 'float');
-  const farRgb = vertexColor().rgb.mul(mix(vec3(BARK_GAIN * 0.34), FAR_GAIN.mul(farColor), leafyAttr));
+  const farRgb = coatedFar(vertexColor().rgb.mul(mix(vec3(BARK_GAIN * 0.34), FAR_GAIN.mul(farColor), leafyAttr)), conifer ? 1 : 0.7);
   far.colorNode = farRgb;
   far.normalNode = normalViewGeometry;
   far.translucencyNode = leafyAttr.mul(conifer ? 0.3 : 0.7) as never;

@@ -1,6 +1,8 @@
 // The game's real atmosphere over a bare ring of hills, so the sky can be judged without loading the forest.
 import * as THREE from 'three/webgpu';
 import { altitudeOf, azimuthOf, calendarDate } from '../src/sky/Astronomy';
+import { stage, WeatherModel, type SceneName } from '../src/nature/Weather';
+import { lookOf } from '../src/sky/SkyWeather';
 import { Atmosphere } from '../src/world/Atmosphere';
 import { fbm } from '../src/world/TerrainMesh';
 
@@ -31,7 +33,7 @@ function hills(): THREE.Mesh {
 }
 scene.add(hills());
 
-const atmosphere = new Atmosphere(scene, renderer, [new THREE.Vector3(0, -50, 0)]);
+const atmosphere = new Atmosphere(scene, renderer);
 atmosphere.preset = 'noon';
 
 export interface SkyShot {
@@ -44,7 +46,10 @@ export interface SkyShot {
   fov?: number;
   clouds?: number;
   aurora?: number;
-  storm?: number;
+  /** Weather set by hand (see SCENES in nature/Weather), or `true` for what the date brings. */
+  weather?: SceneName | true;
+  /** Seconds let pass before the picture. */
+  after?: number;
   figure?: string;
   guide?: boolean;
   meteor?: boolean;
@@ -56,13 +61,15 @@ async function show(o: SkyShot) {
   const a = atmosphere;
   a.yearDay = o.day;
   a.phase = o.hour / 24;
-  a.clouds = o.clouds ?? 0.12;
+  a.clouds = o.weather ? null : (o.clouds ?? 0.12);
+  if (o.weather) a.look = lookOf(o.weather === true ? new WeatherModel(1337).at(o.day + (((o.hour / 24 - 0.25) % 1) + 1) % 1) : stage(o.weather, o.day + 0.3).weather);
   a.nightSky.aurora = o.aurora ?? null;
-  a.setStorm(o.storm ?? 0);
   a.nightSky.setGuide(o.guide ?? false);
   a.nightSky.showFigure(o.figure ?? null);
   const [az, up] = [THREE.MathUtils.degToRad(o.look), THREE.MathUtils.degToRad(o.up ?? 22)];
-  a.update(0, camera.position);
+  a.update(o.after ?? 0, camera.position);
+  a.phase = o.hour / 24;
+  a.sunThrough = 1;
   const m = a.nightSky.ephemeris.moon.dir;
   camera.fov = o.fov ?? 68;
   camera.updateProjectionMatrix();

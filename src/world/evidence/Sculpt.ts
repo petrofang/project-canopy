@@ -4,7 +4,7 @@ import {
   positionView, sin, smoothstep, step, texture, time, uniform, uv, vec3,
 } from 'three/tsl';
 import { rng } from '../trees/TreeGrower';
-import { windStrength } from '../FoliageRenderer';
+import { windStrength } from '../weather/WeatherNodes';
 import { fbm } from '../TerrainMesh';
 import { ATLAS_COLS, ATLAS_ROWS, SPRAYS, foliageAtlas, smooth, surfaceTexture, type SprayId, type SurfaceId } from './EvidenceTextures';
 
