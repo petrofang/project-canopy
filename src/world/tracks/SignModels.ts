@@ -9,10 +9,6 @@ export class Bits {
   readonly normal: number[] = [];
   readonly color: number[] = [];
   readonly index: number[] = [];
-
-  clear(): void {
-    this.position.length = this.normal.length = this.color.length = this.index.length = 0;
-  }
 }
 
 const v = new THREE.Vector3();

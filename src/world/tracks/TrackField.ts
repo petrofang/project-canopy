@@ -70,7 +70,8 @@ const MAX_VERTICES = 26000;
 /** Boot prints kept, as separate slots at the front of the mesh. */
 const BOOTS = 170;
 const BOOT_VERTICES = BOOTS * 4;
-const MARKS_PER_FRAME = 260;
+/** Time (ms) a frame may give to laying marks. */
+const LAY_BUDGET = 1.2;
 /** Side (m) of the largest flat patch: longer marks bend with the ground. */
 const PATCH = 0.3;
 
@@ -99,8 +100,8 @@ interface BarkMark {
 
 type Found = { mark: Mark; trail: Trail; story: Story } | { sign: Sign; story: Story } | { bark: BarkMark };
 
-const cellsAcross = (length: number): number => Math.min(8, Math.max(1, Math.ceil(length / PATCH)));
-const verticesOf = (m: Mark): number => (cellsAcross(STAMPS[m.stamp].width * m.scale) + 1) * (cellsAcross(STAMPS[m.stamp].length * m.scale) + 1);
+const cellsAcross = (m: Mark, length: number): number => Math.min(8, Math.max(1, Math.ceil((length * m.scale) / PATCH)));
+const verticesOf = (m: Mark): number => (cellsAcross(m, STAMPS[m.stamp].width) + 1) * (cellsAcross(m, STAMPS[m.stamp].length) + 1);
 
 const ATTRIBUTES = [['position', 3], ['normal', 3], ['uv', 2], ['rect', 4], ['axis', 4], ['look', 4], ['tint', 4]] as const;
 type Arrays = Record<(typeof ATTRIBUTES)[number][0], Float32Array>;
@@ -125,7 +126,8 @@ export class TrackField {
   private readonly soil = new Map<number, THREE.Color>();
   private readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   private readonly bits: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-  private readonly bitsData = new Bits();
+  private readonly models = new WeakMap<Sign, Bits>();
+  private shown: Sign[] = [];
   private readonly back: Arrays;
   private readonly found = new WeakMap<Observable, Found>();
   private readonly met = new Set<string>();
@@ -170,7 +172,7 @@ export class TrackField {
     this.bits = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
     this.bits.name = 'sign';
     this.bits.receiveShadow = this.bits.castShadow = true;
-    this.fillBits();
+    this.fillBits([]);
     for (const m of [this.mesh, this.bits]) {
       m.frustumCulled = false;
       this.group.add(m);
@@ -233,7 +235,7 @@ export class TrackField {
       this.list(c.x, c.z);
     }
     this.workOut(c.x, c.z);
-    const stale = Math.hypot(c.x - this.laidAt.x, c.z - this.laidAt.z) > 3 || Math.abs(c.yearDay - this.laidAt.now) > 0.12;
+    const stale = Math.hypot(c.x - this.laidAt.x, c.z - this.laidAt.z) > 4.5 || Math.abs(c.yearDay - this.laidAt.now) > 0.12;
     if (!this.job && (this.changed || stale)) this.begin(c.x, c.z);
     if (this.job) this.lay();
   }
@@ -361,8 +363,9 @@ export class TrackField {
 
   private lay(): void {
     const job = this.job!;
-    const stop = Math.min(job.marks.length, job.at + MARKS_PER_FRAME);
-    for (; job.at < stop; job.at++) {
+    const start = performance.now();
+    for (; job.at < job.marks.length; job.at++) {
+      if (job.at % 16 === 15 && performance.now() - start > LAY_BUDGET) return;
       const next = this.writeMark(this.back, job.vertex, job.marks[job.at]);
       if (next < 0) {
         job.at = job.marks.length;
@@ -370,7 +373,6 @@ export class TrackField {
       }
       job.vertex = next;
     }
-    if (job.at < job.marks.length) return;
     for (const b of job.bark) {
       const next = this.writeBark(this.back, job.vertex, b);
       if (next < 0) break;
@@ -418,8 +420,8 @@ export class TrackField {
     const s = STAMPS[m.stamp];
     const w = s.width * m.scale;
     const l = s.length * m.scale;
-    const nx = boot >= 0 ? 1 : cellsAcross(w);
-    const ny = boot >= 0 ? 1 : cellsAcross(l);
+    const nx = boot >= 0 ? 1 : cellsAcross(m, s.width);
+    const ny = boot >= 0 ? 1 : cellsAcross(m, s.length);
     const count = (nx + 1) * (ny + 1);
     if (v + count > MAX_VERTICES) return -1;
     if (boot < 0) {
@@ -447,7 +449,8 @@ export class TrackField {
         const z = m.z + sin * across - cos * along;
         const p = this.sheet.at(x, z, this.p0);
         if (this.lift) p.y += this.lift(x, z);
-        this.put(to, v, p, x, z, 0.004);
+        // Wide marks bridge the creases of the ground, so they ride a little higher to clear them.
+        this.put(to, v, p, x, z, w > 0.4 ? 0.012 : 0.004);
         to.uv[v * 2] = m.right ? u0 + (u1 - u0) * fx : u1 - (u1 - u0) * fx;
         to.uv[v * 2 + 1] = v0 + (v1 - v0) * fy;
         const inset = 0.0006;
@@ -594,28 +597,47 @@ export class TrackField {
 
   // ---------------------------------------------------------------- droppings and twigs
 
+  /** Shows the droppings and twigs near by. Each is modelled once and kept while its story is near. */
   private writeBits(x: number, z: number): void {
-    this.bitsData.clear();
+    const near: Sign[] = [];
+    for (const t of this.told.values()) for (const s of t.story.signs) if (s.kind !== 'mark' && Math.hypot(s.x - x, s.z - z) < 26) near.push(s);
+    if (near.length === this.shown.length && near.every((s, i) => s === this.shown[i])) return;
+    this.shown = near;
     const up = new THREE.Vector3();
-    for (const t of this.told.values()) {
-      for (const s of t.story.signs) {
-        if (s.kind === 'mark' || Math.hypot(s.x - x, s.z - z) > 26 || this.bitsData.position.length > 240000) continue;
+    const parts = near.map((s) => {
+      let b = this.models.get(s);
+      if (!b) {
+        b = new Bits();
         const p = this.sheet.at(s.x, s.z, this.p0);
-        writeSign(this.bitsData, s, p.y + (this.lift?.(s.x, s.z) ?? 0), up.set(p.nx, p.ny, p.nz));
+        writeSign(b, s, p.y + (this.lift?.(s.x, s.z) ?? 0), up.set(p.nx, p.ny, p.nz));
+        this.models.set(s, b);
       }
-    }
-    this.fillBits();
+      return b;
+    });
+    this.fillBits(parts);
   }
 
-  private fillBits(): void {
-    const { position, normal, color, index } = this.bitsData;
+  private fillBits(parts: readonly Bits[]): void {
     const g = new THREE.BufferGeometry();
     // Never empty: a mesh without vertices would build no pipeline while the game loads.
-    const some = index.length > 0;
-    g.setAttribute('position', new THREE.Float32BufferAttribute(some ? position : [0, -99, 0, 0, -99, 0, 0, -99, 0], 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(some ? normal : [0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(some ? color : [0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
-    g.setIndex(some ? index.slice() : [0, 1, 2]);
+    const lists = parts.length ? parts : [{ position: [0, -99, 0, 0, -99, 0, 0, -99, 0], normal: [0, 1, 0, 0, 1, 0, 0, 1, 0], color: new Array<number>(9).fill(0), index: [0, 1, 2] }];
+    for (const name of ['position', 'normal', 'color'] as const) {
+      const all = new Float32Array(lists.reduce((n, b) => n + b[name].length, 0));
+      let at = 0;
+      for (const b of lists) {
+        all.set(b[name], at);
+        at += b[name].length;
+      }
+      g.setAttribute(name, new THREE.BufferAttribute(all, 3));
+    }
+    const index = new Uint32Array(lists.reduce((n, b) => n + b.index.length, 0));
+    let at = 0;
+    let first = 0;
+    for (const b of lists) {
+      for (const i of b.index) index[at++] = i + first;
+      first += b.position.length / 3;
+    }
+    g.setIndex(new THREE.BufferAttribute(index, 1));
     this.bits.geometry.dispose();
     this.bits.geometry = g;
   }

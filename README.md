@@ -53,6 +53,8 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 - **Life responds visibly:** herb colonies spread from where you plant, and the water clears from brown to teal. Dragonflies dip to lay eggs, trout rise, butterflies drift over their host plants, and fireflies come out over restored banks.
 - **Soundscape:** fully procedural WebAudio. Wind, the stream and the falls change with where you stand, and the campfire crackles. Birdsong thickens as the watershed heals, with a dawn chorus. Frogs call on spring nights; crickets sing after dark.
 
+- **Tracks and sign:** animals write each day's errands on the ground: a deer from bed to food to water, a fox that crossed a hare, an owl that heard a vole. Trails lie in snow, mud and bare soil, with each animal's own feet and gait, and soften until new snow wipes them out. Crouch over a print and hold `V` to measure it and work out who made it. Sizes, gaits and sources are in `src/data/tracks.json`, which says which numbers still need checking. `node tests/tracks-tour.mjs <dir> fox_round:day=52,hour=9` photographs any story; `node art/generate.mjs tracks` then `python art/encode.py tracks tracks_slope` repaints the prints.
+
 ### Performance
 
 - **Wind sway** runs on the GPU and is measured from each plant's own base, so tall trees on high ridges move no more than those on the valley floor.

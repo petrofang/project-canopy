@@ -201,6 +201,8 @@ const deerYard: StoryKind = {
       const points = findWay(k.world, a, b, { seed: 11 + (i % 3) * 0.02, wander: 0.5 });
       if (long(points)) trails.push(trail(k, `y${i}`, 'white_tailed_deer', points, 'the yard', 'the yard', { madeAt: k.madeAt - k.r.next() * 0.5, size: 0.8 + k.r.next() * 0.25 }));
     }
+    // Many hooves make a trench of the main paths.
+    for (const t of trails.slice(0, 6)) t.strips = [{ stamp: 'trough', from: 0, to: t.route.length, width: 1.35 }];
     for (const h of hubs) {
       signs.push(sign(k, 'mark', 'white_tailed_deer', 'bed', beside(k, h, 2.4), { stamp: 'bed', scale: 0.75 + k.r.next() * 0.25 }));
       signs.push(sign(k, 'pellets', 'white_tailed_deer', 'scat', beside(k, h, 1.5)), sign(k, 'browse_torn', 'white_tailed_deer', 'browse', beside(k, h, 3)));

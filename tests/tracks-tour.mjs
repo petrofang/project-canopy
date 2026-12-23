@@ -83,6 +83,8 @@ async function main() {
         if (!h) return;
         s.camera.position.y = s.terrain.heightAt(s.camera.position.x, s.camera.position.z) + h.h;
         s.camera.lookAt(h.x, h.y, h.z);
+        // The flashlight follows the player's gaze, a frame behind.
+        s.player.lookAt(h.x, h.y, h.z);
         s.camera.fov = h.fov; s.camera.updateProjectionMatrix(); s.camera.updateMatrixWorld();
         s.held.root.visible = false;
       };
