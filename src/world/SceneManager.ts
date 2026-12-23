@@ -188,6 +188,7 @@ export class SceneManager {
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
+    sm.fauna.prewarm(sm.season);
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
     await sm.renderer.compileAsync(sm.scene, sm.camera);
@@ -530,6 +531,7 @@ export class SceneManager {
     if (this.healthTimer <= 0) {
       this.healthTimer = 2;
       this.healthCache = this.sim.health().score / 100;
+      this.landscape.reachVigor = 0.06 + 0.8 * this.healthCache ** 1.6;
     }
     const reach = this.nearestReach();
     this.sound.update({

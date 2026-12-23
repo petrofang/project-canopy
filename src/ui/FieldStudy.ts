@@ -255,7 +255,7 @@ export class FieldStudy {
     if (e.latin) add('i', e.latin);
     for (const fact of r.newFacts.slice(0, r.isNew ? 1 : 3)) add('p', fact);
     if (r.isNew && e.indicates) add('p', e.indicates, 'indicates');
-    if (r.isNew && e.caution) add('p', e.caution, 'caution');
+    if (r.isNew && e.caution && e.kind !== 'evidence') add('p', e.caution, 'caution');
     this.card.appendChild(body);
     this.card.classList.remove('hidden', 'leaving');
     this.cardTimer = r.isNew ? CARD_SECONDS : CARD_SECONDS * 0.5;

@@ -165,6 +165,8 @@ export interface WorldQuery {
   /** Water surface height at a point, or null on dry land. */
   waterAt(x: number, z: number): number | null;
   habitatAt(x: number, z: number): HabitatId;
+  /** 0 – 1 share of its usual plant cover that a damaged place can carry. Absent means undamaged. */
+  vigorAt?(x: number, z: number): number;
   /** Trunks near a point, for perching, climbing and hiding. */
   treesNear(x: number, z: number, radius: number): Array<{ x: number; y: number; z: number; height: number; id: string; radius?: number }>;
 }

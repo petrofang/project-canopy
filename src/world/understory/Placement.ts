@@ -331,7 +331,7 @@ export function placeCell(records: readonly FloraRecord[], world: WorldQuery, i:
   // Ground cover, layer by layer from the tallest, in clumps.
   const lush = 0.3 + 1.4 * field(mx / 11, mz / 11, 5);
   for (const [l, layer] of LAYERS.entries()) {
-    const wanted = cover.density[l] * CELL * CELL * (layer === 'shrub' ? 0.5 + lush * 0.5 : lush);
+    const wanted = cover.density[l] * CELL * CELL * (layer === 'shrub' ? 0.5 + lush * 0.5 : lush) * (world.vigorAt?.(mx, mz) ?? 1);
     let left = Math.floor(wanted) + (rand() < wanted % 1 ? 1 : 0);
     for (let tries = 0; left > 0 && tries < 8; tries++) {
       let [cx, cz] = [x0 + rand(0, CELL), z0 + rand(0, CELL)];

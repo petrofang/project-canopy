@@ -73,11 +73,14 @@ export class Landscape {
     this.buildCamp();
   }
 
+  /** Plant cover the restorable reach can carry; grows as the brook heals. */
+  reachVigor = 0.1;
   /** The world as animals and wild plants need to know it. */
   readonly query: WorldQuery = {
     heightAt: (x, z) => this.terrain.heightAt(x, z),
     waterAt: (x, z) => this.terrain.waterSurfaceAt(x, z),
     habitatAt: (x, z) => this.terrain.land.habitatAt(x, z),
+    vigorAt: (x, z) => (Math.abs(x) < HALF_EXTENT && Math.abs(z) < HALF_EXTENT ? this.reachVigor : 1),
     treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => ({ x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (TREE_HEIGHT.get(t.id) ?? 20) })),
   };
 

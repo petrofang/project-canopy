@@ -29,10 +29,12 @@ async function main() {
   await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 60000, 'first frames');
   const start = await cdp.eval(`({ x: canopy.scene.player.position.x, z: canopy.scene.player.position.z })`);
   await cdp.keyDown('KeyW');
-  await sleep(1200);
+  // Slow machines simulate less time per second, so wait for the distance rather than the clock.
+  const distance = () => cdp.eval(`Math.hypot(canopy.scene.player.position.x - ${start.x}, canopy.scene.player.position.z - ${start.z})`);
+  await waitFor(async () => (await distance()) > 3, 15000, 'the player to walk').catch(() => undefined);
   await cdp.keyUp('KeyW');
-  const walked = await cdp.eval(`Math.hypot(canopy.scene.player.position.x - ${start.x}, canopy.scene.player.position.z - ${start.z})`);
-  check('W walks the player across the terrain', walked > 1.5, `${walked.toFixed(1)} m`);
+  const walked = await distance();
+  check('W walks the player across the terrain', walked > 3, `${walked.toFixed(1)} m`);
 
   await cdp.eval(standBeside(10, 1, 0.3));
   await cdp.press('Digit2');
@@ -105,6 +107,41 @@ async function main() {
   check('restored reach spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
   const fps = await waitFor(() => cdp.eval(`canopy.scene.fps`), 5000, 'frame counter');
   check('render loop is running', fps > 0, `${fps} fps`);
+  // Solve the first mystery the way a player would: walk up, look closely, open the book, make the case.
+  await cdp.eval(`canopy.scene.setTimeOfDay('noon'); canopy.hud.hidePause()`);
+  const lookAt = async (id) => {
+    await cdp.eval(`(() => { const s = canopy.scene, e = s.evidence.pieces.find((p) => p.plan.id === '${id}'); s.player.teleport(e.plan.x + 4, e.plan.z + 3); })()`);
+    await waitFor(() => cdp.eval(`!!canopy.scene.evidence.pieces.find((p) => p.plan.id === '${id}').focus`), 60000, `${id} to be built`);
+    await cdp.eval(`(() => { const s = canopy.scene, f = s.evidence.pieces.find((p) => p.plan.id === '${id}').focus; s.player.lookAt(f.x, f.y, f.z); })()`);
+    await cdp.keyDown('KeyV');
+    const seen = await waitFor(() => cdp.eval(`canopy.hud.expedition.logbook.isFound('${id}')`), 60000, `${id} to be recorded`).catch(() => false);
+    await cdp.keyUp('KeyV');
+    return seen;
+  };
+  check('looking closely records evidence in the logbook', (await lookAt('cut_stump')) && (await lookAt('logging_road')));
+  await cdp.screenshot('story-find');
+  await cdp.press('Tab');
+  await sleep(500);
+  check('Tab opens the logbook', await cdp.eval(`canopy.hud.logbook.isOpen`));
+  const click = (act, arg) => cdp.eval(`(() => { const b = document.querySelector('.lb-backdrop [data-act="${act}"]${arg ? `[data-arg="${arg}"]` : ''}'); b?.click(); return !!b; })()`);
+  const steps = [['tab', 'cases'], ['case', 'bare_banks'], ['idea', 'beaver'], ['pin', 'cut_stump'], ['pin', 'logging_road'], ['argue']];
+  let clicked = true;
+  for (const [act, arg] of steps) {
+    clicked = (await click(act, arg)) && clicked;
+    await sleep(200);
+  }
+  check('a wrong idea is argued against, not rewarded', clicked && (await cdp.eval(`!canopy.hud.expedition.cases.state('bare_banks').solved && canopy.hud.expedition.cases.state('bare_banks').refuted.includes('beaver')`)));
+  await cdp.screenshot('story-wrong');
+  await click('idea', 'cut');
+  await sleep(200);
+  await click('argue');
+  await sleep(300);
+  check('the right case is solved and earns the hand lens', await cdp.eval(`!!canopy.hud.expedition.cases.state('bare_banks').solved && canopy.hud.expedition.tools.has('loupe') && canopy.hud.expedition.revealed.has('farm')`));
+  await cdp.screenshot('story-solved');
+  await cdp.press('Tab');
+  await sleep(300);
+  check('Tab closes the logbook', await cdp.eval(`!canopy.hud.logbook.isOpen`));
+
   if (process.env.SMOKE_SCREENSHOTS) {
     const shot = async (name, preset, setup) => {
       await cdp.eval(`canopy.scene.setTimeOfDay('${preset}'); ${setup}`);

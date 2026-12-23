@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FloraRecord, HabitatId, WorldQuery } from '../src/nature/types';
+import floraRecords from '../src/data/flora.json';
 import { CELL, placeCell, stageFor, trunkRadius, type PlantSite } from '../src/world/understory/Placement';
 import { buildPlant, triangleCount } from '../src/world/understory/PlantModels';
 
@@ -104,6 +105,19 @@ describe('understory placement', () => {
       expect(p.mount).toBe('stone');
       expect(stones.some((s) => Math.hypot(p.x - s.x, p.z - s.z) <= Math.max(...s.size) && p.y > s.y)).toBe(true);
     }
+  });
+});
+
+describe('damaged ground', () => {
+  it('carries fewer plants and recovers them with its vigour', () => {
+    const count = (vigor: number) => {
+      const w = { ...({ heightAt: () => 0, waterAt: () => null, habitatAt: () => 'meadow', treesNear: () => [] } as WorldQuery), vigorAt: () => vigor };
+      let n = 0;
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) n += placeCell(floraRecords.flora as unknown as FloraRecord[], w, i, j).plants.length;
+      return n;
+    };
+    expect(count(0.1)).toBeLessThan(count(1) * 0.4);
+    expect(count(0.6)).toBeGreaterThan(count(0.1));
   });
 });
 
