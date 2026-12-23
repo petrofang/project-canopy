@@ -20,6 +20,8 @@ npm run dev        # http://localhost:5173 (headphones recommended)
 
 You start at the field station at the head of the valley at dawn. Days pass in real time (about 8 minutes each); at each dawn the ecosystem advances one simulated day. Sleep by the fire to skip ahead. You also carry a light camp: press `K` to choose a spot for it, and wake among a different habitat's animals. The preview explains what makes a good, low-impact site.
 
+Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, with the distances and their sources in `src/nature/Wariness.ts`). Go slowly, crouch, and keep the wind in your face. The woods fall silent when you blunder in and wake again after a few minutes of sitting still. `node tests/wary-watch.mjs <output dir>` photographs all this in a build.
+
 | Input | Action |
 | --- | --- |
 | Click | Capture the mouse / resume |

@@ -69,6 +69,11 @@ export class Rig {
     this.skeleton = new THREE.Skeleton(this.bones, model.inverses);
   }
 
+  bone(name: string): THREE.Bone | null {
+    const i = this.index.get(name);
+    return i === undefined ? null : this.bones[i];
+  }
+
   /** Rotates a bone from rest: x = nose down, y = turn left, z = left side up. */
   rot(name: string, x: number, y = 0, z = 0): void {
     const i = this.index.get(name);
