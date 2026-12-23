@@ -6,7 +6,8 @@ import type { FaunaRecord } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
 import { isNight, type Aim } from '../world/TrailCams';
 import { PhotoStore } from './PhotoStore';
-import { TrailCamView, pictureKey } from './TrailCamView';
+import { Album, pictureKey } from './book/Album';
+import './trailcam.css';
 
 /** How often (s) the woods are brought up to date, and the prompt under the reticle. */
 const TICK = 2;
@@ -19,8 +20,10 @@ export interface TrailCameraHooks {
   toast(message: string, kind: string): void;
   cue(kind: 'write' | 'tool' | 'page'): void;
   save(): void;
-  /** Gives the mouse back to the game after a page is closed. */
-  resume(): void;
+  /** Opens the field book at a page. */
+  open(route: string): void;
+  /** Draws the open page of the book again. */
+  redraw(): void;
 }
 
 /** A tool that a toolbar can pick up, put down and use. */
@@ -34,7 +37,8 @@ export interface HandTool {
 /** The trail camera in the player's hands: strapping it up, looking through its card, and saying who came by. */
 export class TrailCamera implements HandTool {
   readonly book = new TrailCamBook();
-  readonly view: TrailCamView;
+  /** Its prints, as the field book shows them. */
+  readonly album: Album;
   /**
    * Set by whoever teaches identification from field marks. Given the animal in a picture, help the player to
    * decide, then call `answer` with the kind they settle on, or null if they gave up. While this is unset the album
@@ -69,7 +73,7 @@ export class TrailCamera implements HandTool {
     const { terrain, landscape } = scene;
     this.spots = [...findSpots(scene['evidencePlan'], terrain.land, (z) => terrain.axisX(z)), ...pathSpots(scene.trails.network)];
     this.world = { ...landscape.query, spots: this.spots };
-    this.view = new TrailCamView(root, {
+    this.album = new Album({
       book: this.book,
       now: () => this.now,
       record: (id) => this.records.get(id),
@@ -82,15 +86,14 @@ export class TrailCamera implements HandTool {
         hooks.cue('write');
         hooks.save();
       },
-      onPageTurn: () => hooks.cue('page'),
+      redraw: () => hooks.redraw(),
+      close: () => {
+        scene.trailcams.cancelOrders();
+        this.photos.forgetWaiting();
+        this.book.discardEmpties();
+        hooks.save();
+      },
     });
-    this.view.onClose = () => {
-      scene.trailcams.cancelOrders();
-      this.photos.forgetWaiting();
-      this.book.discardEmpties();
-      hooks.save();
-      hooks.resume();
-    };
   }
 
   /** Adds places worth watching that other systems know of, such as footpaths, game trails and dens. */
@@ -98,11 +101,7 @@ export class TrailCamera implements HandTool {
     this.spots.push(...spots);
   }
 
-  get isOpen(): boolean {
-    return this.view.isOpen;
-  }
-
-  private get owned(): boolean {
+  get owned(): boolean {
     return this.expedition.tools.has('camera');
   }
 
@@ -148,9 +147,7 @@ export class TrailCamera implements HandTool {
   }
 
   openAlbum(): void {
-    document.exitPointerLock();
-    this.view.open();
-    this.hooks.cue('page');
+    this.hooks.open(this.album.begin(null));
   }
 
   private facing(): Deployment | null {
@@ -177,9 +174,7 @@ export class TrailCamera implements HandTool {
   private look(d: Deployment): void {
     this.advance();
     const reading = this.book.collect(d.id, this.now);
-    document.exitPointerLock();
-    this.view.open(reading?.pictures.length ? reading : null);
-    this.hooks.cue('page');
+    this.hooks.open(this.album.begin(reading?.pictures.length ? reading : null));
   }
 
   private takeDown(d: Deployment): void {
@@ -312,20 +307,6 @@ export class TrailCamera implements HandTool {
     if (this.book.findSpare()) this.hooks.toast('In the bottom of the station trunk, under a pair of winter socks, is a second camera. The note on it says: spare, eats batteries. You can hang two now.', 'goal');
     this.hooks.save();
     return true;
-  }
-
-  /** Prints glued in beside a logbook entry, as HTML. They fill in as they are found. */
-  pasted(id: string): string {
-    const glued = this.book.pictures.filter((p) => p.pasted && p.named === id).slice(-2);
-    if (!glued.length) return '';
-    setTimeout(() => {
-      for (const p of glued) {
-        const key = CSS.escape(pictureKey(this.book, p));
-        void this.image(p).then((url) => this.root.querySelectorAll<HTMLImageElement>(`.tc-pasted img[data-key="${key}"]`).forEach((img) => (img.src = url)));
-      }
-    });
-    const print = (p: Picture) => `<figure class="tc-pasted"><img data-key="${pictureKey(this.book, p)}" alt="Trail camera picture"><figcaption>Day ${dayOf(p.frame.at)}, ${seasonAt(p.frame.at)}. ${this.book.deployment(p.from)?.place ?? ''}</figcaption></figure>`;
-    return `<div>${glued.map(print).join('')}</div>`;
   }
 
   // ---------------------------------------------------------------- saving

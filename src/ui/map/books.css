@@ -23,16 +23,3 @@ button.sheet-copy:hover canvas { filter: drop-shadow(0 2px 5px rgba(60, 40, 16, 
 .pm-place kbd { grid-area: 1 / 2 / 3; }
 
 @media (max-height: 740px) { .pm-tools { top: 14px !important; transform: none !important; } .pm-tools button { padding-block: 6px; } }
-
-/* ---------- in the books ---------- */
-.lb-page > .lb-sheet { width: min(100%, 72vh); aspect-ratio: 1; align-self: center; margin-top: -4px; }
-.lb-charts .lb-sheet { width: 92%; margin: 4% auto; aspect-ratio: 1; }
-.lb-charts .lb-sheet canvas { outline: 1px solid rgba(60, 50, 35, 0.3); }
-.lb-key b { font: 15px 'Segoe Print', 'Bradley Hand', 'Ink Free', cursive; color: #3f3d45; }
-.lb-places li { display: flex; align-items: stretch; border-bottom: 1px dotted var(--lb-line); }
-.lb-places li button { border-bottom: 0; }
-.lb-places .lb-topage { width: auto; flex: none; display: flex; align-items: center; gap: 8px; padding-inline: 10px; color: var(--lb-rust, #8a5a32); font-size: 13px; }
-.survey-top { display: grid; grid-template-columns: 1fr 300px; gap: 26px; align-items: start; }
-.survey-sheet { width: 300px; height: 330px; outline: 1px solid rgba(60, 50, 35, 0.3); }
-.survey-map { margin: 0; text-align: center; }
-.survey-map figcaption { margin-top: 6px; font-size: 13px; color: var(--paper-muted); }

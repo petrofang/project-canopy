@@ -120,7 +120,7 @@
         },
         {
           "id": "bird_calendar", "title": "Who should be here",
-          "gives": "You keep the year's arrivals and departures in your head. Your logbook will tell you when birds you know are due back, or about to go.",
+          "gives": "You keep the year's arrivals and departures in your head. Your field book will tell you when birds you know are due back, or about to go.",
           "how": "A birder in April is not looking at random. She knows who came in last week, who is late, and who will be gone by the time the leaves turn.",
           "needs": [
             { "kind": "spread", "groups": ["bird"], "over": "seasons", "n": 4, "text": "Write down birds in all four seasons." },
@@ -271,7 +271,7 @@
           "how": "High thin cloud that thickens from the west, a wind that backs into the south and a falling glass mean rain within a day or so. Wind going round to the northwest means it is over.",
           "needs": [
             { "kind": "mark", "id": "weather", "n": 4, "text": "Be out and writing things down in four kinds of weather: clear, clouded over, fog, rain, thunder, snow or ice." },
-            { "kind": "mark", "id": "sign", "n": 4, "text": "Notice four of the signs weather gives. They are kept in the Almanac, in the survey book." }
+            { "kind": "mark", "id": "sign", "n": 4, "text": "Notice four of the signs weather gives. They are kept in your field book, among the lessons." }
           ]
         }
       ]
