@@ -54,7 +54,7 @@ jay.wing.top = (u, v) => ({ c: rgb(0x3a69ae), m: WHITE, d: u < 0.55 && v > 0.9 ?
 const robin = song({
   st: THRUSH,
   back: 0x5b5751,
-  belly: 0xb0481d,
+  belly: 0xcd7034,
   flight: 0x3a3836,
   tail: 0x2b2a2b,
   edge: 0x8a8580,
