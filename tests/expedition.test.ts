@@ -19,8 +19,8 @@ function see(e: Expedition, id: string, place: PlaceId, day = 20, hour = 10): vo
 function play(e: Expedition, id: string): void {
   const c = e.cases.get(id)!;
   const place = land.places.find((p) => p.id === c.place);
-  surveySite(e, land, id);
   for (const k of c.clues) if (!k.startsWith('survey:') && !e.logbook.isFound(k, c.place)) see(e, k, (place?.id ?? 'reach') as PlaceId);
+  surveySite(e, land, id);
   const right = c.hypotheses.find((h) => h.correct)!;
   expect(e.solve(id, right.id, c.clues).outcome, id).toBe('solved');
 }

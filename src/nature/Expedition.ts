@@ -20,6 +20,7 @@ import type { GrownTree } from './Forest';
 import type { MarkScore } from './TreeRings';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, dayPartOf, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
+import { Reasoning } from './Reasoning';
 import { SurveyBook, findingId, isFinding, withSurveys, type Measure, type SurveyEvent, type SurveyTask } from './Survey';
 import { isTool, startingTools } from './Toolkit';
 import { CLOSING_PAGES, TripBook, type Trip, type TripContext, type TripEvent } from './Trips';
@@ -47,7 +48,7 @@ export const SKY_RECORDS: SkyRecord[] = [MOON, ...((Array.isArray(skyData) ? sky
 /** A case as the story tells it: what it takes to read, and the survey to be done there. */
 export type StoryCase = CaseRecord & {
   /** Cases that must be solved first, and tools without which the place cannot be read. */
-  requires?: { cases?: number; tools?: FieldTool[] };
+  requires?: { cases?: number; solved?: string[]; tools?: FieldTool[] };
   /** What somebody without those tools makes of it. */
   tease?: string;
   survey?: SurveyTask[];
@@ -100,6 +101,8 @@ export class Expedition {
   /** In the order they were earned, which is their order on the toolbar. */
   readonly tools = new Set<FieldTool>(startingTools());
   readonly surveys: SurveyBook;
+  /** How far the arguments have got that are not a choice of one idea in four. */
+  readonly reasoning: Reasoning;
   /** Trees cored for each question. */
   readonly cores = new CoreBook();
   /** What each animal looks like, and the ones seen but not yet named. */
@@ -151,6 +154,7 @@ export class Expedition {
       evidenceOf: (id) => (isFinding(id) ? ({ supports: [], rulesOut: [], means: this.surveys.means(id) } as unknown as EvidenceRecord) : book.evidenceOf(id)),
       creditCase: (id, clues, place) => book.creditCase(id, clues.filter((k) => !isFinding(k)), place),
     });
+    this.reasoning = new Reasoning(this.cases);
     const { logbook, cases, visited, trips } = this;
     this.crafts = new Crafts({ logbook, cases, visited, get trips() { return trips.done; } });
     this.guide = fieldGuide(this.logbook.entries.flatMap((e) => (e.subject.kind === 'fauna' ? [e.subject.record] : [])));
@@ -168,7 +172,7 @@ export class Expedition {
   }
 
   private known(c: StoryCase): boolean {
-    if (c.requires?.cases) return this.solvedCount >= c.requires.cases;
+    if (c.requires?.cases) return this.solvedCount >= c.requires.cases && (c.requires.solved ?? []).every((id) => !!this.cases.state(id).solved);
     return this.revealed.has(c.place as PlaceId) || this.visited.has(c.place as PlaceId);
   }
 
@@ -233,9 +237,9 @@ export class Expedition {
   }
 
   /** Call about once a second with where the player is, so that standing still and listening can count. */
-  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false, weather?: WeatherNow['sky']): void {
+  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false, weather?: WeatherNow['sky'], wind?: { from: number; ms: number }): void {
     this.weather = weather ?? null;
-    const heard = this.surveys.pass(dt, o, this.tools);
+    const heard = this.surveys.pass(dt, o, this.tools, wind, (id, task) => this.meant(id, task));
     for (const e of heard) this.onEvent?.(e);
     if (heard.length) this.review();
     this.tell(this.trips.pass(dt, { ...o, place: this.land.placeAt(o.x, o.z)?.id ?? null, compassUp }));
@@ -258,7 +262,10 @@ export class Expedition {
    * else one for the tool most lately earned, which is where Maren's page has just pointed, else the next in the story.
    */
   leadCase(x: number, z: number): StoryCase | null {
-    const open = this.openCases.filter((c) => !this.cases.state(c.id).solved);
+    const all = this.openCases.filter((c) => !this.cases.state(c.id).solved);
+    // A question that must wait for another season is nothing to pursue meanwhile, unless there is nothing else.
+    const now = all.filter((c) => !this.reasoning.awaiting(c.id));
+    const open = now.length ? now : all;
     const ready = open.filter((c) => this.cases.progress(c.id).status === 'ready');
     const here = this.land.placeAt(x, z)?.id;
     const local = (list: StoryCase[]) => list.filter((c) => c.place === here);
@@ -312,6 +319,22 @@ export class Expedition {
     // Later visits still deepen the entry (other seasons and hours), quietly.
     this.logbook.record({ ...o, kind: 'place', id });
     this.review();
+  }
+
+  /** Some things only count once the player has worked out that they are worth doing. */
+  meant(caseId: string, task: string): boolean {
+    const s = this.reasoning.shape(caseId);
+    if (s?.shape === 'doubt' && s.search === task) return this.reasoning.telling(s).length >= s.need;
+    return s?.shape !== 'wait' || s.task !== task || this.reasoning.awaiting(caseId) !== null;
+  }
+
+  /** Writes down an argument that has been worked out in its own way, once it is whole. */
+  conclude(caseId: string): Verdict | null {
+    const c = this.reasoning.conclusion(caseId);
+    if (!c) return null;
+    // What was thought at first belongs in the book too.
+    if (c.gaveUp) this.cases.submit(caseId, c.gaveUp, c.clues);
+    return this.solve(caseId, c.hypothesis, c.clues);
   }
 
   solve(caseId: string, hypothesis: string, clues: readonly string[]): Verdict {
@@ -424,6 +447,7 @@ export class Expedition {
       tools: [...this.tools],
       surveys: this.surveys.serialize(),
       cores: this.cores.serialize(),
+      reasoning: this.reasoning.serialize(),
       revealed: [...this.revealed],
       visited: [...this.visited],
       crafts: this.crafts.serialize(),
@@ -438,7 +462,7 @@ export class Expedition {
    */
   load(saved: string | null | undefined, mode: GameMode = this.mode): void {
     this.mode = mode;
-    let raw: { version?: unknown; surveys?: unknown; cores?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
+    let raw: { version?: unknown; surveys?: unknown; cores?: unknown; reasoning?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
@@ -460,6 +484,7 @@ export class Expedition {
     for (const p of ids(raw.visited)) if (known(p)) this.visited.add(p);
     this.surveys.load(raw.surveys);
     this.cores.load(raw.cores);
+    this.reasoning.load(raw.reasoning);
     this.crafts.load(raw.crafts);
     this.trips.load(raw.trips);
     this.bookDay = typeof raw.bookDay === 'number' ? raw.bookDay : null;

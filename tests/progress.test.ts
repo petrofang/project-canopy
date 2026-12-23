@@ -8,6 +8,7 @@ import type { PlaceId } from '../src/nature/Land';
 import { dayPartOf, type CatalogueEntry } from '../src/nature/Logbook';
 import { createValley } from '../src/nature/StreamLine';
 import { suggest, type Now } from '../src/nature/Suggest';
+import { argue } from './argue';
 import { TRIPS, suits } from '../src/nature/Trips';
 import type { Act } from '../src/nature/Survey';
 import type { HabitatId, Means, Observation, WeatherNow } from '../src/nature/types';
@@ -92,6 +93,8 @@ class Walker {
     const { e } = this;
     for (const c of e.openCases) {
       if (e.cases.state(c.id).solved) continue;
+      // Some measurements only make sense once the player has thought about what would settle the matter.
+      argue(e, c.id);
       for (const { task, done } of e.survey(c.id)) {
         const place = task.at ?? (c.place as PlaceId);
         if (done || place !== this.at || (task.tool && !e.tools.has(task.tool))) continue;
@@ -111,7 +114,13 @@ class Walker {
           for (const q of pieces) this.use(task.act, 8, q, q.id);
         } else if (task.act === 'camera') {
           this.e.observe({ ...this.moment(p.x, p.z), kind: 'fauna', id: task.ids![0], means: 'camera', state: 'walking' });
-        } else if (task.act === 'listen') this.stand();
+        } else if (task.act === 'listen') {
+          for (let k = 0; k < (task.n ?? 1); k++) {
+            const r = p.radius * 0.7;
+            [this.x, this.z] = [p.x + Math.cos(k * 1.7) * (k ? r : 0), p.z + Math.sin(k * 1.7) * (k ? r : 0)];
+            this.stand();
+          }
+        }
         else {
           // Try spots in and just outside the place, as somebody walking about with the tool would.
           for (let i = 0; i < 120 && !e.survey(c.id).find((s) => s.task.id === task.id)!.done; i++) {
@@ -134,6 +143,11 @@ class Walker {
       // Clues that no survey task names.
       if (c.place === this.at || c.place === 'watershed') for (const k of c.clues) if (!k.startsWith('survey:') && !e.logbook.isFound(k, c.place)) this.find(k, this.at);
       if (e.cases.progress(c.id).status !== 'ready') continue;
+      if (e.reasoning.shape(c.id)) {
+        argue(e, c.id);
+        expect(e.cases.state(c.id).solved, c.id).not.toBeNull();
+        continue;
+      }
       const right = c.hypotheses.find((h) => h.correct)!;
       const wrong = c.hypotheses.find((h) => !h.correct && c.clues.some((k) => h.contradictedBy.includes(k)))!;
       if (rand() < 0.4) e.solve(c.id, wrong.id, c.clues);
@@ -222,7 +236,7 @@ describe('a whole game, walked through', () => {
       w.look(3);
       w.stand(3);
       w.survey();
-      if (lead?.place === 'watershed') for (const p of ['reach', 'ravine'] as const) { w.go(p); w.survey(); }
+      if (lead?.place === 'watershed') for (const p of ['reach', 'ravine', 'reach'] as const) { w.go(p); w.survey(); }
       if (hour === 23) w.e.observe({ ...w.moment(), kind: 'sky', id: 'moon', state: ['waxing crescent', 'full', 'last quarter', 'waning crescent'][Math.floor(w.day / 7) % 4] });
       w.trip();
       checks++;

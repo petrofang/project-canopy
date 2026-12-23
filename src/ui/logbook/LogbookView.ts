@@ -10,6 +10,7 @@ import type { HabitatId } from '../../nature/types';
 import type { Season } from '../../sim/Types';
 import { CoreView } from './CoreView';
 import type { ProgressPages } from './ProgressPages';
+import type { ReasoningPages } from './ReasoningPages';
 import { drawSketch } from './Sketches';
 import { seedOf } from './sketch/pen';
 import { elevationBar, hourDial, seasonWheel } from './charts';
@@ -25,6 +26,8 @@ export interface LogbookViewOptions {
   rank?: () => { title: string; next: string | null };
   /** Crafts, field trips, site surveys and the player's own book. Without it their tab is left out. */
   progress?: ProgressPages;
+  /** Pages of the questions that are worked out in a way of their own. */
+  reasoning?: ReasoningPages;
   /** Cases the player may know about. Default: every case whose place or clues have been found. */
   openCases?: () => readonly CaseRecord[];
   /** Submits an answer. Default: straight to the CaseBook. */
@@ -566,6 +569,8 @@ export class LogbookView {
   }
 
   private casePage(c: CaseRecord): string {
+    const own = this.options.reasoning?.spread(c.id);
+    if (own) return `<section class="lb-page"><button type="button" class="lb-back" data-act="back">‹ All cases</button><h2 class="lb-name">${esc(c.title)}</h2><p class="lb-quiet">${esc(this.placeName(c.place))}</p>${own.left}</section><section class="lb-page">${own.right}</section>`;
     const p = this.cases.progress(c.id);
     const s = this.cases.state(c.id);
     const d = this.draft(c.id);
@@ -585,7 +590,7 @@ export class LogbookView {
       const measured = e || isCore ? null : this.options.progress?.finding(id);
       if (isCore && !have) {
         const able = p.status !== 'unopened' && (this.options.canReadCore?.(c.id) ?? true);
-        return `<button type="button" class="lb-clue core" data-act="core" data-arg="${esc(c.id)}" ${able ? '' : 'disabled'} title="${able ? 'Take a core and read its rings' : 'You need an increment borer for this'}">
+        return `<button type="button" class="lb-clue core" data-act="core" data-arg="${esc(c.id)}" ${able ? '' : 'disabled'} title="${able ? 'Take a core and read its rings' : 'A core is taken where the tree stands, with the borer in hand'}">
           <span class="lb-rings"></span><b>${able ? 'Read a tree core' : 'A core would help'}</b></button>`;
       }
       if (!have) {
@@ -835,6 +840,7 @@ export class LogbookView {
       }
       default: {
         const act = b.dataset.act!;
+        if (this.options.reasoning?.act(act, arg)) break;
         if (act === 'pp-craft' || act === 'pp-trip') this.turnTo('progress');
         if (this.options.progress?.act(act, arg)) {
           // Her last pages turn up when the book is finished.

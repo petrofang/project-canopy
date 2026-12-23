@@ -22,6 +22,7 @@ import { AlmanacPages } from './Almanac';
 import { CampSetup } from './CampSetup';
 import { measureAt, registerFieldTools } from './FieldTools';
 import { ProgressPages } from './logbook/ProgressPages';
+import { ReasoningPages } from './logbook/ReasoningPages';
 import { Toolbar } from './Toolbar';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
@@ -227,6 +228,7 @@ export class HudController {
         const p = this.scene.player.position;
         return { day: scene.day, season: scene.season, dayOfSeason: dayOfSeason(scene.day), hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z, weather: scene.weatherNow, almanac: scene.wonders.almanac.signs(scene.day).filter((s) => !scene.wonders.almanac.witnessed(s.id)).map((s) => wonder(s.id).maren) };
       }, (tool) => this.toolbar.keyFor(tool)),
+      reasoning: new ReasoningPages(this.expedition, (tool) => this.toolbar.keyFor(tool)),
       pages: () => this.expedition.pages,
       glossary: GLOSSARY,
       prints: (id) => this.trailcam.pasted(id),
