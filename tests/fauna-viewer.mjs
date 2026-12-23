@@ -1,6 +1,7 @@
 // Screenshots every species close up, twelve to a page, for judging the models by eye.
-//   node tests/fauna-viewer.mjs [--ids a,b,c] [--pose fly] [--yaw 60] [--pitch 12] [--cols 4] [--per 12] [--time 1.3] [--season winter] [--speed 1] [--tag name] [--no-build]
+//   node tests/fauna-viewer.mjs [--ids a,b,c] [--pose fly] [--yaw 60] [--pitch 12] [--cols 4] [--per 12] [--time 1.3] [--season winter] [--seed 1] [--speed 1] [--tag name] [--no-build]
 // --habitat puts them to live in a small brook valley instead (--seconds 6, --day-part night).
+// --shade lights them by sky alone, as under trees.
 // --tight frames the body alone, ignoring webs and glassy wings. Images go to SMOKE_SCREENSHOTS (default dist/fauna). Species come from src/data/fauna.json, or FAUNA_JSON.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -44,7 +45,9 @@ try {
     speed: Number(arg('speed', 0)),
     pose: arg('pose', null),
     tight: flag('tight'),
+    shade: flag('shade'),
     season: arg('season', 'summer'),
+    seed: Number(arg('seed', 0)),
     seconds: Number(arg('seconds', 6)),
     dayPart: arg('day-part', 'day'),
   };

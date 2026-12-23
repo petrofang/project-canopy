@@ -33,9 +33,9 @@ const modelFor = (record: FaunaRecord): [string, AnimalModel] => {
 /** Geometry is built once per species and seasonal look and shared by every individual. */
 const built = new Map<string, BuiltModel>();
 
-function modelGeometry(record: FaunaRecord, season: Season): BuiltModel {
+function modelGeometry(record: FaunaRecord, season: Season, seed: number): BuiltModel {
   const [id, model] = modelFor(record);
-  const variant = model.variant?.(season) ?? '';
+  const variant = model.variant?.(season, seed) ?? '';
   const key = `${id}:${variant}:${record.lengthCm}`;
   let m = built.get(key);
   if (!m) {
@@ -43,6 +43,11 @@ function modelGeometry(record: FaunaRecord, season: Season): BuiltModel {
     built.set(key, m);
   }
   return m;
+}
+
+/** Builds a species' geometry ahead of need, so its first appearance costs nothing. */
+export function prepareAnimal(record: FaunaRecord, season: Season): void {
+  for (const seed of modelFor(record)[1].variant ? [0, 0.15] : [0]) modelGeometry(record, season, seed);
 }
 
 /** Frees the shared geometry of every species; call only when no animals remain. */
@@ -68,7 +73,7 @@ export interface Animal {
 export interface AnimalOptions {
   /** Decides coats and antlers for species that change through the year. */
   season?: Season;
-  /** Desynchronises gestures between individuals. */
+  /** Desynchronises gestures between individuals, and tells bucks from does. */
   seed?: number;
 }
 
@@ -76,7 +81,7 @@ const GLOW = new THREE.SphereGeometry(1, 8, 6);
 
 export function createAnimal(record: FaunaRecord, options: AnimalOptions = {}): Animal {
   const model = modelFor(record)[1];
-  const geometry = modelGeometry(record, options.season ?? 'summer');
+  const geometry = modelGeometry(record, options.season ?? 'summer', options.seed ?? 0);
   const mats = animalMaterials();
   const rig = new Rig(geometry);
   const object = new THREE.Group();

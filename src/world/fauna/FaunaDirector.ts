@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { FaunaRecord, Observable, WorldQuery } from '../../nature/types';
 import type { Season } from '../../sim/Types';
-import { createAnimal, type Animal } from './AnimalModels';
+import { createAnimal, prepareAnimal, type Animal } from './AnimalModels';
 import { FaunaBrain, type FaunaContext, type Individual, type Support } from './FaunaBrain';
 
 export type { FaunaContext } from './FaunaBrain';
@@ -45,6 +45,7 @@ export class FaunaDirector {
   /** Called whenever an animal can be heard; volume is 0 – 1 at the player's ear. */
   onCall: ((record: FaunaRecord, position: { x: number; y: number; z: number }, volume: number) => void) | null = null;
 
+  private readonly records: readonly FaunaRecord[];
   private readonly brain: FaunaBrain;
   private readonly views = new Map<number, View>();
   private readonly branch = branchGeometry();
@@ -57,6 +58,7 @@ export class FaunaDirector {
 
   constructor(records: readonly FaunaRecord[], world: WorldQuery, seed?: number) {
     this.group.name = 'fauna';
+    this.records = records;
     this.brain = new FaunaBrain(records, world, seed);
     this.brain.onCall = (record, position, volume) => this.onCall?.(record, position, volume);
   }
@@ -64,6 +66,11 @@ export class FaunaDirector {
   /** Animals alive around the player, including any under water. */
   get count(): number {
     return this.brain.animals.length;
+  }
+
+  /** Optional: builds every body of a season behind a loading screen instead of as each species first appears. */
+  prewarm(season: Season): void {
+    for (const r of this.records) if (r.seasons.includes(season)) prepareAnimal(r, season);
   }
 
   update(dt: number, ctx: FaunaContext): void {

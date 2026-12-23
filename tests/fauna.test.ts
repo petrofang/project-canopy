@@ -291,7 +291,7 @@ describe('animal bodies', () => {
   ];
   it.each(ids)('%s is life size, light and stays finite in every pose', (id, group, lengthCm) => {
     const animal = createAnimal(record(id, group, lengthCm));
-    expect(animal.triangles).toBeLessThanOrEqual(group === 'bird' ? 780 : 1500);
+    expect(animal.triangles).toBeLessThanOrEqual(group === 'bird' ? 780 : id === 'moose' ? 2200 : 1600);
     expect(animal.meshes).toBeLessThanOrEqual(3);
     expect(animal.size).toBeGreaterThan(lengthCm / 100 / 1.2);
     expect(animal.size).toBeLessThan((lengthCm / 100) * 3.2);
@@ -301,5 +301,13 @@ describe('animal bodies', () => {
       animal.object.traverse((o) => expect(o.matrixWorld.elements.every(Number.isFinite)).toBe(true));
     }
     animal.dispose();
+  });
+
+  it('gives the deer antlers only in autumn, and only some of them', () => {
+    const deer = record('white_tailed_deer', 'mammal', 170);
+    const weight = (season: FaunaContext['season'], seed: number) => createAnimal(deer, { season, seed }).triangles;
+    const seeds = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6];
+    expect(new Set(seeds.map((s) => weight('autumn', s))).size).toBe(2);
+    expect(new Set(seeds.map((s) => weight('summer', s))).size).toBe(1);
   });
 });
