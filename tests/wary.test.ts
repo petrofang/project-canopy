@@ -238,6 +238,30 @@ describe('ten minutes in the woods', () => {
   }, 180_000);
 });
 
+describe('a sit spot', () => {
+  it('comes back to life round someone who walks in, sits down and waits ten minutes', () => {
+    for (const place of ['farm', 'sugarbush'] as const) {
+      let level = 1;
+      let singing = 0;
+      const early: number[] = [];
+      const late: number[] = [];
+      outing({
+        gait: 'sitter', place, season: 'summer', dayPart: 'dawn', seed: 4, seconds: 630,
+        each: (brain, _c, t) => {
+          if (t < 0.05) brain.hush.level = 0.8;
+          level = brain.hush.level;
+          singing = brain.animals.filter((a) => a.state === 'singing').length;
+          if (t < 60) early.push(singing);
+          else if (t > 500) late.push(singing);
+        },
+      });
+      expect(level, place).toBeLessThan(0.12);
+      const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+      expect(mean(late), place).toBeGreaterThan(mean(early));
+    }
+  }, 60_000);
+});
+
 describe('clues that are animals', () => {
   const clues = casesData.cases.flatMap((c) => c.clues.filter((id) => record(id)).map((id) => [id, c.place] as const));
   it.each(clues)('%s can be found at %s', (id, place) => {

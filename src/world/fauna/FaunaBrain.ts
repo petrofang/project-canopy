@@ -945,12 +945,12 @@ export class FaunaBrain {
       if (a.state !== 'frozen') this.stay(a, 'idle', 'frozen', 5 + rng.next() * 6);
       return;
     }
-    if (w.sentinel && a.signalIn <= 0 && d < 28 && (ctx.speed > 0.4 || a.stare < 6)) {
+    if (w.sentinel && a.signalIn <= 0 && d < 28 && (ctx.speed > 0.4 || this.stillFor < 12)) {
       a.signalIn = 35 + rng.next() * 50;
       this.stay(a, 'alert', 'scolding', 6 + rng.next() * 8);
       a.callIn = 0.1;
       this.warn(a, 42, 0.3);
-      this.hush.startle(0.12);
+      this.disturb(0.12);
       this.teach('scolded');
       return;
     }
@@ -1000,6 +1000,11 @@ export class FaunaBrain {
     if (volume > 0.02) this.onAlarm?.(sound, a.record, { x: a.x, y: a.y, z: a.z }, volume);
   }
 
+  /** One alarm more or less hardly matters once the cause of it has long sat still. */
+  private disturb(amount: number): void {
+    this.hush.startle(amount * (this.stillFor < 20 ? 1 : 0.15));
+  }
+
   /** Everything within earshot of an alarm looks up. */
   private warn(a: Individual, reach: number, amount: number): void {
     for (const o of this.animals) {
@@ -1026,7 +1031,7 @@ export class FaunaBrain {
     else if (w.alarm !== 'none') this.noiseFrom(a, w.alarm, ctx, 1, 45);
     if (/deer/.test(a.record.id)) this.noiseFrom(a, 'bound', ctx, 0.9, 80);
     if (w.sentinel || a.cry || w.alarm === 'wings') this.warn(a, 45, 0.25);
-    if (w.flight > 5) this.hush.startle(0.08);
+    if (w.flight > 5) this.disturb(0.08);
     if (w.flight >= 30 && d < 130) {
       const top = Math.max(sense.sight, sense.hearing, sense.scent);
       if (sense.scent === top && sense.sight < 0.9) this.teach('scented');
