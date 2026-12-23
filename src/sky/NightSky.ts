@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, dot, exp, float, max, min, mix, normalize, positionGeometry, pow, screenSize, select, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, attribute, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, dot, exp, float, fwidth, max, min, mix, normalize, positionGeometry, pow, screenSize, select, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import figureData from '../data/constellations.json';
 import catalogue from '../data/stars.json';
@@ -32,11 +32,18 @@ export const CONSTELLATIONS: readonly Constellation[] = figureData;
 const RAD = Math.PI / 180;
 /** Magnitude of the faintest star seen on the darkest night. */
 const FAINTEST = 5.4;
-/** Degrees. The real moon is 0.26; drawn half as large again, since the eye always makes it bigger than a picture does. */
-export const MOON_RADIUS = 0.37;
-/** No star shines through the dark part of the moon. */
-const MOON_EDGE = Math.cos(MOON_RADIUS * RAD);
-const HALO = 11;
+/**
+ * Degrees from the moon's middle to its edge. The real one is 0.26, which on a screen is no wider than a bright star's
+ * glow. People asked to draw the moon make it several times too large, and that is the size it needs to look right to
+ * the bare eye. Glasses show more of the truth, though it still grows as they are raised.
+ */
+const MOON_BARE = 1.15;
+const MOON_MAGNIFIED = 0.5;
+/** Everyone sees the moon larger near the horizon, though a camera does not. This much larger, just as it rises. */
+const MOON_ILLUSION = 0.35;
+const HALO = 12;
+/** The halo's own measure (degrees), whatever size the disc is drawn. */
+const GLARE = 0.37;
 /** Degrees from a figure's lines within which the eye is taken to rest on it. */
 const NEAR_FIGURE = 7;
 const MAGNETIC_NORTH = -14;
@@ -120,6 +127,13 @@ export class NightSky {
   private readonly clock = uniform(0);
   private readonly moonDir = uniform(new THREE.Vector3(0, -1, 0));
   private readonly moonUp = uniform(new THREE.Vector3(0, 1, 0));
+  /** 1 high in the sky, larger as the moon nears the horizon. */
+  private readonly moonSwell = uniform(1);
+  /** Magnification of the view, 1 for the bare eye. */
+  private readonly power = clamp(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y.abs().div(1.483), 1, 12);
+  private readonly moonRadius = mix(float(MOON_MAGNIFIED), float(MOON_BARE), pow(this.power, -0.7)).mul(this.moonSwell);
+  /** No star shines through the dark part of the moon. */
+  private readonly moonEdge = this.moonRadius.mul(RAD).cos();
   private readonly moonHalo = uniform(0);
   private readonly moonFace = uniform(new THREE.Color());
   private readonly earthshine = uniform(0);
@@ -200,7 +214,7 @@ export class NightSky {
     this.moon = this.buildMoon();
     this.meteor = this.buildMeteor();
     this.lights = this.buildAurora();
-    this.deep = new DeepSky({ toWorld: this.toWorld, limit: this.limit.sub(this.moonWash), extra: this.extra, moonDir: this.moonDir, clear: (dir) => this.clear(dir, float(1)) });
+    this.deep = new DeepSky({ toWorld: this.toWorld, limit: this.limit.sub(this.moonWash), extra: this.extra, moonDir: this.moonDir, moonEdge: this.moonEdge as unknown as Float, clear: (dir) => this.clear(dir, float(1)) });
     // Before every other see-through thing: mist, water and smoke lie in front of the sky.
     Object.entries({ galaxy: this.galaxy, aurora: this.lights, stars: this.stars, figures: this.figures, meteor: this.meteor, deep: this.deep.mesh, moon: this.moon }).forEach(([name, m], i) => {
       m.name = name;
@@ -230,9 +244,9 @@ export class NightSky {
       const magnitude = place.w.add(air.sub(1).mul(AIR_LOSS)).toVar();
       const nearSun = max(dot(normalize(dir.xz), this.state.sunBearing), 0).mul(float(1).sub(this.state.dark)).mul(1.6);
       const nearMoon = this.moonWash.mul(pow(max(dot(dir, this.moonDir), 0), 6).mul(1.7).add(0.9));
-      const seen = smoothstep(0, 1.6, this.limit.add(this.extra).sub(nearSun).sub(nearMoon).sub(magnitude)).mul(step(-0.01, dir.y)).mul(step(dot(dir, this.moonDir), MOON_EDGE)).toVar();
+      const seen = smoothstep(0, 1.6, this.limit.add(this.extra).sub(nearSun).sub(nearMoon).sub(magnitude)).mul(step(-0.01, dir.y)).mul(step(dot(dir, this.moonDir), this.moonEdge)).toVar();
       const zoom = clamp(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y.div(1.483), 1, 6);
-      const power = min(pow(10, magnitude.sub(1).mul(-0.25)).mul(3.1), 14).mul(pow(zoom, 0.6));
+      const power = min(pow(10, magnitude.sub(1).mul(-0.25)).mul(3.1), 11).mul(pow(zoom, 0.6));
       const twitch = min(pow(air, 0.75).mul(0.085), 0.62).mul(step(0.05, tint.w));
       const beat = sin(this.clock.mul(tint.w.mul(5).add(6)).add(tint.w.mul(251))).mul(sin(this.clock.mul(tint.w.mul(3).add(9.7)).add(tint.w.mul(97)))).toVar();
       const red = exp(air.sub(1).mul(vec3(0, -0.028, -0.07)));
@@ -241,7 +255,7 @@ export class NightSky {
       const unit = max(screenSize.y.div(900), 0.75);
       // A planet is all light and no width; in glasses its glare must leave room for its moons.
       const bare = mix(float(0.45), float(1), max(step(0.05, tint.w), step(zoom, 2)));
-      const size = float(2).add(float(1).sub(exp(max(float(4.2).sub(magnitude), 0).mul(-0.4))).mul(1.9)).mul(unit).mul(pow(zoom, 0.25)).mul(bare).toVar();
+      const size = float(2).add(float(1).sub(exp(max(float(4.2).sub(magnitude), 0).mul(-0.4))).mul(1.4)).mul(unit).mul(pow(zoom, 0.25)).mul(bare).toVar();
       soft.assign(clamp(size.sub(2.2).mul(0.12), 0, 0.5));
       const clip = onScreen(dir as unknown as V3).toVar();
       const spread = positionGeometry.xy.mul(size).mul(2).div(screenSize).mul(clip.w);
@@ -323,11 +337,13 @@ export class NightSky {
   private buildMoon(): THREE.Mesh {
     const material = glowMaterial();
     // By day only the disc is drawn; by night there is room for the halo.
-    const spread = mix(float(1.06), float(HALO / MOON_RADIUS), step(0.001, this.moonHalo));
+    const size = varying(float(1), 'vMoonSize');
+    const spread = mix(float(1.06), float(HALO).div(size), step(0.001, this.moonHalo));
     material.vertexNode = Fn(() => {
+      size.assign(this.moonRadius);
       const east = normalize(cross(this.moonDir, this.moonUp));
       const north = cross(east, this.moonDir);
-      const k = spread.mul(Math.tan(MOON_RADIUS * RAD));
+      const k = mix(this.moonRadius.mul(1.06), float(HALO), step(0.001, this.moonHalo)).mul(RAD).tan();
       const clip = onScreen(this.moonDir.add(east.mul(positionGeometry.x.mul(k))).add(north.mul(positionGeometry.y.mul(k))) as unknown as V3);
       return vec4(clip.xy, clip.w, clip.w);
     })();
@@ -335,7 +351,9 @@ export class NightSky {
       const p = positionGeometry.xy.mul(spread).toVar();
       const r = p.length().toVar();
       const color = vec3(0).toVar();
-      If(r.lessThan(1.03), () => {
+      const cover = this.state.cloud(this.moonDir as unknown as V3).toVar();
+      const edge = max(fwidth(r), 0.01).toVar();
+      If(r.lessThan(edge.add(1)), () => {
         const z = sqrt(max(float(1).sub(r.mul(r)), 0));
         const east = normalize(cross(this.moonDir, this.moonUp));
         const north = cross(east, this.moonDir);
@@ -344,11 +362,13 @@ export class NightSky {
         const ground = texture(moonTexture(), p.mul(0.5).add(0.5)).r;
         // Dust throws light straight back, so a full moon looks flat, not shaded like a ball.
         const lit = smoothstep(-0.02, 0.1, sun).mul(pow(max(sun, 0), 0.35));
-        color.assign(this.moonFace.mul(ground).mul(lit).add(vec3(0.55, 0.72, 1).mul(this.earthshine).mul(ground)).mul(smoothstep(1.02, 0.97, r)));
+        // Cloud goes over the face a little at a time.
+        cover.assign(this.state.cloud(normalize(this.moonDir.add(east.mul(p.x).add(north.mul(p.y)).mul(size.mul(RAD)))) as unknown as V3));
+        color.assign(this.moonFace.mul(ground).mul(lit).add(vec3(0.55, 0.72, 1).mul(this.earthshine).mul(ground)).mul(smoothstep(edge.add(1), float(1).sub(edge), r)));
       });
-      const halo = exp(r.mul(-0.55)).mul(0.13).add(exp(r.mul(-0.17)).mul(0.03)).add(pow(max(float(1).sub(r.div(HALO / MOON_RADIUS)), 0), 2).mul(0.012));
+      const out = max(r.sub(1), 0).mul(size.div(GLARE)).add(1).toVar();
+      const halo = exp(out.mul(-0.4)).mul(0.13).add(exp(out.mul(-0.13)).mul(0.035)).add(pow(max(float(1).sub(r.mul(size).div(HALO)), 0), 2).mul(0.012)).mul(mix(float(0.85), float(1), smoothstep(0.9, 1.1, r)));
       color.addAssign(this.moonFace.mul(halo).mul(this.moonHalo).mul(smoothstep(1, 0.8, positionGeometry.xy.length())));
-      const cover = this.state.cloud(this.moonDir as unknown as V3);
       return vec4(color.mul(float(1).sub(cover).mul(0.96).add(0.04)), 1);
     })();
     return new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
@@ -445,11 +465,12 @@ export class NightSky {
     this.moonDir.value.set(moon.x, moon.y, moon.z);
     // The moon's axis stands almost square to the ecliptic.
     this.moonUp.value.set(-m[1] * SIN_TILT + m[2] * COS_TILT, -m[4] * SIN_TILT + m[5] * COS_TILT, -m[7] * SIN_TILT + m[8] * COS_TILT);
-    this.moon.visible = (sky.moonAltitude > -1.5 && sky.moonLit > 0.004 && storm < 0.95) || warming;
+    this.moon.visible = (sky.moonAltitude > -2.5 && sky.moonLit > 0.004 && storm < 0.95) || warming;
     const low = 1 - ease(0, 16, sky.moonAltitude);
+    this.moonSwell.value = 1 + MOON_ILLUSION * (1 - ease(0, 22, sky.moonAltitude));
     // A thin moon close to a high sun is lost in the glare.
     const glare = s > -4 ? ease(0.012, 0.09, sky.moonLit) : 1;
-    const strength = (0.42 + 0.95 * ease(2, -9, s)) * (1 - 0.45 * low) * glare;
+    const strength = (0.42 + 0.7 * ease(2, -9, s)) * (1 - 0.45 * low) * glare;
     this.moonFace.value.setRGB(strength, strength * (0.97 - 0.28 * low), strength * (0.9 - 0.52 * low));
     this.earthshine.value = 0.022 * (1 - sky.moonLit) * twilight * (1 - low);
     this.moonHalo.value = twilight * sky.moonLit ** 1.3 * (0.6 + cloud * 0.9);

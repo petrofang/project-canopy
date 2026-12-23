@@ -252,7 +252,7 @@ export class FieldStudy {
     }
     const level = this.expedition.logbook.level(entry);
     const glance = this.insights.glance(t, entry, level);
-    const name = glance.name ?? (level === 'unknown' ? (this.hooks.watch?.nameFor(entry.id) ?? UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name);
+    const name = glance.name ?? (level === 'unknown' && entry.id !== 'moon' ? (this.hooks.watch?.nameFor(entry.id) ?? UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name);
     const state = t.subject.state && !t.byEar ? ` · ${t.subject.state}` : '';
     const help = glance.sure && !glance.name && !this.looking ? '' : t.obstacle
       ? t.obstacle === 'too_dark' && this.scene.flashlight.on
