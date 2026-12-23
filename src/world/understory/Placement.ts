@@ -88,9 +88,10 @@ const CLUMP: Record<string, [number, number, number]> = {
 const ROOM: Record<string, number> = { shrub_tall: 0.5, shrub_low: 0.26, fern_vase: 0.26, fern_carpet: 0.17, stalk: 0.1, carpet: 0.1, cushion: 0.09 };
 
 /** Trees each bark-dweller grows on, chance per trunk, and height above the ground (m). */
-const HOSTS: Record<string, { trees: RegExp; chance: number; from: number; to: number; count: [number, number] }> = {
+const HOSTS: Record<string, { trees: RegExp; chance: number | ((foot: number, damp: boolean) => number); from: number; to: number; count: [number, number] }> = {
   old_mans_beard: { trees: /spruce|fir|tamarack|hemlock/, chance: 0.5, from: 1.3, to: 3.4, count: [2, 6] },
-  lungwort: { trees: /sugar_maple|red_maple|yellow_birch|beech|ash|oak|elm/, chance: 0.14, from: 0.7, to: 2.2, count: [2, 5] },
+  // A lichen of old, broad-leaved bark in damp air: nearly every giant in the ravine and the cove, hardly a sapling anywhere.
+  lungwort: { trees: /sugar_maple|red_maple|yellow_birch|beech|ash|oak|elm/, chance: (foot, damp) => Math.min(1, Math.max(0, (foot - 0.22) / 0.1)) * (damp ? 0.7 : 0.08), from: 0.6, to: 2.2, count: [3, 7] },
   tinder_conk: { trees: /birch|beech|maple/, chance: 0.08, from: 0.7, to: 3, count: [1, 3] },
   birch_polypore: { trees: /birch/, chance: 0.12, from: 0.8, to: 3.4, count: [1, 3] },
   chaga: { trees: /birch/, chance: 0.06, from: 1, to: 3, count: [1, 1] },
@@ -98,6 +99,9 @@ const HOSTS: Record<string, { trees: RegExp; chance: number; from: number; to: n
   artists_conk: { trees: /beech|maple|birch|elm|hemlock/, chance: 0.05, from: 0.15, to: 1.1, count: [1, 2] },
 };
 const ANY_HOST = { trees: /./, chance: 0.08, from: 0.4, to: 2, count: [1, 3] as [number, number] };
+
+/** Where the air stays damp enough for the big leafy lichens. */
+const DAMP: ReadonlySet<HabitatId> = new Set<HabitatId>(['hemlock_ravine', 'rich_cove', 'stream', 'alder_bank']);
 
 const RARITY = [1, 1, 0.55, 0.28, 0.13, 0.06];
 
@@ -180,7 +184,7 @@ function communityOf(records: readonly FloraRecord[], habitat: HabitatId): Commu
 
 /** Trunk radius (m) at a height; estimated from the tree's height unless the world supplies it. */
 export function trunkRadius(tree: Tree, height: number): number {
-  const foot = tree.radius ?? Math.max(0.05, tree.height * (tree.id.includes('birch') ? 0.0068 : 0.0112) * (tree.girth ?? 1));
+  const foot = tree.radius ?? Math.max(0.05, tree.height * (tree.id.includes('birch') ? 0.0068 : 0.0112));
   return foot * (1 - 0.8 * Math.min(1, height / Math.max(1, tree.height)));
 }
 
@@ -315,7 +319,8 @@ export function placeCell(records: readonly FloraRecord[], world: WorldQuery, i:
     for (const s of trunk) {
       const host = HOSTS[records[s].id] ?? ANY_HOST;
       const roll = rand();
-      if (!host.trees.test(t.id) || roll > host.chance) continue;
+      const chance = typeof host.chance === 'number' ? host.chance : host.chance(trunkRadius(t, 0), DAMP.has(world.habitatAt(t.x, t.z)));
+      if (!host.trees.test(t.id) || roll > chance) continue;
       const side = rand(0, 6.28);
       const middle = rand(host.from, host.to);
       const count = Math.round(rand(...host.count));

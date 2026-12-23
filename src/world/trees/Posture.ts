@@ -25,6 +25,11 @@ export function girthOf(t: Stance): number {
   return t.dbhCm === undefined ? 1 : Math.min(1.36, Math.max(0.88, 0.64 + (0.46 * t.dbhCm) / drawn));
 }
 
+/** Radius (m) of the trunk as drawn where it meets the ground, leaving out the flare of the roots. */
+export function footOf(t: Stance): number {
+  return ((DRAWN_CM.get(t.id) ?? 40) / 170) * 1.116 * t.scale * girthOf(t);
+}
+
 /** Metres the trunk moves sideways for each metre it rises: [east, south]. */
 export function leanOf(t: Stance): [number, number] {
   if (t.lean == null) return [0, 0];

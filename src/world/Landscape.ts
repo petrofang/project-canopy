@@ -15,7 +15,7 @@ import { CanopyMap, GroundCover } from '../nature/GroundCover';
 import { boulderMaterial, logMaterial, snagMaterial } from './StoneAndWood';
 import { BARK_FOR_TREE, BARK_SIZE, barkUv, type BarkId } from './Textures';
 import { ForestRenderer } from './trees/ForestRenderer';
-import { girthOf, leanOf } from './trees/Posture';
+import { footOf, girthOf, leanOf } from './trees/Posture';
 import type { ViewDetail } from './ViewDetail';
 
 /** Mature height (m) of each tree species. */
@@ -143,7 +143,7 @@ export class Landscape {
     vigorAt: (x, z) => (Math.abs(x) < HALF_EXTENT && Math.abs(z) < HALF_EXTENT ? this.reachVigor : 1),
     treesNear: (x, z, r) => this.trees.near(x, z, r).map((t) => {
       const [leanX, leanZ] = leanOf(t);
-      return { x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (SPECIES_HEIGHT.get(t.id) ?? 20), girth: girthOf(t), leanX, leanZ };
+      return { x: t.x, y: t.y, z: t.z, id: t.id, height: t.scale * (SPECIES_HEIGHT.get(t.id) ?? 20), radius: footOf(t), girth: girthOf(t), leanX, leanZ };
     }),
   };
 
