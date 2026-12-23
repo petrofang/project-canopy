@@ -128,8 +128,8 @@ export function developNight(e: Exposure, look: Look): ImageData {
     }
   }
   // The camera sets its gain by the whole scene, but there is only so much light to amplify.
-  const level = percentile(ir, 0.72);
-  const gain = Math.min(0.62 / Math.max(1e-5, level), 34);
+  const level = percentile(ir, 0.9);
+  const gain = Math.min(1.05 / Math.max(1e-5, level), 9);
   const soft = blur(ir, w, h, 1);
   const veil = blur(ir, w, h, 38);
   const flare = blur(eyes, w, h, 5);
@@ -143,13 +143,14 @@ export function developNight(e: Exposure, look: Look): ImageData {
     const band = noise() * 0.006;
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      const lit = (ir[i] * 0.45 + soft[i] * 0.55) * gain + veil[i] * gain * 0.09 + fog;
-      // A gentle shoulder: near things bleach, but slowly.
-      const film = 1 - Math.exp(-lit * 0.95);
-      const v = 0.105 + 0.8 * film ** 0.62;
+      const crisp = Math.min(3, Math.max(-3, (ir[i] - soft[i]) / (soft[i] + 0.02 / gain)));
+      const lit = soft[i] * gain * (1 + 0.75 * crisp) + veil[i] * gain * 0.09 + fog;
+      // A long shoulder: things near the lens bleach, but keep a little of their grain.
+      const film = lit / (lit + 0.95);
+      const v = 0.105 + 0.92 * film ** 0.72 + 0.05 * crisp * film;
       carry = carry * 0.35 + noise() * 0.65;
-      const speck = carry * (0.085 - 0.045 * film) + band;
-      const eye = Math.min(1, core[i] * 7) + Math.min(0.42, flare[i] * 9);
+      const speck = carry * (0.07 - 0.04 * film) + band;
+      const eye = Math.min(1, core[i] * 5) + Math.min(0.3, flare[i] * 5);
       const c = clamp(v + speck + eye) * 255;
       out[i * 4] = c;
       out[i * 4 + 1] = c;
@@ -170,19 +171,19 @@ export function developDay(e: Exposure, look: Look, dim: number): ImageData {
     luma[i] = light[i * 3] * 0.2126 + light[i * 3 + 1] * 0.7152 + light[i * 3 + 2] * 0.0722;
     logs += Math.log(1e-3 + luma[i]);
   }
-  const gain = Math.min(0.19 / Math.exp(logs / n), 60);
+  const gain = Math.min(0.135 / Math.exp(logs / n), 60);
   const soft = blur(luma, w, h, 1);
   const veil = blur(luma, w, h, 30);
   const noise = grain(look.seed + 5);
   const image = new ImageData(w, h);
   const out = image.data;
   // Cheap sensors lose colour as the light goes.
-  const colour = 0.8 - 0.35 * dim;
+  const colour = 0.7 - 0.3 * dim;
   const rough = 0.018 + 0.04 * dim;
   const tone = (v: number) => {
     const x = Math.max(0, v);
     // Filmic middle with a hard white end.
-    return clamp(((x * (2.35 * x + 0.05)) / (x * (2.2 * x + 0.62) + 0.13)) ** (1 / 2.1) * 1.02);
+    return clamp(((x * (2.4 * x + 0.03)) / (x * (2.25 * x + 0.6) + 0.14)) ** (1 / 2.05) * 1.03);
   };
   const cast = [0.985, 0.975, 1.07];
   let carry = 0;
@@ -194,7 +195,7 @@ export function developDay(e: Exposure, look: Look, dim: number): ImageData {
       const corner = 1 - 0.2 * Math.min(1, ((u * u + v * v) / 1.7) ** 1.6);
       // Soft focus, then the camera's own over-sharpening.
       const sharp = (soft[i] + (luma[i] - soft[i]) * 1.25) / Math.max(1e-4, luma[i]);
-      const haze = Math.min(1.2, veil[i] * gain) * 0.035;
+      const haze = Math.min(1.2, veil[i] * gain) * 0.022;
       carry = carry * 0.4 + noise() * 0.6;
       const l = luma[i];
       for (let k = 0; k < 3; k++) {

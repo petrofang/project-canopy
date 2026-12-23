@@ -167,7 +167,7 @@ const GRASSY: Partial<Record<HabitatId, number>> = { meadow: 1, old_field: 0.9, 
 const OPEN: Partial<Record<HabitatId, number>> = { meadow: 1, old_field: 0.9, bog: 0.9, beaver_pond: 0.85, alpine: 1, krummholz: 0.8, alder_bank: 0.55, stream: 0.5, oak_ridge: 0.45 };
 
 /** Tilt (degrees) that looks at the ground a few metres off, as far as a stick wedged behind the case allows. */
-export function levelTilt(world: WorldQuery, x: number, y: number, z: number, heading: number): number {
+export function levelTilt(world: Pick<WorldQuery, 'heightAt'>, x: number, y: number, z: number, heading: number): number {
   const d = 5;
   const ground = world.heightAt(x + Math.sin(heading * RAD) * d, z - Math.cos(heading * RAD) * d);
   return Math.max(-16, Math.min(12, Math.atan2(ground + 0.45 - y, d) / RAD));
@@ -270,7 +270,7 @@ const HABITS: Record<string, Habit> = {
   porcupine: { perDay: 0.13, acts: [1.8, 0.6, 0.1, 1], lures: { den: 3, mast: 1.2, log: 1 }, lingers: 0.2, pace: 0.35 },
   red_squirrel: { perDay: 1.4, acts: [0, 1.7, 1.2, 0.5], lures: { log: 2, mast: 1.6, wall: 1.2 }, lingers: 0.55, pace: 0.8 },
   eastern_chipmunk: { perDay: 1, acts: [0, 1, 1.4, 0.3], lures: { wall: 2.6, log: 1.8, mast: 2 }, lingers: 0.5, pace: 0.8 },
-  american_beaver: { perDay: 0.22, acts: [2, 1, 0.05, 1.8], year: [1, 1, 1.3, 0.15], lures: { dam: 5, pond: 3, browse: 1.5, bank: 1 }, wet: true, lingers: 0.3, pace: 0.4 },
+  american_beaver: { perDay: 0.16, acts: [2, 1, 0.05, 1.8], year: [1, 1, 1.3, 0.15], lures: { dam: 3, pond: 2, browse: 1.5, bank: 1 }, wet: true, lingers: 0.3, pace: 0.4 },
   river_otter: { perDay: 0.035, acts: [1, 1.6, 0.5, 1.6], lures: { dam: 5, bank: 2.4, pond: 2.4, crossing: 1.5 }, wet: true, pace: 1.1, company: 0.35 },
   american_mink: { perDay: 0.05, acts: [1.5, 1.5, 0.3, 1.5], lures: { dam: 4, bank: 3, pond: 2, crossing: 1.4 }, wet: true, pace: 1.1 },
   wild_turkey: { perDay: 0.22, acts: [0, 1.4, 1, 0.8], lures: { trail: 1.6, mast: 2.4, wall_gap: 1.6 }, lingers: 0.5, pace: 0.7, company: 0.6 },

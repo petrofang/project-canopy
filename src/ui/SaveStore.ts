@@ -14,6 +14,8 @@ export interface ExpeditionSave {
   camp?: { x: number; z: number; yaw: number } | null;
   /** Bearings, lessons and the state of the compass (see nature/Wayfinding). */
   wayfinding?: string;
+  /** Trail cameras, their cards and the album (see nature/TrailCamBook). */
+  trailcam?: string;
 }
 
 export interface Settings {

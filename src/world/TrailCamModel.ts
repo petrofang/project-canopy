@@ -15,9 +15,9 @@ function skin(): THREE.CanvasTexture {
   c.width = c.height = SHEET;
   const g = c.getContext('2d')!;
   // Bark-print camouflage: long, upright, overlapping flakes of brown, grey and olive.
-  g.fillStyle = '#5c5341';
+  g.fillStyle = '#776b52';
   g.fillRect(0, 0, 256, SHEET);
-  const tones = ['#3b3427', '#7b7159', '#4c4a35', '#8f866c', '#2c2820', '#66603f', '#a09a83'];
+  const tones = ['#5a4e3a', '#94886a', '#63603f', '#a89d7e', '#443d30', '#7d7650', '#b8b096'];
   for (let k = 0; k < 420; k++) {
     const x = rnd(k * 3.1) * 256;
     const y = rnd(k * 5.3 + 1) * SHEET;
@@ -99,11 +99,11 @@ function skin(): THREE.CanvasTexture {
   g.fillRect(256, 390, 256, 10);
   // Webbing.
   g.globalAlpha = 1;
-  g.fillStyle = '#4a4a35';
+  g.fillStyle = '#857f60';
   g.fillRect(256, 410, 256, 102);
   for (let y = 410; y < 512; y += 5) {
     for (let x = 256; x < 512; x += 6) {
-      g.fillStyle = (x / 6 + y / 5) % 2 < 1 ? '#5b5a42' : '#3a3a2a';
+      g.fillStyle = (x / 6 + y / 5) % 2 < 1 ? '#9c9574' : '#6b6649';
       g.globalAlpha = 0.7;
       g.fillRect(x, y, 5, 3);
     }
@@ -189,8 +189,8 @@ function caseGeometry(): THREE.BufferGeometry {
   add(new THREE.SphereGeometry(0.0125, 18, 8, 0, Math.PI * 2, 0, 0.8).rotateX(Math.PI / 2), [0, CASE.lensY, front + 0.0018], 0x0a0c14, [0.05, 0.1, 0]);
   // The heat sensor's milky, ribbed window.
   const dome = new THREE.CylinderGeometry(0.0175, 0.0175, 0.025, 20, 1, true, -1.15, 2.3);
-  add(dome, [0, -h * 0.262, front - 0.004], 0xc9c6b8, [0.42, 0, 0]);
-  for (let i = -3; i <= 3; i++) add(new THREE.TorusGeometry(0.0176, 0.0004, 3, 14, 2.3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2 + 1.15 - Math.PI), [0, -h * 0.262 + i * 0.0032, front - 0.004], 0x9d9a8c, [0.5, 0, 0]);
+  add(dome, [0, -h * 0.262, front - 0.004], 0x6b6960, [0.35, 0, 0]);
+  for (let i = -3; i <= 3; i++) add(new THREE.TorusGeometry(0.0176, 0.0004, 3, 14, 2.3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2 + 1.15 - Math.PI), [0, -h * 0.262 + i * 0.0032, front - 0.004], 0x6a675c, [0.5, 0, 0]);
   add(new THREE.CircleGeometry(0.0022, 10), [w * 0.25, -h * 0.2, front + 0.0051], 0x3a0d0a, [0.25, 0, 0]);
   // Latches down one side, hinge down the other.
   for (const y of [-0.036, 0.036]) {
@@ -252,7 +252,7 @@ function strapGeometry(trunk: Outline, sag: number): THREE.BufferGeometry {
     // It settles a little lower at the back, and never lies perfectly flat.
     const back = (z - Math.max(...line.map((p) => p[1]))) / Math.min(-0.05, cz * 2);
     const y = CASE.lensY + 0.012 - sag * Math.max(0, back) + Math.sin(i * 0.9) * 0.0012;
-    for (const [k, out] of [[-1, 0.0035], [1, 0.0035]] as const) {
+    for (const [k, out] of [[-1, 0.006], [1, 0.006]] as const) {
       pos.push(x + ox * out, y + (k * STRAP_WIDTH) / 2, z + oz * out);
       nrm.push(ox, 0, oz);
       uvs.push(WEB[0] + ((run * 6) % 1) * WEB[2] * 0.98, WEB[1] + ((k + 1) / 2) * WEB[3]);
@@ -268,15 +268,15 @@ function strapGeometry(trunk: Outline, sag: number): THREE.BufferGeometry {
   const parts = [part(band, 0xffffff, [0.95, 0, 1])];
 
   // Cam buckle beside the case, and the chewed end hanging from it.
-  const at = line.reduce((best, p) => (p[0] > CASE.w * 0.55 && p[1] > best[1] ? p : best), [CASE.w * 0.6, -Infinity] as [number, number]);
+  const at = line.reduce((best, p) => (p[0] > CASE.w * 0.78 && p[1] > best[1] ? p : best), [CASE.w * 0.6, -Infinity] as [number, number]);
   if (Number.isFinite(at[1])) {
     const near = line.indexOf(at);
     const [bx, bz] = line[(near + 1) % n];
     const angle = Math.atan2(bx - at[0], bz - at[1]) + Math.PI / 2;
     const y = CASE.lensY + 0.012 - sag * 0.15;
-    const place = (g: THREE.BufferGeometry, up = 0, out = 0.008) => g.rotateY(angle - Math.PI).translate(at[0] + Math.sin(angle + Math.PI) * -out, y + up, at[1] + Math.cos(angle + Math.PI) * -out);
+    const place = (g: THREE.BufferGeometry, up = 0, out = 0.011) => g.rotateY(angle - Math.PI).translate(at[0] + Math.sin(angle + Math.PI) * -out, y + up, at[1] + Math.cos(angle + Math.PI) * -out);
     parts.push(part(place(new RoundedBoxGeometry(0.03, 0.034, 0.009, 2, 0.002)), 0x8f8c84, [0.38, 0.85, 0]));
-    parts.push(part(place(new THREE.CylinderGeometry(0.0028, 0.0028, 0.036, 8), 0, 0.014), 0x6d6a62, [0.4, 0.85, 0]));
+    parts.push(part(place(new THREE.CylinderGeometry(0.0028, 0.0028, 0.036, 8), 0, 0.017), 0x6d6a62, [0.4, 0.85, 0]));
     const tail = new THREE.PlaneGeometry(STRAP_WIDTH * 0.95, 0.15, 3, 8);
     const p = tail.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -288,7 +288,7 @@ function strapGeometry(trunk: Outline, sag: number): THREE.BufferGeometry {
     tail.computeVertexNormals();
     const web = tail.attributes.uv;
     for (let i = 0; i < web.count; i++) web.setXY(i, WEB[0] + (web.getY(i) * 0.9) * WEB[2], WEB[1] + web.getX(i) * WEB[3]);
-    parts.push(part(place(tail, -0.012, 0.009), 0xf0ead8, [0.95, 0, 1]));
+    parts.push(part(place(tail, -0.012, 0.013), 0xf0ead8, [0.95, 0, 1]));
   }
   return mergeGeometries(parts)!;
 }

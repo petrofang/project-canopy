@@ -238,6 +238,11 @@ export class UnderstoryRenderer {
     if (viewChanged || this.sinceDraw === Infinity || (this.dirty && (planted ? this.sinceDraw > 12 : true))) this.draw(view);
   }
 
+  /** Whether everything around the viewpoint is planted and in season. */
+  get settled(): boolean {
+    return !this.queue.length && this.species.every((sp) => sp.shown === sp.wanted);
+  }
+
   /** Identifiable plants near the player, nearest first. Recomputed only when something changed. */
   observables(): Observable[] {
     const { x, z } = this.eye;
@@ -306,9 +311,12 @@ export class UnderstoryRenderer {
 
   /** Keeps wild plants out of tents and hearths. */
   setBareGround(circles: ReadonlyArray<{ x: number; z: number; radius: number }>): void {
+    const same = (a: { x: number; z: number; radius: number }) => (b: { x: number; z: number; radius: number }) => a.x === b.x && a.z === b.z && a.radius === b.radius;
+    const before = this.bareGround;
+    const changed = [...before.filter((c) => !circles.some(same(c))), ...circles.filter((c) => !before.some(same(c)))];
     this.bareGround = circles;
-    // Replant around the player from the next update on.
-    this.cells.clear();
+    // Replant what the change touches, from the next update on.
+    for (const [key, cell] of this.cells) if (changed.some((c) => Math.hypot(c.x - cell.x, c.z - cell.z) < c.radius + CELL)) this.cells.delete(key);
     this.queue = [];
     this.around.x = Infinity;
     this.dirty = true;

@@ -1,0 +1,64 @@
+/* Trail camera pages. The book, tabs and paper come from logbook/logbook.css. */
+.tc .lb-spread { grid-template-columns: 0.86fr 1.14fr; }
+.tc .lb-spread::after { left: 43%; }
+.tc .lb-tabs button[hidden] { display: none; }
+.tc-list .lb-chips { margin-bottom: 8px; }
+.tc-list .lb-pager { justify-content: flex-end; margin-bottom: 4px; }
+.tc-lessons { margin-bottom: 10px; }
+.lb-book .tc-lesson { position: relative; padding: 3px 0 3px 20px; font-size: 14.5px; line-height: 1.42; }
+.tc-lesson::before { content: '✎'; position: absolute; left: 0; color: var(--lb-rust); }
+.tc-prints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 10px; }
+.lb-book .tc-print { display: block; padding: 4px 4px 2px; background: #f7f2e4; border: 1px solid rgba(60, 50, 35, 0.16); border-radius: 1px; box-shadow: 1px 2px 3px rgba(60, 50, 35, 0.16); text-align: center; }
+.lb-book .tc-print:hover { background: #fffdf5; }
+.lb-book .tc-print.active { outline: 2px solid var(--lb-rust); outline-offset: 1px; }
+.tc-print img { display: block; width: 100%; aspect-ratio: 720 / 550; background: #1b1b19; opacity: 0.25; transition: opacity 0.4s; font-size: 0; }
+.tc-print img.ready { opacity: 1; }
+.tc-print.empty img.ready { opacity: 0.55; }
+.tc-print span { display: block; padding: 2px 0 1px; font-size: 12px; line-height: 1.3; color: var(--paper-muted, #786c55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-print.open span { color: var(--lb-rust); font-style: italic; }
+.lb-book .tc-photo { position: relative; margin: 4px 0 0; padding: 9px 9px 4px; background: #f9f5e9; box-shadow: 1px 3px 9px rgba(50, 38, 20, 0.3); transform: rotate(-0.35deg); }
+.tc-photo::before, .tc-photo::after { content: ''; position: absolute; top: -7px; width: 66px; height: 20px; background: rgba(214, 200, 150, 0.7); box-shadow: 0 1px 2px rgba(60, 40, 10, 0.18); }
+.tc-photo::before { left: -14px; transform: rotate(-33deg); }
+.tc-photo::after { right: -14px; transform: rotate(32deg); }
+.tc-photo img { display: block; width: 100%; aspect-ratio: 720 / 550; background: #191917; cursor: zoom-in; font-size: 0; }
+.tc-photo figcaption { padding: 5px 2px 3px; font-size: 13px; font-style: italic; color: #5a4a32; }
+.tc-words { padding-top: 10px; }
+.tc-words h2 i { font-size: 15px; color: var(--paper-muted, #786c55); }
+.lb-book .tc-reply { color: #6b3f1f; font-style: italic; }
+.tc-choices, .tc-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; align-items: center; }
+.lb-book .tc-choices button, .lb-book .tc-actions button { padding: 4px 13px; border: 1px solid rgba(60, 50, 35, 0.34); background: rgba(255, 251, 238, 0.65); }
+.lb-book .tc-choices button:hover, .lb-book .tc-actions button:hover { background: rgba(138, 90, 50, 0.16); }
+.lb-book .tc-choices .tc-unsure { border-style: dashed; color: var(--paper-muted, #786c55); }
+.tc-large { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: rgba(6, 6, 5, 0.95); cursor: zoom-out; }
+.tc-large img { height: min(94vh, 72vw); }
+.tc-kinds { margin-bottom: 10px !important; }
+.tc-kinds button.active { background: rgba(138, 90, 50, 0.16); }
+.tc-spark { width: 96px; height: 16px; margin-left: auto; align-self: center; }
+.tc-spark rect { fill: #6f5a3c; }
+.tc-kinds .lb-count { min-width: 60px; text-align: right; }
+.tc-chart { margin-bottom: 12px !important; }
+.tc-chart svg { width: 100%; }
+.tc-chart .night { fill: rgba(46, 52, 74, 0.17); }
+.tc-chart path { stroke: rgba(60, 50, 35, 0.17); fill: none; }
+.tc-chart .base { stroke: rgba(60, 50, 35, 0.6); }
+.tc-chart .tc-bar { fill: #7a5a36; }
+.tc-chart text { font: 11px Georgia, serif; fill: var(--paper-muted, #786c55); text-anchor: middle; }
+.tc-chart .n { text-anchor: end; }
+.tc-chart .sun { font-style: italic; }
+.tc-chart figcaption { font-size: 15.5px; font-style: italic; padding-top: 6px; }
+.tc-note { padding: 7px 0; border-bottom: 1px dotted var(--lb-line); }
+.tc-note .lb-sources { font-size: 11.5px; color: var(--paper-muted, #786c55); }
+
+/* A print glued into the logbook. */
+.lb-book .tc-pasted { position: relative; display: inline-block; margin: 12px 14px 4px 0; padding: 6px 6px 3px; width: 46%; background: #f9f5e9; box-shadow: 1px 2px 6px rgba(50, 38, 20, 0.28); transform: rotate(-1.1deg); }
+.lb-book .tc-pasted + .tc-pasted { transform: rotate(0.8deg); }
+.tc-pasted::before { content: ''; position: absolute; top: -8px; left: 50%; width: 58px; height: 17px; margin-left: -29px; background: rgba(214, 200, 150, 0.72); transform: rotate(2deg); }
+.tc-pasted img { display: block; width: 100%; aspect-ratio: 720 / 550; background: #1b1b19; font-size: 0; }
+.tc-pasted figcaption { font-size: 12px; font-style: italic; padding-top: 3px; color: #5a4a32; }
+
+/* In the woods. */
+.tc-prompt { position: absolute; left: 50%; top: calc(50% + 52px); transform: translateX(-50%); text-align: center; font-size: 14px; line-height: 1.6; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.4); }
+.tc-prompt b { display: block; font: italic 16px Georgia, serif; }
+.tc-prompt kbd { margin: 0 5px 0 0; }
+.tc-prompt kbd + kbd, .tc-prompt .then { margin-left: 14px; }
+.tc-near > .prompt, .tc-near .look-label { visibility: hidden; }
