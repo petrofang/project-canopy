@@ -39,7 +39,7 @@ const GAME = {
   screw: { place: 'erratic', heading: 0, light: 'noon', bezel: 14, script: `w.book.learn('declination')`, hold: 'KeyX' },
   directions: { place: 'vernal', offset: [60, 60], heading: 200, light: 'noon', down: true },
   guided: { place: 'vernal', offset: [60, 60], heading: 200, light: 'noon', down: true, script: `(() => { const s = document.querySelector('[data-set="wayfinding"]'); s.value = 'guided'; s.dispatchEvent(new Event('input')); })()` },
-  journal: { place: 'farm', heading: 0, light: 'noon', down: true, script: `hud.journal('log'); document.querySelectorAll('.notice-pages details')[1].open = true` },
+  journal: { place: 'farm', heading: 0, light: 'noon', down: true, script: `hud.journal('lessons:compass/reading_compass')` },
 };
 const game = process.argv.includes('--game');
 const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--'));

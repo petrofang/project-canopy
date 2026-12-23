@@ -37,13 +37,13 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | `R` | Sleep until dawn (at the station or your tent) |
 | `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
-| `Tab` | Logbook: everything you have recorded, the places, cases, crafts and Maren's pages |
-| `J` | Stream survey: objectives, readings, notes on where you stand, native tree guide, almanac, log, controls |
-| `F` | Stream survey straight to "Here" |
-| `M` | Unfold the map, from the land or from either book: mark, measure, plot bearings, pin where you think you are. Turn it with `Q` `E` or the right mouse button; `Space` lowers it. Point at a place you have been to for its logbook page. At the reach, `O` lays the stream survey over it on tracing paper |
+| `Tab` | The field book, open where you left it, or at *Today* on a new day. While a find or a message is showing, or once a question can be answered, at that page |
+| `J` | The brook's page: its health from top to bottom, who lives in it, and in the restoration challenge what it needs |
+| `F` | What is known about the ground you stand on |
+| `M` | Unfold the map, from the land or from the field book: mark, measure, plot bearings, pin where you think you are. Turn it with `Q` `E` or the right mouse button; `Space` lowers it. Point at a place you have been to for its page in the book. At the reach, `O` lays the brook's readings over it on tracing paper |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
-| `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen, and you and your tent on the map) |
+| `Esc` | Pause, every key there is, and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen, and you and your tent on the map) |
 
 - **Expedition:** seasons, storms, invasive knotweed, beavers, and seven objectives with deadlines.
 - **Sandbox expedition:** seasons only. No deadlines or disturbances.
@@ -59,11 +59,11 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 - **Trees grow branch by branch:** every tree is grown by a procedural model. Broadleaves use space colonization inside a species-shaped crown (the elm's vase, the white oak's wide limbs, the birch's narrow multi-stem form). Conifers use annual whorls (hemlock's nodding leader and drooping sprays, spruce's bottlebrush, fir's spire). A planted tree grows incrementally as it ages, leaning away from neighbouring crowns and toward the open light over the stream, and its lower limbs self-prune as the crown lifts.
 - **Seasons in the canopy:** spring flush, summer green, autumn colour leaf by leaf (maple red, birch and chestnut gold, red oak russet), then leaf fall. Beech and oaks keep some brown leaves through winter, and evergreens stay green.
 - **Life responds visibly:** herb colonies spread from where you plant, and the water clears from brown to teal. Dragonflies dip to lay eggs, trout rise, butterflies drift over their host plants, and fireflies come out over restored banks.
-- **The great moments of the year:** sixteen events that keep their own dates, hours and weather, among them the salamanders' first warm rain, the woodcock's sky dance, hawks over the ridge in September and the morning the maples let go. Nothing marks them; the signs are in the weather, the sounds and Maren's almanac, and a note explains each once it is over. Dates, conditions, signs and sources are in `src/data/wonders.json`, timing in `src/nature/Wonders.ts`, and the drawing in `src/world/wonders/`. `canopy.scene.wonders.force(id)` brings one on, and `node tests/wonders-tour.mjs <dir> --only=<id>` photographs it.
+- **The great moments of the year:** sixteen events that keep their own dates, hours and weather, among them the salamanders' first warm rain, the woodcock's sky dance, hawks over the ridge in September and the morning the maples let go. Nothing marks them; the signs are in the weather, the sounds and Maren's almanac, and a note explains each once it is over. It stays in the field book, under *Nature*, *The year*. Dates, conditions, signs and sources are in `src/data/wonders.json`, timing in `src/nature/Wonders.ts`, and the drawing in `src/world/wonders/`. `canopy.scene.wonders.force(id)` brings one on, and `node tests/wonders-tour.mjs <dir> --only=<id>` photographs it.
 - **Leaves by height:** spring climbs the mountain and autumn comes down it (`src/nature/LeafCalendar.ts`).
 - **Soundscape:** fully procedural WebAudio. Wind, the stream and the falls change with where you stand, and the campfire crackles. Birdsong thickens as the watershed heals, with a dawn chorus. Frogs call on spring nights; crickets sing after dark.
 
-- **Trail camera:** solve the wood by the wolf tree and Maren's old camera is yours. It faces back past you at the height you look at, and goes on taking pictures while you are elsewhere or asleep. What it catches depends on the season, the hour, the animal's habits and above all where you aimed it. Each picture is a real rendering of that spot at that hour with that animal in it, by infrared after dark. Name what you see and it goes into the logbook; enough of them and the album draws the hours each animal keeps. `node tests/trailcam-shots.mjs <dir>` makes sample pictures and `node tests/trailcam-play.mjs <dir>` plays it through (both need a build).
+- **Trail camera:** solve the wood by the wolf tree and Maren's old camera is yours. It faces back past you at the height you look at, and goes on taking pictures while you are elsewhere or asleep. What it catches depends on the season, the hour, the animal's habits and above all where you aimed it. Each picture is a real rendering of that spot at that hour with that animal in it, by infrared after dark. Name what you see and it goes into the logbook; enough of them and the field book draws the hours each animal keeps. `node tests/trailcam-shots.mjs <dir>` makes sample pictures and `node tests/trailcam-play.mjs <dir>` plays it through (both need a build).
 - **Tracks and sign:** animals write each day's errands on the ground: a deer from bed to food to water, a fox that crossed a hare, an owl that heard a vole. Trails lie in snow, mud and bare soil, with each animal's own feet and gait, and soften until new snow wipes them out. Crouch over a print and hold `V` to measure it and work out who made it. Sizes, gaits and sources are in `src/data/tracks.json`, which says which numbers still need checking. `node tests/tracks-tour.mjs <dir> fox_round:day=52,hour=9` photographs any story; `node art/generate.mjs tracks` then `python art/encode.py tracks tracks_slope` repaints the prints.
 
 ### Performance
@@ -78,6 +78,26 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 - **Ground and bark** wear painted textures (`art/`, `src/world/Textures.ts`), block-compressed in workers while the title screen is up: about 32 MB of graphics memory instead of 180. `src/nature/GroundCover.ts` decides what lies where, from the community, the trees overhead, slope and water; `GroundMaterial.ts` draws it with one colour read at most pixels. `groundWear.set(id, (x, z) => 0–1)` wears a path or a bare patch into it.
 - **Grass** is scattered only in a disc around you, using fast height lookups from the terrain mesh.
 - **The Quality setting** scales render resolution, shadow detail, grass distance and forest detail distance.
+
+## The field book
+
+One leather notebook (`src/ui/book/`) holds everything the player knows. It has five sections, and a sixth from the first question answered.
+
+| Section | What to look for there |
+| --- | --- |
+| **Today** | The date and weather, the question in hand and what is still missing, two or three things worth doing, animals waiting for a name, the last things written down, Maren's almanac. The restoration challenge puts its objectives first |
+| **Mysteries** | Each question with its evidence board, which says what there is still to do and with which tool; each answer with the page of Maren's it earned |
+| **Nature** | Every kind of thing in eighteen groups, animals still to name, the trail camera's prints and hours, and the great moments of the year. A native tree has a second page, *How it lives* |
+| **Places** | Every place with what was found, answered and is happening there; the ground underfoot; the brook |
+| **Skills** | Field crafts, field trips, every lesson (compass, map, north without a compass, weather, how animals move, the trail camera) and the word list |
+| **Your own book** | The natural history of the valley that the player is slowly writing |
+
+- **Addresses:** every page has one (`route.ts`): `entry:flora:sugar_maple`, `case:bare_banks`, `place:farm`, `lessons:sky/polaris`. `hud.logbook.open(address)` goes there; names from the two older books still work. Give a notice `leads: address` and `Tab` opens the book at that page while it is on screen.
+- **A section** (`Desk.ts`) says what is on a page (`spread`), what in it can be new (`items`) and what search may find (`findables`), which must never name anything the player has not found.
+- **What is new:** a dot leads to things that came from elsewhere: a question, a page of Maren's, a lesson, a place heard of. It leaves the tab once the section is opened, the list once that is, and the title once it is read (`Newness.ts`). What the player wrote down never carries one.
+- **Typography:** everything is measured in the book's own text size, so 720 and 1080 lines show the same pages. Give a page `flow` and its text runs from page to page by itself.
+- **The map** is always the one paper sheet: a page puts down `<div class="bk-sheet">` and fills it with `desk.sheet(host, options)`, which mounts a `SheetView` (`src/ui/map/SheetView.ts`) and clears it away when the page is turned. No copy shows where the player is, unless wayfinding is guided. Where things were recorded is told in words by `src/nature/RecordPlaces.ts`.
+- `node tests/logbook-viewer.mjs pages` photographs every page empty, early and well filled, at both sizes, without the 3D scene, then checks search, links, Back, keys and marks. `node tests/book-tour.mjs <dir>` asks the book twenty questions in the real game, with real keys, and counts the steps.
 
 ## Learning the valley
 
@@ -95,9 +115,9 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
   - Midge larvae signal degraded water. Caddisflies need moderate oxygen.
   - Dragonfly nymphs need DO ≥ 7.5 and turbidity ≤ 0.3. Stoneflies need DO ≥ 9 and ≤ 16 °C.
   - Adult Eastern Clubtails emerge after 5 days of nymphs. Monarchs need blooming milkweed; Fritillaries need violets.
-- **Naming animals** (`src/nature/Identify.ts`, `src/data/fieldmarks*.json`): an animal you do not know yields its field marks one at a time, each needing enough size in view, light, the right side turned to you and the right behaviour. The notes wait under *To name* in the logbook until you match them against its look-alikes. The right name is inked; a wrong one stays in pencil until a mark argues with it. Each sheet lists its sources and whether it was checked. `node tests/identify.mjs <dir>` photographs the whole flow.
+- **Naming animals** (`src/nature/Identify.ts`, `src/data/fieldmarks*.json`): an animal you do not know yields its field marks one at a time, each needing enough size in view, light, the right side turned to you and the right behaviour. The notes wait under *To name* in the field book until you match them against its look-alikes. The right name is inked; a wrong one stays in pencil until a mark argues with it. Each sheet lists its sources and whether it was checked. `node tests/identify.mjs <dir>` photographs the whole flow.
 - **The hands on the map** (`src/ui/map/grip.ts`, `src/ui/map/hands.ts`): the first decides which hand holds the sheet, where, and when it takes a fresh grip as the paper turns, without drawing anything; the second paints the gloves once, in jointed pieces. `node tests/map-hands.mjs` lays every movement out as contact sheets, and `--video` films them.
-- **Native trees** (`src/data/trees.json`): each species has its researched soil pH and moisture range, shade tolerance (which sets the light a seedling needs), growth time, and litter chemistry. Litter slowly drifts the soil pH: hemlock and spruce acidify it, while sugar maple and elm sweeten it. The field guide gives a *site reading* of the ground you stand on and the trees it suits. The journal's **Trees** page shows each species' leaf, form, bark, what it indicates, succession and history. Facts come from the USDA Forest Service Fire Effects Information System (FEIS), and from Wikipedia and The American Chestnut Foundation for chestnut, which has no FEIS review. Each record lists its sources and which fields were checked against them.
+- **Native trees** (`src/data/trees.json`): each species has its researched soil pH and moisture range, shade tolerance (which sets the light a seedling needs), growth time, and litter chemistry. Litter slowly drifts the soil pH: hemlock and spruce acidify it, while sugar maple and elm sweeten it. The field guide gives a *site reading* of the ground you stand on and the trees it suits. A tree's second page in the field book shows its leaf, form, bark, what it indicates, succession and history. Facts come from the USDA Forest Service Fire Effects Information System (FEIS), and from Wikipedia and The American Chestnut Foundation for chestnut, which has no FEIS review. Each record lists its sources and which fields were checked against them.
 - **Seasons** (15 days each): summer heat and low flow; leaf-fall reduces shade; no blooms or adult insects in winter.
 - **Disturbances:** `src/nature/KnownDays.ts` tells the sky about them, and never lets heavy rain or thunder strike on a day the model has called quiet. Storms flush silt off bare banks. Heat waves warm the water. Knotweed spreads and smothers native plants. Beavers fell alders and dam the stream, which traps silt but stills and warms the water.
 
@@ -118,8 +138,10 @@ src/
            and frost), Precipitation, Airborne (mist, smoke, midges, lightning), WeatherStation
     trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
            TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)
-  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), Journal, TitleScreen, Tutorial, SaveStore, MicroscopeModal,
-           LitmusOverlay, style.css
+  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), TitleScreen, Tutorial, SaveStore, MicroscopeModal,
+           LitmusOverlay, controls (every key, for the pause screen and the book's search), style.css
+    book/  the field book: Book (cover, tabs, getting about, search), one file for each section, lessons (all of them gathered)
+    logbook/ Sketches and sketch/ (every specimen, drawn), CoreView, charts, PartialSketch
 tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test),
            ring-tour.mjs (turns the compass ring with real keys and photographs it),
            playthrough.mjs (every case, played on screen), newcomer.mjs (trying to break it), opening.mjs (the first minutes),

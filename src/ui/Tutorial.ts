@@ -17,7 +17,7 @@ interface Step {
 const STORY_STEPS: Step[] = [
   {
     title: 'A borrowed notebook',
-    body: 'The field station is yours for a year. The last naturalist here, Maren Thorne, left a logbook with most of its pages missing. Nobody remembers this valley as it was. The land does.',
+    body: 'The field station is yours for a year. The last naturalist here, Maren Thorne, left a field book with most of its pages missing. Nobody remembers this valley as it was. The land does.',
   },
   {
     title: 'Go and look',
@@ -27,7 +27,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'Look closely',
-    body: 'Walk up to a tree or a flower. Hold <b>V</b> (or the right mouse button) with the dot on it until the ring fills. What you recognise goes into your logbook. Animals take longer: watch one until you have noted enough to say what it is.',
+    body: 'Walk up to a tree or a flower. Hold <b>V</b> (or the right mouse button) with the dot on it until the ring fills. What you recognise goes into your field book. Animals take longer: watch one until you have noted enough to say what it is.',
     until: 'look',
     cue: 'Hold <b>V</b> on a tree or a flower',
   },
@@ -46,9 +46,9 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'Make your case',
-    body: 'When you have enough clues, press <b>Tab</b> to open the logbook. Under <b>Cases</b>, choose what you think happened and pin the evidence that supports it. You can be wrong; you will learn why.',
+    body: 'When you have enough clues, press <b>Tab</b> to open your field book. The question is on its first page. Choose what you think happened and pin the evidence that supports it. You can be wrong; you will learn why.',
     until: 'answer',
-    cue: '<b>Tab</b>, then Cases, when you have enough clues',
+    cue: '<b>Tab</b>, then the question, when you have enough clues',
   },
   {
     title: 'One place leads to the next',
@@ -60,7 +60,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'The valley is open',
-    body: 'There is a compass in your pocket: press <b>N</b>. <b>Q</b> and <b>E</b> turn its ring. Put the N on the red end, and the letter at the arrow is the way you face. The map is on <b>M</b>. It will not tell you where you are, but you can write on it, and your logbook copies what you write. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
+    body: 'There is a compass in your pocket: press <b>N</b>. <b>Q</b> and <b>E</b> turn its ring. Put the N on the red end, and the letter at the arrow is the way you face. The map is on <b>M</b>. It will not tell you where you are, but you can write on it, and your field book copies what you write. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
   },
 ];
 
@@ -100,10 +100,10 @@ const STEPS: Step[] = [
     cue: 'Planting kit <b>4</b>, <b>Q</b> for cobbles, stacked in the channel',
   },
   {
-    title: 'Your field journal',
-    body: 'Press <b>J</b> for the stream survey: objectives, readings, and what lives here. <b>M</b> unfolds the map, where the same readings can be laid over the brook. <b>Tab</b> opens your logbook. <b>O</b> toggles the survey lens.',
+    title: 'Your field book',
+    body: 'Press <b>J</b> for the brook’s page: what it needs, how it is, and what lives in it. <b>Tab</b> opens the book where you left it, <b>F</b> at the ground you stand on. <b>O</b> paints the readings on the land, and with the map open at the brook, on the map.',
     until: 'journal',
-    cue: '<b>J</b> opens the stream survey',
+    cue: '<b>J</b> opens the brook’s page',
   },
   {
     title: 'Let time work',

@@ -1,52 +1,60 @@
 /**
- * The logbook's page of animals seen but not yet named. Each keeps a sketch of only what was made out, and can be laid
- * beside the animals it might be, mark against mark, for as long as the player likes. Drawn inside LogbookView.
+ * Animals seen but not yet named. Each keeps a sketch of only what was made out, and can be laid beside the animals it
+ * might be, mark against mark, for as long as the player likes.
  */
 import type { Expedition } from '../../nature/Expedition';
 import { canonPart, isVoice, midName, type FieldMark, type Sighting } from '../../nature/Identify';
 import { HABITAT_LABEL, type CatalogueEntry } from '../../nature/Logbook';
 import type { FaunaRecord, Means } from '../../nature/types';
 import { UNKNOWN_ANIMAL, clock, partWords } from '../IdentifyPanel';
-import { drawPartial, drawVoice, prepare } from './PartialSketch';
-import { drawSketch } from './Sketches';
+import { drawPartial, drawVoice, prepare } from '../logbook/PartialSketch';
+import { drawSketch } from '../logbook/Sketches';
+import type { Desk, Outcome, Spread } from './Desk';
+import { blank, esc, go } from './html';
 
-const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const PER_SPREAD = 12;
 const MAX_ROWS = 7;
 const BY: Record<Means, string> = { eye: 'by eye', glasses: 'through the glasses', lens: 'under the lens', ear: 'by ear', camera: 'on the trail camera', sign: 'from its sign' };
 const PART_LABEL: Record<string, string> = { size: 'size', behaviour: 'habits', eye: 'eye', coat: 'colour', legs: 'legs', side: 'sides' };
 
-export class SightingsPage {
-  private readonly expedition: Expedition;
-  private readonly cue: () => void;
-  /** Animal laid out for comparison. */
-  private open: string | null = null;
+export class Sightings {
+  private readonly desk: Desk;
 
-  constructor(expedition: Expedition, cue: () => void = () => {}) {
-    this.expedition = expedition;
-    this.cue = cue;
+  constructor(desk: Desk) {
+    this.desk = desk;
+  }
+
+  private get expedition(): Expedition {
+    return this.desk.ctx.expedition;
   }
 
   /* ---------- pages ---------- */
 
-  html(): string {
+  spread(id: string): Spread {
     const list = this.expedition.sightings.list();
-    // With only one waiting there is nothing to choose from: go straight to it.
-    const s = list.find((x) => x.id === this.open) ?? (list.length === 1 ? list[0] : undefined);
-    this.open = s?.id ?? null;
-    if (s) return this.comparePage(s, list.length > 1);
+    const s = this.chosen(id);
+    if (s) return this.comparePage(s);
     if (!list.length) {
-      return `<section class="lb-page"><header class="lb-head"><h2>Still to name</h2></header>
-        <p class="lb-quiet lb-none">Nothing is waiting for a name. When you watch an animal you do not know, what you manage to see of it is kept here until you can say what it was.</p></section><section class="lb-page"></section>`;
+      return { crumbs: [['To name', null]], left: '<h2 tabindex="-1">Still to name</h2><p class="lb-quiet lb-none">Nothing is waiting for a name. When you watch an animal you do not know, what you manage to see of it is kept here until you can say what it was.</p>', right: '' };
     }
     const cards = list.slice(0, PER_SPREAD).map((x) => this.card(x));
-    return `
-      <section class="lb-page"><header class="lb-head"><h2>Still to name</h2><span class="lb-quiet">${list.length} waiting</span></header>
-        <div class="ids-cards">${cards.slice(0, PER_SPREAD / 2).join('')}</div></section>
-      <section class="lb-page"><header class="lb-head"><span class="lb-quiet">Open one to lay it beside what it might be.</span></header>
-        <div class="ids-cards">${cards.slice(PER_SPREAD / 2).join('')}</div></section>`;
+    return {
+      crumbs: [['To name', null]],
+      left: `<header class="lb-head"><h2 tabindex="-1">Still to name</h2><span class="lb-quiet">${list.length} waiting</span></header><div class="ids-cards">${cards.slice(0, PER_SPREAD / 2).join('')}</div>`,
+      right: `${cards.length > PER_SPREAD / 2 ? `<header class="lb-head"></header><div class="ids-cards">${cards.slice(PER_SPREAD / 2).join('')}</div>` : blank('beech', 'Working out who it was', 'Open one to lay your notes beside the animals it might be, mark against mark. If they fit more than one, leave it open. The next time you meet it, what you see is added here.')}`,
+    };
   }
 
+  /** With only one waiting there is nothing to choose from: go straight to it. */
+  private chosen(id: string): Sighting | undefined {
+    const list = this.expedition.sightings.list();
+    return list.find((x) => x.id === id) ?? (list.length === 1 ? list[0] : undefined);
+  }
+
+  /** A small picture of one of them, for the first page. */
+  thumb(s: Sighting): string {
+    return go(`naming:${s.id}`, `<canvas data-partial="${esc(s.id)}" aria-hidden="true"></canvas><b class="${s.guess ? 'ids-pencil' : ''}">${esc(this.title(s))}</b><span>day ${s.seen[s.seen.length - 1].day}</span>`, 'bk-thumb');
+  }
   private title(s: Sighting): string {
     const { guide } = this.expedition;
     if (s.guess) return `${guide.kind(s.guess)!.name}?`;
@@ -66,7 +74,7 @@ export class SightingsPage {
     const last = s.seen[s.seen.length - 1];
     const doubt = this.expedition.sightings.question(s.id);
     const n = s.marks.length;
-    return `<button type="button" class="ids-card" data-act="sight" data-arg="${esc(s.id)}"><canvas data-partial="${esc(s.id)}" aria-hidden="true"></canvas>
+    return `<button type="button" class="ids-card" data-go="naming:${esc(s.id)}"><canvas data-partial="${esc(s.id)}" aria-hidden="true"></canvas>
       <b class="${s.guess ? 'ids-pencil' : ''}">${esc(this.title(s))}</b><span>${esc(HABITAT_LABEL[last.habitat])}, day ${last.day} · ${n} ${n === 1 ? 'mark' : 'marks'}</span>${doubt ? '<em>Look again</em>' : ''}</button>`;
   }
 
@@ -77,7 +85,7 @@ export class SightingsPage {
     return [`Day ${o.day}, ${o.season}, ${clock(o.hour)}`, `${HABITAT_LABEL[o.habitat].toLowerCase()}, ${Math.round(o.elevationM)} m up`, states.join(', '), how, s.times > 1 ? `met ${s.times} times` : ''].filter(Boolean).map(esc).join(' · ');
   }
 
-  private comparePage(s: Sighting, more: boolean): string {
+  private comparePage(s: Sighting): Spread {
     const { guide, sightings } = this.expedition;
     const choices = sightings.choices(s.id);
     const mine = this.marks(s);
@@ -103,10 +111,8 @@ export class SightingsPage {
     const advice = guide.settled(s.id, s.marks, choices)
       ? choices.length > 1 ? 'Your notes are enough to tell these apart.' : ''
       : rest.length ? `Your notes fit more than one of these. Next time, look at ${partWords(rest)}.` : 'Your notes fit more than one of these.';
-    return `
-      <section class="lb-page lb-wide ids-compare">
-        ${more ? '<button type="button" class="lb-back" data-act="sight" data-arg="">‹ Still to name</button>' : '<span class="lb-quiet">Still to name</span>'}
-        <header class="ids-title"><h2 class="${s.guess ? 'ids-pencil' : ''}">${esc(this.title(s))}</h2><span class="lb-quiet">${this.circumstances(s)}</span></header>
+    const wide = `<div class="ids-compare">
+        <header class="ids-title"><h2 tabindex="-1" class="${s.guess ? 'ids-pencil' : ''}">${esc(this.title(s))}</h2><span class="lb-quiet">${this.circumstances(s)}</span></header>
         ${doubt ? `<p class="ids-doubt">${esc(doubt.text)}</p>` : ''}
         <table class="ids-table n${choices.length}"><thead><tr><td></td>
           <th class="mine" scope="col"><canvas data-partial="${esc(s.id)}"></canvas><b>What you ${heard ? 'heard' : 'saw'}</b></th>
@@ -115,7 +121,8 @@ export class SightingsPage {
           <tfoot><tr><td></td><td class="mine"><button type="button" class="ids-leave" data-act="sight-name" data-arg="">${s.unsure ? 'Left open for now' : 'Not sure. Leave it open'}</button></td>
           ${choices.map((c) => `<td>${c === s.guess && !doubt ? '<span class="ids-pencil">in pencil</span>' : `<button type="button" class="ids-name" data-act="sight-name" data-arg="${esc(c)}">${c === s.guess ? 'Keep it in pencil' : 'This is it'}</button>`}</td>`).join('')}</tr></tfoot></table>
         ${advice ? `<p class="ids-advice">${esc(advice)}</p>` : ''}
-      </section>`;
+      </div>`;
+    return { crumbs: [['To name', 'naming'], [this.title(s), null]], wide };
   }
 
   /** A choice's marks as they would be at the time of year it was seen. */
@@ -138,35 +145,18 @@ export class SightingsPage {
 
   /* ---------- acting ---------- */
 
-  /** Handles a button on these pages: false if it is not one, or the key of an entry to turn to. */
-  act(act: string, arg: string): boolean | string {
-    if (act === 'sight') {
-      this.open = arg || null;
-      return true;
-    }
-    if (act !== 'sight-name' || !this.open) return false;
-    const id = this.open;
-    const { outcome } = this.expedition.identify(id, arg || null);
-    if (outcome !== 'inked') {
-      this.cue();
-      if (outcome === 'unsure') this.open = null;
-      return true;
-    }
-    this.open = null;
-    return `fauna:${id}`;
+  act(name: string, arg: string, open: string): Outcome {
+    const s = this.chosen(open);
+    if (name !== 'sight-name' || !s) return false;
+    const { outcome } = this.expedition.identify(s.id, arg || null);
+    // A right answer turns straight to the animal's own page.
+    if (outcome === 'inked') return { to: `entry:fauna:${s.id}`, replace: true };
+    this.desk.ctx.cue('write');
+    return outcome === 'unsure' ? { to: 'naming', replace: true } : true;
   }
 
-  back(): boolean {
-    if (this.open === null || this.expedition.sightings.list().length < 2) return false;
-    this.open = null;
-    return true;
-  }
+  /** Fills in the drawings. */  paint(root: HTMLElement): void {
 
-  /** Fills in the drawings, and the number waiting on the tab. */
-  paint(root: HTMLElement): void {
-    const tab = root.querySelector<HTMLElement>('.lb-tabs [data-arg="sightings"]');
-    const n = this.expedition.sightings.list().length;
-    if (tab) tab.textContent = n ? `To name (${n})` : 'To name';
     const { guide, sightings } = this.expedition;
     const voices = [...root.querySelectorAll<HTMLCanvasElement>('canvas[data-voice]')].flatMap((c) => guide.kind(c.dataset.kind!)?.call?.lowHz ?? []);
     const lowest = voices.length ? Math.min(...voices) : undefined;

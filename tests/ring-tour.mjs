@@ -1,9 +1,9 @@
 // Turns the compass ring with real keys, photographs it, and checks what the keys may and may not do. Needs a build.
-//   node tests/ring-tour.mjs <output dir>
+//   node tests/ring-tour.mjs [output dir]
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-process.env.SMOKE_SCREENSHOTS = process.argv[2] ?? 'shots.local';
+process.env.SMOKE_SCREENSHOTS = process.argv[2] ?? process.env.SMOKE_SCREENSHOTS ?? 'shots.local';
 const { cleanup, launch, sleep, waitFor } = await import('./browser.mjs');
 const { takeBearing, turnRingHome, ringOff } = await import('./ring-hand.mjs');
 
@@ -29,6 +29,10 @@ async function main() {
   await waitFor(() => js(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 180000, '3D renderer');
   await js(`document.querySelector('[data-choice="sandbox"]').click()`);
   await waitFor(() => js(`!!window.canopy?.hud`), 60000, 'HUD');
+  await js(`document.querySelector('.pause [data-act="keys"]').click()`);
+  await js(`[...document.querySelectorAll('.pause dt')].find((d) => /Hold still/.test(d.textContent))?.scrollIntoView({ block: 'center' })`);
+  await sleep(500);
+  await cdp.screenshot('11-key-list');
   await js(`canopy.hud.hidePause(); canopy.scene.adaptive = false; canopy.sim.day = 20; canopy.scene.syncFromSim(); document.querySelector('.tutorial')?.classList.add('hidden')`);
   await waitFor(() => js(`canopy.scene.fps > 0`), 120000, 'first frames');
 

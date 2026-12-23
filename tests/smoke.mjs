@@ -95,19 +95,20 @@ async function main() {
 
   await cdp.press('KeyJ');
   await sleep(400);
-  check('J opens the stream survey', await cdp.eval(`canopy.hud.journalOpen()`));
-  // Its survey page is a tracing over the one map, and leads to it and back.
-  await cdp.eval(`canopy.hud.journal('survey')`);
-  await sleep(300);
-  await cdp.screenshot('fp-survey-map');
-  await cdp.eval(`document.querySelector('.survey-sheet button').click()`);
-  await waitFor(() => cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.journalOpen() && canopy.hud.mapDesk.map.sharp !== null`), 60000, 'the map from the survey');
+  check('J opens the field book at the brook, with what it needs', await cdp.eval(`canopy.hud.logbook.isOpen && canopy.hud.logbook.route === 'brook' && document.querySelectorAll('.bk-goals li').length === 7`));
+  await cdp.screenshot('fp-book-brook');
+  // The brook's page carries a tracing over the one map, and leads to it and back.
+  await cdp.eval(`document.querySelector('.bk-reach .bk-sheet button').click()`);
+  await waitFor(() => cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen && canopy.hud.mapDesk.map.sharp !== null`), 60000, 'the map from the brook page');
   const traced = await cdp.eval(`document.querySelector('.pm-tracing [data-lay]').getAttribute('aria-pressed') === 'true'`);
   await cdp.press('KeyO');
   const next = await cdp.eval(`document.querySelector('.pm-tracing [data-reading][aria-pressed="true"]')?.dataset.reading`);
   await cdp.eval(`document.querySelector('.pm-tracing [data-lay]').click()`);
   await cdp.press('KeyM');
-  check('the survey is traced over the map, and folding it away brings the survey back', traced && next === 'do' && (await cdp.eval(`canopy.hud.journalOpen() && !canopy.hud.mapDesk.isOpen`)));
+  check('the survey is traced over the map, and folding it away brings the brook page back', traced && next === 'do' && (await cdp.eval(`canopy.hud.logbook.isOpen && canopy.hud.logbook.route === 'brook' && !canopy.hud.mapDesk.isOpen`)), [traced, next].join());
+  await cdp.press('KeyF');
+  await sleep(300);
+  check('F turns to what is known of the ground underfoot', await cdp.eval(`canopy.hud.logbook.route === 'here' && /The (soil|water) here/.test(document.querySelector('.lb-spread').textContent)`));
   await cdp.eval(`canopy.hud.closeJournal(); canopy.hud.hidePause()`);
 
   const before = errors.length;
@@ -152,13 +153,13 @@ async function main() {
   check('no map shows where the player, the tent or a record is, unless guided', one === two && guided.split(',').every((h, i) => h !== two.split(',')[i]), `${one} | ${two} | ${guided}`);
 
   // Round the houses: the book's copy to the map and back, then from the map to a place's page and back.
-  await cdp.eval(`canopy.hud.expedition.visited.add('farm'); (() => { const l = canopy.scene.terrain.land, p = l.place('farm'); canopy.hud.expedition.logbook.record({ kind: 'place', id: 'farm', x: p.x, z: p.z, day: 1, hour: 9, season: 'spring', habitat: 'old_field', elevationM: 400 }); })(); canopy.hud.logbook.open('places')`);
+  await cdp.eval(`canopy.hud.expedition.visited.add('farm'); (() => { const l = canopy.scene.terrain.land, p = l.place('farm'); canopy.hud.expedition.logbook.record({ kind: 'place', id: 'farm', x: p.x, z: p.z, day: 1, hour: 9, season: 'spring', habitat: 'old_field', elevationM: 400 }); })(); canopy.hud.logbook.open('place:farm')`);
   await sleep(300);
-  const handsReady = await cdp.eval(`(() => { document.querySelector('.lb-places [data-act="map"][data-arg="place:farm"]').click(); const m = canopy.hud.mapDesk.map; return !m.motion || JSON.stringify(m.motion.grips) === JSON.stringify(m.foldingHands()); })()`);
+  const handsReady = await cdp.eval(`(() => { document.querySelector('.lb-spread [data-act="map"][data-arg="place:farm"]').click(); const m = canopy.hud.mapDesk.map; return !m.motion || JSON.stringify(m.motion.grips) === JSON.stringify(m.foldingHands()); })()`);
   await sleep(1200);
   const centred = await cdp.eval(`(() => { const { view } = canopy.hud.mapDesk.map, p = canopy.scene.terrain.land.place('farm'); return canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen && view.x === p.x && view.z === p.z; })()`);
   await cdp.press('KeyM');
-  const back = await cdp.eval(`canopy.hud.logbook.isOpen && !!document.querySelector('.lb-places') && !canopy.hud.mapDesk.isOpen`);
+  const back = await cdp.eval(`canopy.hud.logbook.isOpen && canopy.hud.logbook.route === 'place:farm' && !canopy.hud.mapDesk.isOpen`);
   await cdp.press('KeyM');
   const fromBook = await cdp.eval(`canopy.hud.mapDesk.isOpen && !canopy.hud.logbook.isOpen`);
   await cdp.press('KeyM');
@@ -254,10 +255,10 @@ async function main() {
   const census = await cdp.eval(`canopy.scene.landscape.forest.census()`);
   check('the grown forest is loaded, with its history', await cdp.eval(`canopy.scene.landscape.grown.logs.length > 100 && canopy.scene.landscape.forest.trees.length > 15000`));
   check('surrounding forest is zoned into native species', Object.values(census).filter((n) => n > 20).length >= 8, JSON.stringify(census));
-  await cdp.eval(`(() => { const t = canopy.scene.trees.individuals.find((t) => t.id === 'sugar_maple') ?? canopy.scene.trees.individuals[0]; canopy.scene.player.teleport(t.x + 3, t.z + 3); canopy.hud.journal('trees'); document.querySelector('[data-tree="sugar_maple"]').click(); })()`);
+  await cdp.eval(`(() => { const t = canopy.scene.trees.individuals.find((t) => t.id === 'sugar_maple') ?? canopy.scene.trees.individuals[0]; canopy.scene.player.teleport(t.x + 3, t.z + 3); canopy.hud.journal('trees'); document.querySelector('[data-go="entry:flora:sugar_maple"]').click(); document.querySelector('[data-go="tree:sugar_maple"]').click(); })()`);
   await sleep(400);
-  check('journal Trees page shows the species guide', await cdp.eval(`document.querySelector('.tree-name')?.textContent.includes('Sugar Maple') && document.querySelectorAll('.tree-tabs button').length === 10`));
-  if (process.env.SMOKE_SCREENSHOTS) await cdp.screenshot('fp-journal-trees');
+  check('a tree in the planting kit has its guide in the book', await cdp.eval(`document.querySelector('.tree-name')?.textContent.includes('Sugar Maple') && /shade/i.test(document.querySelector('.bk-ranges').textContent) && /Among other trees/.test(document.querySelector('.lb-spread').textContent)`));
+  if (process.env.SMOKE_SCREENSHOTS) await cdp.screenshot('fp-book-tree');
   await cdp.eval(`canopy.hud.closeJournal()`);
   const wildlife = await cdp.eval(`canopy.scene.wildlife.activeCount`);
   check('restored reach spawns animated wildlife', wildlife > 0, `${wildlife} creatures`);
@@ -280,9 +281,9 @@ async function main() {
   await cdp.screenshot('story-find');
   await cdp.press('Tab');
   await sleep(500);
-  check('Tab opens the logbook', await cdp.eval(`canopy.hud.logbook.isOpen`));
+  check('Tab opens the field book', await cdp.eval(`canopy.hud.logbook.isOpen`), await cdp.eval(`canopy.hud.logbook.route`));
   const click = (act, arg) => cdp.eval(`(() => { const b = document.querySelector('.lb-backdrop [data-act="${act}"]${arg ? `[data-arg="${arg}"]` : ''}'); b?.click(); return !!b; })()`);
-  const steps = [['tab', 'cases'], ['case', 'bare_banks'], ['idea', 'beaver'], ['pin', 'cut_stump'], ['pin', 'logging_road'], ['argue']];
+  const steps = [['tab', 'mysteries'], ['case', 'bare_banks'], ['idea', 'beaver'], ['pin', 'cut_stump'], ['pin', 'logging_road'], ['argue']];
   let clicked = true;
   for (const [act, arg] of steps) {
     clicked = (await click(act, arg)) && clicked;
@@ -298,7 +299,7 @@ async function main() {
   await cdp.screenshot('story-solved');
   await cdp.press('Tab');
   await sleep(300);
-  check('Tab closes the logbook', await cdp.eval(`!canopy.hud.logbook.isOpen`));
+  check('Tab closes the field book', await cdp.eval(`!canopy.hud.logbook.isOpen`));
 
   // Find the Great Bear in the northern sky and write it down.
   await cdp.eval(`canopy.scene.setTimeOfDay('night'); canopy.scene.player.teleport(-30, 10)`);
@@ -351,9 +352,13 @@ async function main() {
   check('a snowstorm falls when the weather calls for one', await cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6 && canopy.scene.weather.words.includes('snow')`), await cdp.eval('canopy.scene.weather.words'));
   await cdp.eval(`canopy.scene.weather.force(null); canopy.hud.journal('almanac')`);
   await sleep(500);
-  check('the almanac page opens', await cdp.eval(`/Reading the weather/.test(document.querySelector('.journal .page, .page').textContent)`));
+  check('the almanac page opens', await cdp.eval(`/Maren’s almanac/.test(document.querySelector('.lb-spread').textContent)`));
   await cdp.screenshot('story-almanac');
-  await cdp.press('Escape');
+  await cdp.eval(`document.querySelector('.bk-help').click()`);
+  await sleep(200);
+  check('? in the book opens the keys on the pause screen', await cdp.eval(`!canopy.hud.logbook.isOpen && !document.querySelector('.pause').classList.contains('hidden') && document.querySelectorAll('.controls-card dt').length > 25`));
+  await cdp.screenshot('fp-keys');
+  await cdp.eval(`canopy.hud.hidePause()`);
 
   // Core a real tree in the sugarbush and mark the year the loggers came through.
   await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);

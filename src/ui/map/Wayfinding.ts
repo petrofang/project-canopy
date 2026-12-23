@@ -135,6 +135,11 @@ export class Wayfinding {
     return { centre: { x: f.x, z: f.z }, scale: Math.min(host.clientWidth / (f.width + 14), host.clientHeight / (f.height + 14)) };
   }
 
+  /** What tells which place a record belongs to, for pages that link to places. See nature/RecordPlaces. */
+  get ground(): Ground {
+    return this.source.ground();
+  }
+
   /** Where one subject has been recorded, in words: named places, and roughly where the others were. */
   whereWords(records: readonly Spot[]): string {
     return new SheetView(this.source).words(records);

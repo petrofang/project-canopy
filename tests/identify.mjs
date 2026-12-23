@@ -25,12 +25,15 @@ async function main() {
     s.setTimeOfDay('noon');
     // Headless pages cannot lock the pointer.
     Object.defineProperty(s, 'pointerLocked', { get: () => true });
-    // Which way animals face comes from the wildlife itself; stand in for it where it is not told yet.
+    // Know each animal by its key, which stays its own; the wildlife reports whoever it is standing in for.
     const plain = s.fauna.observables.bind(s.fauna);
     s.fauna.observables = () => plain().map((o) => {
       const a = s.fauna.brain.animals.find((x) => x.record.id === o.id && Math.hypot(x.x - o.x, x.z - o.z) < 0.01);
-      return a ? { facing: { x: Math.sin(a.heading), z: Math.cos(a.heading) }, individual: a.key, ...o } : o;
+      return a ? { ...o, individual: a.key } : o;
     });
+    // Plants and signs would answer the look in place of the animal wherever the forest happens to grow thick; this is about the animals.
+    window.plants = s.understory.observables.bind(s.understory);
+    s.understory.observables = () => []; s.evidence.observables = () => [];
     window.follow = (id, off = 0) => {
       clearInterval(window.following);
       window.following = setInterval(() => {
@@ -89,7 +92,7 @@ async function main() {
       await place(dist, seed);
       await cdp.eval(`follow(canopy.scene.fauna.brain.animals.find((x) => x.key === window.star).record.id)`);
       await sleep(1300);
-      if (await cdp.eval(`canopy.hud.subject()?.individual === window.star`)) return;
+      if (await cdp.eval(`canopy.hud.subject()?.individual === window.star && !/in the way/.test(document.querySelector('.look-label')?.innerText ?? '')`)) return;
     }
   };
   const place = (dist, seed) => cdp.eval(`(() => {
@@ -102,7 +105,8 @@ async function main() {
       const slope = Math.abs(T.heightAt(x, z) - T.heightAt(px, pz));
       let cost = slope * 3;
       for (const t of s.landscape.trees.near(px, pz, ${dist} + 3)) if (off(t) < 1.1) cost += 20;
-      for (const o of s.understory.observables()) if (off(o) < 0.6) cost += 4;
+      for (const o of plants()) if (off(o) < 0.6) cost += 4;
+      if (cost < (best?.cost ?? Infinity) && s.sight.blocked({ x: px, y: T.heightAt(px, pz) + 0.8, z: pz }, { x, y: T.heightAt(x, z) + 0.1, z, radius: 0.1 })) cost += 60;
       if (!best || cost < best.cost) best = { cost, px, pz, x, z };
     }
     a.task = { kind: 'stay', pose: 'perch', state: 'perched' }; a.timer = 1e6; a.calm = 1; a.traits = { ...a.traits, wary: 0 };
@@ -129,7 +133,7 @@ async function main() {
   await look(false);
   await glasses(false);
 
-  // 2. Hard: a brown thrush, side on, then left open, then worked out in the logbook.
+  // 2. Hard: a brown thrush, side on, then left open, then worked out in the field book.
   // Early spring, before the leaves shade the ground.
   await day(6);
   await bring('hermit_thrush', 'sugarbush', 9);
@@ -214,8 +218,6 @@ async function main() {
 
   // 4. By ear alone.
   await cdp.eval(`canopy.hud.expedition.tools.add('ear')`);
-  // Nothing else within reach to look at, so that the ear has the field to itself.
-  await cdp.eval(`canopy.scene.understory.observables = () => []; canopy.scene.evidence.observables = () => []`);
   await bring('ovenbird', 'sugarbush', 55);
   await cdp.eval(`pose('singing', 'sing'); follow('ovenbird')`);
   await cdp.eval(`canopy.scene.landscape.trees.near = () => []`);

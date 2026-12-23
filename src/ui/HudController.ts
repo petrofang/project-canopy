@@ -6,6 +6,7 @@ import { CAMP_RANGE } from '../world/Camp';
 import type { GroundTarget, SceneManager } from '../world/SceneManager';
 import type { ToolKind } from '../world/HeldTool';
 import { OVERLAYS, type OverlayMode } from '../world/OverlayRamps';
+import { tileAt } from '../world/TerrainMesh';
 import { Expedition, GLOSSARY } from '../nature/Expedition';
 import { BASE_ELEVATION_M } from '../nature/Land';
 import { HABITAT_LABEL } from '../nature/Logbook';
@@ -15,12 +16,13 @@ import { MIN_CORE_CM } from '../nature/FieldCore';
 import type { GrownTree } from '../nature/Forest';
 import { Vector3 } from 'three/webgpu';
 import { trueToDial, type SkyView } from '../nature/Wayfinding';
-import { MAP_LESSONS } from './map/lessons';
 import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection } from '../sky/Astronomy';
 import { AlmanacPages } from './Almanac';
+import { Book } from './book/Book';
+import { gatherLessons, wayLesson } from './book/lessons';
 import { CampSetup } from './CampSetup';
+import { controlsHtml } from './controls';
 import { measureAt, registerFieldTools } from './FieldTools';
-import { ProgressPages } from './logbook/ProgressPages';
 import { Scroll } from './Scroll';
 import { Toolbar } from './Toolbar';
 import { CorePanel } from './CorePanel';
@@ -28,16 +30,12 @@ import { FieldStudy } from './FieldStudy';
 import { Glasses } from './Glasses';
 import { TrackCard } from './TrackCard';
 import { IdentifyPanel } from './IdentifyPanel';
-import { SightingsPage } from './logbook/SightingsPage';
-import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { Calm } from './Calm';
-import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
 import { Notices, type Attention, type NoticeOptions, type Priority } from './Notices';
 import { Orienteering } from './Orienteering';
-import type { SheetView } from './map/SheetView';
 import { Wayfinding as MapDesk } from './map/Wayfinding';
 import { SaveStore } from './SaveStore';
 import { TrailCamera } from './TrailCamera';
@@ -77,20 +75,20 @@ export interface HudOptions {
   startTutorial?: boolean;
 }
 
-/** First-person field HUD: reticle prompts, tool belt, compass, notifications, journal and pause. */
+/** First-person field HUD: reticle prompts, tool belt, compass, notifications, field book and pause. */
 export class HudController {
   private readonly sim: WatershedSim;
   private readonly scene: SceneManager;
   private readonly litmus = new LitmusOverlay();
   private readonly microscope: MicroscopeModal;
-  private readonly journal: Journal;
   private readonly tutorial: Tutorial;
   /** The one way for any system to tell the player something: `notices.say(text, priority)`. */
   readonly notices: Notices;
   private readonly calm: Calm;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
-  private readonly logbook: LogbookView;
+  /** Everything the player knows, in one book. Open it anywhere with `openBook(address)`; see book/route.ts. */
+  private readonly logbook: Book;
   private readonly tent: CampSetup;
   private readonly core: CorePanel;
   /** Studying prints; its `ruler` is the tool for the belt. */
@@ -146,8 +144,6 @@ export class HudController {
     };
     this.microscope = new MicroscopeModal(root);
     this.microscope.onClose = () => this.scene.lockPointer();
-    this.journal = new Journal(root, sim, scene);
-    this.journal.onClose = () => this.scene.lockPointer();
     this.tutorial = new Tutorial(root);
     this.notices = new Notices(q('.hud-foot'));
     this.calm = new Calm(root, scene);
@@ -206,34 +202,46 @@ export class HudController {
     q('.hud-margin').append(q('.status'), q('.lead-question'), q('.trip-slip'), q('.tutorial'));
     const land = scene.terrain.land;
     const summit = land.place('summit');
-    this.logbook = new LogbookView(root, this.expedition.logbook, this.expedition.cases, {
+    this.logbook = new Book(root, {
+      expedition: this.expedition,
+      sim,
+      glossary: GLOSSARY,
       now: () => {
-        const p = this.scene.player.position;
-        return { day: scene.day, season: scene.season, hour: scene.hour, habitat: land.habitatAt(p.x, p.z) };
+        const p = scene.player.position;
+        return {
+          day: scene.day, season: scene.season, dayOfSeason: dayOfSeason(scene.day), hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z,
+          weather: scene.weatherNow, weatherWords: scene.weather.words,
+        };
       },
-      rank: () => this.expedition.rank,
-      openCases: () => this.expedition.openCases,
+      keyFor: (tool) => this.toolbar.keyFor(tool),
+      lessons: () => gatherLessons({ wayfinding: this.wayfinding.lessons, signs: this.almanac.noticed, logbook: this.expedition.logbook, hasCamera: this.expedition.tools.has('camera') }),
+      way: () => this.wayfinding.notes,
+      almanac: () => this.almanac.pages,
+      tile: () => {
+        const p = scene.player.position;
+        const cell = tileAt(p.x, p.z);
+        return cell ? (sim.tile(cell[0], cell[1]) ?? null) : null;
+      },
+      census: () => scene.landscape.forest.census(),
+      album: () => (this.trailcam?.owned ? this.trailcam.album : null),
+      elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
+      sheet: (host, options) => this.mapDesk.copy(host, options),
+      reach: (host) => this.mapDesk.reach(host),
+      ground: () => this.mapDesk.ground,
+      cue: (kind) => (kind === 'write' ? scene.cues?.pencil() : scene.cues?.pageTurn()),
       solve: (c, h, k) => this.expedition.solve(c, h, k),
       readCore: (id) => this.expedition.readCore(id),
-      // A core is read where the tree stands.
       canReadCore: (id) => {
         const spot = land.places.find((q) => q.id === this.expedition.cases.get(id)?.place);
-        const p = this.scene.player.position;
+        const p = scene.player.position;
         return this.expedition.tools.has('borer') && !!spot && Math.hypot(spot.x - p.x, spot.z - p.z) < spot.radius + 40;
       },
-      progress: new ProgressPages(this.expedition, () => {
-        const p = this.scene.player.position;
-        return { day: scene.day, season: scene.season, dayOfSeason: dayOfSeason(scene.day), hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z, weather: scene.weatherNow, almanac: scene.wonders.almanac.signs(scene.day).filter((s) => !scene.wonders.almanac.witnessed(s.id)).map((s) => wonder(s.id).maren) };
-      }, (tool) => this.toolbar.keyFor(tool)),
-      pages: () => this.expedition.pages,
-      glossary: GLOSSARY,
-      prints: (id) => this.trailcam.pasted(id),
-      sightings: new SightingsPage(this.expedition, () => this.scene.cues?.pencil()),
-      revealedPlaces: () => this.expedition.revealed,
-      sheet: (host, options) => this.mapDesk.copy(host, options),
-      whereWords: (records) => this.mapDesk.whereWords(records),
       openMap: (at) => this.toMap(at),
-      elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
+      openHelp: () => {
+        this.leaveBook();
+        this.showPause(true);
+        this.showControls(true);
+      },
     });
     this.logbook.onClose = () => this.mapDesk.resume() || this.scene.lockPointer();
     this.tent = new CampSetup(root, scene, { toast: (m, k) => this.toast(m, k), fade: (change) => this.pass(change, true), changed: () => this.save() });
@@ -244,14 +252,15 @@ export class HudController {
       cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
       ahead: () => this.knownSubject(),
       overcast: () => this.scene.weather.hidesSky,
-      lesson: (html) => this.page(html),
+      lesson: (html, id) => this.page(html, wayLesson(id)),
     });
     this.wayfinding.sky = () => this.skyView();
     this.trailcam = new TrailCamera(root, scene, this.expedition, {
       toast: (m, k) => this.toast(m, k),
       cue: (kind) => (kind === 'write' ? scene.cues?.pencil() : kind === 'page' ? scene.cues?.pageTurn() : scene.cues?.loupe()),
       save: () => this.save(),
-      resume: () => scene.lockPointer(),
+      open: (route) => this.openBook(route),
+      redraw: () => this.logbook.render(),
     });
     registerFieldTools(this.toolbar, scene, this.expedition, { glasses: this.glasses, camera: this.trailcam, ruler: this.trackCard.ruler }, {
       toast: (m, k) => this.toast(m, k),
@@ -262,38 +271,28 @@ export class HudController {
       measure: (act, at, value, id) => this.expedition.measure(measureAt(this.scene, act, at, value, id)),
     });
     this.trackCard.expert = (f) => this.study.insights.sign(f.maker, f.state, f.ageDays, f.substrate);
-    this.wonderNote = new WonderNote(scene.wonders, (html) => this.page(html));
+    this.wonderNote = new WonderNote(scene.wonders, (html, id) => this.page(html, `year:${id}`));
     scene.wonders.almanac.load(options.field ? SaveStore.read()?.wonders : null);
     scene.fauna.onHint = (id, text) => {
       if (!SaveStore.firstTime(`fauna-${id}`)) return;
       // Two of them are about what the animal is doing this very moment.
       this.notices.say(text, id === 'noticed' || id === 'dazzled' ? 'answer' : 'note', { kind: 'hint' });
     };
-    this.almanac = new AlmanacPages(root, scene, (m, k) => this.toast(m, k));
+    this.almanac = new AlmanacPages(root, scene, (m, k, leads) => this.toast(m, k, { leads }));
     this.almanac.onNotice = (id) => this.expedition.learn(`sign:${id}`);
     this.expedition.moments = () => scene.wonders.almanac.memories.map((m) => ({ name: wonder(m.id).name, day: m.day, season: seasonOf(m.day) }));
     this.almanac.load(options.field ? SaveStore.read()?.signs : null);
-    this.journal.almanac = () => this.almanac.page();
-    const mapLessons = MAP_LESSONS.map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p></details>`).join('');
-    this.journal.wayfinding = () => `${this.wayfinding.journalPage()}<h2>Reading the map</h2><div class="way-lessons">${mapLessons}</div>`;
     this.expedition.load(options.field, sim.mode);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
     this.mapDesk = new MapDesk(root, scene, this.expedition, () => sim.tiles, (m, k) => this.toast(m, k));
-    this.mapDesk.onPage = (id) => {
-      this.logbook.showEntry(`place:${id}`);
-      this.scene.cues?.pageTurn();
-    };
-    let traced: SheetView | null = null;
-    this.journal.sheet = (host) => {
-      traced?.dispose();
-      traced = this.mapDesk.copy(host, { ...this.mapDesk.reach(host), tracing: true, onOpen: () => this.toMap('tracing') });
-    };
+    this.mapDesk.onPage = (id) => this.openBook(`place:${id}`);
     this.mapDesk.bearingSource = () => {
       const b = this.wayfinding.bearing;
       return b && { magnetic: trueToDial(b.true, 0), declinationSet: b.reference === 'true' };
     };
     if (options.field) this.mapDesk.load(SaveStore.read()?.map);
     this.trailcam.load(options.field ? SaveStore.read()?.trailcam : null);
+    this.logbook.load(options.field ? SaveStore.read()?.book : null);
     this.applySettings();
     this.bind();
     this.toolbar.sync();
@@ -331,12 +330,12 @@ export class HudController {
           <p class="muted">Click anywhere to step back into the valley.</p>
           <div class="pause-actions">
             <button data-act="resume" class="primary">Resume</button>
-            <button data-act="logbook">Logbook</button>
-            <button data-act="journal">Stream survey</button>
+            <button data-act="book">Field book</button>
+            <button data-act="controls" aria-expanded="false">Keys</button>
             <button data-act="save">Save</button>
             <button data-act="load">Load last save</button>
             <button data-act="skip" class="hidden">Skip the opening lessons</button>
-            <button data-act="naturalist">Begin a new logbook</button>
+            <button data-act="naturalist">Begin a new field book</button>
             <button data-act="expedition">New restoration challenge</button>
             <button data-act="sandbox">New sandbox</button>
           </div>
@@ -348,6 +347,7 @@ export class HudController {
             <label>Wayfinding <select data-set="wayfinding"><option value="orienteering">Orienteering</option><option value="guided">Guided (directions on screen)</option></select></label>
           </div>
         </div>
+        <div class="controls-card hidden" role="region" aria-label="Keys">${controlsHtml()}</div>
       </div>
       <div class="fade"></div>
       <div class="end-modal hidden"></div>
@@ -362,7 +362,7 @@ export class HudController {
       if (!this.scene.pointerLocked && !this.modalOpen) this.scene.lockPointer();
     });
     this.el.pause.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('button, input, select, label')) return;
+      if ((e.target as HTMLElement).closest('button, input, select, label, .controls-card')) return;
       this.scene.lockPointer();
     });
     document.addEventListener('pointerlockchange', () => {
@@ -408,22 +408,15 @@ export class HudController {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.code === 'Tab') {
         e.preventDefault();
-        if (this.journal.isOpen) this.journal.close();
-        else if (!this.logbook.isOpen && !this.microscope.isOpen) this.openLogbook();
+        if (!this.logbook.isOpen && !this.microscope.isOpen) this.openBook(this.pressing());
         return;
       }
       if (this.logbook.isOpen) return;
-      if (this.journal.isOpen) {
-        if (e.code === 'Escape') this.journal.close();
-        if (e.code === 'KeyM') this.toMap();
-        if (e.code === 'KeyF') this.journal.open('here');
-        return;
-      }
       if (this.mapDesk.isOpen) {
         this.mapDesk.key(e);
         return;
       }
-      if (this.microscope.isOpen || this.trailcam.isOpen) return;
+      if (this.microscope.isOpen) return;
       if (!this.sleeping && this.tent.keyDown(e)) return;
       if (!this.sleeping && this.glasses.keyDown(e)) return;
       if (!this.sleeping && this.wayfinding.keyDown(e)) return;
@@ -445,8 +438,8 @@ export class HudController {
       else if (e.code === 'KeyT') this.waitForEvening();
       else if (e.code === 'KeyB') this.takeCore();
       else if (e.code === 'KeyH' && !e.repeat) this.trailcam.press();
-      else if (e.code === 'KeyJ') this.openJournal();
-      else if (e.code === 'KeyF') this.openJournal('here');
+      else if (e.code === 'KeyJ') this.openBook('brook');
+      else if (e.code === 'KeyF') this.openBook('here');
       else if (e.code === 'KeyM') this.toMap();
       else if (e.code === 'KeyO') this.cycleLens();
       else if (e.code === 'KeyL' && !e.repeat) this.toggleTorch();
@@ -471,7 +464,7 @@ export class HudController {
   }
 
   private get modalOpen(): boolean {
-    return this.trackCard.isOpen || this.core.isOpen || this.journal.isOpen || this.logbook.isOpen || this.mapDesk.isOpen || this.microscope.isOpen || this.trailcam.isOpen || !this.el.modal.classList.contains('hidden');
+    return this.trackCard.isOpen || this.core.isOpen || this.logbook.isOpen || this.mapDesk.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
   }
 
   private applySettings(): void {
@@ -492,13 +485,23 @@ export class HudController {
   private showPause(show: boolean): void {
     this.el.pause.classList.toggle('hidden', !show);
     this.el.pause.querySelector('[data-act="skip"]')!.classList.toggle('hidden', !this.tutorial.active);
+    if (!show) this.showControls(false);
     if (show) this.scene.sound.suspend();
+  }
+
+  /** Every key there is, beside the pause menu. */
+  private showControls(show: boolean): void {
+    this.el.pause.querySelector('.controls-card')!.classList.toggle('hidden', !show);
+    this.el.pause.classList.toggle('with-controls', show);
+    const button = this.el.pause.querySelector<HTMLElement>('[data-act="controls"]')!;
+    button.setAttribute('aria-expanded', String(show));
+    if (show) button.focus({ preventScroll: true });
   }
 
   private pauseAction(act: string): void {
     if (act === 'resume') this.scene.lockPointer();
-    else if (act === 'logbook') this.openLogbook();
-    else if (act === 'journal') this.openJournal();
+    else if (act === 'book') this.openBook();
+    else if (act === 'controls') this.showControls(this.el.pause.querySelector('.controls-card')!.classList.contains('hidden'));
     else if (act === 'skip') {
       this.tutorial.finish();
       this.scene.lockPointer();
@@ -518,6 +521,7 @@ export class HudController {
         this.mapDesk.load(save.map);
         this.scene.wonders.almanac.load(save.wonders);
         this.almanac.load(save.signs);
+        this.logbook.load(save.book);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.scene.camp.load(save.camp);
@@ -540,6 +544,7 @@ export class HudController {
     this.trailcam.load(null);
     this.scene.wonders.almanac.load(null);
     this.almanac.load(null);
+    this.logbook.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
@@ -562,6 +567,7 @@ export class HudController {
       map: this.mapDesk.serialize(),
       wonders: this.scene.wonders.almanac.serialize(),
       signs: this.almanac.serialize(),
+      book: this.logbook.serialize(),
     });
   }
 
@@ -752,23 +758,39 @@ export class HudController {
     this.soilAt = null;
   }
 
-  private openJournal(page?: Parameters<Journal['open']>[0]): void {
+  /** Opens the field book: at an address, or without one where it was left. */
+  private openBook(to?: string): void {
     document.exitPointerLock();
-    this.journal.open(page);
+    this.study.looking = false;
+    const was = this.logbook.isOpen;
+    this.logbook.open(to);
+    if (!was) this.scene.cues?.pageTurn();
     this.tutorial.notify('journal');
   }
 
-  /** Unfolds the map, over whichever book is open; folding it away brings the book back at the same page. */
+  /** What the player most likely opens the book for: whatever has just been said, or a question that can now be answered. */
+  private pressing(): string | undefined {
+    const said = this.notices.queue.current?.leads;
+    if (said) return said;
+    const { x, z } = this.scene.player.position;
+    const lead = this.expedition.leadCase(x, z);
+    return lead && this.expedition.cases.progress(lead.id).status === 'ready' && this.logbook.newness.isNew(`c:${lead.id}:ready`) ? `case:${lead.id}` : undefined;
+  }
+
+  /** Unfolds the map, over the book if it is open; folding it away brings the book back at the same page. */
   private toMap(at?: Parameters<MapDesk['open']>[0]): void {
-    const book = this.logbook.isOpen ? this.logbook : this.journal.isOpen ? this.journal : null;
-    if (book) {
-      const { onClose } = book;
-      book.onClose = null;
-      book.close();
-      book.onClose = onClose;
-    }
+    const page = this.logbook.isOpen ? this.logbook.route : null;
+    if (page) this.leaveBook();
     this.wayfinding.learn('declination');
-    this.mapDesk.open(at, book && (() => book.open()));
+    this.mapDesk.open(at, page ? () => this.logbook.open(page) : null);
+  }
+
+  /** Puts the book away without going back to the game, for something else that wants the screen. */
+  private leaveBook(): void {
+    const back = this.logbook.onClose;
+    this.logbook.onClose = null;
+    this.logbook.close();
+    this.logbook.onClose = back;
   }
 
   /** The Moon or the constellation in a direction, if it can be seen. */
@@ -838,18 +860,9 @@ export class HudController {
       for (const c of here) {
         if (this.expedition.cases.progress(c.id).coreRead || !c.core?.releaseYears.some((y) => Math.abs(y - year) <= 2)) continue;
         this.expedition.readCore(c.id);
-        this.toast(`That jump belongs to <b>${c.title}</b>. The core is pinned in your logbook.`, 'goal');
+        this.toast(`That jump belongs to <b>${c.title}</b>. The core is pinned to its evidence.`, 'goal', { leads: `case:${c.id}` });
       }
     });
-  }
-
-  /** The naturalist's notebook: finds, places, cases and Maren's pages. */
-  private openLogbook(page?: LogbookPage): void {
-    document.exitPointerLock();
-    this.study.looking = false;
-    this.logbook.open(page);
-    this.scene.cues?.pageTurn();
-    this.tutorial.notify('journal');
   }
 
   private waitForEvening(): void {
@@ -889,7 +902,7 @@ export class HudController {
     // On waking, the morning comes before any other news.
     this.notices.say(text, this.sleeping ? 'answer' : 'note', { kind: 'day', group: 'morning' });
     const line = this.scene.wonders.morning();
-    if (line) this.notices.say(`<i>From Maren's almanac.</i> ${line}`, this.sleeping ? 'answer' : 'note', { kind: 'almanac', group: 'morning' });
+    if (line) this.notices.say(`<i>From Maren's almanac.</i> ${line}`, this.sleeping ? 'answer' : 'note', { kind: 'almanac', group: 'morning', leads: 'year' });
     this.save();
   }
 
@@ -1004,7 +1017,7 @@ export class HudController {
       }
     }
     this.renderedLog = this.sim.log.length;
-    if (this.journal.isOpen) this.journal.render();
+    this.logbook.refresh();
     if (this.sim.mode === 'sandbox' && this.tutorial.active && kind === 'restore') this.tutorial.hide();
     if (this.sim.status !== this.shownStatus) {
       this.shownStatus = this.sim.status;
@@ -1012,9 +1025,9 @@ export class HudController {
     }
   }
 
-  /** Says plainly that a save was lost, rather than opening an empty logbook without a word. */
+  /** Says plainly that a save was lost, rather than opening an empty book without a word. */
   warnDamagedSave(copied: boolean): void {
-    this.toast(`Your saved logbook could not be read, so this is a fresh one.${copied ? ' The damaged file is kept in this browser as <b>canopy.save.damaged</b>.' : ''}`, 'warning');
+    this.toast(`Your saved field book could not be read, so this is a fresh one.${copied ? ' The damaged file is kept in this browser as <b>canopy.save.damaged</b>.' : ''}`, 'warning');
   }
 
   private toast(message: string, kind: string, options: NoticeOptions = {}): void {
@@ -1022,8 +1035,8 @@ export class HudController {
   }
 
   /** A lesson, or a page about something just witnessed. It keeps until there is a quiet moment. */
-  private page(html: string): void {
-    this.notices.say(html, 'note', { page: 'lesson', fresh: Infinity, onShow: () => this.scene.cues?.pencil() });
+  private page(html: string, leads: string): void {
+    this.notices.say(html, 'note', { page: 'lesson', fresh: Infinity, leads, onShow: () => this.scene.cues?.pencil() });
   }
 
   /** Whether the player has eyes to spare for a notice. */
@@ -1070,11 +1083,12 @@ export class HudController {
       toolbar: this.toolbar,
       use: () => this.use(),
       sleep: () => this.trySleep(),
-      journal: (page?: Parameters<Journal['open']>[0]) => this.openJournal(page),
-      closeJournal: () => this.journal.close(),
+      /** Pages of the older survey book, by their old names, or any address in the new one. */
+      journal: (page?: string) => (page === 'controls' ? (this.showPause(true), this.showControls(true)) : this.openBook(page ?? 'brook')),
+      closeJournal: () => this.logbook.close(),
       action: () => this.action?.label ?? null,
       microscopeOpen: () => this.microscope.isOpen,
-      journalOpen: () => this.journal.isOpen,
+      journalOpen: () => this.logbook.isOpen,
       closeMicroscope: () => this.microscope.close(),
       hidePause: () => this.showPause(false),
       expedition: this.expedition,
@@ -1089,6 +1103,7 @@ export class HudController {
       look: (on: boolean) => (this.study.looking = on),
       trackCard: this.trackCard,
       subject: () => this.study.subject,
+      noticeSign: (id: string) => this.almanac.noticed.add(id),
       notices: this.notices,
       calm: this.calm,
     };
