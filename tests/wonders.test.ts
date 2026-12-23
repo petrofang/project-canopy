@@ -68,7 +68,7 @@ describe('the almanac', () => {
     for (let year = 0; year < 3; year++) {
       for (const { id, day, hours, weather } of wishes(year, sun)) {
         const kind: WeatherNow = {
-          ...FAIR, sky: weather.rainMin ? 'rain' : 'clear', rain: weather.rainMin ?? 0, tempC: weather.tempMin ?? weather.tempMax ?? 12,
+          ...FAIR, sky: weather.rainMin ? 'rain' : weather.fogMin ? 'fog' : 'clear', fog: weather.fogMin ?? 0, rain: weather.rainMin ?? 0, tempC: weather.tempMin ?? weather.tempMax ?? 12,
           windMs: weather.windMin ?? weather.windMax ?? 2, windFrom: weather.windFrom?.[0] ?? 180,
         };
         // Early in its window, so that nothing is being settled for; the moon keeps its own calendar.

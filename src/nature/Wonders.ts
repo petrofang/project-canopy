@@ -29,7 +29,10 @@ export interface Need {
   windMax?: number;
   /** Bearings the wind may blow from, clockwise from the first to the second. */
   windFrom?: number[];
+  /** Fog lying in the valley may count as clear: the sky above it is. */
   clearSky?: boolean;
+  /** 0 – 1 fog on the valley floor. */
+  fogMin?: number;
   /** 0 – 1 light on the ground from the moon. */
   moonMin?: number;
   /** The sun is down, but not long down. */
@@ -142,7 +145,8 @@ export function suits(n: Need, m: WonderMoment, dryHours: number): boolean {
   if (n.windMin !== undefined && w.windMs < n.windMin) return false;
   if (n.windMax !== undefined && w.windMs > n.windMax) return false;
   if (n.windFrom && !bearingWithin(w.windFrom, n.windFrom[0], n.windFrom[1])) return false;
-  if (n.clearSky && !FAIR.includes(w.sky)) return false;
+  if (n.fogMin !== undefined && w.fog < n.fogMin) return false;
+  if (n.clearSky && !FAIR.includes(w.sky) && !(n.fogMin !== undefined && w.sky === 'fog')) return false;
   if (n.moonMin !== undefined && m.moonlight < n.moonMin) return false;
   if (n.twilight && !(m.hour > m.sunset && m.hour < m.sunset + 1.3)) return false;
   return true;

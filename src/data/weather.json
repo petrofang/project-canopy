@@ -1,0 +1,446 @@
+{
+  "climate": {
+    "note": "The valley's weather is fitted to NOAA's 1991-2020 normals for Saint Johnsbury, Vermont (213 m), taken down half a degree to stand for 300 m. The summit cools toward the figures for Mount Washington (1,910 m).",
+    "stations": [
+      {
+        "id": "USC00437054",
+        "name": "Saint Johnsbury, VT"
+      },
+      {
+        "id": "USC00273850",
+        "name": "Hanover, NH"
+      },
+      {
+        "id": "USC00276818",
+        "name": "Pinkham Notch, NH"
+      },
+      {
+        "id": "USW00014755",
+        "name": "Mount Washington, NH"
+      }
+    ],
+    "verified": true,
+    "sources": [
+      "https://www.ncei.noaa.gov/access/services/data/v1?dataset=normals-monthly-1991-2020&stations=USC00437054,USC00273850,USC00276818,USW00014755&dataTypes=MLY-TMAX-NORMAL,MLY-TMIN-NORMAL,MLY-PRCP-NORMAL,MLY-SNOW-NORMAL,MLY-PRCP-AVGNDS-GE001HI&format=json&units=standard"
+    ]
+  },
+  "lessons": [
+    {
+      "id": "barometer",
+      "title": "The glass",
+      "body": "The dial shows the weight of the air. One reading says little; the change says a good deal. The brass hand is left where the glass stood at dawn. If the dark hand has dropped well below it, a low is coming. If it is climbing, the low has gone by.",
+      "tryIt": "Look at the glass in the morning and again at noon. Then look at the wind.",
+      "truth": "Good, if you read the change and not the words on the dial. Read together with the wind it makes a fair forecast for the next half day.",
+      "unlock": "Read the barometer at the station.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Barometer"
+      ]
+    },
+    {
+      "id": "thermometer",
+      "title": "How warm it is, and where",
+      "body": "The thermometer hangs in the shade, facing away from the sun, because it should tell you about the air and not about the sunshine. It tells you about this spot only. A hilltop is colder on most days. On a still, clear night the valley floor may be the coldest place of all.",
+      "tryIt": "Read it at dawn after a clear night, and again after a cloudy one.",
+      "truth": "Very good. Clear nights are colder because the ground gives up its heat to the sky.",
+      "unlock": "Read the thermometer at the station.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Frost",
+        "https://en.wikipedia.org/wiki/Fog",
+        "https://www.ncei.noaa.gov/access/services/data/v1?dataset=normals-monthly-1991-2020&stations=USC00437054,USC00273850,USC00276818,USW00014755&dataTypes=MLY-TMAX-NORMAL,MLY-TMIN-NORMAL,MLY-PRCP-NORMAL,MLY-SNOW-NORMAL,MLY-PRCP-AVGNDS-GE001HI&format=json&units=standard"
+      ]
+    },
+    {
+      "id": "wind_vane",
+      "title": "Where the wind comes from",
+      "body": "The arrow points into the wind, and a wind is named for the place it comes from. South or southeast with a falling glass means a front on the way. A swing into the northwest means it has gone through. A northeast wind that goes on rising in winter means get your wood in.",
+      "tryIt": "Watch the vane as a line of showers passes.",
+      "truth": "Good in this part of the world, where weather mostly travels from west to east. It does not hold everywhere.",
+      "unlock": "Look up at the wind vane at the station.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Barometer",
+        "https://en.wikipedia.org/wiki/Nor%27easter"
+      ]
+    },
+    {
+      "id": "mares_tails",
+      "title": "Mares' tails",
+      "body": "High hooked streaks of cloud are ice crystals falling and being drawn out by strong wind. A few by themselves mean nothing much. When they thicken and spread across the sky from the west, a warm front is often behind them.",
+      "tryIt": "Note the hour you first see them. Come back to this page when it rains.",
+      "truth": "Fair. A sky full of them often comes a day ahead of rain or snow. Scattered ones do not.",
+      "unlock": "See mares' tails overhead.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Cirrus_cloud"
+      ]
+    },
+    {
+      "id": "mackerel",
+      "title": "Mackerel sky",
+      "body": "Ripples of small cloud, like the side of a fish, are a layer of high air beginning to turn over. When they follow mares' tails and grow thicker and lower, the front is nearer.",
+      "tryIt": "Hold your hand out at arm's length. If the ripples are about the width of a finger or less, they are high.",
+      "truth": "Fair. If the layer thickens and lowers, rain may be six to twelve hours off. If it does not, it may come to nothing.",
+      "unlock": "See a mackerel sky.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Mackerel_sky"
+      ]
+    },
+    {
+      "id": "halo",
+      "title": "A ring around the sun or moon",
+      "body": "A thin veil of ice cloud bends the light into a ring, always 22 degrees out: about the width of a spread hand at arm's length. The veil is often the front edge of a warm front.",
+      "tryIt": "Cover the sun with your thumb and stretch your hand. The ring should pass near your little finger. Never look straight at the sun.",
+      "truth": "Fair. The veil often comes before a storm, but it can also come with no change at all.",
+      "unlock": "See a ring around the sun or moon.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/22%C2%B0_halo"
+      ]
+    },
+    {
+      "id": "altostratus",
+      "title": "The sun behind ground glass",
+      "body": "When the veil turns to an even grey sheet and the sun is only a bright place in it, the front is close. When the bright place goes out, look for shelter.",
+      "tryIt": "Watch for shadows. When you no longer cast one, the sheet is thick enough to matter.",
+      "truth": "Good. This is the surest of the cloud signs: steady rain or snow often follows within the day.",
+      "unlock": "See the sun dimmed by a grey sheet.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Altostratus_cloud",
+        "https://www.weather.gov/lmk/cloud_classification"
+      ]
+    },
+    {
+      "id": "towering",
+      "title": "Clouds that grow",
+      "body": "Small flat heaps at noon are fair-weather cloud. If they are taller than they are wide by early afternoon, the air is unstable and they may go on climbing until they are thunderstorms.",
+      "tryIt": "Pick one cloud and watch its top for five minutes against a branch.",
+      "truth": "Good. A cloud still growing at two in the afternoon is worth respecting.",
+      "unlock": "See heaped clouds building upward.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Cumulus_congestus_cloud",
+        "https://www.weather.gov/lmk/cloud_classification"
+      ]
+    },
+    {
+      "id": "lenticular",
+      "title": "The clouds that do not move",
+      "body": "Air flowing over a mountain goes on rising and falling in waves beyond it. Where a wave lifts it far enough, a smooth lens of cloud forms, and stays put while the wind blows through it.",
+      "tryIt": "Line the edge of a lens up with a tree and wait. Now do the same with an ordinary cloud.",
+      "truth": "Very good as a sign of strong wind high up. It says less about rain.",
+      "unlock": "See a lens cloud over the ridge.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Lenticular_cloud"
+      ]
+    },
+    {
+      "id": "valley_fog",
+      "title": "Fog you can climb out of",
+      "body": "On a still, clear night the ground loses its heat to the sky. The cold air slides downhill and fills the valley like water, and fog forms in it. The top is often no higher than a good hill. It burns off a few hours after sunrise.",
+      "tryIt": "Walk uphill before breakfast.",
+      "truth": "Good. The clear sky and still air that make valley fog usually mean a fair day to follow.",
+      "unlock": "Stand in the valley in a morning fog.",
+      "verified": true,
+      "sources": [
+        "https://www.weather.gov/safety/fog-radiation",
+        "https://www.weather.gov/safety/fog-mountain-valley",
+        "https://en.wikipedia.org/wiki/Fog"
+      ]
+    },
+    {
+      "id": "frost_pocket",
+      "title": "Frost in the hollow",
+      "body": "Cold air is heavy and runs to the lowest ground. The valley floor can be white while the hillside above it is untouched.",
+      "tryIt": "On a frosty morning, find the height where the white stops.",
+      "truth": "Very good. Low ground is colder on calm, clear nights.",
+      "unlock": "Find frost on the valley floor.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Frost"
+      ]
+    },
+    {
+      "id": "steam",
+      "title": "The pond is smoking",
+      "body": "In autumn a pond stays warm for weeks after the air has cooled. Cold air lying on warm water picks up moisture and at once lets it go again as mist. It means the water is warmer than the air. It does not foretell anything.",
+      "tryIt": "Look at the thermometer. Then put a hand in the water.",
+      "truth": "It is true, but it tells you about last month and last night, not about tomorrow.",
+      "unlock": "See mist rising from the pond.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Sea_smoke",
+        "https://en.wikipedia.org/wiki/Fog"
+      ]
+    },
+    {
+      "id": "smoke",
+      "title": "What the smoke is doing",
+      "body": "Smoke that climbs in a straight column is in still, settled air. Smoke that stops partway and spreads out flat has met a lid of warmer air, which is common on clear mornings. Smoke that will not rise, on a damp grey day with a falling glass, is in air that may bring rain.",
+      "tryIt": "Look at the station's fire at dawn, at noon and before rain.",
+      "truth": "Mixed. It shows you truly what the air near the ground is doing. As a forecast by itself it is weak, and I could not find a good test of it.",
+      "unlock": "Watch the smoke at the station.",
+      "verified": false,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Inversion_(meteorology)"
+      ]
+    },
+    {
+      "id": "crickets",
+      "title": "A cricket is a thermometer",
+      "body": "The pale snowy tree crickets sing together on warm nights, all on one beat, faster the warmer it is. Count the chirps in fifteen seconds and add forty. That is the temperature in degrees Fahrenheit. Amos Dolbear published the rule in 1897.",
+      "tryIt": "Count for fifteen seconds after dark in summer. Then check the thermometer.",
+      "truth": "Very good, within a degree or two, for the snowy tree cricket. The black field crickets in the grass are less exact.",
+      "unlock": "Hear crickets on a warm night.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Dolbear%27s_law"
+      ]
+    },
+    {
+      "id": "thunder_count",
+      "title": "Counting the thunder",
+      "body": "Light reaches you at once. Sound takes about three seconds to go a kilometre, or five for a mile. Count from the flash to the thunder and divide. Count again at the next flash, and you know whether it is coming or going.",
+      "tryIt": "Count two flashes in a row. Is the second number smaller?",
+      "truth": "Very good. But if you can hear it at all, you are near enough to be struck. Come down off the ridge first and count afterwards.",
+      "unlock": "Hear thunder.",
+      "verified": true,
+      "sources": [
+        "https://www.weather.gov/safety/lightning-science-thunder"
+      ]
+    },
+    {
+      "id": "leaves",
+      "title": "Leaves turning over",
+      "body": "A gust ahead of rain throws the branches about and shows the pale undersides of the leaves. Silver maple and poplar show it best. It means a stiff, gusty wind, whatever has raised it.",
+      "tryIt": "Watch the maples by the water when the wind gets up.",
+      "truth": "Weak. Wind does it, with or without rain. Look at the sky before you believe the leaves.",
+      "unlock": "See the leaves show their pale sides.",
+      "verified": false,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Silver_maple"
+      ]
+    },
+    {
+      "id": "sound",
+      "title": "The falls sound nearer",
+      "body": "When the air near the ground is colder than the air above it, sound that would have been lost upward is bent back down. The falls carry farther on a clear, still night, or under a low damp sky.",
+      "tryIt": "Listen for the falls from camp at noon and again before dawn.",
+      "truth": "Good. It is a true sign of a layer of cold air near the ground. It is a poor sign of rain, since clear nights do it too.",
+      "unlock": "Hear the falls from farther off than usual.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Inversion_(meteorology)"
+      ]
+    },
+    {
+      "id": "midges",
+      "title": "Midges at dusk",
+      "body": "Midges are too light to fly in a wind. When a column of them is dancing over the water's edge, the evening is mild, damp and nearly still.",
+      "tryIt": "Walk slowly toward the swarm. A breath of wind will scatter it.",
+      "truth": "Good for telling you about now. It says nothing certain about tomorrow.",
+      "unlock": "Meet a cloud of midges.",
+      "verified": false,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Ceratopogonidae"
+      ]
+    },
+    {
+      "id": "rime",
+      "title": "White feathers on the summit",
+      "body": "Cloud on a freezing summit is made of water that has not yet frozen. It freezes to the first thing it touches, so rime grows toward the wind, not away from it. The feathers point at where the weather came from.",
+      "tryIt": "Find a rimed spruce and work out the wind that made it. Then check the vane.",
+      "truth": "Very good. It records the wind of the last storm.",
+      "unlock": "Find rime on the high ground.",
+      "verified": true,
+      "sources": [
+        "https://www.weather.gov/safety/fog-freezing",
+        "https://en.wikipedia.org/wiki/Hard_rime"
+      ]
+    },
+    {
+      "id": "glaze",
+      "title": "Rain that freezes",
+      "body": "If warm air rides up over a valley still full of cold air, snow melts on the way down and freezes again on whatever it lands on. Every twig is cased in clear ice. A heavy load of it breaks the crowns of trees, and the breaks can be read for a century.",
+      "tryIt": "Look for a tree in the forest whose top was broken all at once.",
+      "truth": "Very good. Watch for it when the glass is falling and the thermometer sits just below freezing.",
+      "unlock": "See rain freezing on the twigs.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Freezing_rain"
+      ]
+    },
+    {
+      "id": "noreaster",
+      "title": "The northeaster",
+      "body": "A low that forms near the coast draws its wind round from the northeast. Inland it brings the heaviest snows of the winter. As it goes by, the wind backs through north into the northwest and the sky clears.",
+      "tryIt": "Follow the wind vane through the storm and write down each change.",
+      "truth": "Very good. The name is the wind.",
+      "unlock": "Be out in heavy snow with a northeast wind.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Nor%27easter"
+      ]
+    },
+    {
+      "id": "rain_smell",
+      "title": "The smell of rain",
+      "body": "The first drops on dry ground throw up a fine spray that carries plant oils and geosmin, which soil bacteria make. The nose is very sensitive to it. You smell it best after a dry spell.",
+      "tryIt": "Stand still when the first drops fall.",
+      "truth": "Good. It means rain has begun, here or a little way upwind.",
+      "unlock": "Be out when rain falls on dry ground.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Petrichor"
+      ]
+    }
+  ],
+  "sayings": [
+    {
+      "id": "red_sky",
+      "saying": "Red sky at night, sailor's delight; red sky at morning, sailors take warning.",
+      "verdict": "holds",
+      "why": "Weather here mostly comes from the west. A red sunset means clear air to the west, and so clear weather on its way. A red dawn lights cloud overhead while the clear air has already gone by to the east. It works at our latitude and not in the tropics.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Red_sky_at_morning",
+        "https://en.wikipedia.org/wiki/Weather_lore"
+      ]
+    },
+    {
+      "id": "ring_moon",
+      "saying": "Ring around the moon, rain or snow soon.",
+      "verdict": "partly",
+      "why": "The ring is made by thin ice cloud, which often runs ahead of a warm front. The same cloud can also pass with no change in the weather.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/22%C2%B0_halo"
+      ]
+    },
+    {
+      "id": "mackerel_mares",
+      "saying": "Mares' tails and mackerel scales make lofty ships carry low sails.",
+      "verdict": "partly",
+      "why": "The two together, thickening and lowering, often come before a front. Either one alone is not much to go on.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Mackerel_sky",
+        "https://en.wikipedia.org/wiki/Cirrus_cloud"
+      ]
+    },
+    {
+      "id": "clear_moon",
+      "saying": "Clear moon, frost soon.",
+      "verdict": "holds",
+      "why": "With no cloud the ground loses its heat to the sky all night. It needs still air and a cold season as well. The moon itself has nothing to do with it.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Frost"
+      ]
+    },
+    {
+      "id": "cricket_count",
+      "saying": "Count the cricket, know the heat.",
+      "verdict": "holds",
+      "why": "For the snowy tree cricket: the chirps in fifteen seconds plus forty gives degrees Fahrenheit.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Dolbear%27s_law"
+      ]
+    },
+    {
+      "id": "sound_carries",
+      "saying": "Sound travelling far and wide, a stormy day will betide.",
+      "verdict": "partly",
+      "why": "Sound does carry farther under a layer of warmer air. That happens ahead of some rain, and it happens on fine clear nights too.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Inversion_(meteorology)"
+      ]
+    },
+    {
+      "id": "rainbow_morning",
+      "saying": "Rainbow in the morning gives you fair warning.",
+      "verdict": "holds",
+      "why": "A morning rainbow stands in the west, opposite the sun, so the rain that makes it is to the west. That is where most of our weather comes from. An evening rainbow stands in the east, and that rain is leaving.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Rainbow",
+        "https://en.wikipedia.org/wiki/Red_sky_at_morning"
+      ]
+    },
+    {
+      "id": "swallows_low",
+      "saying": "Swallows flying low, rain is on the way.",
+      "verdict": "partly",
+      "why": "The story goes that the insects they feed on stay low in damp, unsettled air. It is reasonable, but I found no measurement to support it.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "id": "cows_lying",
+      "saying": "Cows lying down mean rain.",
+      "verdict": "no",
+      "why": "Cows lie down for a good part of every day, wet or dry. There is no good evidence that they know what is coming.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Weather_lore"
+      ]
+    },
+    {
+      "id": "january_thaw",
+      "saying": "There is always a January thaw.",
+      "verdict": "partly",
+      "why": "Mild spells do come in most winters. A study of northeastern records found that chance is enough to explain the bump near 25 January, so there is no special date for it. In this valley I have let it come true two winters in three.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/January_thaw"
+      ]
+    },
+    {
+      "id": "woolly_bear",
+      "saying": "The wider the woolly bear's brown band, the milder the winter.",
+      "verdict": "no",
+      "why": "The band tells you how old the caterpillar is and how well it fed. It is about the summer that has gone.",
+      "verified": true,
+      "sources": [
+        "https://www.weather.gov/arx/woollybear",
+        "https://en.wikipedia.org/wiki/Pyrrharctia_isabella"
+      ]
+    },
+    {
+      "id": "groundhog",
+      "saying": "If the groundhog sees his shadow, six more weeks of winter.",
+      "verdict": "no",
+      "why": "The best known of them has been right about three times in ten over the past ten years. A coin does better.",
+      "verified": true,
+      "sources": [
+        "https://www.ncei.noaa.gov/news/groundhog-day-forecasts-and-climate-history"
+      ]
+    },
+    {
+      "id": "lightning_twice",
+      "saying": "Lightning never strikes twice in the same place.",
+      "verdict": "no",
+      "why": "It often does, and tall lone things most of all. A bare summit is one of them.",
+      "verified": true,
+      "sources": [
+        "https://www.weather.gov/safety/lightning-myths"
+      ]
+    },
+    {
+      "id": "glass_words",
+      "saying": "The words on a barometer tell you the weather.",
+      "verdict": "no",
+      "why": "Stormy, Rain and Fair are printed there by custom. A low glass that is rising can bring a finer day than a high one that is falling. Read the change.",
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Barometer"
+      ]
+    }
+  ]
+}

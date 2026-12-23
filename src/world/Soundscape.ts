@@ -11,6 +11,7 @@ export interface SoundParams {
   fallsDist: number;
   /** Metres to the campfire. */
   campDist: number;
+  /** Rain, 0–1. */
   storm: number;
 }
 
@@ -28,6 +29,7 @@ export class Soundscape {
   private riffle!: GainNode;
   private falls!: GainNode;
   private rain!: GainNode;
+  private rainTone!: BiquadFilterNode;
   private crackleTimer = 0;
   private volume = 0.8;
 
@@ -83,7 +85,9 @@ export class Soundscape {
     this.stream = bed('bandpass', 1100, 0.6).gain;
     this.riffle = bed('highpass', 2600, 0.4).gain;
     this.falls = bed('lowpass', 900, 0.3).gain;
-    this.rain = bed('highpass', 1800, 0.3).gain;
+    const rain = bed('highpass', 1800, 0.3);
+    this.rain = rain.gain;
+    this.rainTone = rain.filter;
 
     this.onStart?.(ctx, this.master);
   }
@@ -108,7 +112,9 @@ export class Soundscape {
     this.ramp(this.stream, near * (0.12 + 0.35 * p.flow));
     this.ramp(this.riffle, near * p.riffle * 0.22);
     this.ramp(this.falls, Math.exp(-p.fallsDist / 35) * 0.9, 0.6);
-    this.ramp(this.rain, p.storm * 0.35, 1.2);
+    // Drizzle is a whisper; a downpour has weight under it.
+    this.ramp(this.rain, p.storm > 0.01 ? 0.03 + 0.42 * p.storm ** 1.2 : 0, 1.2);
+    this.rainTone.frequency.setTargetAtTime(2900 - 2100 * Math.min(1, p.storm), ctx.currentTime, 1.5);
     if (p.campDist < 15) {
       this.crackleTimer -= p.dt * 9;
       if (this.crackleTimer <= 0) {
@@ -154,10 +160,19 @@ export class Soundscape {
     else this.burst('bandpass', 900, 0.1 * intensity, 0.01, 0.14, (Math.random() - 0.5) * 0.3, 0.9);
   }
 
-  thunder(distance: number): void {
-    const level = Math.max(0.15, 1 - distance / 3);
-    this.burst('lowpass', 160, 0.9 * level, 0.08, 3.5 + Math.random() * 2, Math.random() - 0.5, 0.45);
-    this.burst('lowpass', 420, 0.4 * level, 0.02, 1.2, Math.random() - 0.5, 0.6);
+  /** Thunder from a stroke `km` away: a crack and a boom close by, farther off only a long low roll. */
+  thunder(km: number): void {
+    const level = 1 / (1 + (km / 3.2) ** 1.25);
+    const pan = Math.random() - 0.5;
+    if (km < 1.6) this.burst('highpass', 1500, 0.7 * (1 - km / 1.7), 0.002, 0.35, pan, 1.3);
+    if (km < 6) this.burst('lowpass', 420, 0.5 * level, 0.015, 1.2, pan, 0.6);
+    // Sound from the far end of the channel goes on arriving, by way of every hillside.
+    const rolls = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < rolls; i++) {
+      const wait = i === 0 ? 0 : 500 * i + Math.random() * 1100;
+      const far = 0.9 * level * (i === 0 ? 1 : 0.35 + 0.5 * Math.random());
+      setTimeout(() => this.burst('lowpass', 185 - Math.min(95, km * 8), far, 0.06 + km * 0.03, 2.4 + Math.random() * 2.2, pan * 0.6 + (Math.random() - 0.5) * 0.7, 0.45), wait);
+    }
   }
 
   /** Short tactile cue for tool use (soil, water, stone, leaves, or the click of a switch). */

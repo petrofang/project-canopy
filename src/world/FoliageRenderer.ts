@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { instanceColor, positionGeometry, positionLocal, sin, time, transformNormalToView, uniform, vec3 } from 'three/tsl';
+import { instanceColor, positionGeometry, positionLocal, sin, transformNormalToView, vec3, vertexColor } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLORA, GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { FloraForm, Season, Tile } from '../sim/Types';
@@ -8,6 +8,7 @@ import type { FloraForm, Season, Tile } from '../sim/Types';
 const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
 import type { HabitatId, Observable } from '../nature/types';
 import { snowLineUniform } from './GroundMaterial';
+import { bendNode, dusted, windStrength } from './weather/WeatherNodes';
 import { TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 import { FarGrass } from './FarGrass';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from './ViewDetail';
@@ -29,15 +30,14 @@ export const rnd = (seed: number) => {
   return v - Math.floor(v);
 };
 
-/** Global wind strength driven by weather (1 = breeze, ~2.5 = storm). */
-export const windStrength = uniform(1);
+export { windStrength };
 
 /**
  * Smooth-shaded vertex-coloured material whose vertices sway on the GPU.
  * Sway grows with height², so stems stay planted while tips move.
  */
 export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide): THREE.MeshStandardNodeMaterial {
-  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, side });
+  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, side });
   // Height above the plant's own base. positionLocal is already instance-transformed (world
   // elevation), which made trees on high ridges whip tens of metres.
   const h = positionGeometry.y.max(0);
@@ -45,9 +45,8 @@ export function windMaterial(flex: number, side: THREE.Side = THREE.DoubleSide):
   // detail changes reshuffle the instances.
   const p = positionLocal;
   const phase = p.x.mul(0.31).add(p.z.mul(0.23)).add(sin(p.x.mul(1.3))).add(sin(p.z.mul(1.7)));
-  const gust = sin(time.mul(1.6).sub(phase)).mul(0.6).add(sin(time.mul(0.55).add(phase.mul(0.37))).mul(0.4));
-  const sway = gust.mul(windStrength).mul(flex).mul(h.mul(h));
-  mat.positionNode = positionLocal.add(vec3(sway, 0, sway.mul(0.55)));
+  mat.positionNode = positionLocal.add(bendNode(h.mul(h).mul(flex), 1.9, phase));
+  mat.colorNode = dusted(vertexColor().rgb, sin(phase.mul(9)).mul(0.5).add(0.5));
   return mat;
 }
 

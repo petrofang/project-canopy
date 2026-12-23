@@ -13,8 +13,10 @@ import { IRON_STRENGTH } from '../nature/Wayfinding';
 import { FaunaDirector, type FaunaContext } from './fauna/FaunaDirector';
 import { Passage } from './fauna/Passage';
 import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
-import { FoliageRenderer, windStrength } from './FoliageRenderer';
+import { FoliageRenderer } from './FoliageRenderer';
 import { Binoculars, LENS_FOV, lensTurn } from './Binoculars';
+import { WeatherDirector } from './weather/WeatherDirector';
+import { gustAt, windStrength } from './weather/WeatherNodes';
 import { Compass } from './Compass';
 import { Flashlight } from './Flashlight';
 import { HeldTool } from './HeldTool';
@@ -35,9 +37,10 @@ import { YEAR_LENGTH, dayOfSeason } from '../sim/Seasons';
 import { lingering, siteReport, type SiteConditions, type SiteReport } from '../nature/Campsite';
 import { SkyHold } from '../sky/SkyHold';
 import { MAGNIFICATION, STAR_GAIN } from '../nature/Optics';
-import { snowAt, snowLine, vernalFillAt } from '../nature/Land';
+import { vernalFillAt } from '../nature/Land';
 import type { PlacedEvidence } from '../nature/EvidencePlan';
 import type { TrailEnd } from '../nature/TrackPlan';
+import { snowUnder } from '../nature/TrackGround';
 import { Ambience } from '../sound/Ambience';
 import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
@@ -113,6 +116,8 @@ export class SceneManager {
   /** The great moments of the year. */
   readonly wonders: WonderDirector;
   readonly atmosphere: Atmosphere;
+  /** Rain, snow, wind and fog, and the instruments at the station. `weather.force('snow')` sets it by hand. */
+  readonly weather: WeatherDirector;
   readonly player: Player;
   readonly held: HeldTool;
   readonly compass: Compass;
@@ -133,7 +138,7 @@ export class SceneManager {
   onFrame: ((dt: number) => void) | null = null;
   /** Called after the day rolls over at dawn. */
   onDawn: (() => void) | null = null;
-  /** Called when lightning strikes, with a 0–3 distance estimate. */
+  /** Called when lightning strikes, with its distance in km. */
   onLightning: ((distance: number) => void) | null = null;
 
   private readonly sim: WatershedSim;
@@ -151,7 +156,6 @@ export class SceneManager {
   private steadySeconds = 0;
   private healthCache = 0;
   private healthTimer = 0;
-  private lightningTimer = 12;
   private voices: CallSynth | null = null;
   private ambience: Ambience | null = null;
   /** Interface sounds; null until audio has started. */
@@ -213,11 +217,21 @@ export class SceneManager {
     this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.passage.group, this.understory.group, this.trails.group);
     this.scene.add(this.terrain.createOverlay());
 
+    // Where mist rises: all down the stream, and over each pond by its size.
     const mistAnchors = this.terrain.centerline
-      .filter((p) => Math.abs(p.y) < HALF_EXTENT + 90)
+      .filter((p, i) => i % 3 === 0 && Math.abs(p.y) < HALF_EXTENT + 260)
       .map((p) => new THREE.Vector3(p.x, this.terrain.waterLevelAt(p.y), p.y));
-    for (const w of this.terrain.land.waters) for (let i = 0; i < mistAnchors.length / 8; i++) mistAnchors.push(new THREE.Vector3(w.x + Math.cos(i) * w.rx * 0.6, w.level, w.z + Math.sin(i) * w.rz * 0.6));
-    this.atmosphere = new Atmosphere(this.scene, this.renderer, mistAnchors);
+    for (const w of this.terrain.land.waters) {
+      const n = Math.ceil((w.rx * w.rz) / 14);
+      for (let i = 0; i < n; i++) mistAnchors.push(new THREE.Vector3(w.x + Math.cos(i * 2.4) * w.rx * Math.sqrt(i / n), w.level, w.z + Math.sin(i * 2.4) * w.rz * Math.sqrt(i / n)));
+    }
+    this.atmosphere = new Atmosphere(this.scene, this.renderer);
+    this.weather = new WeatherDirector(sim, this.atmosphere, this.terrain, this.landscape.camp, mistAnchors);
+    this.weather.onStrike = (km) => this.onLightning?.(km);
+    this.weather.onThunder = (km) => this.sound.thunder(km);
+    this.weather.onDrop = (x, z) => this.water.spawnRipple(x, z, 0.1, 0.4);
+    this.weather.onSnowline = () => this.foliage.setBareGround(this.camp.bareGround);
+    this.scene.add(this.weather.group);
     this.atmosphere.cycleSeconds = DAY_SECONDS;
     this.atmosphere.phase = 0.262;
     this.atmosphere.sun.shadow.camera.layers.enable(SHADOW_LAYER);
@@ -233,7 +247,7 @@ export class SceneManager {
       this.wonders.sound = new WonderSound(ctx, output);
     };
     this.fauna.onCall = this.passage.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
-    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z), ...this.trails.obstacles(x, z)];
+    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z), ...this.trails.obstacles(x, z), ...this.weather.station.obstacles];
     this.player.onStep = (surface, intensity) => {
       this.sound.footstep(surface, intensity);
       this.tracks?.step(this.player.position.x, this.player.position.z, this.player.yaw);
@@ -274,9 +288,11 @@ export class SceneManager {
     sm.fauna.prewarm(sm.season);
     sm.passage.prewarm(sm.season);
     sm.tracks = await attachTracks(sm);
+    if (sm.tracks) sm.tracks.snowDepth = (x, z) => snowUnder(sm.terrain.land.habitatAt(x, z), sm.weather.snowDepth(sm.terrain.heightAt(x, z), sm.yearPhase) / 100);
     const conceal = sm.camp.reveal();
     const putAway = sm.trailcams.reveal();
     const clearStage = sm.wonders.reveal();
+    const calm = sm.weather.reveal();
     sm.compass.root.visible = sm.binoculars.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
@@ -287,6 +303,7 @@ export class SceneManager {
     conceal();
     putAway();
     clearStage();
+    calm();
     sm.compass.root.visible = sm.binoculars.root.visible = false;
     // One frame through the glasses, unseen, so that raising them later costs nothing.
     sm.binoculars.lens.render(sm.scene, sm.camera, 0.2);
@@ -374,24 +391,9 @@ export class SceneManager {
     return (this.sim.flags.seasons ? this.sim.day : 24) + sinceDawn;
   }
 
-  /** The weather right now. */
+  /** The weather right now, at the valley floor. For the air where the player stands, see `weather.here`. */
   get weatherNow(): WeatherNow {
-    const { heatDays, stormDays } = this.sim.weather;
-    const storm = stormDays > 0;
-    const season = this.sim.flags.seasons ? this.season : 'summer';
-    const usual = { spring: 9, summer: 21, autumn: 10, winter: -7 }[season];
-    const daily = 5 * Math.sin(((this.hour - 9) / 24) * Math.PI * 2);
-    return {
-      sky: storm ? 'thunderstorm' : 'fair',
-      tempC: usual + daily + (heatDays > 0 ? 8 : 0),
-      windMs: storm ? 9 : 2.5,
-      windFrom: 270,
-      rain: storm ? 1 : 0,
-      snowfall: 0,
-      fog: 0,
-      pressure: storm ? 1002 : 1017,
-      pressureTrend: 0,
-    };
+    return this.weather.now;
   }
 
   /** Part of the day by the real sunrise and sunset. */
@@ -429,7 +431,7 @@ export class SceneManager {
 
   private siteConditions(x = this.camp.spot?.x ?? 0, z = this.camp.spot?.z ?? 0): SiteConditions {
     const { heatDays, stormDays } = this.sim.weather;
-    const snow = this.sim.flags.seasons ? snowAt(this.terrain.heightAt(x, z), this.yearPhase) : 0;
+    const snow = this.sim.flags.seasons ? this.weather.snowCover(this.terrain.heightAt(x, z), this.yearPhase) : 0;
     return { season: this.season, heat: heatDays > 0, storm: stormDays > 0, snow, station: this.landscape.camp };
   }
 
@@ -523,7 +525,7 @@ export class SceneManager {
     this.foliage.update();
     this.trees.sync();
     this.wildlife.sync();
-    this.atmosphere.setStorm(this.sim.weather.stormDays > 0 ? 1 : 0);
+    this.weather.sync();
     this.camp.setConditions(this.siteConditions());
   }
 
@@ -570,7 +572,7 @@ export class SceneManager {
   }
 
   /** Animal voices and the sound of the place itself, heard from where the player stands. */
-  private updateVoices(dt: number, waterDistance: number, storm: boolean): void {
+  private updateVoices(dt: number, waterDistance: number): void {
     if (!this.voices || !this.ambience) return;
     const { x, z } = this.player.position;
     const ahead = this.player.forward();
@@ -590,11 +592,13 @@ export class SceneManager {
       season: this.season,
       dayPart: this.dayPart,
       wind: windStrength.value,
-      storm: storm ? 1 : 0,
+      gust: gustAt(x, z),
+      tempC: this.weather.here.tempC,
+      storm: this.weather.here.rain,
       waterDistance,
       pondDistance: this.pondDistance,
       elevation: Math.min(1, Math.max(0, this.player.position.y / 260)),
-      snow: snowAt(this.player.position.y, this.yearPhase),
+      snow: this.weather.snowCover(this.player.position.y, this.yearPhase),
       health: this.healthCache,
     });
   }
@@ -662,7 +666,7 @@ export class SceneManager {
     coverTint.value.r += (r - coverTint.value.r) * k;
     coverTint.value.g += (g - coverTint.value.g) * k;
     coverTint.value.b += (b - coverTint.value.b) * k;
-    snowLineUniform.value = this.sim.flags.seasons ? snowLine(phase) : 400;
+    snowLineUniform.value = this.weather.snowLine(phase, this.sim.flags.seasons);
     this.terrain.land.vernalFill = this.sim.flags.seasons ? vernalFillAt(phase) : 1;
     this.landscape.ponds.update();
   }
@@ -702,9 +706,6 @@ export class SceneManager {
       this.adaptSharpness();
     }
 
-    const storm = this.sim.weather.stormDays > 0;
-    windStrength.value += ((storm ? 2.6 : 1) - windStrength.value) * (1 - Math.exp(-dt * 0.6));
-
     const before = this.atmosphere.phase;
     if (!this.binoculars.raised && Math.abs(this.camera.fov - this.targetFov) > 0.05) {
       this.camera.fov += (this.targetFov - this.camera.fov) * (1 - Math.exp(-dt * 7));
@@ -727,22 +728,12 @@ export class SceneManager {
     if (this.atmosphere.phase < DAWN || this.atmosphere.phase > this.atmosphere.phaseAt('wake') + MORNING_LASTS) this.linger = 1;
     this.atmosphere.cycleSeconds = DAY_SECONDS * Math.max(this.linger, this.wonders.pace);
     this.atmosphere.yearDay = this.yearDay;
+    this.weather.update(dt, { yearDay: this.yearDay, yearPhase: this.yearPhase, seasons: this.sim.flags.seasons, canopy: this.atmosphere.canopy }, this.camera.position);
     this.atmosphere.update(dt, this.camera.position, this.view.glass ? this.view.centre : this.camera.position);
     // Real-time days: each dawn the watershed advances one simulated day.
     if (this.atmosphere.preset === 'cycle' && before < DAWN && this.atmosphere.phase >= DAWN && this.sim.status === 'playing') {
       this.sim.advanceDay(1);
       this.onDawn?.();
-    }
-
-    if (storm) {
-      this.lightningTimer -= dt;
-      if (this.lightningTimer <= 0) {
-        this.lightningTimer = 7 + Math.random() * 18;
-        const distance = Math.random() * 3;
-        this.atmosphere.flash = 1 - distance / 4;
-        setTimeout(() => this.sound.thunder(distance), 300 + distance * 1200);
-        this.onLightning?.(distance);
-      }
     }
 
     this.water.tick(dt);
@@ -770,7 +761,7 @@ export class SceneManager {
       crouching: this.player.crouching,
       season: this.season,
       dayPart: this.dayPart,
-      storm: storm ? 1 : 0,
+      storm: this.weather.shelter,
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
     };
@@ -799,11 +790,11 @@ export class SceneManager {
       streamDist: reach.dist,
       flow: reach.flow,
       riffle: reach.riffle,
-      fallsDist: this.camera.position.distanceTo(this.falls),
+      fallsDist: this.camera.position.distanceTo(this.falls) / this.weather.here.carry,
       campDist: this.camp.fireDistance(this.player.position.x, this.player.position.z),
-      storm: storm ? 1 : 0,
+      storm: this.weather.here.rain,
     });
-    this.updateVoices(dt, reach.dist, storm);
+    this.updateVoices(dt, reach.dist);
 
     // Eight times nearer would put every leaf on trees 400 m off; half that is as much as shows.
     this.landscape.forest.detailScale = (1 - 0.3 * this.atmosphere.canopy) * (this.binoculars.raised ? 0.55 : 1);

@@ -14,7 +14,6 @@ const LOOK = 0.12;
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const point = (bearing: number) => POINTS[Math.round(bearing / 45) % 8];
 /** Air is coldest before sunrise and warmest in mid-afternoon. */
-const swing = (hour: number) => 5 * Math.sin(((hour - 9) / 24) * Math.PI * 2);
 
 export interface TrailCameraHooks {
   toast(message: string, kind: string): void;
@@ -197,10 +196,8 @@ export class TrailCamera implements HandTool {
   // ---------------------------------------------------------------- while time passes
 
   private weather(at = this.now): Weathering {
-    const w = this.scene.weatherNow;
-    // Only the present hours can be sure of the sky; those slept through were nobody's to see.
-    const recent = Math.abs(at - this.now) < 4;
-    return { tempC: w.tempC - swing(this.scene.hour) + swing(hourOf(at)), sky: recent ? w.sky : 'fair', windMs: recent ? w.windMs : 2.5 };
+    const { tempC, sky, windMs } = this.scene.weather.model.at(at / 24);
+    return { tempC, sky, windMs };
   }
 
   private advance(): void {

@@ -103,7 +103,7 @@ async function init(): Promise<void> {
   renderer.setSize(CELL_W, CELL_H);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   await renderer.init();
-  atmosphere = new Atmosphere(scene, renderer, []);
+  atmosphere = new Atmosphere(scene, renderer);
   atmosphere.ready = true;
   atmosphere.preset = 'cycle';
   atmosphere.phase = 0.4;

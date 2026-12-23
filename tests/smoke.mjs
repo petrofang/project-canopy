@@ -260,6 +260,18 @@ async function main() {
   await cdp.keyUp('KeyG');
   check('a tap toggles them; held, they come down on release', await waitFor(() => cdp.eval(`!canopy.scene.binoculars.raised`), 20000, 'release').catch(() => false));
 
+  // Weather passes over without a new shader, and the almanac keeps account of it.
+  await cdp.eval(`canopy.scene.setTimeOfDay('noon'); canopy.scene.weather.force('noreaster')`);
+  await waitFor(() => cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6`), 60000, 'the snow').catch(() => undefined);
+  await sleep(1500);
+  await cdp.screenshot('story-snow');
+  check('a snowstorm falls when the weather calls for one', await cdp.eval(`canopy.scene.weatherNow.snowfall > 0.6 && canopy.scene.weather.words.includes('snow')`), await cdp.eval('canopy.scene.weather.words'));
+  await cdp.eval(`canopy.scene.weather.force(null); canopy.hud.journal('almanac')`);
+  await sleep(500);
+  check('the almanac page opens', await cdp.eval(`/Reading the weather/.test(document.querySelector('.journal .page, .page').textContent)`));
+  await cdp.screenshot('story-almanac');
+  await cdp.press('Escape');
+
   // Core a real tree in the sugarbush and mark the year the loggers came through.
   await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);
   await sleep(900);

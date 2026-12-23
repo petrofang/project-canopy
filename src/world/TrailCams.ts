@@ -3,6 +3,7 @@ import type { GrownTree } from '../nature/Forest';
 import { LENS, dayOf, hourOf, levelTilt, pointInView, type Frame, type Mount } from '../nature/TrailCam';
 import type { FaunaRecord } from '../nature/types';
 import { altitudeOf, sunVector } from '../sky/Astronomy';
+import { lookOf } from '../sky/SkyWeather';
 import { seasonOf, dayOfSeason } from '../sim/Seasons';
 import { createAnimal, type Animal } from './fauna/AnimalModels';
 import type { SceneManager } from './SceneManager';
@@ -356,9 +357,9 @@ export class TrailCams {
     this.lens.rotation.set(mount.tilt * RAD, -mount.heading * RAD, 0, 'YXZ');
     this.lens.updateMatrixWorld();
     a.yearDay = s.yearDay;
-    const wet = frame.sky === 'thunderstorm' ? 1 : frame.sky === 'rain' ? 0.6 : 0;
-    a.setStorm(wet);
-    a.clouds = frame.sky === 'clear' ? 0.05 : frame.sky === 'overcast' || frame.sky === 'fog' || frame.sky === 'snow' ? 0.95 : now(frame);
+    a.clouds = null;
+    lookOf(s.weather.model.at(frame.at / 24, mount.y), a.look);
+    a.leapt = true;
     a.canopy = Math.min(1, s.landscape.trees.near(mount.x, mount.z, 14).filter((t) => t.scale > 0.35).length / 4);
     a.update(0, this.lens.position);
     if (stage.settled) return true;
@@ -491,7 +492,7 @@ export class TrailCams {
   private comeBack(): void {
     this.away = false;
     const s = this.scene;
-    s.atmosphere.setStorm(s['sim'].weather.stormDays > 0 ? 1 : 0);
+    s.atmosphere.leapt = true;
     s.atmosphere.update(0, s.camera.position);
     s['applyYear'](0);
     s['view'].invalidate();
@@ -530,7 +531,6 @@ class Borrowed {
 }
 
 /** Clouds left to the date itself. */
-const now = (f: Frame): number | null => (f.sky === 'fair' ? null : 0.8);
 
 function develop(order: PhotoOrder, exposure: Exposure, night: boolean): HTMLCanvasElement {
   const { frame } = order;
