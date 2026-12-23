@@ -31,12 +31,13 @@ const bar = (g: Pen, x: number, y: number, w: number, h: number, color = INK) =>
   g.fillRect(x, y, w, h);
 };
 
-function word(g: Pen, s: string, x: number, y: number, size: number, color = INK, weight = 700): void {
-  g.font = `${weight} ${size}px ${FACE}`;
+function word(g: Pen, s: string, x: number, y: number, size: number, color = INK, room?: number): void {
+  g.font = `700 ${size}px ${FACE}`;
   g.fillStyle = color;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(s, x, y);
+  // Narrow faces are not everywhere; a wide one is squeezed into the room there is.
+  g.fillText(s, x, y, room);
 }
 
 /** The prints a tool in the hand may wear. The map and the notebook's cover belong to the pictures alone. */
@@ -50,7 +51,7 @@ export const PRINTS: Partial<Record<PrintName, Print>> = {
       for (let i = 0; i < 17; i++) {
         bar(g, i * cm, h - 44, cm, 44, i % 2 ? '#f7f1de' : INK);
         for (let m = 0; m < 10; m++) bar(g, i * cm + (m * cm) / 10 - 1.4, h - 44 - (m ? (m === 5 ? 52 : 34) : 78), m ? 3 : 5, m ? (m === 5 ? 52 : 34) : 78);
-        if (i) word(g, String(i), i * cm, h - 150, 62);
+        if (i) word(g, String(i), i * cm, h - 150, 62, INK, cm * 0.78);
       }
       bar(g, 0, h - 47, w, 4);
       const inch = cm * 2.54;
@@ -74,7 +75,7 @@ export const PRINTS: Partial<Record<PrintName, Print>> = {
       for (let i = 0; i <= 6; i++) {
         for (let m = 0; m < 5; m++) bar(g, i * step + (m * step) / 5 - 3, 0, m ? 6 : 10, m ? 48 : 84);
         for (let m = 0; m < 5; m++) bar(g, i * step + (m * step) / 5 - 3, h - (m ? 26 : 40), 6, m ? 26 : 40);
-        word(g, String(30 - i * 5), i * step + step * 0.5, h * 0.62, 88, i % 2 ? INK : RED);
+        word(g, String(30 - i * 5), i * step + step * 0.5, h * 0.62, 88, i % 2 ? INK : RED, step * 0.56);
       }
       bar(g, 0, 0, w, 6);
       bar(g, 0, h - 6, w, 6);

@@ -43,14 +43,14 @@ const HELD: Record<ToolKind, { at: V3; turn: V3; scale?: number; make(k: Kit, va
     },
   },
   loupe: {
-    at: [-0.08, 0.05, 0.14], turn: [0, 0.1, 0.3], scale: 1.1,
+    at: [-0.08, 0.085, 0.14], turn: [0, 0.1, 0.3], scale: 1.1,
     make: (k) => {
       loupe(k);
       k.group([0.042, -0.07, 0], [0, 0, 0.1], () => pinch(k, 0.0085));
     },
   },
   tape: {
-    at: [-0.06, 0.02, 0.08], turn: [0, 0.25, 0.1],
+    at: [-0.06, 0.085, 0.09], turn: [0, 0.25, 0.1],
     make: (k) => {
       tapeCase(k, 0.1, -1);
       k.group([-0.012, 0.078, -0.006], [0, 0, 0.1], () => clinometer(k));
@@ -65,7 +65,7 @@ const HELD: Record<ToolKind, { at: V3; turn: V3; scale?: number; make(k: Kit, va
     },
   },
   tracks: {
-    at: [-0.09, 0.02, 0.06], turn: [-0.35, 0.1, 0.1],
+    at: [-0.09, 0.05, 0.08], turn: [-0.35, 0.1, 0.1],
     make: (k) => {
       card(k);
       k.group([-0.03, 0.055, -0.03], [0, 0, 0.12], () => cast(k, 0.86));
@@ -239,7 +239,8 @@ function join(parts: Kit['parts']): THREE.BufferGeometry {
       color[o * 3] = srgb.r * G.r * a.tint.getX(i);
       color[o * 3 + 1] = srgb.g * G.g * a.tint.getY(i);
       color[o * 3 + 2] = srgb.b * G.b * a.tint.getZ(i);
-      surface[o * 4] = Math.max(f.rough, f.veins ? 0.5 : 0) + G.rough;
+      // Polished edges a pixel wide would glitter as the hand moves.
+      surface[o * 4] = Math.max(f.rough + G.rough, f.metal ? 0.42 : f.veins ? 0.5 : 0);
       // Fully metal, a thing is only as bright as what stands round it, and in a wood that is dark.
       surface[o * 4 + 1] = (f.metal ?? 0) * G.metal * 0.78;
       if (f.alpha === undefined) surface[o * 4 + 2] = amount;
