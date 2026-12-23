@@ -16,6 +16,9 @@ const SPAN = SIZE * CELL;
 /** Moves shorter than this (m) wait. */
 const STEP = 4;
 
+/** Where a cell of the world is kept: the map wraps round instead of scrolling, so nothing has to move. */
+const slot = (i: number, j: number): number => (((j % SIZE) + SIZE) % SIZE) * SIZE + (((i % SIZE) + SIZE) % SIZE);
+
 export class GroundWear {
   private readonly data = new Uint8Array(SIZE * SIZE);
   private readonly map: THREE.DataTexture;
@@ -65,8 +68,7 @@ export class GroundWear {
         if (rowKept && i >= oi && i < oi + SIZE) continue;
         let worn = 0;
         for (const t of treads) worn = Math.max(worn, t((i + 0.5) * CELL, (j + 0.5) * CELL));
-        // Texels keep their place in the world: the map wraps round instead of scrolling.
-        this.data[(((j % SIZE) + SIZE) % SIZE) * SIZE + (((i % SIZE) + SIZE) % SIZE)] = Math.min(1, worn) * 255;
+        this.data[slot(i, j)] = Math.min(1, worn) * 255;
       }
     }
     this.i0 = i0;
@@ -74,6 +76,12 @@ export class GroundWear {
     this.center.value.set((i0 + SIZE / 2) * CELL, (j0 + SIZE / 2) * CELL);
     this.any.value = this.data.some((v) => v > 0) ? 1 : 0;
     this.map.needsUpdate = true;
+  }
+
+  /** Wear held by the map at a point near the viewer. */
+  at(x: number, z: number): number {
+    const [i, j] = [Math.floor(x / CELL), Math.floor(z / CELL)];
+    return this.data[slot(i, j)] / 255;
   }
 
   /** Wear at a pixel, fading out before the map's edge. */
