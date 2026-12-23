@@ -25,8 +25,8 @@
       "history": "Stripped for tanbark in the 1800s.",
       "growthDays": 70,
       "ecology": { "litterPh": 4.5, "shade": 0.34, "coolingC": 3.2, "cost": 16 },
-      "form": { "kind": "conifer", "height": 22, "crownWidth": 10, "crownBase": 0.05, "whorlSpacing": 0.42, "branchesPerWhorl": 3, "branchPitch": 0.08, "droop": 0.38, "tipUp": 0, "nodding": true, "profile": 0.85, "foliage": "flat" },
-      "look": { "leaf": "hemlock", "bark": "#5a4337", "barkStyle": "furrowed", "spring": "#6d8f4a", "summer": "#2f4a2a", "autumn": "#2f4a2a", "winter": "#2b4128", "far": "#30483a" }
+      "form": { "kind": "conifer", "height": 22, "crownWidth": 10, "crownBase": 0.05, "whorlSpacing": 0.42, "branchesPerWhorl": 3, "branchPitch": [-0.02, 0.3], "droop": 0.26, "tipUp": 0, "nodding": true, "profile": 0.8, "irregular": 0.45, "bareInner": 0.12, "foliage": "flat", "girth": 1.05, "spray": 1.1, "sprays": 2370 },
+      "look": { "leaf": "hemlock", "bark": "#5e4a3e", "barkStyle": "furrowed", "spring": "#83a055", "summer": "#4d6c42", "autumn": "#4d6c42", "winter": "#47653e", "far": "#49683f" }
     },
     {
       "id": "red_spruce",
@@ -52,8 +52,8 @@
       "history": "Logged for lumber and pulp across the Northeast.",
       "growthDays": 70,
       "ecology": { "litterPh": 4.3, "shade": 0.28, "coolingC": 2.6, "cost": 14 },
-      "form": { "kind": "conifer", "height": 20, "crownWidth": 6.5, "crownBase": 0.1, "whorlSpacing": 0.5, "branchesPerWhorl": 5, "branchPitch": 0.2, "droop": 0.12, "tipUp": 0.08, "nodding": false, "profile": 1.05, "foliage": "brush" },
-      "look": { "leaf": "spruce", "bark": "#6a4a3a", "barkStyle": "scaly", "spring": "#7a9a52", "summer": "#2e4630", "autumn": "#2e4630", "winter": "#2a3f2c", "far": "#2e4637" }
+      "form": { "kind": "conifer", "height": 20, "crownWidth": 6, "crownBase": 0.08, "whorlSpacing": 0.42, "branchesPerWhorl": 4, "branchPitch": [-0.12, 0.55], "droop": 0.14, "tipUp": 0.22, "nodding": false, "profile": 0.95, "irregular": 0.35, "bareInner": 0.12, "foliage": "brush", "girth": 0.95, "spray": 1.05, "sprays": 2350 },
+      "look": { "leaf": "spruce", "bark": "#6b5244", "barkStyle": "scaly", "spring": "#83995a", "summer": "#567144", "autumn": "#567144", "winter": "#4f6940", "far": "#516b42" }
     },
     {
       "id": "balsam_fir",
@@ -79,8 +79,8 @@
       "history": "A major pulpwood species, periodically defoliated by spruce budworm.",
       "growthDays": 50,
       "ecology": { "litterPh": 5, "shade": 0.26, "coolingC": 2.4, "cost": 12 },
-      "form": { "kind": "conifer", "height": 17, "crownWidth": 5, "crownBase": 0.08, "whorlSpacing": 0.42, "branchesPerWhorl": 5, "branchPitch": 0.02, "droop": 0.05, "tipUp": 0.06, "nodding": false, "profile": 1.3, "foliage": "flat" },
-      "look": { "leaf": "fir", "bark": "#7c7a72", "barkStyle": "smooth", "spring": "#7c9e5a", "summer": "#2c4a33", "autumn": "#2c4a33", "winter": "#294530", "far": "#2c4738" }
+      "form": { "kind": "conifer", "height": 17, "crownWidth": 4.8, "crownBase": 0.05, "whorlSpacing": 0.38, "branchesPerWhorl": 5, "branchPitch": [-0.04, 0.5], "droop": 0.08, "tipUp": 0.08, "nodding": false, "profile": 0.98, "irregular": 0.08, "bareInner": 0.08, "foliage": "flat", "girth": 0.9, "spray": 0.98, "sprays": 2370 },
+      "look": { "leaf": "fir", "bark": "#7f7d74", "barkStyle": "smooth", "spring": "#8aa662", "summer": "#4d714d", "autumn": "#4d714d", "winter": "#486a49", "far": "#496c49" }
     },
     {
       "id": "paper_birch",
@@ -106,8 +106,8 @@
       "history": "Its bark sheathed the canoes of Indigenous peoples of the North Woods.",
       "growthDays": 30,
       "ecology": { "litterPh": 6, "shade": 0.14, "coolingC": 1.4, "cost": 8 },
-      "form": { "kind": "broadleaf", "envelope": "columnar", "height": 20, "crownWidth": 10, "crownBase": 0.3, "tropism": 0.28, "gravity": 0.35, "stems": 2, "density": 380 },
-      "look": { "leaf": "birch", "bark": "#e4e0d6", "barkStyle": "papery", "spring": "#9cbf5c", "summer": "#5f8a3a", "autumn": "#d9b43a", "winter": "#d9b43a", "far": "#56743a" }
+      "form": { "kind": "broadleaf", "envelope": "columnar", "height": 20, "crownWidth": 9.5, "crownBase": 0.3, "stems": 2, "limbs": 20, "leader": 0.88, "limbAngle": [52, 18], "limbCurve": 0.45, "crook": 0.3, "droop": 0.42, "layered": 0.1, "girth": 0.75, "spray": 0.9, "sprays": 1950 },
+      "look": { "leaf": "birch", "bark": "#e6e2d8", "barkStyle": "papery", "spring": "#a3bd62", "summer": "#64853f", "autumn": "#dcb234", "autumn2": "#c99a34", "winter": "#c99a34", "far": "#5e7d3d" }
     },
     {
       "id": "northern_red_oak",
@@ -133,8 +133,8 @@
       "history": "A major timber and mast tree; its acorns feed deer, turkey, bear and squirrels.",
       "growthDays": 40,
       "ecology": { "litterPh": 5, "shade": 0.24, "coolingC": 2.2, "cost": 14 },
-      "form": { "kind": "broadleaf", "envelope": "round", "height": 25, "crownWidth": 18, "crownBase": 0.3, "tropism": 0.14, "gravity": 0.15, "stems": 1, "density": 520 },
-      "look": { "leaf": "redOak", "bark": "#5b5650", "barkStyle": "ridged", "spring": "#a9b05c", "summer": "#3f5c2c", "autumn": "#8a3a22", "winter": "#7a5434", "far": "#3c552b", "marcescent": 0.25 }
+      "form": { "kind": "broadleaf", "envelope": "round", "height": 25, "crownWidth": 18, "crownBase": 0.24, "stems": 1, "limbs": 13, "leader": 0.62, "limbAngle": [62, 26], "limbCurve": -0.25, "crook": 0.32, "droop": 0.04, "layered": 0.25, "girth": 1.15, "spray": 1.3, "sprays": 2050 },
+      "look": { "leaf": "redOak", "bark": "#635c54", "barkStyle": "ridged", "spring": "#a6a95e", "summer": "#50702f", "autumn": "#97401f", "autumn2": "#a8602a", "winter": "#80583a", "far": "#4a682e", "marcescent": 0.12 }
     },
     {
       "id": "white_oak",
@@ -160,8 +160,8 @@
       "history": "The timber of ships' hulls and barrels; individuals live for six centuries.",
       "growthDays": 65,
       "ecology": { "litterPh": 5.3, "shade": 0.24, "coolingC": 2.2, "cost": 16 },
-      "form": { "kind": "broadleaf", "envelope": "spreading", "height": 21, "crownWidth": 22, "crownBase": 0.22, "tropism": 0.02, "gravity": 0.25, "stems": 1, "density": 520 },
-      "look": { "leaf": "whiteOak", "bark": "#8c8a84", "barkStyle": "plated", "spring": "#b9b06a", "summer": "#4e6a34", "autumn": "#6b2f2c", "winter": "#8a6a48", "far": "#486634", "marcescent": 0.3 }
+      "form": { "kind": "broadleaf", "envelope": "spreading", "height": 21, "crownWidth": 23, "crownBase": 0.17, "stems": 1, "limbs": 12, "leader": 0.5, "limbAngle": [86, 34], "limbCurve": -0.12, "crook": 0.55, "droop": 0.05, "layered": 0.35, "girth": 1.5, "spray": 1.25, "sprays": 2200 },
+      "look": { "leaf": "whiteOak", "bark": "#93908a", "barkStyle": "plated", "spring": "#b3aa6c", "summer": "#597640", "autumn": "#7e3c32", "autumn2": "#96603a", "winter": "#8a6a4a", "far": "#54703c", "marcescent": 0.14 }
     },
     {
       "id": "american_beech",
@@ -187,8 +187,8 @@
       "history": "A dominant of the pre-settlement northern hardwood forest; its nuts fed passenger pigeons in their billions.",
       "growthDays": 65,
       "ecology": { "litterPh": 5, "shade": 0.32, "coolingC": 2.6, "cost": 15 },
-      "form": { "kind": "broadleaf", "envelope": "oval", "height": 22, "crownWidth": 16, "crownBase": 0.14, "tropism": 0.1, "gravity": 0.22, "stems": 1, "density": 600 },
-      "look": { "leaf": "beech", "bark": "#8e959a", "barkStyle": "smooth", "spring": "#b6c76a", "summer": "#4c6e32", "autumn": "#b9863a", "winter": "#c4a070", "far": "#456535", "marcescent": 0.55 }
+      "form": { "kind": "broadleaf", "envelope": "oval", "height": 22, "crownWidth": 15, "crownBase": 0.14, "stems": 1, "limbs": 22, "leader": 0.8, "limbAngle": [82, 30], "limbCurve": 0.05, "crook": 0.22, "droop": 0.14, "layered": 0.65, "girth": 1.05, "spray": 1.2, "sprays": 2370 },
+      "look": { "leaf": "beech", "bark": "#969c9c", "barkStyle": "smooth", "spring": "#aec466", "summer": "#557636", "autumn": "#c08c38", "autumn2": "#a8702e", "winter": "#c8a478", "far": "#4f6e34", "marcescent": 0.22 }
     },
     {
       "id": "american_chestnut",
@@ -214,8 +214,8 @@
       "history": "Some four billion chestnuts once dominated Appalachian ridges, until the blight of 1904 killed nearly all of them. Here it grows as it once did.",
       "growthDays": 35,
       "ecology": { "litterPh": 5.6, "shade": 0.24, "coolingC": 2.2, "cost": 15 },
-      "form": { "kind": "broadleaf", "envelope": "spreading", "height": 30, "crownWidth": 20, "crownBase": 0.3, "tropism": 0.12, "gravity": 0.18, "stems": 1, "density": 540 },
-      "look": { "leaf": "chestnut", "bark": "#5a4a3e", "barkStyle": "ridged", "spring": "#a9c25e", "summer": "#557a32", "autumn": "#c9a63a", "winter": "#c9a63a", "far": "#4c6c30" }
+      "form": { "kind": "broadleaf", "envelope": "spreading", "height": 29, "crownWidth": 20, "crownBase": 0.22, "stems": 1, "limbs": 15, "leader": 0.6, "limbAngle": [68, 28], "limbCurve": -0.15, "crook": 0.35, "droop": 0.1, "layered": 0.3, "girth": 1.3, "spray": 1.4, "sprays": 2050 },
+      "look": { "leaf": "chestnut", "bark": "#62544a", "barkStyle": "ridged", "spring": "#a6bc60", "summer": "#5e7f38", "autumn": "#cba238", "autumn2": "#b88434", "winter": "#b08a48", "far": "#577536" }
     },
     {
       "id": "american_elm",
@@ -241,8 +241,8 @@
       "history": "The great vase-shaped elms once arched over floodplains and village greens; Dutch elm disease later felled most of them. Here they stand.",
       "growthDays": 35,
       "ecology": { "litterPh": 6.8, "shade": 0.22, "coolingC": 2.6, "cost": 13 },
-      "form": { "kind": "broadleaf", "envelope": "vase", "height": 26, "crownWidth": 21, "crownBase": 0.2, "tropism": 0.45, "gravity": 0.42, "stems": 1, "density": 480 },
-      "look": { "leaf": "elm", "bark": "#5e5954", "barkStyle": "ridged", "spring": "#a8c464", "summer": "#466c30", "autumn": "#c8b046", "winter": "#c8b046", "far": "#426332" }
+      "form": { "kind": "broadleaf", "envelope": "vase", "height": 26, "crownWidth": 22, "crownBase": 0.2, "stems": 1, "limbs": 8, "leader": 0.2, "limbAngle": [30, 14], "limbCurve": 0.95, "crook": 0.2, "droop": 0.42, "layered": 0.3, "girth": 1.25, "spray": 1.1, "sprays": 2370 },
+      "look": { "leaf": "elm", "bark": "#665f58", "barkStyle": "ridged", "spring": "#a2ba62", "summer": "#517034", "autumn": "#ccae3e", "autumn2": "#b0903c", "winter": "#b0903c", "far": "#4b6832" }
     },
     {
       "id": "sugar_maple",
@@ -268,8 +268,8 @@
       "history": "Tapped for sugar long before European settlement; the fire of New England's autumn hillsides.",
       "growthDays": 60,
       "ecology": { "litterPh": 6.6, "shade": 0.32, "coolingC": 2.6, "cost": 15 },
-      "form": { "kind": "broadleaf", "envelope": "oval", "height": 28, "crownWidth": 15, "crownBase": 0.25, "tropism": 0.3, "gravity": 0.06, "stems": 1, "density": 600 },
-      "look": { "leaf": "maple", "bark": "#6e6a64", "barkStyle": "ridged", "spring": "#b8c96a", "summer": "#3f6a2c", "autumn": "#d0542a", "winter": "#d0542a", "far": "#3c6030" }
+      "form": { "kind": "broadleaf", "envelope": "oval", "height": 27, "crownWidth": 15, "crownBase": 0.2, "stems": 1, "limbs": 16, "leader": 0.68, "limbAngle": [56, 18], "limbCurve": -0.12, "crook": 0.22, "droop": 0.06, "layered": 0.2, "girth": 1, "spray": 1.2, "sprays": 2300 },
+      "look": { "leaf": "maple", "bark": "#746f68", "barkStyle": "ridged", "spring": "#afc262", "summer": "#4f7230", "autumn": "#d8602a", "autumn2": "#dc9a30", "winter": "#b8743c", "far": "#4a6a2e" }
     }
   ]
 }

@@ -1,36 +1,59 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute,
-  clamp,
   float,
+  fract,
+  fwidth,
   instanceColor,
+  max,
   mix,
-  mx_noise_float,
+  normalMap,
   normalViewGeometry,
   positionGeometry,
   positionLocal,
   sin,
   smoothstep,
-  step,
   texture,
   time,
   uniform,
   uv,
   vec2,
   vec3,
+  vec4,
   vertexColor,
 } from 'three/tsl';
 import { TREE_RECORDS, type TreeRecord } from '../../sim/TreeSpecies';
-import { rnd, windStrength } from '../FoliageRenderer';
-import { foliageCanvas, type LeafKind } from './LeafAtlas';
+import { windStrength } from '../FoliageRenderer';
+import { barkTexture } from './BarkTexture';
+import { FoliageMaterial } from './FoliageMaterial';
+import { foliageSheet, LEAF_ALPHA_TEST, type LeafKind } from './LeafAtlas';
+import { rng, type TreeForm } from './TreeGrower';
 
 /** Bare twig colour of a leafless deciduous crown seen from afar (warm grey-brown). */
 const TWIG = new THREE.Color('#5f5246');
-/** Bark is lit by a blue sky fill; a slight warm bias keeps it brown rather than violet. */
-const BARK_WARMTH = vec3(0.92, 0.86, 0.76);
+/** Bark textures average a little under half brightness. */
+const BARK_GAIN = 2.3;
+/** Flat flakes hold none of the sparkle of real leaves; this matches their average brightness. */
+const FAR_GAIN = vec3(1.3, 1.2, 1.35);
+
+/** Colours and textures of a species. Leaf colours are the reflectance of one leaf in daylight. */
+interface TreeLook {
+  leaf: string;
+  bark: string;
+  barkStyle: string;
+  spring: string;
+  summer: string;
+  autumn: string;
+  /** Second autumn colour; leaves and whole trees vary between the two. */
+  autumn2?: string;
+  winter: string;
+  far: string;
+  /** Share of leaves that hang on, dry, through winter. */
+  marcescent?: number;
+}
 
 /** What the renderer needs to grow and draw a species. */
-export type RenderTree = Pick<TreeRecord, 'id' | 'type' | 'evergreen' | 'form' | 'look'>;
+export type RenderTree = Pick<TreeRecord, 'id' | 'type' | 'evergreen'> & { form: TreeForm; look: TreeLook };
 
 /**
  * Speckled alder is a riparian shrub-tree from species.json (not a forest tree), so its growth
@@ -40,11 +63,58 @@ export const ALDER: RenderTree = {
   id: 'speckled_alder',
   type: 'broadleaf',
   evergreen: false,
-  form: { kind: 'broadleaf', envelope: 'round', height: 7, crownWidth: 6.5, crownBase: 0.12, tropism: 0.22, gravity: 0.25, stems: 4, density: 260 },
-  look: { leaf: 'beech', bark: '#6d665e', barkStyle: 'lenticelled', spring: '#8fb05a', summer: '#3f5e2e', autumn: '#66703a', winter: '#66703a', far: '#3b5530' },
+  form: { kind: 'broadleaf', envelope: 'round', height: 7, crownWidth: 7, crownBase: 0.16, stems: 5, limbs: 26, leader: 0.9, limbAngle: [58, 26], limbCurve: 0.15, crook: 0.45, droop: 0.08, layered: 0.35, girth: 0.8, spray: 0.72, sprays: 900 },
+  look: { leaf: 'alder', bark: '#6b625a', barkStyle: 'lenticelled', spring: '#8aa552', summer: '#4d6a34', autumn: '#6b7038', winter: '#6b6440', far: '#465f31' },
 };
 
-export const RENDER_TREES: readonly RenderTree[] = [...TREE_RECORDS, ALDER];
+/**
+ * Trees of the wider northeastern forest that the player meets but does not plant, so they have
+ * no ecology record. Forms follow the USDA silvics descriptions of each species.
+ */
+const WILD_TREES: readonly RenderTree[] = [
+  {
+    // The giant of the forest: level branches in well separated tiers, each ending in soft plumes.
+    id: 'eastern_white_pine',
+    type: 'conifer',
+    evergreen: true,
+    form: { kind: 'conifer', height: 34, crownWidth: 13, crownBase: 0.22, whorlSpacing: 1.15, branchesPerWhorl: 5, branchPitch: [0.02, 0.5], droop: 0.12, tipUp: 0.2, nodding: false, profile: 0.55, irregular: 0.75, bareInner: 0.42, foliage: 'plume', girth: 0.95, spray: 1.15, sprays: 2300 },
+    look: { leaf: 'pine', bark: '#5f5349', barkStyle: 'furrowed', spring: '#7f9f62', summer: '#597d56', autumn: '#617f54', winter: '#547651', far: '#557852' },
+  },
+  {
+    // Bronze-gold bark peeling in curls; a broad, irregular crown with long drooping limbs.
+    id: 'yellow_birch',
+    type: 'broadleaf',
+    evergreen: false,
+    form: { kind: 'broadleaf', envelope: 'round', height: 22, crownWidth: 13, crownBase: 0.3, stems: 1, limbs: 17, leader: 0.75, limbAngle: [68, 24], limbCurve: 0.25, crook: 0.4, droop: 0.25, layered: 0.45, girth: 1, spray: 1.05, sprays: 2150 },
+    look: { leaf: 'yellowBirch', bark: '#a08558', barkStyle: 'curly', spring: '#9cb45a', summer: '#567538', autumn: '#d0a62e', autumn2: '#c08a2c', winter: '#b08a3c', far: '#4f6c36' },
+  },
+  {
+    // The only deciduous conifer here: thin, airy, gold in autumn and bare in winter.
+    id: 'tamarack',
+    type: 'conifer',
+    evergreen: false,
+    form: { kind: 'conifer', height: 19, crownWidth: 5.6, crownBase: 0.12, whorlSpacing: 0.42, branchesPerWhorl: 3, branchPitch: [-0.06, 0.45], droop: 0.12, tipUp: 0.12, nodding: false, profile: 0.95, irregular: 0.55, bareInner: 0.12, foliage: 'tuft', girth: 0.8, spray: 0.85, sprays: 1600 },
+    look: { leaf: 'tamarack', bark: '#6f5a4c', barkStyle: 'scaly', spring: '#9dbb5e', summer: '#6b8a48', autumn: '#d29f2c', autumn2: '#c08426', winter: '#a87a34', far: '#658446' },
+  },
+  {
+    // Bog spruce: a ragged pole with short, drooping skirts and a dense club at the top.
+    id: 'black_spruce',
+    type: 'conifer',
+    evergreen: true,
+    form: { kind: 'conifer', height: 13, crownWidth: 2.7, crownBase: 0.06, whorlSpacing: 0.3, branchesPerWhorl: 4, branchPitch: [-0.35, 0.2], droop: 0.2, tipUp: 0.25, nodding: false, profile: 0.6, irregular: 0.6, club: 0.95, bareInner: 0.05, foliage: 'brush', girth: 0.8, spray: 0.68, sprays: 1700 },
+    look: { leaf: 'blackSpruce', bark: '#5d5048', barkStyle: 'scaly', spring: '#748c5c', summer: '#4d6c54', autumn: '#4d6c54', winter: '#47654e', far: '#48674f' },
+  },
+  {
+    // Riverbank maple: a short trunk splitting into long arching limbs whose tips turn up.
+    id: 'silver_maple',
+    type: 'broadleaf',
+    evergreen: false,
+    form: { kind: 'broadleaf', envelope: 'vase', height: 25, crownWidth: 19, crownBase: 0.16, stems: 1, limbs: 11, leader: 0.35, limbAngle: [46, 16], limbCurve: 0.75, crook: 0.3, droop: 0.3, layered: 0.15, girth: 1.25, spray: 1.2, sprays: 2050 },
+    look: { leaf: 'silverMaple', bark: '#7d776e', barkStyle: 'plated', spring: '#a9b468', summer: '#5a7a42', autumn: '#c2ae48', autumn2: '#b98a4a', winter: '#b98a4a', far: '#547240' },
+  },
+];
+
+export const RENDER_TREES: readonly RenderTree[] = [...(TREE_RECORDS as unknown as readonly RenderTree[]), ALDER, ...WILD_TREES];
 
 const colorUniform = (c: THREE.Color) => uniform(c);
 const numberUniform = (v: number) => uniform(v);
@@ -62,14 +132,16 @@ export interface SpeciesLook {
   /** Distant silhouette while leaves fall and through winter; null for evergreens. */
   farBare: THREE.MeshStandardNodeMaterial | null;
   barkColor: THREE.Color;
-  /** Leaf colours: each card blends from A to B as `leafMix` rises past its own seed. */
+  /** Leaf colours: each leaf turns from A to B as `leafMix` rises past its own random number. */
   leafA: ColorUniform;
   leafB: ColorUniform;
+  /** Second autumn colour, for variety within and between trees. */
+  leafC: ColorUniform;
   leafMix: NumberUniform;
-  /** Fraction of leaf cards on the tree (0 bare – 1 full). */
+  /** Fraction of leaves on the tree (0 bare – 1 full). */
   leafAmount: NumberUniform;
   farColor: ColorUniform;
-  colors: { spring: THREE.Color; summer: THREE.Color; autumn: THREE.Color; winter: THREE.Color; far: THREE.Color };
+  colors: { spring: THREE.Color; summer: THREE.Color; autumn: THREE.Color; autumn2: THREE.Color; winter: THREE.Color; far: THREE.Color };
 }
 
 /** GPU wind: crowns sway by height² above their own base; leaf cards also flutter. */
@@ -86,58 +158,86 @@ function swayNode(flex: number, flutter = 0) {
   return positionLocal.add(vec3(sway.add(f), f.mul(0.6), sway.mul(0.6).sub(f)));
 }
 
-function barkPattern(style: string) {
-  const p = positionGeometry;
-  switch (style) {
-    case 'papery': {
-      // Paper birch: chalk-white with dark horizontal lenticels, darker and rougher at the base.
-      const lenticel = smoothstep(0.42, 0.62, mx_noise_float(p.mul(vec3(2.5, 24, 2.5))));
-      const base = smoothstep(0.2, 2.2, p.y);
-      return mix(float(1), float(0.3), lenticel.mul(0.85)).mul(mix(float(0.5), float(1), base));
+const TWIG_TILE = 3.5;
+let twigs: THREE.DataTexture | null = null;
+
+/**
+ * Tiling tangle of fine lines, for the haze of twigs a bare crown makes from afar. Values are
+ * spread evenly over 0–1 at every mip level, so cutting at `x` keeps exactly that share of pixels
+ * at any distance.
+ */
+function twigTexture(): THREE.DataTexture {
+  if (twigs) return twigs;
+  const size = 128;
+  const rand = rng(911);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, size, size);
+  g.lineCap = 'round';
+  const grow = (x: number, y: number, a: number, len: number, w: number) => {
+    for (let i = 0; i < 6; i++) {
+      const nx = x + Math.sin(a) * (len / 6);
+      const ny = y - Math.cos(a) * (len / 6);
+      g.lineWidth = w;
+      for (const ox of [-size, 0, size]) {
+        for (const oy of [-size, 0, size]) {
+          g.beginPath();
+          g.moveTo(x + ox, y + oy);
+          g.lineTo(nx + ox, ny + oy);
+          g.stroke();
+        }
+      }
+      x = nx;
+      y = ny;
+      a += (rand() - 0.5) * 0.35;
+      if (w > 0.7) grow(x, y, a + (rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.5), len * 0.5, w * 0.6);
     }
-    case 'lenticelled': {
-      // Speckled alder: grey-brown with pale horizontal lenticels ("speckles").
-      const lenticel = smoothstep(0.5, 0.68, mx_noise_float(p.mul(vec3(4, 30, 4))));
-      return float(0.9).add(lenticel.mul(0.7));
-    }
-    case 'smooth':
-      // Beech and fir: smooth, faintly mottled.
-      return float(0.9).add(mx_noise_float(p.mul(vec3(1.6, 0.9, 1.6))).mul(0.12));
-    case 'scaly':
-      return float(0.8).add(smoothstep(-0.2, 0.6, mx_noise_float(p.mul(vec3(9, 5, 9)))).mul(0.32));
-    case 'plated':
-      return float(0.78).add(smoothstep(-0.3, 0.5, mx_noise_float(p.mul(vec3(4.5, 2.2, 4.5)))).mul(0.36));
-    default:
-      // Furrowed / ridged: long vertical ridges.
-      return float(0.66).add(smoothstep(-0.35, 0.45, mx_noise_float(p.mul(vec3(10, 1.4, 10)))).mul(0.5));
+  };
+  for (let i = 0; i < 15; i++) {
+    const v = 110 + Math.floor(rand() * 145);
+    g.strokeStyle = `rgb(${v},${v},${v})`;
+    grow(rand() * size, rand() * size, (rand() - 0.5) * 2.2, 46, 1.7);
   }
+  const px = g.getImageData(0, 0, size, size).data;
+  let level = Float32Array.from({ length: size * size }, (_, i) => px[i * 4] + rand());
+  const mipmaps: Array<{ data: Uint8Array; width: number; height: number }> = [];
+  for (let s = size; s >= 1; s >>= 1) {
+    const order = Array.from(level.keys()).sort((p, q) => level[q] - level[p]);
+    const data = new Uint8Array(s * s);
+    order.forEach((i, rank) => (data[i] = (255 * (rank + 0.5)) / order.length));
+    mipmaps.push({ data, width: s, height: s });
+    const half = s >> 1;
+    if (!half) break;
+    const src = level;
+    level = Float32Array.from({ length: half * half }, (_, i) => {
+      const x = (i % half) * 2;
+      const y = Math.floor(i / half) * 2;
+      return (src[y * s + x] + src[y * s + x + 1] + src[(y + 1) * s + x] + src[(y + 1) * s + x + 1]) / 4 + rand() * 0.5;
+    });
+  }
+  twigs = new THREE.DataTexture(mipmaps[0].data, size, size, THREE.RedFormat);
+  twigs.mipmaps = mipmaps as never;
+  twigs.generateMipmaps = false;
+  twigs.wrapS = twigs.wrapT = THREE.RepeatWrapping;
+  twigs.magFilter = THREE.LinearFilter;
+  twigs.minFilter = THREE.LinearMipmapNearestFilter;
+  twigs.needsUpdate = true;
+  return twigs;
 }
 
-const HAZE_CELLS = 16;
-let haze: THREE.DataTexture | null = null;
-
-/** Tiling smooth noise, one byte per texel: far cheaper per pixel than evaluating noise in the shader. */
-function hazeTexture(): THREE.DataTexture {
-  if (haze) return haze;
-  const size = HAZE_CELLS * 4;
-  const lattice = Array.from({ length: HAZE_CELLS * HAZE_CELLS }, (_, i) => rnd(i * 3.1 + 5));
-  const at = (x: number, y: number) => lattice[(y % HAZE_CELLS) * HAZE_CELLS + (x % HAZE_CELLS)];
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  const data = new Uint8Array(size * size);
-  for (let j = 0; j < size; j++) {
-    for (let i = 0; i < size; i++) {
-      const x = Math.floor(i / 4);
-      const y = Math.floor(j / 4);
-      const tx = ease((i % 4) / 4);
-      const n = THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(x, y), at(x + 1, y), tx), THREE.MathUtils.lerp(at(x, y + 1), at(x + 1, y + 1), tx), ease((j % 4) / 4));
-      data[j * size + i] = 255 * (0.5 + (n - 0.5) * 0.65);
-    }
-  }
-  haze = new THREE.DataTexture(data, size, size, THREE.RedFormat);
-  haze.wrapS = haze.wrapT = THREE.RepeatWrapping;
-  haze.minFilter = haze.magFilter = THREE.LinearFilter;
-  haze.needsUpdate = true;
-  return haze;
+/** Painted sprays for a leaf kind at true scale, with coverage-preserving mip levels. */
+function sprayTexture(kind: LeafKind, metres: number): THREE.DataTexture {
+  const sheet = foliageSheet(kind, metres);
+  const tex = new THREE.DataTexture(sheet.mipmaps[0].data, sheet.width, sheet.height, THREE.RGBAFormat);
+  tex.mipmaps = sheet.mipmaps as never;
+  tex.generateMipmaps = false;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 function buildLook(r: RenderTree): SpeciesLook {
@@ -146,51 +246,79 @@ function buildLook(r: RenderTree): SpeciesLook {
     spring: new THREE.Color(L.spring),
     summer: new THREE.Color(L.summer),
     autumn: new THREE.Color(L.autumn),
+    autumn2: new THREE.Color(L.autumn2 ?? L.autumn),
     winter: new THREE.Color(L.winter),
     far: new THREE.Color(L.far),
   };
   const leafA = uniform(colors.summer.clone());
-  const leafB = uniform(colors.summer.clone());
+  const leafB = uniform(colors.autumn.clone());
+  const leafC = uniform(colors.autumn2.clone());
   const leafMix = uniform(0);
   const leafAmount = uniform(1);
   const farColor = uniform(colors.far.clone());
   const conifer = r.type === 'conifer';
+  const flex = conifer ? 0.00045 : 0.00055;
 
-  const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.95 });
-  bark.colorNode = vertexColor().mul(barkPattern(L.barkStyle)).mul(BARK_WARMTH).mul(instanceColor);
-  bark.positionNode = swayNode(conifer ? 0.0007 : 0.0009);
+  // The instance colour (each tree's own tint) is multiplied in by three.js itself.
+  const bark = new FoliageMaterial();
+  bark.translucencyNode = float(0) as never;
+  const grain = texture(barkTexture(L.barkStyle), uv());
+  const light = L.barkStyle === 'papery' ? grain.r.mul(mix(float(0.45), float(1), smoothstep(0.1, 1.6, positionGeometry.y))) : grain.r;
+  bark.colorNode = vertexColor().rgb.mul(light.mul(BARK_GAIN));
+  bark.normalNode = normalMap(vec3(grain.g, grain.b, 1), vec2(1.1, 1.1));
+  bark.positionNode = swayNode(flex);
 
-  const tex = new THREE.CanvasTexture(foliageCanvas(L.leaf as LeafKind));
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  const leaves = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.78, alphaTest: 0.45 });
-  const s = texture(tex, uv());
+  const leaves = new FoliageMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
+  // Alpha sets how many of a pixel's samples are covered: smooth edges from the multisampling that is
+  // already paid for.
+  leaves.coverByAlpha();
+  const spray = texture(sprayTexture(L.leaf as LeafKind, r.form.spray), uv());
   const seed = attribute('seed', 'float');
-  // Cards turn one by one in autumn rather than the whole crown at once.
-  const turn = clamp(leafMix.mul(1.6).sub(seed.mul(0.6)), 0, 1);
-  leaves.colorNode = s.rgb.mul(mix(leafA, leafB, turn)).mul(vertexColor()).mul(instanceColor);
-  leaves.opacityNode = s.a.mul(step(seed, leafAmount));
+  const own = mix(spray.b, seed, 0.45);
+  // Trees of one species turn in different shades; the tint is the only thing that tells them apart.
+  const tree = fract(instanceColor.r.mul(53.7).add(instanceColor.g.mul(31.3)));
+  const turned = mix(leafB, leafC, smoothstep(0.3, 0.7, own.mul(0.55).add(tree.mul(0.45))));
+  const turn = leafMix.mul(1.7).sub(own.mul(0.7)).clamp(0, 1);
+  const green = mix(leafA, turned, turn).mul(spray.r.mul(2));
+  // The pale undersides of silver maple leaves flash white in the wind.
+  const blade = L.leaf === 'silverMaple' ? mix(green, vec3(0.46, 0.5, 0.44).mul(spray.r), smoothstep(0.6, 0.85, spray.r).mul(0.5)) : green;
+  // Leaves drop one by one and leave their twigs behind.
+  const held = smoothstep(own.sub(0.06), own.add(0.06), leafAmount.mul(1.12).sub(0.06));
+  const leaf = spray.a.mul(held);
+  const isLeaf = leaf.sub(LEAF_ALPHA_TEST).div(fwidth(leaf).max(0.02)).add(0.5).clamp(0, 1);
+  // Twigs finer than a pixel cover part of its samples, so a bare crown is a haze, not a scatter of dots.
+  const twig = spray.g.mul(2).clamp(0, 1);
+  const alpha = max(isLeaf, twig);
+  leaves.colorNode = vec4(mix(vec3(TWIG.r, TWIG.g, TWIG.b), blade, isLeaf).mul(vertexColor().rgb), alpha);
+  leaves.maskNode = alpha.greaterThan(0.1);
+  leaves.maskShadowNode = max(leaf, twig.mul(0.8)).greaterThan(LEAF_ALPHA_TEST);
+  leaves.translucencyNode = isLeaf.mul(conifer ? 0.45 : 1) as never;
   // Keep the soft crown normals on both faces (no back-face flip).
   leaves.normalNode = normalViewGeometry;
-  leaves.positionNode = swayNode(conifer ? 0.0007 : 0.0009, conifer ? 0.006 : 0.018);
+  leaves.positionNode = swayNode(flex, conifer ? 0.006 : 0.014);
 
-  const far = new THREE.MeshStandardNodeMaterial({ roughness: 0.92 });
+  const far = new FoliageMaterial({ roughness: 0.92, side: THREE.DoubleSide });
   const leafyAttr = attribute('leafy', 'float');
-  far.colorNode = vertexColor().mul(mix(vec3(1, 1, 1), farColor, leafyAttr)).mul(instanceColor);
-  far.positionNode = swayNode(conifer ? 0.0006 : 0.0008);
-  // A bare deciduous crown seen from afar is a see-through haze of twigs: dither it away with leaf fall.
-  // Coarse (metre-scale) cells so distant crowns thin out without pixel sparkle.
-  let farBare: THREE.MeshStandardNodeMaterial | null = null;
+  const farRgb = vertexColor().rgb.mul(mix(vec3(BARK_GAIN * 0.34), FAR_GAIN.mul(farColor), leafyAttr));
+  far.colorNode = farRgb;
+  far.normalNode = normalViewGeometry;
+  far.translucencyNode = leafyAttr.mul(conifer ? 0.3 : 0.7) as never;
+  far.positionNode = swayNode(flex);
+  // A bare deciduous crown seen from afar is a see-through haze of twigs.
+  let farBare: FoliageMaterial | null = null;
   if (!r.evergreen) {
-    farBare = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, alphaTest: 0.5, side: THREE.DoubleSide });
-    farBare.colorNode = far.colorNode;
+    farBare = new FoliageMaterial({ roughness: 0.92, side: THREE.DoubleSide });
+    // Partial coverage of each pixel's samples gives a true haze, without sorting or blending.
+    farBare.coverByAlpha();
+    farBare.normalNode = normalViewGeometry;
     farBare.positionNode = far.positionNode;
+    farBare.translucencyNode = float(0) as never;
     const p = positionGeometry;
-    const haze = texture(hazeTexture(), vec2(p.x.add(p.z.mul(0.6)), p.y.add(p.z.mul(0.35))).mul(0.85 / HAZE_CELLS)).r;
-    farBare.opacityNode = mix(float(1), step(haze, leafAmount.mul(0.62).add(0.38)), leafyAttr);
+    const rank = texture(twigTexture(), vec2(p.x.add(p.z.mul(0.63)), p.y.add(p.z.mul(0.29))).div(TWIG_TILE)).r;
+    farBare.colorNode = vec4(farRgb, mix(float(1), leafAmount.mul(1.1).add(conifer ? 0.16 : 0.2).add(rank.sub(0.5).mul(-0.7)).clamp(0, 1), leafyAttr));
   }
 
-  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, farBare, barkColor: new THREE.Color(L.bark), leafA, leafB, leafMix, leafAmount, farColor, colors };
+  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, farBare, barkColor: new THREE.Color(L.bark), leafA, leafB, leafC, leafMix, leafAmount, farColor, colors };
 }
 
 let looks: Map<string, SpeciesLook> | null = null;
@@ -220,14 +348,16 @@ export function applySeason(yearPhase: number): void {
       tmpA.copy(c.summer).lerp(c.spring, flush).lerp(c.winter, k(0.72, 0.8) * (1 - k(0.97, 1)));
       look.leafA.value.copy(tmpA);
       look.leafB.value.copy(tmpA);
+      look.leafC.value.copy(tmpA);
       look.leafMix.value = 0;
       look.leafAmount.value = 1;
     } else {
-      const marcescent = (r.look as { marcescent?: number }).marcescent ?? 0;
+      const marcescent = r.look.marcescent ?? 0;
       tmpA.copy(c.spring).lerp(c.summer, k(0.04, 0.3));
       tmpB.copy(c.autumn).lerp(c.winter, k(0.66, 0.76));
       look.leafA.value.copy(tmpA);
       look.leafB.value.copy(tmpB);
+      look.leafC.value.copy(c.autumn2).lerp(c.winter, k(0.66, 0.76));
       look.leafMix.value = k(0.5, 0.66);
       const leafOut = 0.65 + 0.35 * k(0, 0.05);
       const fall = 1 - (1 - marcescent) * k(0.66, 0.76);
@@ -235,7 +365,8 @@ export function applySeason(yearPhase: number): void {
     }
     // Distant crowns: summer silhouette colour shifted by the current foliage hue, fading to bare twigs.
     const mixNow = THREE.MathUtils.clamp(look.leafMix.value * 1.3 - 0.15, 0, 1);
-    tmpA.copy(look.leafA.value).lerp(look.leafB.value, mixNow);
+    tmpB.copy(look.leafB.value).lerp(look.leafC.value, 0.5);
+    tmpA.copy(look.leafA.value).lerp(tmpB, mixNow);
     look.farColor.value.setRGB(
       (c.far.r * tmpA.r) / Math.max(0.02, c.summer.r),
       (c.far.g * tmpA.g) / Math.max(0.02, c.summer.g),
