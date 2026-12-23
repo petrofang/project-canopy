@@ -827,7 +827,10 @@ export class LogbookView {
         if (b.dataset.act === 'pp-craft' || b.dataset.act === 'pp-trip') this.turnTo('progress');
         if (!this.options.progress?.act(b.dataset.act!, arg)) return;
         // Her last pages turn up when the book is finished.
-        if (b.dataset.act === 'pp-shelve') this.turnTo('letters');
+        if (b.dataset.act === 'pp-shelve') {
+          this.turnTo('letters');
+          this.letter = 'closing_promise';
+        }
     }
     this.render();
   };

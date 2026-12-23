@@ -35,6 +35,8 @@ const SITE_TREES: insight.SiteTree[] = treesData.trees.map((t) => ({ name: t.nam
 export interface Glance {
   /** Replaces the name, when it is too far off for this player to be sure. */
   name?: string;
+  /** How far off it is, for a player who can judge that. */
+  far?: string;
   /** Named with confidence in spite of the distance. */
   sure?: boolean;
   remark?: string;
@@ -50,6 +52,8 @@ export class Insights {
   private readonly line: HTMLElement;
   private readonly heard = new Map<string, number>();
   private held = 0;
+  /** Whether this look has had something to say. */
+  private taken = false;
   private stay = 0;
   private clock = 0;
 
@@ -81,15 +85,20 @@ export class Insights {
     return a.night > 0.8 ? 'stars' : a.daylight > 0.3 ? 'sun' : null;
   }
 
-  update(dt: number, looking: boolean, target: FocusTarget | null): void {
+  /** @param settled the player is still looking at something they have already written down */
+  update(dt: number, looking: boolean, target: FocusTarget | null, settled = false): void {
     this.clock += dt;
     this.scene.footfall = this.has('soft_step') ? SOFT : 1;
-    const idle = looking && (!target || (!!target.obstacle && target.obstacle !== 'needs_loupe'));
+    const idle = looking && (settled || !target || (!!target.obstacle && target.obstacle !== 'needs_loupe'));
     const before = this.held;
     this.held = idle ? this.held + dt : 0;
     if (idle) {
-      if (before < TAKE_IN && this.held >= TAKE_IN) this.show(this.takeIn().join(' '), LINGER);
-      if (this.held >= TAKE_IN && this.line.textContent) this.stay = Math.max(this.stay, LINGER * 0.6);
+      if (before < TAKE_IN && this.held >= TAKE_IN) {
+        const text = this.takeIn().join(' ');
+        this.taken = !!text;
+        this.show(text, LINGER);
+      }
+      if (this.held >= TAKE_IN && this.taken) this.stay = Math.max(this.stay, LINGER * 0.6);
     }
     if (this.stay > 0 && (this.stay -= dt) <= 0) this.line.classList.remove('on');
   }
@@ -121,10 +130,10 @@ export class Insights {
         if (time) said.push(time);
       }
       if (entry.group === 'mammal' && this.has('animal_mood')) said.push(insight.animalMood(s.awareness, s.state) ?? '');
-      if (this.has('distance_by_eye') && t.distance > 12) said.push(insight.capital(insight.distanceWords(t.distance)));
     }
     const remark = said.filter(Boolean).slice(0, 2).join('. ');
-    return { sure: far, remark: remark ? `${remark}.` : undefined };
+    const howFar = this.has('distance_by_eye') && entry.kind !== 'sky' && t.distance > 12 ? insight.distanceWords(t.distance) : undefined;
+    return { sure: far, far: howFar, remark: remark ? `${remark}.` : undefined };
   }
 
   private treeRemarks(s: Observable): string[] {
@@ -228,7 +237,8 @@ export class Insights {
 
   private voice(record: FaunaRecord, at: { x: number; y: number; z: number }): void {
     const { player } = this.scene;
-    if (player.speed > 0.4 || this.held > 0) return;
+    // One thing at a time: a voice waits its turn behind what is being taken in.
+    if (player.speed > 0.4 || this.held > 0 || this.stay > 0) return;
     const { x, z } = player.position;
     const d = Math.hypot(at.x - x, at.z - z);
     if (d > VOICE_RANGE || this.clock < (this.heard.get(record.id) ?? 0)) return;

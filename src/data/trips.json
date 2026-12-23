@@ -15,7 +15,7 @@
       },
       "steps": [
         { "id": "stops", "text": "Stand still and listen at three places well apart, early on a spring or summer morning.", "short": "Stand still and listen, somewhere new", "kind": "listen", "seconds": 15, "apart": 60, "distinct": "spot", "n": 3, "seasons": ["spring", "summer"], "hours": [4.5, 10] },
-        { "id": "voices", "text": "Put a name to four kinds of bird on those mornings.", "short": "Name four kinds of bird before ten", "kind": "record", "groups": ["bird"], "distinct": "subject", "n": 4, "seasons": ["spring", "summer"], "hours": [4.5, 10] }
+        { "id": "voices", "text": "Put a name to four kinds of bird on those mornings.", "short": "Name four kinds of bird", "kind": "record", "groups": ["bird"], "distinct": "subject", "n": 4, "seasons": ["spring", "summer"], "hours": [4.5, 10] }
       ],
       "after": "I did this count for the first time in 1981 and could put a name to nine of them. By the end I could name thirty, and there were not thirty there to name. Some of that is the fields growing up and some of it is not. It takes about forty years to tell which. I have given you the first forty. - M.T."
     },
@@ -65,7 +65,7 @@
       },
       "steps": [
         { "id": "crossing", "text": "Be at the Vanishing Pool after dark in spring, in the rain if you can get it, and write down two kinds of amphibian.", "short": "Find two kinds of amphibian at the Vanishing Pool", "kind": "record", "groups": ["amphibian"], "places": ["vernal"], "distinct": "subject", "n": 2, "seasons": ["spring"], "parts": ["dusk", "night"] },
-        { "id": "morning_after", "text": "Go back in daylight while it is still spring, and stand a while at the edge.", "short": "Stand at the pool in spring daylight", "kind": "listen", "seconds": 10, "distinct": "day", "n": 1, "places": ["vernal"], "seasons": ["spring"], "parts": ["dawn", "day"], "after": "crossing" }
+        { "id": "morning_after", "text": "Go back in daylight while it is still spring, and stand a while at the edge.", "short": "Stand a while at the pool", "kind": "listen", "seconds": 10, "distinct": "day", "n": 1, "places": ["vernal"], "seasons": ["spring"], "parts": ["dawn", "day"], "after": "crossing" }
       ],
       "after": "April 19, 1986. A hundred and forty salamanders in two hours where the farm lane comes down, and a state trooper who wanted to know what I was doing on my knees with a lamp. I told him. He held the lamp. - M.T."
     },
@@ -83,8 +83,8 @@
         "sources": ["https://www.akronzoo.org/frogwatch", "https://en.wikipedia.org/wiki/FrogWatch_USA"]
       },
       "steps": [
-        { "id": "waters", "text": "Stand still and listen after dark at two of these: the Vanishing Pool, Beaver Meadow, Kettle Bog.", "short": "Stand still and listen at a pond after dark", "kind": "listen", "seconds": 15, "distinct": "place", "n": 2, "places": ["vernal", "beaver", "bog"], "seasons": ["spring", "summer"], "hours": [19.5, 4] },
-        { "id": "callers", "text": "Name two kinds of frog on spring or summer evenings.", "short": "Name two kinds of frog after dark", "kind": "record", "ids": ["wood_frog", "spring_peeper", "gray_treefrog", "green_frog", "american_toad", "american_bullfrog", "pickerel_frog", "northern_leopard_frog", "mink_frog"], "distinct": "subject", "n": 2, "seasons": ["spring", "summer"], "hours": [18, 4.5] }
+        { "id": "waters", "text": "Stand still and listen after dark at two of these: the Vanishing Pool, Beaver Meadow, Kettle Bog.", "short": "Stand still and listen at a pond", "kind": "listen", "seconds": 15, "distinct": "place", "n": 2, "places": ["vernal", "beaver", "bog"], "seasons": ["spring", "summer"], "hours": [19.5, 4] },
+        { "id": "callers", "text": "Name two kinds of frog on spring or summer evenings.", "short": "Name two kinds of frog", "kind": "record", "ids": ["wood_frog", "spring_peeper", "gray_treefrog", "green_frog", "american_toad", "american_bullfrog", "pickerel_frog", "northern_leopard_frog", "mink_frog"], "distinct": "subject", "n": 2, "seasons": ["spring", "summer"], "hours": [18, 4.5] }
       ],
       "after": "Wood frogs first, with ice still on the edge, then peepers, then the treefrogs when it is warm enough to leave your coat open, then green frogs all summer like someone plucking a loose string. If you know the order you can lie in bed with the window up and know the week. I mention it because there will come a year when the bed is as far as you get. - M.T."
     },
@@ -159,9 +159,9 @@
         "sources": ["https://globeatnight.org/6-steps/", "https://en.wikipedia.org/wiki/Globe_at_Night"]
       },
       "steps": [
-        { "id": "bears", "text": "Find the Great Bear, and by her pointers the Little Bear with Polaris at the end of its tail.", "short": "Find the Great Bear and the Little Bear", "kind": "record", "kinds": ["sky"], "ids": ["UMa", "UMi"], "distinct": "subject", "n": 2 },
-        { "id": "figures", "text": "Learn three more figures among the stars.", "short": "Learn another figure among the stars", "kind": "record", "kinds": ["sky"], "not": ["UMa", "UMi", "moon"], "distinct": "subject", "n": 3 },
-        { "id": "walk", "text": "On one night, walk from one place you know to another without raising the compass.", "short": "Walk from one place to another in the dark, compass away", "kind": "nightwalk", "distinct": "place", "n": 2, "after": "bears" }
+        { "id": "bears", "text": "Find the Great Bear, and by her pointers the Little Bear with Polaris at the end of its tail.", "short": "Find the Great Bear and the Little Bear", "kind": "record", "kinds": ["sky"], "ids": ["UMa", "UMi"], "parts": ["dusk", "night"], "distinct": "subject", "n": 2 },
+        { "id": "figures", "text": "Learn three more figures among the stars.", "short": "Learn another figure among the stars", "kind": "record", "kinds": ["sky"], "not": ["UMa", "UMi", "moon"], "parts": ["dusk", "night"], "distinct": "subject", "n": 3 },
+        { "id": "walk", "text": "On one night, walk from one place you know to another without raising the compass.", "short": "Walk from one place to another with the compass away", "kind": "nightwalk", "parts": ["night"], "distinct": "place", "n": 2, "after": "bears" }
       ],
       "after": "The first time I walked a very good circle and came back to my own back door, and was pleased with myself until I recognised the woodpile. The second time I looked up more. It is not much of a skill in a valley with a brook down the middle of it. But I have never since been frightened in the dark, and I had been, rather a lot. - M.T."
     },
@@ -218,7 +218,7 @@
       },
       "steps": [
         { "id": "kinds", "text": "Write down four kinds of bird in winter.", "short": "Write down a bird that has stayed", "kind": "record", "groups": ["bird"], "distinct": "subject", "n": 4, "seasons": ["winter"] },
-        { "id": "country", "text": "Find birds in three different habitats while the snow is down.", "short": "Look for birds in a different habitat", "kind": "record", "groups": ["bird"], "distinct": "habitat", "n": 3, "seasons": ["winter"] }
+        { "id": "country", "text": "Find birds in three different habitats while the snow is down.", "short": "Look for birds in another habitat", "kind": "record", "groups": ["bird"], "distinct": "habitat", "n": 3, "seasons": ["winter"] }
       ],
       "after": "I kept a card for every winter and laid them out one New Year's Eve on the kitchen floor. You could see the turkeys arrive. You could see another bird go, one card at a time, and there was no card you could have picked up and said, here. - M.T."
     },
@@ -257,7 +257,7 @@
       "steps": [
         { "id": "alders", "text": "Plant speckled alder at three spots along the reach.", "short": "Plant an alder on the bank", "kind": "act", "act": "plant", "ids": ["speckled_alder"], "places": ["reach"], "distinct": "spot", "apart": 3, "n": 3 },
         { "id": "stones", "text": "Lay cobbles in the channel to make a riffle.", "short": "Lay a riffle in the reach", "kind": "act", "act": "riffle", "places": ["reach"], "distinct": "spot", "n": 1 },
-        { "id": "ask", "text": "Sweep the reach with the kick-net in a later season.", "short": "Sweep the reach again in another season", "kind": "act", "act": "net", "places": ["reach"], "distinct": "season", "later": true, "n": 1, "after": "alders" }
+        { "id": "ask", "text": "Sweep the reach with the kick-net in a later season.", "short": "Sweep the reach again", "kind": "act", "act": "net", "places": ["reach"], "distinct": "season", "later": true, "n": 1, "after": "alders" }
       ],
       "after": "I ordered two hundred alders in the spring of 2020 and planted eleven. My knees had an opinion about it. I sat on the bank and looked at the other hundred and eighty-nine in their buckets, and I thought, somebody is going to have to be told where I put the spade. - M.T."
     }

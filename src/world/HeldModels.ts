@@ -22,7 +22,7 @@ export function buildFieldTool(kind: FieldKind, add: Add, mat: Mat): void {
       add(new THREE.CylinderGeometry(0.018, 0.018, 0.03, 12), steel, [0, 0.1, 0]);
       break;
     case 'tape':
-      add(new THREE.CylinderGeometry(0.052, 0.052, 0.026, 28), mat(0x7c3a26, 0.65), [0, 0, 0], [Math.PI / 2, 0, 0.3]);
+      add(new THREE.CylinderGeometry(0.052, 0.052, 0.026, 28), mat(0x4e2a1e, 0.75), [0, 0, 0], [Math.PI / 2, 0, 0.3]);
       add(new THREE.CylinderGeometry(0.014, 0.014, 0.034, 16), brass, [0, 0, 0], [Math.PI / 2, 0, 0]);
       add(new THREE.BoxGeometry(0.12, 0.013, 0.0012), mat(0xe4d9b6, 0.7), [0.07, -0.05, 0.004], [0, 0, -0.1]);
       break;

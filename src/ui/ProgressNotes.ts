@@ -16,6 +16,8 @@ interface Card {
   title: string;
   text: string;
   tip?: string;
+  /** Whether it is still worth saying by the time its turn comes. */
+  still?: () => boolean;
 }
 
 /** The quiet side of getting better: a card when something has been learned, and a slip for the trip in hand. */
@@ -31,6 +33,7 @@ export class ProgressNotes {
   keyFor: (tool: string) => string | null = () => null;
   toast: (message: string, kind: string) => void = () => undefined;
   private toolTimer = 0;
+  private readonly earned: string[] = [];
   private timer = 0;
   private explained = false;
 
@@ -48,8 +51,9 @@ export class ProgressNotes {
   }
 
   announce(e: ExpeditionEvent): void {
-    if (e.type === 'tool') this.present(e.tool);
-    else if (e.type === 'case_sealed') this.queue.push({ heading: 'A story you cannot read yet', title: e.case.title, text: e.case.tease ?? '' });
+    // Shown on the next beat, once the places that come with it are on the map.
+    if (e.type === 'tool') this.earned.push(e.tool);
+    else if (e.type === 'case_sealed') this.queue.push({ heading: 'A story you cannot read yet', title: e.case.title, text: e.case.tease ?? '', still: () => this.expedition.lacking(e.case).length > 0 });
     else if (e.type === 'survey') {
       const title = this.expedition.cases.get(e.caseId)?.title;
       const open = this.expedition.openCases.some((c) => c.id === e.caseId);
@@ -100,12 +104,15 @@ export class ProgressNotes {
     this.timer = 0;
     this.card.classList.add('hidden');
     this.toolTimer = 0;
+    this.earned.length = 0;
     this.tool.classList.add('hidden');
   }
 
   /** Call about once a second. */
   update(dt: number): void {
     this.render();
+    const tool = this.toolTimer > 6 ? undefined : this.earned.shift();
+    if (tool) this.present(tool);
     if (this.toolTimer > 0) {
       this.toolTimer -= dt;
       this.tool.classList.toggle('leaving', this.toolTimer <= 1);
@@ -117,7 +124,8 @@ export class ProgressNotes {
       if (this.timer > 0) return;
       this.card.classList.add('hidden');
     }
-    const next = this.queue.shift();
+    let next = this.queue.shift();
+    while (next?.still && !next.still()) next = this.queue.shift();
     if (!next) return;
     this.card.innerHTML = `<small>${next.heading}</small><h3>${next.title}</h3><p>${next.text}</p>${next.tip ? `<p class="tip">${next.tip}</p>` : ''}`;
     this.card.classList.remove('hidden', 'leaving');

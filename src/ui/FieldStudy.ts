@@ -129,10 +129,10 @@ export class FieldStudy {
     if (this.cardTimer > 0 && (this.cardTimer -= dt) <= 0) this.card.classList.add('leaving');
 
     const t = this.target;
-    this.insights.update(dt, this.looking, t);
+    this.insights.update(dt, this.looking, t, !!t && t.subject.id === this.doneId);
     const tiny = t?.obstacle !== 'too_far' && !!t && t.distance < 2.2 && t.subject.radius < 0.12;
     const stars = t?.subject.kind === 'sky' && t.subject.id !== 'moon';
-    const zoom = !this.looking ? null : stars ? FOV.stars : tiny && this.expedition.tools.has('loupe') ? FOV.loupe : this.expedition.tools.has('binoculars') && (t?.distance ?? 99) > 6 ? FOV.binoculars : FOV.eye;
+    const zoom = !this.looking ? null : stars ? FOV.stars : tiny && this.expedition.tools.has('loupe') ? FOV.loupe : this.expedition.tools.has('binoculars') && (t?.distance ?? 0) > 6 ? FOV.binoculars : FOV.eye;
     this.scene.setZoom(zoom);
     this.vignette.classList.toggle('on', this.looking && zoom !== FOV.eye && zoom !== FOV.stars);
     // Known figures show their lines at a glance; new ones are traced as you study them.
@@ -215,7 +215,7 @@ export class FieldStudy {
         : level === 'unknown' && !this.looking
           ? 'Hold <kbd>V</kbd> or right mouse to look closely.'
           : '';
-    const text = `<b class="${level}">${name}</b>${state}${help ? `<span>${help}</span>` : ''}${glance.remark ? `<span class="remark">${glance.remark}</span>` : ''}`;
+    const text = `<b class="${level}">${name}</b>${state}${glance.far ? ` · ${glance.far}` : ''}${help ? `<span>${help}</span>` : ''}${glance.remark ? `<span class="remark">${glance.remark}</span>` : ''}`;
     if (this.label.innerHTML !== text) this.label.innerHTML = text;
   }
 

@@ -5,6 +5,7 @@
 import type { Season } from '../sim/Types';
 import { HABITAT_LABEL, joinWords, type CatalogueEntry } from './Catalogue';
 import { CORE_CLUE } from './CaseFile';
+import { isFinding } from './Survey';
 import type { Expedition, StoryCase } from './Expedition';
 import { capital, clockWords, words } from './Insight';
 import { SEASONS, type EntryData } from './Logbook';
@@ -47,6 +48,8 @@ export function plainName(name: string): string {
 
 const when = (day: number) => `day ${day}`;
 const list = (names: readonly string[]) => joinWords(names.map(plainName));
+/** Constellations keep their capitals. */
+const inText = (e: CatalogueEntry) => (e.kind === 'sky' ? e.name : plainName(e.name));
 /** The first few by name and the rest by number. */
 function some(names: readonly string[], most = 6): string {
   if (names.length <= most) return list(names);
@@ -84,11 +87,12 @@ export function assemble(e: Expedition): FieldBook {
     const s = e.cases.state(id);
     const h = c?.hypotheses.find((x) => x.id === s.solved?.hypothesis);
     if (!c || !h || !s.solved) return null;
-    const grounds = s.solved.clues.map((k) => (k === CORE_CLUE ? 'the rings of a core' : plainName(e.cases.clueName(k))));
+    const clues = s.solved.clues.filter((k) => !isFinding(k)).map((k) => (k === CORE_CLUE ? 'the rings of a core' : plainName(e.cases.clueName(k))));
+    const measured = s.solved.clues.filter(isFinding).map((k) => `${e.cases.clueName(k)}.`);
     const wrong = s.refuted.flatMap((r) => c.hypotheses.find((x) => x.id === r)?.text.replace(/\.$/, '') ?? []);
     return {
       kind: 'claim', question: c.question, answer: h.text,
-      grounds: `I went by ${joinWords(grounds)}.${wrong.length ? ` I had thought otherwise at first: “${wrong[0]}”. The evidence was against it.` : ''}`,
+      grounds: [clues.length ? `Seen: ${joinWords(clues)}.` : '', measured.length ? `Measured: ${measured.join(' ')}` : '', wrong.length ? `I had thought otherwise at first: “${wrong[0]}”. The evidence was against it.` : ''].filter(Boolean).join(' '),
     };
   };
   const cluesOf = (ids: string[]) => ids.flatMap((id) => e.cases.state(id).solved?.clues ?? []).map((k) => book.entry(k)?.key);
@@ -164,9 +168,9 @@ export function assemble(e: Expedition): FieldBook {
   // The counts: hers, done again.
   const records = e.trips.records();
   chapter('counts', 'The counts, done again', records.map(({ trip, done, notes }): Passage => {
-    const names = [...new Set(notes.map((n) => n.key))].flatMap((k) => book.entry(k)?.name ?? []);
+    const names = [...new Set(notes.map((n) => n.key))].flatMap((k) => { const x = book.entry(k); return x ? [inText(x)] : []; });
     const [from, to] = [Math.min(done, ...notes.map((n) => n.day)), done];
-    return { kind: 'record', label: trip.title, text: `${capital(when(from))}${to > from ? ` to ${when(to)}` : ''}. ${names.length ? `${capital(some(names))}.` : 'Nothing to report, and I have reported it.'}` };
+    return { kind: 'record', label: trip.title, text: `${capital(when(from))}${to > from ? ` to ${when(to)}` : ''}. ${names.length ? `${capital(names.length > 6 ? `${names.slice(0, 6).join(', ')} and ${words(names.length - 6)} more` : joinWords(names))}.` : 'Nothing to report, and I have reported it.'}` };
   }), [records[0]?.notes[0]?.key]);
 
   chapter('brook', 'The brook', [claim('why_the_stream_died'), e.cases.state('why_the_stream_died').solved ? text('That is as far as I have got. The rest of it depends on what is planted, and on who comes after me to look.') : null], ['fauna:stonefly_larva'].filter((k) => { const x = book.entry(k); return !!x && book.level(x) !== 'unknown'; }));

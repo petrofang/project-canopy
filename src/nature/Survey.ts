@@ -163,7 +163,9 @@ export class SurveyBook {
       return t.act === 'height' && v < 5 ? v.toFixed(1) : String(Math.round(v));
     };
     const sorted = [...values].sort((a, b) => a - b);
-    return t.finding.name.replace(/\{(\w+)\}/g, (_, k: string) => write(k === 'v' ? values[0] : k === 'a' || k === 'min' ? sorted[0] : k === 'b' || k === 'max' ? sorted[sorted.length - 1] : undefined));
+    const said = t.finding.name.replace(/\{(\w+)\}/g, (_, k: string) => write(k === 'v' ? values[0] : k === 'a' || k === 'min' ? sorted[0] : k === 'b' || k === 'max' ? sorted[sorted.length - 1] : undefined));
+    // Two readings that came out the same are said once.
+    return said.replace(/\bin (\d+) and \1\b/, 'about $1');
   }
 
   means(id: string): string {

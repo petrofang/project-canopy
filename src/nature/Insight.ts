@@ -142,7 +142,7 @@ export function waterGlance(w: WaterFacts): string {
 
 export function waterTenants(names: readonly string[]): string {
   if (!names.length) return 'You would not expect any of the larvae you know in here.';
-  const list = names.map((n) => n.toLowerCase());
+  const list = names.map((n) => n.toLowerCase().replace(/larva$/, 'larvae').replace(/nymph$/, 'nymphs'));
   return `Water like this would suit ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0]}.`;
 }
 
@@ -187,7 +187,7 @@ export function moonClock(yearDay: number, hour: number): string {
   let sets = '';
   for (let t = 0; t < 14; t += 0.1) {
     if (moonDirection(yearDay + t / 24).altitude > 0) continue;
-    if (t > 0) sets = ` It will set at ${clockWords(hour + t)}.`;
+    if (t > 0) sets = ` It will set ${clockWords(hour + t)}.`;
     break;
   }
   return `${MOON_SHAPE[moonPhase(yearDay).name]}.${sets} Tomorrow it will run the best part of an hour later.`;
@@ -195,7 +195,7 @@ export function moonClock(yearDay: number, hour: number): string {
 
 export function starHour(hour: number, dawn: number): string {
   const until = (dawn - hour + 24) % 24;
-  const wait = until < 1 ? 'It will be getting light soon.' : `${capital(words(Math.round(until)))} hour${Math.round(until) === 1 ? '' : 's'} to first light.`;
+  const wait = until > 20 ? 'It is getting light.' : until < 1 ? 'It will be getting light soon.' : `${capital(words(Math.round(until)))} hour${Math.round(until) === 1 ? '' : 's'} to first light.`;
   return `By the way the Dipper hangs, it is ${clockWords(hour)}. ${wait}`;
 }
 

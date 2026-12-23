@@ -262,7 +262,7 @@ describe('a whole game, walked through', () => {
     expect(claims).toHaveLength(w.e.cases.cases.length);
     const text = JSON.stringify(book);
     expect(text).toContain('I had thought otherwise at first');
-    expect(text).not.toMatch(/undefined|NaN|\{\w\}|survey:/);
+    expect(text).not.toMatch(/undefined|NaN|\{\w+\}|survey:|…/);
     const before = w.e.pages.length;
     w.e.finishBook(w.day);
     w.e.finishBook(w.day);
@@ -277,6 +277,7 @@ describe('a whole game, walked through', () => {
     f.onEvent = (ev) => events.push(ev);
     f.load(w.e.serialize());
     expect(events).toEqual([]);
+    expect(JSON.parse(f.serialize())).toEqual(JSON.parse(w.e.serialize()));
     expect(f.rank).toEqual(w.e.rank);
     expect(f.crafts.stepsEarned).toBe(w.e.crafts.stepsEarned);
     expect(assemble(f)).toEqual(assemble(w.e));

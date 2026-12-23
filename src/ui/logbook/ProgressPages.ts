@@ -99,7 +99,7 @@ export class ProgressPages {
       const best = n ? c.steps[n - 1] : null;
       return `<li><button type="button" data-act="pp-craft" data-arg="${c.id}">
         <b>${esc(c.name)}</b><span class="pp-notches" aria-label="${words(n)} of ${words(c.steps.length)} steps">${c.steps.map((_, i) => `<i class="${i < n ? 'cut' : ''}"></i>`).join('')}</span>
-        <span>${best ? esc(best.title) : 'Nothing yet.'}${next ? ` <em>Next: ${esc(plain(next.title))}</em>` : ' <em>All of it.</em>'}</span></button></li>`;
+        <span>${best ? `${esc(best.title)} <em>· ${next ? `next, ${esc(plain(next.title))}` : 'as far as it goes'}</em>` : esc(c.about)}</span></button></li>`;
     }).join('');
     const offered = this.expedition.offeredTrips;
     const order = { under_way: 0, waiting: 1, done: 2 };
@@ -129,9 +129,9 @@ export class ProgressPages {
 
   /** When a waiting trip is best begun. */
   private season(t: Trip, now: Now): string {
-    const seasons = [...new Set(t.steps.flatMap((s) => s.seasons ?? []))];
+    const seasons = t.steps[0].seasons ?? [];
     if (!seasons.length) return 'Any time';
-    return this.soon(t, now) < 3 ? 'Now would do' : `For ${seasons.join(' or ')}`;
+    return whenFor(t.steps[0], now) ? 'Now would do' : `For ${seasons.join(' or ')}`;
   }
 
   /* ---------------------------------------------------------------- one craft */
