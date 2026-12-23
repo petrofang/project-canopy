@@ -17,3 +17,9 @@
 .tool-card p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; }
 .tool-card p.helps { font-style: italic; color: #45603a; }
 @media (prefers-reduced-motion: reduce) { .slot.joined, .tool-card { animation: none; } }
+
+/* All ten fit beside the cards in the corners of a small screen. */
+@media (max-width: 1320px) {
+  .slot[data-tool] { width: 45px; height: 46px; }
+  .hotbar { gap: 4px; }
+}
