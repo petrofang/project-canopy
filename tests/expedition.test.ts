@@ -55,8 +55,11 @@ describe('expedition', () => {
     play(e, 'bare_banks');
     for (const k of ['stone_wall_small', 'cellar_hole', 'old_apple']) see(e, k, 'farm');
     const pool = land.place('vernal');
-    expect(e.leadCase(0, 0)?.id).toBe('house_field');
+    expect(e.leadCase(-300, 0)?.id).toBe('house_field');
     expect(e.leadCase(pool.x, pool.z)?.id).toBe('vanishing_pool');
+    const early = new Expedition(land);
+    play(early, 'bare_banks');
+    expect(early.leadCase(pool.x - 60, pool.z)?.id).toBe('house_field');
   });
 
   it('refuses a guess that the evidence contradicts, and gives nothing for it', () => {

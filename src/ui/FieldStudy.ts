@@ -28,6 +28,8 @@ export interface FieldStudyHooks {
   /** What the eye rests on in the sky, in the given direction. */
   sky?(dx: number, dy: number, dz: number): Observable | null;
   toast(message: string, kind: string, options?: NoticeOptions): void;
+  /** Takes back anything still waiting to be said about a subject. */
+  retract(item: string): void;
   /** Something worth telling the tutorial. */
   progress(event: 'look' | 'ready' | 'answer'): void;
   cue(kind: 'write' | 'discover' | 'solved' | 'page' | 'tool'): void;
@@ -259,6 +261,9 @@ export class FieldStudy {
         break;
       case 'case_solved':
         cue('solved');
+        // By the time the book is closed, these are old news.
+        this.hooks.retract(`<b>${e.case.title}</b>`);
+        this.hooks.retract(e.case.title);
         this.hooks.progress('answer');
         break;
       case 'tool': {

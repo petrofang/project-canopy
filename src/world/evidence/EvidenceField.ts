@@ -33,6 +33,8 @@ interface Piece {
   y: number;
   object: THREE.Object3D | null;
   focus: Observable | null;
+  /** Lichens and the like growing on it. */
+  also: Observable[];
 }
 
 /** Lays the planned evidence out on the land, building each piece as the player comes near. */
@@ -43,7 +45,7 @@ export class EvidenceField {
 
   constructor(land: Land, plan: readonly PlacedEvidence[]) {
     this.land = land;
-    this.pieces = plan.map((p) => ({ plan: p, y: land.height(p.x, p.z), object: null, focus: null }));
+    this.pieces = plan.map((p) => ({ plan: p, y: land.height(p.x, p.z), object: null, focus: null, also: [] }));
   }
 
   private build(p: Piece): void {
@@ -51,7 +53,7 @@ export class EvidenceField {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const world = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
-    const { object, focus, viewFrom } = buildEvidence(id, seed, (lx, lz) => {
+    const { object, focus, viewFrom, also } = buildEvidence(id, seed, (lx, lz) => {
       const [wx, wz] = world(lx, lz);
       return this.land.height(wx, wz) - p.y;
     });
@@ -60,6 +62,11 @@ export class EvidenceField {
     p.object = object;
     const [fx, fz] = world(focus.x, focus.z);
     p.focus = { kind: 'evidence', id, x: fx, y: p.y + focus.y, z: fz, radius: Math.max(0.25, focus.radius) };
+    p.also = also.map((a) => {
+      const [ax, az] = world(a.x, a.z);
+      const [vx, vz] = world(a.facing[0], a.facing[1]);
+      return { kind: 'flora', id: a.id, x: ax, y: p.y + a.y, z: az, radius: a.radius, facing: { x: vx - x, z: vz - z } };
+    });
     if (object.userData.oneSided) {
       const [vx, vz] = world(viewFrom.x, viewFrom.z);
       p.focus.facing = { x: vx - x, z: vz - z };
@@ -81,6 +88,7 @@ export class EvidenceField {
           p.object.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
           p.object = null;
           p.focus = null;
+          p.also = [];
         }
       } else if (d < nearest) {
         nearest = d;
@@ -92,7 +100,7 @@ export class EvidenceField {
   }
 
   observables(x: number, z: number, range = 120): Observable[] {
-    return this.pieces.flatMap((p) => (p.focus && Math.hypot(p.plan.x - x, p.plan.z - z) < range ? [p.focus] : []));
+    return this.pieces.flatMap((p) => (p.focus && Math.hypot(p.plan.x - x, p.plan.z - z) < range ? [p.focus, ...p.also] : []));
   }
 
   /** Solid parts near a point, for collisions. */

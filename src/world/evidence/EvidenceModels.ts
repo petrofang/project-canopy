@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import type { EvidenceId } from '../../nature/types';
 import { rng } from '../trees/TreeGrower';
-import type { Builder } from './EvidenceParts';
+import type { Builder, Focus } from './EvidenceParts';
 import { FARM } from './FarmEvidence';
 import { LOGGING } from './LoggingEvidence';
 import { NATURE } from './NatureEvidence';
@@ -22,6 +22,8 @@ export interface EvidenceModel {
   focus: { x: number; y: number; z: number; radius: number };
   /** Horizontal unit direction from the clue toward the best viewpoint. */
   viewFrom: { x: number; z: number };
+  /** Living things on it, in the same frame. */
+  also: NonNullable<Focus['also']>;
 }
 
 /**
@@ -34,9 +36,9 @@ export function buildEvidence(id: EvidenceId, seed: number, groundAt: Ground): E
   let salt = 0;
   for (const ch of id) salt = (Math.imul(salt, 31) + ch.charCodeAt(0)) | 0;
   const sculpt = new Sculpt(Math.floor(rng((seed ^ salt) >>> 0)() * 4294967296), groundAt);
-  const { from, ...focus } = BUILDERS[id](sculpt);
+  const { from, also, ...focus } = BUILDERS[id](sculpt);
   const object = sculpt.build(id);
   object.userData.evidence = id;
   object.userData.oneSided = ONE_SIDED.has(id);
-  return { object, focus, viewFrom: { x: from?.[0] ?? 0, z: from?.[1] ?? 1 } };
+  return { object, focus, viewFrom: { x: from?.[0] ?? 0, z: from?.[1] ?? 1 }, also: also ?? [] };
 }

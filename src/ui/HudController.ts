@@ -135,6 +135,7 @@ export class HudController {
     this.study = new FieldStudy(root, scene, this.expedition, {
       subjects: () => this.subjects(),
       toast: (m, k, o) => this.toast(m, k, o),
+      retract: (item) => this.notices.queue.retract(item),
       cue: (kind) => {
         const c = this.scene.cues;
         if (kind === 'write') c?.pencil();
@@ -189,6 +190,7 @@ export class HudController {
       cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
       ahead: () => this.knownSubject(),
       overcast: () => this.sim.weather.stormDays > 0,
+      reading: () => this.study.reading,
       free: () => this.attention === 'free' && !this.notices.queue.current,
     });
     this.wayfinding.sky = () => this.skyView();

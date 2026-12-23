@@ -32,6 +32,8 @@ export interface OrienteeringHooks {
   overcast(): boolean;
   /** Whether the player has eyes to spare for a lesson. */
   free(): boolean;
+  /** Whether the card of a find is up. */
+  reading(): boolean;
 }
 
 /** Everything the player does with the compass, and the quiet lessons that come of it. */
@@ -351,6 +353,10 @@ export class Orienteering {
 
   private showLessons(dt: number): void {
     if (this.cardTimer > 0) {
+      // One card at a time: a lesson waits while the player reads about a find.
+      const aside = this.hooks.reading();
+      this.card.classList.toggle('aside', aside);
+      if (aside) return;
       this.cardTimer -= dt;
       this.card.classList.toggle('leaving', this.cardTimer < 1);
       if (this.cardTimer > 0) return;

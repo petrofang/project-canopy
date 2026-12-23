@@ -108,7 +108,6 @@ async function main() {
 
   console.log('Old and damaged saves');
   const kept = await js(`(() => { document.querySelector('.pause [data-act="save"]').click(); const s = JSON.parse(localStorage.getItem('canopy.save.v3')); const f = JSON.parse(s.field); delete s.camp; delete s.wayfinding; delete f.visited; f.tools = f.tools.filter((t) => t !== 'binoculars'); s.field = JSON.stringify(f); localStorage.setItem('canopy.save.v3', JSON.stringify(s)); localStorage.removeItem('canopy.tutorialStep'); return canopy.scene.day; })()`);
-  await js(`window.canopy.hud.expedition.serialize = () => { throw new Error('closing'); }`).catch(() => undefined);
   await reload('continue');
   check('a save from before tents and compasses opens', (await js(`canopy.scene.day`)) === kept && (await js(`canopy.hud.expedition.logbook.isFound('cut_stump') && canopy.hud.expedition.tools.has('binoculars')`)));
   check('and is not put through the opening lessons again', await js(`document.querySelector('.tutorial').classList.contains('hidden')`));

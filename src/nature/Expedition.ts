@@ -109,18 +109,16 @@ export class Expedition {
     return this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: c.reward.page }] : []));
   }
 
-  /** The question most worth pursuing: one asked by the place the player is in, else something ready to answer, else the nearest. */
+  /**
+   * The question most worth pursuing: one asked by the place the player is in, else something ready to answer,
+   * else the next in the order the story tells them, which is the one Maren's pages point to.
+   */
   leadCase(x: number, z: number): StoryCase | null {
     const open = this.openCases.filter((c) => !this.cases.state(c.id).solved);
     const ready = open.filter((c) => this.cases.progress(c.id).status === 'ready');
     const here = this.land.placeAt(x, z)?.id;
     const local = (list: StoryCase[]) => list.filter((c) => c.place === here);
-    const pool = [local(ready), local(open), ready].find((list) => list.length) ?? open;
-    const distance = (c: StoryCase) => {
-      const p = this.land.places.find((q) => q.id === c.place);
-      return p ? Math.hypot(p.x - x, p.z - z) : 0;
-    };
-    return pool.reduce<StoryCase | null>((best, c) => (!best || distance(c) < distance(best) ? c : best), null);
+    return ([local(ready), local(open), ready, open].find((list) => list.length) ?? [])[0] ?? null;
   }
 
   observe(o: Observation): RecordResult | null {

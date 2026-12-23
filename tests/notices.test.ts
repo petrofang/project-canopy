@@ -73,6 +73,17 @@ describe('the notice queue', () => {
     expect(run(q, 12)).toEqual(['You found her lens.', 'Day 4, spring.']);
   });
 
+  it('takes back what is no longer true', () => {
+    const q = new NoticeQueue();
+    q.say('Something to puzzle out: {}.', 'note', { join: 'The stone' });
+    q.say('Something to puzzle out: {}.', 'note', { join: 'The pool' });
+    q.say('You can argue {}. Go on.', 'news', { join: '<b>Who fell?</b>' });
+    q.say('You can argue {}. Go on.', 'news', { join: '<b>The stone</b>' });
+    q.retract('<b>The stone</b>');
+    q.retract('The stone');
+    expect(run(q, 12)).toEqual(['You can argue <b>Who fell?</b> Go on.', 'Something to puzzle out: The pool.']);
+  });
+
   it('gives longer words longer, not counting markup', () => {
     expect(readingTime('<b class="a b c d e f g h i j k l m">Short</b>')).toBe(3);
     expect(readingTime('word '.repeat(20))).toBeGreaterThan(8);

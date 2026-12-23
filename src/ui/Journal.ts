@@ -350,6 +350,7 @@ export class Journal {
       ['Wheel / Q', 'Choose species or amendment'],
       ['E / Left click', 'Use tool'],
       ['V / right mouse', 'Look closely'],
+      ['Enter', 'Put a message away, or open the question in hand'],
       ['N', 'Raise or lower the compass; hold to look closer'],
       ['Wheel / [ ]', 'With the compass up: turn the ring'],
       ['E', 'With the compass up: take a bearing'],

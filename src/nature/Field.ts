@@ -89,8 +89,8 @@ export function pickSubject(
     if (!aimed || blocked(s)) obstacle = 'hidden';
     else if (needsLens && !tools.has('loupe')) obstacle = 'needs_loupe';
     else if (distance > range) obstacle = 'too_far';
-    // Marks on one side of a trunk cannot be read from behind it.
-    if (!obstacle && s.kind === 'evidence' && s.facing && x * s.facing.x + z * s.facing.z > 0) obstacle = 'wrong_side';
+    // Marks on one side of a trunk, or lichen on a rock face, cannot be read from behind it.
+    if (!obstacle && s.kind !== 'fauna' && s.facing && x * s.facing.x + z * s.facing.z > 0) obstacle = 'wrong_side';
     const heard = obstacle !== null && byEar;
     if (heard) obstacle = null;
     // Prefer what is centred and small in front of what is large and behind.

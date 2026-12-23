@@ -5,7 +5,7 @@ import faunaData from '../src/data/fauna.json';
 import floraData from '../src/data/flora.json';
 import speciesData from '../src/data/species.json';
 import treesData from '../src/data/trees.json';
-import { planEvidence } from '../src/nature/EvidencePlan';
+import { GROWS_ON, planEvidence } from '../src/nature/EvidencePlan';
 import { FIELD_TOOLS, identifyRange, pickSubject, type Eye, type FieldTool } from '../src/nature/Field';
 import { Land } from '../src/nature/Land';
 import type { FaunaRecord, FloraRecord, Observable } from '../src/nature/types';
@@ -58,7 +58,7 @@ describe('the cases', () => {
       for (const id of c.clues) {
         expect(evidence.has(id) || flora.has(id) || fauna.has(id) || elsewhere.has(id), `${c.id}: ${id} is not a known subject`).toBe(true);
         if (!place) continue;
-        const near = plan.filter((e) => e.id === id && Math.hypot(e.x - place.x, e.z - place.z) < place.radius);
+        const near = plan.filter((e) => (e.id === id || GROWS_ON[e.id] === id) && Math.hypot(e.x - place.x, e.z - place.z) < place.radius);
         if (evidence.has(id)) expect(near.length, `${c.id}: ${id} is not placed at ${place.name}`).toBeGreaterThan(0);
         // Living clues must belong to a habitat found within the place.
         const wild = flora.get(id) ?? fauna.get(id);

@@ -57,7 +57,7 @@
       "title": "The stone that travelled",
       "question": "How did a boulder the size of a cottage come to sit alone on this slope?",
       "intro": "It does not match the ledge beneath it. No cliff stands above it. Forty horses could not have moved it.",
-      "clues": ["glacial_erratic", "glacial_striations"],
+      "clues": ["glacial_erratic", "glacial_striations", "rock_tripe"],
       "enough": 2,
       "hypotheses": [
         { "id": "ice", "text": "A glacier carried it here and melted out from under it.", "correct": true, "process": "glaciation", "supportedBy": ["glacial_erratic", "glacial_striations"], "contradictedBy": [], "feedback": "Ice about a mile thick can carry almost anything. The parallel scratches on the ledge were cut by stones dragged along in its base, and they run along the line it travelled." },

@@ -182,18 +182,21 @@ async function main() {
 
   /** Waits quietly for an animal, then follows it with the eye. */
   const wait = async (id, centre, tag, note, seconds) => {
-    const start = Date.now();
+    // Seconds as the valley counts them: a slow machine simulates less in each of ours.
+    const clock = () => js(`canopy.scene.elapsed`);
+    const began = await clock();
+    const wall = Date.now();
     await js(`canopy.scene.player.crouching = true`);
     const beast = `canopy.scene.fauna.observables().filter((o) => o.id === '${id}').sort((a, b) => Math.hypot(a.x - canopy.scene.player.position.x, a.z - canopy.scene.player.position.z) - Math.hypot(b.x - canopy.scene.player.position.x, b.z - canopy.scene.player.position.z))[0]`;
     let ok = false;
     let photographed = false;
-    while (!ok && Date.now() - start < seconds * 1000) {
+    while (!ok && (await clock()) - began < seconds && Date.now() - wall < seconds * 6000) {
       const seen = await js(`(() => { const o = ${beast}; return o ? { x: o.x, y: o.y, z: o.z, radius: o.radius, state: o.state, d: Math.hypot(o.x - canopy.scene.player.position.x, o.z - canopy.scene.player.position.z) } : null; })()`);
       if (!seen) {
         await sleep(800);
         continue;
       }
-      if (!note.length) note.push(`first about after ${Math.round((Date.now() - start) / 1000)} s, ${seen.d.toFixed(0)} m off, ${seen.state}`);
+      if (!note.length) note.push(`first about after ${Math.round((await clock()) - began)} s, ${seen.d.toFixed(0)} m off, ${seen.state}`);
       if (seen.d > Math.max(2.2, seen.radius * 22)) await walkTo(seen.x, seen.z, Math.max(1.6, seen.radius * 18), 12);
       await js(`play.aim = () => ${beast}`);
       await sleep(700);
@@ -203,7 +206,7 @@ async function main() {
       if (!ok && note.length < 4) note.push(`aimed at ${await js(`JSON.stringify([canopy.hud.subject()?.id ?? null, document.querySelector('.look-label').textContent.trim().slice(0, 70)])`)}`);
     }
     await js(`canopy.scene.player.crouching = false; play.aim = null`);
-    if (ok) note.push(`recorded after ${Math.round((Date.now() - start) / 1000)} s`);
+    if (ok) note.push(`recorded after ${Math.round((await clock()) - began)} s`);
     return ok;
   };
 

@@ -50,7 +50,8 @@ const GAP = 0.6;
 const MAX_LINES = 4;
 const MAX_WAITING = 10;
 
-const lineText = (l: NoticeLine) => l.text.replace('{}', joinWords(l.items));
+/** A title that ends in a question mark needs no full stop after it. */
+const lineText = (l: NoticeLine) => l.text.replace('{}', () => joinWords(l.items)).replace(/(\?(?:<\/\w+>)?)\./g, '$1');
 
 /** Seconds needed to read some marked-up text at an easy pace. */
 export function readingTime(html: string): number {
@@ -130,6 +131,16 @@ export class NoticeQueue {
     const next = able.reduce((a, b) => (RANK[b.priority] > RANK[a.priority] ? b : a));
     this.waiting.splice(this.waiting.indexOf(next), 1);
     this.current = next;
+  }
+
+  /** Takes back whatever was going to be said about something joined into a list, such as a question since answered. */
+  retract(item: string): void {
+    const keep = (n: Notice) => {
+      n.lines = n.lines.filter((l) => !l.items.includes(item) || (l.items = l.items.filter((k) => k !== item)).length > 0);
+      return n.lines.length > 0;
+    };
+    this.waiting = this.waiting.filter(keep);
+    if (this.current && !keep(this.current)) this.current = null;
   }
 
   /** Puts the current notice away. Returns whether there was one. */
