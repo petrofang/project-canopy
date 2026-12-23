@@ -11,7 +11,7 @@ import { GROUND_IDS, GROUND_MEAN, GROUND_SIZE, RELIEF_RANGE, cloudTexture, relie
 import { weathered } from './weather/WeatherNodes';
 import { surfaceTexture } from './evidence/EvidenceTextures';
 
-const SNOW = vec3(0.78, 0.82, 0.88);
+export const SNOW = vec3(0.78, 0.82, 0.88);
 
 /** How readily moss covers stone and fallen wood, 0 – 1. */
 export const MOSSY: Partial<Record<HabitatId, number>> = { stream: 0.8, alder_bank: 0.7, hemlock_ravine: 1, spruce_fir: 0.95, rich_cove: 0.85, hardwood: 0.65, krummholz: 0.4, oak_ridge: 0.3, alpine: 0.05, meadow: 0.2, old_field: 0.2 };

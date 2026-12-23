@@ -51,8 +51,15 @@ const ICE_FLOW = 155;
 
 export function planEvidence(land: Land, axisX: (z: number) => number): PlacedEvidence[] {
   const out: PlacedEvidence[] = [];
+  let placed = 0;
   const add = (place: PlaceId, id: EvidenceId, x: number, z: number, bearing = (rnd(x * 3.1 + z) * 360) | 0) => {
-    out.push({ id, place, x, z, yaw: bearingToYaw(bearing), seed: 1 + Math.floor(rnd(out.length * 7.7 + x) * 9999), clear: CLEAR[id] ?? 2.5 });
+    out.push({ id, place, x, z, yaw: bearingToYaw(bearing), seed: 1 + Math.floor(rnd(placed++ * 7.7 + x) * 9999), clear: CLEAR[id] ?? 2.5 });
+  };
+  /** Adds to a place without changing the shape of anything laid out after it. */
+  const more: typeof add = (...piece) => {
+    const before = placed;
+    add(...piece);
+    placed = before;
   };
   /** A run of wall segments (12 m each) between two points, with the odd gap where it has fallen. */
   const wall = (place: PlaceId, id: EvidenceId, x0: number, z0: number, x1: number, z1: number) => {
@@ -75,7 +82,7 @@ export function planEvidence(land: Land, axisX: (z: number) => number): PlacedEv
   // One pair of ruts, straight from the bank to the trees.
   for (let i = 0; i < 7; i++) {
     const [x, z] = [axisX(26) + 13 + i * 8.6, 28 - i * 1.7];
-    add('reach', 'logging_road', x, z, 79);
+    (i < 2 ? add : more)('reach', 'logging_road', x, z, 79);
   }
 
   // The old farm: house, dooryard and ploughed field inside small-stone walls; pasture wall beyond.
@@ -183,7 +190,7 @@ export function planEvidence(land: Land, axisX: (z: number) => number): PlacedEv
   for (const dz of [-17, -8.5, 0, 8.5, 17]) {
     let x = t.x;
     while (x < t.x + 20 && land.height(x + 1.5, t.z + dz) - land.height(x, t.z + dz) < 1.4) x += 0.5;
-    add('talus', 'talus_slope', x - 3.2, t.z + dz, 180);
+    (Math.abs(dz) === 8.5 ? more : add)('talus', 'talus_slope', x - 3.2, t.z + dz, 180);
   }
   // Ice went by at the bottom of the wall as well as over it; here a walker can reach what it left.
   add('talus', 'glacial_striations', t.x - 9, t.z - 1, ICE_FLOW);
@@ -200,7 +207,7 @@ export function planEvidence(land: Land, axisX: (z: number) => number): PlacedEv
   // And a few islands of spruce that hold on well above the rest, seen side-on from the top.
   for (const [bearing, d] of [[42, 46], [58, 62], [222, 50], [236, 68]]) {
     const a = (bearing * Math.PI) / 180;
-    add('summit', 'flag_trees', m.x + Math.sin(a) * d, m.z - Math.cos(a) * d, SOUTHEAST);
+    more('summit', 'flag_trees', m.x + Math.sin(a) * d, m.z - Math.cos(a) * d, SOUTHEAST);
   }
   add('summit', 'glacial_striations', m.x + 10, m.z + 6, ICE_FLOW);
   add('summit', 'glacial_striations', m.x - 34, m.z + 30, ICE_FLOW);

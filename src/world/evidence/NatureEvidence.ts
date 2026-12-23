@@ -547,8 +547,8 @@ const beaver_dam: Builder = (s) => {
     });
   }
   const CUT: Paint = { color: tint('#cdb083'), aux: [0, 0, 1, 0.84] };
-  const stick = (a: V3, b: V3, r: number, peeled: boolean, sag = 0.03) => {
-    const tone = s.range(0.55, 1.1);
+  const stick = (a: V3, b: V3, r: number, peeled: boolean, sag = 0.03, fresh = 1) => {
+    const tone = s.range(0.55, 1.1) * fresh;
     s.tube([a, add(mixC(a, b, 0.5), [s.jit(0.04), s.jit(sag), s.jit(0.04)]), b], (t) => r * (1 - t * 0.45), {
       layer: peeled ? 'wood' : 'scaly', cols: r > 0.045 ? 6 : 4, rows: 1, paint: () => ({ color: peeled ? tint('#b9ad97', tone) : tint('#6f6157', tone), aux: [0, 0.2, 0, 0.5] }), capStart: { layer: 'wood', paint: CUT },
     });
@@ -556,22 +556,23 @@ const beaver_dam: Builder = (s) => {
   // The dry side: poles leaned up against the push of the water, butts on the ground, tips standing over the crest.
   for (let i = 0; i < 150; i++) {
     const x = s.jit(HALF);
-    const top = s.range(0.05, 0.32) * (i % 7 ? 1 : 1.7);
+    const top = s.range(0.08, 0.4) * (i % 7 ? 1 : 1.6);
     const foot = s.range(1.1, 2.5);
     stick(at(x + s.jit(0.5), foot, s.range(0.0, 0.1)), at(x + s.jit(0.35), s.range(-0.25, 0.45), top), s.range(0.014, 0.038) * (i % 9 ? 1 : 1.6), s.rand() < 0.42);
   }
   // Woven lengthwise through the crest and down both faces, layer over layer.
-  for (let i = 0; i < 225; i++) {
+  for (let i = 0; i < 180; i++) {
     const x = s.jit(HALF * 0.96);
     const z = i % 3 ? s.range(-0.55, 0.7) : s.range(0.6, 2.1);
     const L = s.range(0.45, 1.25);
     stick(at(x - L * 0.6, z + s.jit(0.16), s.range(0.01, 0.13)), at(x + L * 0.6, z + s.jit(0.32), s.range(0.01, 0.15)), s.range(0.011, 0.03), s.rand() < 0.4);
   }
   // Along the waterline lie the latest repairs, stripped white and plastered with mud.
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 84; i++) {
     const x = s.jit(HALF * 0.96);
-    const L = s.range(0.35, 0.95);
-    stick(at(x - L * 0.6, -s.range(0.45, 0.78), s.range(0.04, 0.12)), at(x + L * 0.6, -s.range(0.4, 0.78), s.range(0.04, 0.12)), s.range(0.012, 0.024), s.rand() < 0.75);
+    const L = s.range(0.35, 1.05);
+    const slant = s.jit(0.18);
+    stick(at(x - L * 0.6, -s.range(0.35, 0.85), 0.1 + slant), at(x + L * 0.6, -s.range(0.35, 0.85), 0.1 - slant * 0.6), s.range(0.014, 0.03), s.rand() < 0.72, 0.03, 1.45);
   }
   // A few whole trunks, as thick as a leg, that took a night to drag here.
   for (let i = 0; i < 5; i++) {
