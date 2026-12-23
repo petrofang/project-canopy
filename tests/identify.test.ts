@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { surveySite } from './surveySite';
 import { Expedition } from '../src/nature/Expedition';
 import { MARK_SHEETS } from '../src/nature/FieldMarks';
 import { leaksName } from '../src/nature/Hints';
@@ -189,7 +190,10 @@ describe('cases', () => {
       const c = e.openCases.find((k) => !e.cases.state(k.id).solved);
       if (!c) break;
       const place = land.places.find((p) => p.id === c.place);
+      surveySite(e, land, c.id);
       for (const id of c.clues) {
+        // Measurements are nobody's entry in the logbook.
+        if (id.startsWith('survey:')) continue;
         const entry = logbook.entry(id)!;
         const at = land.place((place?.id ?? 'reach') as PlaceId);
         const season = (entry.seasons[0] ?? 'summer') as Season;

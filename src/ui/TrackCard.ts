@@ -109,6 +109,8 @@ export class TrackCard {
   onClose: (() => void) | null = null;
   /** The ruler on the tool belt. Works on whatever print or sign is in view. */
   readonly ruler: HandTool;
+  /** What a practised tracker sees in it without kneeling; null for a beginner. */
+  expert: ((f: TrackFinding) => string | null) | null = null;
   private readonly root: HTMLElement;
   private readonly hooks: TrackCardHooks;
   private readonly pen = new PrintPen();
@@ -163,6 +165,8 @@ export class TrackCard {
     if (this.read.has(f.key)) return `<b class="found">${makerName(f.maker)}</b> · ${f.state}`;
     const what = f.print ? 'Tracks' : (f.state[0].toUpperCase() + f.state.slice(1));
     const size = this.holding && f.print ? ` · about ${this.lengthCm(f).toFixed(this.lengthCm(f) < 3 ? 1 : 0)} cm long` : '';
+    const glance = this.expert?.(f);
+    if (glance) return `${glance}${size}<span>${obstacle ? 'Go closer to measure it.' : 'Hold <kbd>V</kbd> to work it through.'}</span>`;
     const help = obstacle ? 'Go closer.' : f.print && !this.hooks.crouching() ? 'Press <kbd>C</kbd> to get down to it.' : 'Hold <kbd>V</kbd> to study it.';
     return `<b class="unknown">${what}</b>${size}<span>${help}</span>`;
   }

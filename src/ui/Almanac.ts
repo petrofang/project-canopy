@@ -23,6 +23,8 @@ const QUIET = 75;
 const LINES = 4;
 
 export class AlmanacPages {
+  /** Told of each sign of the weather the first time the player notices it. */
+  onNotice: ((id: string) => void) | null = null;
   private readonly scene: SceneManager;
   private readonly toast: (message: string, kind: string) => void;
   private readonly readout: HTMLElement;
@@ -64,6 +66,7 @@ export class AlmanacPages {
   private notice(id: string): boolean {
     if (!LESSONS.has(id) || this.noticed.has(id)) return false;
     this.noticed.add(id);
+    this.onNotice?.(id);
     return true;
   }
 
@@ -106,5 +109,6 @@ export class AlmanacPages {
     } catch {
       // Unreadable: the signs will be noticed afresh.
     }
+    for (const id of this.noticed) this.onNotice?.(id);
   }
 }

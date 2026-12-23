@@ -122,11 +122,11 @@
     }
   ],
   "ranks": [
-    { "points": 0, "title": "Newcomer" },
-    { "points": 12, "title": "Walker" },
-    { "points": 35, "title": "Observer" },
-    { "points": 80, "title": "Naturalist" },
-    { "points": 150, "title": "Field ecologist" },
-    { "points": 260, "title": "Keeper of the valley" }
+    { "title": "Newcomer", "cases": 0, "steps": 0 },
+    { "title": "Walker", "cases": 1, "steps": 1 },
+    { "title": "Observer", "cases": 3, "steps": 4 },
+    { "title": "Naturalist", "cases": 7, "steps": 9 },
+    { "title": "Field ecologist", "cases": 12, "steps": 15 },
+    { "title": "Keeper of the valley", "cases": 16, "steps": 20 }
   ]
 }

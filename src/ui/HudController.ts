@@ -1,5 +1,6 @@
-import { AMENDMENTS, FLORA, getFauna, getFlora, type WatershedSim } from '../sim/WatershedSim';
-import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
+import { AMENDMENTS, getFauna, getFlora, type WatershedSim } from '../sim/WatershedSim';
+import { SEASON_LENGTH, dayOfSeason, seasonOf } from '../sim/Seasons';
+import { wonder } from '../nature/Wonders';
 import type { ActionResult, ChangeKind, GameMode, Tile } from '../sim/Types';
 import { CAMP_RANGE } from '../world/Camp';
 import type { GroundTarget, SceneManager } from '../world/SceneManager';
@@ -18,6 +19,9 @@ import { MAP_LESSONS } from './map/lessons';
 import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection } from '../sky/Astronomy';
 import { AlmanacPages } from './Almanac';
 import { CampSetup } from './CampSetup';
+import { measureAt, registerFieldTools } from './FieldTools';
+import { ProgressPages } from './logbook/ProgressPages';
+import { Toolbar } from './Toolbar';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
 import { Glasses } from './Glasses';
@@ -36,22 +40,6 @@ import { SaveStore } from './SaveStore';
 import { TrailCamera } from './TrailCamera';
 import { Tutorial } from './Tutorial';
 import { WonderNote } from './WonderNote';
-
-interface Slot {
-  kind: ToolKind;
-  label: string;
-  glyph: string;
-  options?: Array<{ id: string; label: string }>;
-}
-
-const SLOTS: Slot[] = [
-  { kind: 'corer', label: 'Soil corer', glyph: '⟟' },
-  { kind: 'net', label: 'Kick-net', glyph: '◡' },
-  { kind: 'cobble', label: 'River cobbles', glyph: '◒' },
-  { kind: 'seed', label: 'Seedlings', glyph: '❦', options: FLORA.map((f) => ({ id: f.id, label: f.name })) },
-  { kind: 'amend', label: 'Amendments', glyph: '⁂', options: AMENDMENTS.map((a) => ({ id: a.id, label: a.name })) },
-  { kind: 'clear', label: 'Spade', glyph: '⚒' },
-];
 
 const SEASON = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
 const LENS: OverlayMode[] = ['none', 'temp', 'do', 'turbidity', 'ph', 'moisture'];
@@ -75,6 +63,8 @@ const TORCH_NOTE: Record<TorchMode, string> = {
 
 /** How far (m) forest trees are offered for a closer look. */
 const TREE_RANGE = 34;
+/** The same for somebody who knows trees by their shape, while they look. */
+const KNOWN_TREE_RANGE = 100;
 
 export interface HudOptions {
   /** Saved logbook, cases and tools. */
@@ -99,14 +89,14 @@ export class HudController {
   readonly trackCard: TrackCard;
   /** The compass in use, bearings and lessons. */
   readonly wayfinding: Orienteering;
+  /** What is in the player's hands. Other systems bring their tools with `toolbar.register`. */
+  readonly toolbar: Toolbar;
   readonly trailcam: TrailCamera;
   private readonly almanac: AlmanacPages;
   /** The field glasses in use. */
   readonly glasses: Glasses;
   /** The paper map and the trail signs. */
   readonly mapDesk: MapDesk;
-  private slot = 0;
-  private readonly optionIndex = new Map<number, number>();
   private lens = 0;
   private readonly gaze = new Vector3();
   private renderedLog = 0;
@@ -188,6 +178,16 @@ export class HudController {
         return canvas;
       },
     });
+    this.glasses = new Glasses(root, scene, this.expedition, { clearHands: () => this.wayfinding.raise(false) });
+    this.toolbar = new Toolbar(this.el.hotbar, this.el.option, this.expedition);
+    this.toolbar.onChange = () => {
+      const kind = this.handKind();
+      if (this.toolbar.selected === 'kit' && kind) this.scene.held.set(kind);
+      this.pickTimer = 0;
+    };
+    this.study.notes.keyFor = (tool) => this.toolbar.keyFor(tool);
+    this.study.notes.toast = (m, k) => this.toast(m, k);
+    this.study.onTool = (tool) => this.toolbar.welcome(tool);
     const land = scene.terrain.land;
     const chart = valleyChart(land);
     const summit = land.place('summit');
@@ -200,7 +200,16 @@ export class HudController {
       openCases: () => this.expedition.openCases,
       solve: (c, h, k) => this.expedition.solve(c, h, k),
       readCore: (id) => this.expedition.readCore(id),
-      canReadCore: () => this.expedition.tools.has('borer'),
+      // A core is read where the tree stands.
+      canReadCore: (id) => {
+        const spot = land.places.find((q) => q.id === this.expedition.cases.get(id)?.place);
+        const p = this.scene.player.position;
+        return this.expedition.tools.has('borer') && !!spot && Math.hypot(spot.x - p.x, spot.z - p.z) < spot.radius + 40;
+      },
+      progress: new ProgressPages(this.expedition, () => {
+        const p = this.scene.player.position;
+        return { day: scene.day, season: scene.season, dayOfSeason: dayOfSeason(scene.day), hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z, weather: scene.weatherNow, almanac: scene.wonders.almanac.signs(scene.day).filter((s) => !scene.wonders.almanac.witnessed(s.id)).map((s) => wonder(s.id).maren) };
+      }, (tool) => this.toolbar.keyFor(tool)),
       pages: () => this.expedition.pages,
       glossary: GLOSSARY,
       prints: (id) => this.trailcam.pasted(id),
@@ -224,7 +233,6 @@ export class HudController {
       ahead: () => this.knownSubject(),
       overcast: () => this.scene.weather.hidesSky,
     });
-    this.glasses = new Glasses(root, scene, this.expedition, { clearHands: () => this.wayfinding.raise(false) });
     this.wayfinding.sky = () => this.skyView();
     this.trailcam = new TrailCamera(root, scene, this.expedition, {
       toast: (m, k) => this.toast(m, k),
@@ -232,6 +240,15 @@ export class HudController {
       save: () => this.save(),
       resume: () => scene.lockPointer(),
     });
+    registerFieldTools(this.toolbar, scene, this.expedition, { glasses: this.glasses, camera: this.trailcam, ruler: this.trackCard.ruler }, {
+      toast: (m, k) => this.toast(m, k),
+      subject: () => this.study.subject,
+      trunk: () => this.boreable(),
+      look: (on) => (this.study.looking = on),
+      takeCore: () => this.takeCore(),
+      measure: (act, at, value, id) => this.expedition.measure(measureAt(this.scene, act, at, value, id)),
+    });
+    this.trackCard.expert = (f) => this.study.insights.sign(f.maker, f.state, f.ageDays, f.substrate);
     this.wonderNote = new WonderNote(root, scene.wonders);
     this.wonderNote.onShow = () => this.scene.cues?.pencil();
     scene.wonders.almanac.load(options.field ? SaveStore.read()?.wonders : null);
@@ -239,11 +256,13 @@ export class HudController {
       if (SaveStore.firstTime(`fauna-${id}`)) this.toast(text, 'info');
     };
     this.almanac = new AlmanacPages(root, scene, (m, k) => this.toast(m, k));
+    this.almanac.onNotice = (id) => this.expedition.learn(`sign:${id}`);
+    this.expedition.moments = () => scene.wonders.almanac.memories.map((m) => ({ name: wonder(m.id).name, day: m.day, season: seasonOf(m.day) }));
     this.almanac.load(options.field ? SaveStore.read()?.signs : null);
     this.journal.almanac = () => this.almanac.page();
     const mapLessons = MAP_LESSONS.map((l) => `<details><summary>${l.title}</summary><p>${l.body}</p><p><b>Try it.</b> ${l.tryIt}</p></details>`).join('');
     this.journal.wayfinding = () => `${this.wayfinding.journalPage()}<h2>Reading the map</h2><div class="way-lessons">${mapLessons}</div>`;
-    this.expedition.load(options.field);
+    this.expedition.load(options.field, sim.mode);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
     this.mapDesk = new MapDesk(root, scene, this.expedition, (m, k) => this.toast(m, k));
     this.mapDesk.bearingSource = () => {
@@ -254,7 +273,7 @@ export class HudController {
     this.trailcam.load(options.field ? SaveStore.read()?.trailcam : null);
     this.applySettings();
     this.bind();
-    this.selectSlot(0);
+    this.toolbar.sync();
     this.renderedLog = sim.log.length;
     this.refresh('restore');
     sim.onChange((_s, kind) => this.refresh(kind));
@@ -281,7 +300,7 @@ export class HudController {
       <aside class="soil-card hidden"><button class="close" title="Close">✕</button><div class="body"></div></aside>
       <div class="hotbar-wrap">
         <div class="option-name"></div>
-        <div class="hotbar">${SLOTS.map((s, i) => `<div class="slot" data-slot="${i}"><span class="key">${i + 1}</span><span class="glyph">${s.glyph}</span><span class="name">${s.label}</span></div>`).join('')}<div class="slot torch" data-mode="off"><span class="key">L</span><i class="bulb"></i><span class="name">Flashlight</span></div></div>
+        <div class="hotbar"><div class="slot torch" data-mode="off"><span class="key">L</span><i class="bulb"></i><span class="name">Flashlight</span></div></div>
       </div>
       <div class="pause hidden">
         <div class="pause-card">
@@ -336,6 +355,7 @@ export class HudController {
       if (e.button === 2 && !this.wayfinding.look(true)) this.study.looking = true;
     });
     document.addEventListener('mouseup', (e) => {
+      if (e.button === 0) this.letGo();
       if (e.button !== 2) return;
       this.study.looking = false;
       this.wayfinding.look(false);
@@ -343,6 +363,7 @@ export class HudController {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyV') this.study.looking = false;
+      if (e.code === 'KeyE') this.letGo();
       this.tent.keyUp(e.code);
       this.wayfinding.keyUp(e);
       this.glasses.keyUp(e);
@@ -353,7 +374,7 @@ export class HudController {
     document.addEventListener(
       'wheel',
       (e) => {
-        if (this.scene.pointerLocked && !this.glasses.wheel(Math.sign(e.deltaY)) && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.cycleOption(Math.sign(e.deltaY));
+        if (this.scene.pointerLocked && !this.glasses.wheel(Math.sign(e.deltaY)) && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.toolbar.cycle(Math.sign(e.deltaY));
       },
       { passive: true },
     );
@@ -386,11 +407,11 @@ export class HudController {
         this.toast(this.sim.undo() ? 'Undid your last action.' : 'Nothing to undo.', 'info');
         return;
       }
-      if (e.code.startsWith('Digit')) {
-        const n = Number(e.code.slice(5)) - 1;
-        if (n >= 0 && n < SLOTS.length) this.selectSlot(n);
-      } else if (e.code === 'KeyQ') this.cycleOption(1);
-      else if (e.code === 'KeyE') this.use();
+      // Reaching for anything else lets the glasses down, however they were raised.
+      if (this.glasses.up && e.code.startsWith('Digit') && e.code !== `Digit${this.toolbar.keyFor('binoculars')}`) this.glasses.raise(false);
+      if (this.toolbar.key(e.code)) return;
+      if (e.code === 'KeyQ') this.toolbar.cycle(1, true);
+      else if (e.code === 'KeyE') this.use(e.repeat);
       else if (e.code === 'KeyV') this.study.looking = true;
       else if (e.code === 'KeyR') this.trySleep();
       else if (e.code === 'KeyY') this.trySleep(5);
@@ -459,7 +480,9 @@ export class HudController {
       if (!save) return this.toast('No saved expedition found.', 'warning');
       try {
         this.sim.load(save.sim);
-        this.expedition.load(save.field);
+        this.expedition.load(save.field, this.sim.mode);
+        this.study.notes.clear();
+        this.toolbar.sync();
         this.wayfinding.load(save.wayfinding);
         this.trailcam.load(save.trailcam);
         this.mapDesk.load(save.map);
@@ -477,7 +500,9 @@ export class HudController {
 
   newGame(mode: GameMode): void {
     this.sim.reset(mode);
-    this.expedition.load(null);
+    this.expedition.load(null, mode);
+    this.study.notes.clear();
+    this.toolbar.sync();
     this.tent.cancel();
     this.scene.camp.load(null);
     this.mapDesk.load(null);
@@ -521,7 +546,7 @@ export class HudController {
   private subjects(): Observable[] {
     const p = this.scene.player.position;
     const out: Observable[] = [...this.scene.observables(p.x, p.z)];
-    for (const t of this.scene.landscape.trees.near(p.x, p.z, TREE_RANGE)) {
+    for (const t of this.scene.landscape.trees.near(p.x, p.z, this.study.looking && this.expedition.crafts.has('tree_at_a_distance') ? KNOWN_TREE_RANGE : TREE_RANGE)) {
       const h = 20 * t.scale;
       // The trunk at eye level, and the crown.
       out.push({ kind: 'flora', id: t.id, x: t.x, y: t.y + Math.min(1.6, h * 0.4), z: t.z, radius: 0.45 });
@@ -532,32 +557,15 @@ export class HudController {
 
   // ---------------------------------------------------------------- tools
 
-  selectSlot(i: number): void {
-    this.slot = i;
-    this.scene.held.set(SLOTS[i].kind);
-    this.el.hotbar.querySelectorAll<HTMLElement>('.slot').forEach((s) => s.classList.toggle('active', Number(s.dataset.slot) === i));
-    this.updateOptionName();
-    this.pickTimer = 0;
-  }
-
-  cycleOption(dir: number): void {
-    const opts = SLOTS[this.slot].options;
-    if (!opts) return;
-    const cur = this.optionIndex.get(this.slot) ?? 0;
-    this.optionIndex.set(this.slot, (cur + dir + opts.length) % opts.length);
-    this.updateOptionName();
-    this.pickTimer = 0;
+  /** What the toolbar tool would do to the ground or water: one of the old kinds of work, or null for the rest. */
+  private handKind(): ToolKind | null {
+    const { selected, option } = this.toolbar;
+    if (selected === 'corer' || selected === 'net') return selected;
+    return selected === 'kit' && option ? (option.id.split(':')[0] as ToolKind) : null;
   }
 
   private option(): string | null {
-    const opts = SLOTS[this.slot].options;
-    return opts ? opts[this.optionIndex.get(this.slot) ?? 0].id : null;
-  }
-
-  private updateOptionName(): void {
-    const s = SLOTS[this.slot];
-    const opt = s.options?.[this.optionIndex.get(this.slot) ?? 0];
-    this.el.option.innerHTML = opt ? `<span class="muted">${s.label}:</span> ${opt.label} <span class="muted small">· scroll to change</span>` : s.label;
+    return this.toolbar.option?.id.split(':')[1] || null;
   }
 
   private cycleLens(): void {
@@ -586,8 +594,8 @@ export class HudController {
   private resolveAction(t: GroundTarget | null): Action | null {
     if (!t || this.wayfinding.up || this.glasses.up) return null;
     const tile = t.tile;
-    const kind = SLOTS[this.slot].kind;
-    if (!tile) return null;
+    const kind = this.handKind();
+    if (!tile || !kind) return null;
     if (t.wild && kind !== 'corer' && kind !== 'net') return null;
     const sim = this.sim;
     const where = t.wild ? HABITAT_LABEL[this.scene.terrain.land.habitatAt(t.point.x, t.point.z)].toLowerCase() : tile.terrain === 'stream' ? 'stream' : tile.terrain === 'bank' ? 'riparian bank' : 'meadow';
@@ -641,15 +649,26 @@ export class HudController {
         if (tile.hasDam && t.onWater) return { label: 'Notch the beaver dam', valid: true, tile, sound: 'water', run: () => sim.removeDam(tile.x, tile.z) };
         if (tile.invasive > 0 && !t.onWater) return { label: 'Dig out the knotweed', valid: true, tile, sound: 'soil', run: () => sim.removeInvasive(tile.x, tile.z) };
         return { label: tile.terrain === 'stream' ? 'No dam to clear here' : 'No knotweed to clear here', valid: false };
+      default:
+        return null;
     }
   }
 
-  use(): void {
+  use(held = false): void {
     if (this.sleeping) return;
     if (this.tent.previewing) return this.tent.confirm();
     if (this.glasses.up) return this.glasses.use();
     if (this.wayfinding.use()) return;
     if (this.trailcam.use()) return;
+    // Empty hands: looking closely is all there is to do.
+    if (!this.toolbar.tool) {
+      this.study.looking = true;
+      return;
+    }
+    if (this.toolbar.tool.use) {
+      if (!held) this.toolbar.tool.use();
+      return;
+    }
     this.target = this.scene.pickGround();
     const action = this.resolveAction(this.target);
     if (!action) return;
@@ -659,22 +678,32 @@ export class HudController {
     }
     this.scene.held.trigger();
     if (action.sound) this.scene.sound.toolSound(action.sound);
-    const kind = SLOTS[this.slot].kind;
+    const kind = this.handKind();
+    const at = this.target!.point;
+    const measure = (act: Parameters<typeof measureAt>[1], value?: number, id?: string) => this.expedition.measure(measureAt(this.scene, act, at, value, id));
     if (kind === 'corer' && action.tile) {
+      measure('corer', action.tile.soil.ph);
       this.openSoil(action.tile, this.target?.wild ? HABITAT_LABEL[this.scene.terrain.land.habitatAt(this.target.point.x, this.target.point.z)] : undefined);
     } else if (kind === 'net' && action.tile) {
       document.exitPointerLock();
       this.microscope.show(action.tile);
       // Whatever is wriggling in the tray goes into the logbook.
-      const at = this.target!.point;
       for (const id of action.tile.fauna) if (getFauna(id)?.group === 'aquatic') this.study.note({ kind: 'fauna', id, x: at.x, y: at.y, z: at.z, radius: 0.02, state: 'in the net' });
+      measure('net', action.tile.water?.tempC);
     } else if (action.run) {
       const result = action.run();
       this.toast(result.message, result.ok ? 'action' : 'warning');
       if (!result.ok) return;
+      if (kind === 'seed') measure('plant', undefined, this.option() ?? undefined);
+      if (kind === 'cobble') measure('riffle');
     }
     if (action.tutorial) this.tutorial.notify(action.tutorial);
     this.pickTimer = 0;
+  }
+
+  private letGo(): void {
+    if (this.toolbar.tool) this.toolbar.tool.release?.();
+    else this.study.looking = false;
   }
 
   private openSoil(tile: Tile, wildName?: string): void {
@@ -753,6 +782,7 @@ export class HudController {
     if (!tree) return this.toast('Stand close to a good-sized trunk to take a core.', 'warning');
     document.exitPointerLock();
     this.scene.cues?.borer();
+    this.expedition.measure(measureAt(this.scene, 'bore', tree, tree.birthYear, tree.id));
     this.core.open(tree, this.expedition.logbook.nameOf(tree.id), (score, year) => {
       if (!score.hit) return;
       // A core read in the right wood settles when a case's event happened.
@@ -828,14 +858,19 @@ export class HudController {
     this.pickTimer -= dt;
     if (this.pickTimer <= 0) {
       this.pickTimer = 0.1;
+      this.toolbar.sync();
       this.target = this.scene.pickGround();
       this.action = this.resolveAction(this.target);
       const a = this.tent.previewing ? null : this.action;
-      const bore = this.expedition.tools.has('borer') && this.boreable();
-      this.el.prompt.classList.toggle('hidden', !a && !bore);
+      const held = this.tent.previewing || this.wayfinding.up ? null : (this.toolbar.tool?.prompt?.() ?? null);
+      const bore = this.toolbar.selected === 'borer' && this.boreable();
+      this.el.prompt.classList.toggle('hidden', !a && !bore && !held);
       if (bore) {
-        this.el.prompt.innerHTML = '<kbd>B</kbd> Take a core from this tree';
+        this.el.prompt.innerHTML = '<kbd>E</kbd> Take a core from this tree';
         this.el.prompt.classList.remove('dim');
+      } else if (held) {
+        this.el.prompt.innerHTML = held.valid ? `<kbd>E</kbd> ${held.label}` : `<span class="invalid">${held.label}</span>`;
+        this.el.prompt.classList.toggle('dim', !held.valid);
       } else if (a) {
         this.el.prompt.innerHTML = a.valid ? `<kbd>E</kbd> ${a.label}` : `<span class="invalid">${a.label}</span>`;
         this.el.prompt.classList.toggle('dim', !a.valid);
@@ -843,7 +878,7 @@ export class HudController {
       this.el.reticle.classList.toggle('active', !!a?.valid);
       // Against the stars, a solid dot would pass for one of them.
       this.el.reticle.classList.toggle('sky', this.scene.player.pitch > 0.12 && this.scene.atmosphere.night > 0.7);
-      const showTile = !!a && SLOTS[this.slot].kind !== 'corer' && SLOTS[this.slot].kind !== 'net';
+      const showTile = !!a && this.toolbar.selected === 'kit';
       this.scene.showTile(showTile && !this.target?.wild ? (a.tile ?? this.target?.tile ?? null) : null);
       this.el.camp.classList.toggle('hidden', this.scene.campDistance > CAMP_RANGE || this.tent.previewing);
       this.el.camp.classList.toggle('at-tent', this.scene.camp.nearest(p.x, p.z).at === 'tent');
@@ -954,8 +989,7 @@ export class HudController {
   /** Test/debug hooks for automation (no pointer lock needed). */
   get debug() {
     return {
-      selectSlot: (i: number) => this.selectSlot(i),
-      cycleOption: (d: number) => this.cycleOption(d),
+      toolbar: this.toolbar,
       use: () => this.use(),
       sleep: () => this.trySleep(),
       journal: (page?: Parameters<Journal['open']>[0]) => this.openJournal(page),

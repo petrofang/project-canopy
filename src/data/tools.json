@@ -1,0 +1,19 @@
+{
+  "tools": [
+    { "id": "binoculars", "name": "Field glasses", "gives": "Take them up, or press G, to raise them. A bird across the pond comes as near as one across the path.", "notice": "What an animal does before it knows you are there, and what is too high or too far to walk up to." },
+    { "id": "net", "name": "Kick-net and thermometer", "gives": "Sweep it through moving water and see what washes in. The thermometer clipped to the frame reads the water as you do.", "notice": "Who can live in a water, and how warm it runs." },
+    { "id": "corer", "name": "Soil corer", "gives": "Push it into the ground and draw out a slice, top to bottom.", "notice": "What has been done to the ground: ploughed, burned, drowned, or let alone." },
+    { "id": "borer", "name": "Increment borer", "gives": "Stand at any good-sized trunk and draw out a thin core. There is one ring for every year.", "notice": "How old a tree is, and the year something happened beside it." },
+    { "id": "loupe", "name": "Hand lens", "gives": "Kneel and look. Mosses, lichens and other small lives can now be told apart.", "notice": "The grain of a stone, the wool on a sick beech, what a sundew has caught." },
+    { "id": "tape", "name": "Tape and clinometer", "gives": "Put the tape round a trunk, sight the top of a tree, or lay the clinometer on a slope.", "notice": "How big, how tall and how steep, instead of a guess." },
+    { "id": "ear", "name": "Listening horn", "gives": "Hold it toward a sound and wait. Singing birds and calling frogs can be named without being seen.", "notice": "Who is about after dark, and in the leaves." },
+    { "id": "tracks", "name": "Measuring card and plaster", "gives": "Lay the card beside a print, a claw mark or a gnawed stump to get its true size.", "notice": "Whose mark it is. Size and spacing settle most arguments." },
+    { "id": "camera", "name": "Trail camera", "gives": "Stand close to a trunk and press E or H to strap it there, looking back past you. Then go away until tomorrow.", "notice": "Who comes when you are not there." },
+    { "id": "kit", "name": "Planting kit", "gives": "Seedlings, river cobbles, lime and leaf mould, and a spade. The wheel changes what is in your hand, Q the kind of thing.", "notice": "What the brook does when somebody helps it." }
+  ],
+  "start": {
+    "naturalist": ["binoculars", "net"],
+    "expedition": ["binoculars", "net", "corer", "kit"],
+    "sandbox": ["binoculars", "net", "corer", "borer", "loupe", "tape", "ear", "tracks", "camera", "kit"]
+  }
+}

@@ -9,19 +9,22 @@ import { coreFromCase, generateRings } from '../../nature/TreeRings';
 import type { HabitatId } from '../../nature/types';
 import type { Season } from '../../sim/Types';
 import { CoreView } from './CoreView';
+import type { ProgressPages } from './ProgressPages';
 import { drawSketch } from './Sketches';
 import { seedOf } from './sketch/pen';
 import { elevationBar, hourDial, seasonWheel } from './charts';
 import type { SightingsPage } from './SightingsPage';
 import './logbook.css';
 
-export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'letters' | 'glossary' | 'sightings';
+export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'progress' | 'letters' | 'glossary' | 'sightings';
 
 export interface LogbookViewOptions {
   /** Where and when the player is, for "worth looking for now". */
   now?: () => { day: number; season: Season; hour: number; habitat?: HabitatId; x?: number; z?: number };
   /** The player's standing, shown under the title. */
-  rank?: () => { title: string; points: number; next: number | null };
+  rank?: () => { title: string; next: string | null };
+  /** Crafts, field trips, site surveys and the player's own book. Without it their tab is left out. */
+  progress?: ProgressPages;
   /** Cases the player may know about. Default: every case whose place or clues have been found. */
   openCases?: () => readonly CaseRecord[];
   /** Submits an answer. Default: straight to the CaseBook. */
@@ -62,6 +65,7 @@ const TABS: ReadonlyArray<[LogbookPage, string]> = [
   ['specimens', 'Specimens'],
   ['places', 'Places'],
   ['cases', 'Cases'],
+  ['progress', 'Crafts & trips'],
   ['letters', 'Maren’s pages'],
   ['glossary', 'Glossary'],
   ['sightings', 'To name'],
@@ -111,6 +115,7 @@ export class LogbookView {
   private detail: CatalogueEntry | null = null;
   private caseId: string | null = null;
   private letter: string | null = null;
+  private readonly tabs: typeof TABS;
   private readonly drafts = new Map<string, Draft>();
   private core: CoreView | null = null;
   private readonly sketches = new Map<string, HTMLCanvasElement>();
@@ -120,17 +125,17 @@ export class LogbookView {
     this.logbook = logbook;
     this.cases = cases;
     this.options = options;
+    this.tabs = TABS.filter(([id]) => (id !== 'progress' || options.progress) && (id !== 'sightings' || options.sightings));
     this.root = document.createElement('div');
     this.root.className = 'lb-backdrop hidden';
     this.root.innerHTML = `
       <div class="lb-book" role="dialog" aria-label="Field logbook" tabindex="-1">
-        <nav class="lb-tabs">${TABS.map(([id, label], i) => `<button type="button" data-act="tab" data-arg="${id}" title="${i + 1}">${label}</button>`).join('')}
+        <nav class="lb-tabs">${this.tabs.map(([id, label], i) => `<button type="button" data-act="tab" data-arg="${id}" title="${i + 1}">${label}</button>`).join('')}
           <label class="lb-search"><span>Search</span><input type="search" placeholder="name, habitat, feature" aria-label="Search the logbook" /><kbd>/</kbd></label>
         </nav>
         <div class="lb-spread"></div>
-        <p class="lb-foot"><kbd>1</kbd>–<kbd>7</kbd> sections <kbd>← ↑ ↓ →</kbd> move <kbd>Enter</kbd> open <kbd>PgUp</kbd> <kbd>PgDn</kbd> turn page <kbd>Esc</kbd> back</p>
+        <p class="lb-foot"><kbd>1</kbd>–<kbd>${this.tabs.length}</kbd> sections <kbd>← ↑ ↓ →</kbd> move <kbd>Enter</kbd> open <kbd>PgUp</kbd> <kbd>PgDn</kbd> turn page <kbd>Esc</kbd> back</p>
       </div>`;
-    if (!options.sightings) this.root.querySelector('.lb-tabs [data-arg="sightings"]')?.remove();
     host.append(this.root);
     this.body = this.root.querySelector('.lb-spread')!;
     this.root.addEventListener('click', this.click);
@@ -230,6 +235,7 @@ export class LogbookView {
       case 'specimens': return this.specimensPage();
       case 'places': return this.placesPage();
       case 'cases': return this.caseId && this.caseList().some((c) => c.id === this.caseId) ? this.casePage(this.cases.get(this.caseId)!) : this.casesPage();
+      case 'progress': return this.options.progress!.html();
       case 'letters': return this.lettersPage();
       case 'glossary': return this.glossaryPage();
       case 'sightings': return this.options.sightings?.html() ?? '';
@@ -249,17 +255,18 @@ export class LogbookView {
     const habitats = p.habitats.map((h) => `
       <li><button type="button" data-act="habitat" data-arg="${h.id}"><b>${esc(h.label)}</b><span class="lb-lead"></span><span class="lb-count">${h.found} / ${h.total}</span></button></li>`).join('');
     const hints = this.logbook.hints({ habitat: now?.habitat, season: now?.season, hour: now?.hour, limit: 3 });
+    const next = this.options.progress?.suggestions();
     const recent = this.logbook.recent(4).map(({ entry, data }) => `
       <li><button type="button" data-act="entry" data-arg="${esc(entry.key)}"><b>${esc(entry.name)}</b><span class="lb-lead"></span><span class="lb-count">${esc(when(data.last))}</span></button></li>`).join('');
     return `
       <section class="lb-page">
         <header class="lb-title"><h1>Field Logbook</h1>
-          <p>${rank ? `<b>${esc(rank.title)}</b> · ` : ''}${p.found} of ${p.total} recorded · ${p.studied} studied · ${p.known} known${rank?.next ? ` · ${plural(rank.next - rank.points, 'point')} to the next title` : ''}</p></header>
+          <p>${rank ? `<b>${esc(rank.title)}</b> · ` : ''}${p.found} of ${p.total} recorded · ${p.studied} studied · ${p.known} known</p>${rank?.next ? `<p class="lb-quiet">${esc(rank.next)}</p>` : ''}</header>
         <ul class="lb-index lb-groups">${groups}</ul>
       </section>
       <section class="lb-page">
-        <h2>Worth looking for${now ? ' today' : ''}</h2>
-        <ul class="lb-hints">${hints.map((h) => `<li${h.now ? ' class="now"' : ''}>${esc(h.text)}</li>`).join('') || '<li>You have found everything there is to find here. Go back and watch it change.</li>'}</ul>
+        <h2>${next ? 'What would be interesting now' : `Worth looking for${now ? ' today' : ''}`}</h2>
+        ${next || `<ul class="lb-hints">${hints.map((h) => `<li${h.now ? ' class="now"' : ''}>${esc(h.text)}</li>`).join('') || '<li>You have found everything there is to find here. Go back and watch it change.</li>'}</ul>`}
         <h2>By habitat</h2><ul class="lb-index lb-two">${habitats}</ul>
         <h2>Latest records</h2><ul class="lb-index">${recent || '<li class="lb-quiet">Nothing written down yet. Look closely at something and record it.</li>'}</ul>
       </section>`;
@@ -546,7 +553,7 @@ export class LogbookView {
     return `
       <section class="lb-page"><header class="lb-head"><h2>What happened here?</h2><span class="lb-quiet">${solved} of ${this.cases.cases.length} solved</span></header>
         <ul class="lb-caselist">${rows.slice(0, CASES_PER_PAGE).join('') || '<li class="lb-quiet lb-none">No questions yet. Walk the valley and look at the ground: every place has a story, and most of it is still lying about.</li>'}</ul></section>
-      <section class="lb-page"><header class="lb-head"><span></span>${pager}</header><ul class="lb-caselist">${rows.slice(CASES_PER_PAGE).join('')}</ul></section>`;
+      <section class="lb-page"><header class="lb-head"><span></span>${pager}</header><ul class="lb-caselist">${rows.slice(CASES_PER_PAGE).join('')}</ul>${this.options.progress?.sealed() ?? ''}</section>`;
   }
 
   private draft(id: string): Draft {
@@ -575,18 +582,19 @@ export class LogbookView {
       const e = this.logbook.entry(id);
       const isCore = id === CORE_CLUE;
       const have = p.found.includes(id);
+      const measured = e || isCore ? null : this.options.progress?.finding(id);
       if (isCore && !have) {
         const able = p.status !== 'unopened' && (this.options.canReadCore?.(c.id) ?? true);
         return `<button type="button" class="lb-clue core" data-act="core" data-arg="${esc(c.id)}" ${able ? '' : 'disabled'} title="${able ? 'Take a core and read its rings' : 'You need an increment borer for this'}">
           <span class="lb-rings"></span><b>${able ? 'Read a tree core' : 'A core would help'}</b></button>`;
       }
       if (!have) {
-        return `<div class="lb-clue missing" title="${esc(e ? this.logbook.hint(e) : '')}">${e ? `<canvas data-sketch="${esc(e.key)}" data-faint="1"></canvas>` : ''}<b>Still to find</b></div>`;
+        return `<div class="lb-clue missing" title="${esc(e ? this.logbook.hint(e) : '')}">${e ? `<canvas data-sketch="${esc(e.key)}" data-faint="1"></canvas>` : (measured ?? '')}<b>${measured ? 'Still to measure' : 'Still to find'}</b></div>`;
       }
       const b = bearing(id);
       const pinned = d.pins.has(id);
       return `<button type="button" class="lb-clue ${pinned ? 'pinned' : ''} ${b ?? ''}" data-act="pin" data-arg="${esc(id)}" aria-pressed="${pinned}" ${solved ? 'disabled' : ''}>
-        ${isCore ? '<span class="lb-rings"></span>' : `<canvas data-sketch="${esc(e?.key ?? '')}"></canvas>`}<b>${esc(this.cases.clueName(id))}</b>${b ? `<em>${b === 'supports' ? 'fits' : b === 'contradicts' ? 'does not fit' : 'could be either'}</em>` : ''}</button>`;
+        ${isCore ? '<span class="lb-rings"></span>' : measured ? measured : `<canvas data-sketch="${esc(e?.key ?? '')}"></canvas>`}<b>${esc(this.cases.clueName(id))}</b>${b ? `<em>${b === 'supports' ? 'fits' : b === 'contradicts' ? 'does not fit' : 'could be either'}</em>` : ''}</button>`;
     };
     const ids = [...c.clues, ...(c.core ? [CORE_CLUE] : [])];
     const chosen = c.hypotheses.find((h) => h.id === d.hypothesis);
@@ -610,7 +618,7 @@ export class LogbookView {
     return `
       <section class="lb-page"><button type="button" class="lb-back" data-act="back">‹ All cases</button>
         <h2 class="lb-name">${esc(c.title)}</h2><p class="lb-quiet">${esc(this.placeName(c.place))}</p>
-        <p class="lb-intro">${esc(c.intro)}</p><p class="lb-question">${esc(c.question)}</p>
+        <p class="lb-intro">${esc(c.intro)}</p><p class="lb-question">${esc(c.question)}</p>${this.options.progress?.survey(c.id) ?? ''}
         <ol class="lb-ideas">${ideas}</ol></section>
       <section class="lb-page">
         <div class="lb-board" data-count="${ids.length}"><svg class="lb-threads" aria-hidden="true"></svg>
@@ -760,6 +768,7 @@ export class LogbookView {
     this.detail = null;
     this.caseId = null;
     this.sheet = 0;
+    this.options.progress?.reset();
     if (this.query) {
       this.query = '';
       this.search.value = '';
@@ -778,7 +787,7 @@ export class LogbookView {
     else if (this.query) {
       this.query = '';
       this.search.value = '';
-    } else return false;
+    } else if (this.page !== 'progress' || !this.options.progress!.back()) return false;
     this.render();
     return true;
   }
@@ -788,7 +797,8 @@ export class LogbookView {
       const list = this.detail.kind === 'place' ? this.placeEntries() : this.filtered();
       const i = list.indexOf(this.detail);
       if (i >= 0) this.detail = list[(i + by + list.length) % list.length];
-    } else this.sheet += by;
+    } else if (this.page === 'progress') this.options.progress!.turn(by);
+    else this.sheet += by;
     this.render();
   }
 
@@ -807,6 +817,7 @@ export class LogbookView {
       case 'back': return void this.back();
       case 'core-back': break;
       case 'case': this.caseId = arg; break;
+      case 'case-open': this.turnTo('cases'); this.caseId = arg; break;
       case 'letter': this.turnTo('letters'); this.letter = arg; break;
       case 'core': return this.openCore(arg);
       case 'argue': return this.argue();
@@ -823,7 +834,16 @@ export class LogbookView {
         break;
       }
       default: {
-        const done = this.options.sightings?.act(b.dataset.act!, arg);
+        const act = b.dataset.act!;
+        if (act === 'pp-craft' || act === 'pp-trip') this.turnTo('progress');
+        if (this.options.progress?.act(act, arg)) {
+          // Her last pages turn up when the book is finished.
+          if (act !== 'pp-shelve') break;
+          this.turnTo('letters');
+          this.letter = 'closing_promise';
+          break;
+        }
+        const done = this.options.sightings?.act(act, arg);
         if (!done) return;
         // A right answer turns straight to the animal's own page.
         if (typeof done === 'string') this.showEntry(done);
@@ -856,10 +876,10 @@ export class LogbookView {
       }
       return;
     }
-    const tab = /^Digit([1-7])$/.exec(e.code);
+    const tab = /^Digit([1-9])$/.exec(e.code);
     const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    if (tab) {
-      this.turnTo(TABS[Number(tab[1]) - 1][0]);
+    if (tab && this.tabs[Number(tab[1]) - 1]) {
+      this.turnTo(this.tabs[Number(tab[1]) - 1][0]);
       this.render();
     } else if (e.key === '/') this.search.focus();
     else if (e.code === 'PageDown') this.turn(1);
