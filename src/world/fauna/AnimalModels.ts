@@ -68,6 +68,8 @@ export interface Animal {
   meshes: number;
   /** Largest dimension of the body (m), wings and legs included. */
   size: number;
+  /** Where the eyes are, near enough, for eyeshine; null for creatures without a jointed head. */
+  head: THREE.Object3D | null;
 }
 
 export interface AnimalOptions {
@@ -125,6 +127,7 @@ export function createAnimal(record: FaunaRecord, options: AnimalOptions = {}): 
     triangles: geometry.triangles,
     meshes: object.children.filter((c) => c instanceof THREE.Mesh).length,
     size: geometry.size,
+    head: rig.bone('head'),
     animate(pose, time, dt, speed) {
       const k = started ? 1 - Math.exp(-dt * (model.blend ?? 7)) : 1;
       started = true;

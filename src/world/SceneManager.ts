@@ -31,6 +31,7 @@ import { lingering, siteReport, type SiteConditions, type SiteReport } from '../
 import { snowAt, snowLine, vernalFillAt } from '../nature/Land';
 import type { PlacedEvidence } from '../nature/EvidencePlan';
 import { Ambience } from '../sound/Ambience';
+import { AlarmSounds } from '../sound/AlarmSounds';
 import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
 import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
@@ -126,6 +127,8 @@ export class SceneManager {
   private healthTimer = 0;
   private lightningTimer = 12;
   private voices: CallSynth | null = null;
+  private alarms: AlarmSounds | null = null;
+  private readonly glare = (x: number, y: number, z: number): number => this.flashlight.alarms(x, y, z);
   private ambience: Ambience | null = null;
   /** Interface sounds; null until audio has started. */
   cues: Cues | null = null;
@@ -195,9 +198,12 @@ export class SceneManager {
     this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
     this.sound.onStart = (ctx, output) => {
       this.voices = new CallSynth(ctx, output);
+      this.alarms = new AlarmSounds(ctx, output);
       this.ambience = new Ambience(ctx, output);
       this.cues = new Cues(ctx, output);
     };
+    this.fauna.beam = (x, y, z) => this.flashlight.beamHits(x, y, z);
+    this.fauna.onAlarm = (sound, record, at, volume) => this.alarms?.play(sound, record, at, volume, this.player.position, this.player.forward());
     this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
@@ -651,6 +657,10 @@ export class SceneManager {
       storm: storm ? 1 : 0,
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
+      weather: this.weatherNow,
+      snow: this.sim.flags.seasons ? snowAt(this.player.position.y, this.yearPhase) : 0,
+      shade: this.atmosphere.canopy,
+      glare: this.glare,
     });
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
