@@ -160,6 +160,8 @@ const CONTENTS: Record<string, Filling> = {
   },
 };
 
+export const FILLINGS = Object.keys(CONTENTS);
+
 /** A white pine's cone: long, open, tipped with resin. */
 function pineCone(k: Kit): void {
   const n = Math.round(56 * Math.min(1.2, k.fine + 0.2));

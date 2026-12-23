@@ -511,7 +511,7 @@ const PLANTS: Record<string, Grower> = {
     const comb = (pts: V3[], thick: number, needle: number, pale = true) => {
       k.tube(pts, (t) => thick * (1 - 0.6 * t), bark, { sides: 6, steps: 6 });
       const curve = new THREE.CatmullRomCurve3(pts.map(v3));
-      const n = Math.round((curve.getLength() / 0.0016) * Math.min(1, 0.4 + 0.3 * k.fine));
+      const n = Math.round((curve.getLength() / 0.0016) * Math.min(1, 0.12 + 0.36 * k.fine));
       for (let i = 0; i < n; i++) {
         const t = (i + 0.5) / n;
         const p = curve.getPointAt(t);
