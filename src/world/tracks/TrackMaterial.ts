@@ -15,7 +15,7 @@ type V4 = THREE.Node<'vec4'>;
 export const trackLight = uniform(new THREE.Vector3(0.3, 0.6, 0.3));
 
 /** Steps used to look down into a print, and to look back out of it toward the light. */
-const LOOK_STEPS = 8;
+const LOOK_STEPS = 14;
 const SHADE_STEPS = 6;
 
 export interface TrackImages {
@@ -77,7 +77,7 @@ export function trackMaterial(images: TrackImages): THREE.MeshStandardNodeMateri
 
     // Look down into the hollow: walk along the line of sight until it meets the floor or a wall.
     const V = normalize(cameraPosition.sub(positionWorld)).toVar();
-    const vz = max(dot(V, N), 0.22);
+    const vz = max(dot(V, N), 0.3);
     const slide = vec2(dot(V, T), dot(V, B)).div(vz).negate().mul(toUv).toVar();
     const st = (uv() as unknown as V2).toVar();
     const at = float(0).toVar();
@@ -117,7 +117,7 @@ export function trackMaterial(images: TrackImages): THREE.MeshStandardNodeMateri
 
     const hollow = clamp(down, 0, 1).toVar();
     // Less sky reaches the floor of a deep, narrow hole.
-    const sky = float(1).sub(hollow.mul(clamp(deep.div(unit.mul(0.5)), 0, 0.62))).toVar();
+    const sky = float(1).sub(hollow.mul(clamp(deep.div(unit.mul(0.5)), 0, mix(0.4, 0.62, snow)))).toVar();
     const speck = texture(groundTexture(), positionWorld.xz.mul(1 / 0.9)).toVar();
     const litter = smoothstep(0.5, 0.8, speck.g).mul(smoothstep(0.35, 0.95, wear)).toVar();
 
@@ -126,8 +126,8 @@ export function trackMaterial(images: TrackImages): THREE.MeshStandardNodeMateri
     const through = tint.a.mul(smoothstep(0.55, 0.95, hollow));
     const inSnow = mix(mix(packedSnow, tint.rgb, through), vec3(0.2, 0.15, 0.1), litter.mul(0.55).mul(hollow));
     const grain = speck.r.mul(0.5).add(0.75);
-    const inMud = tint.rgb.mul(grain).mul(mix(1.12, 0.72, hollow)).mul(mix(1, 1.12, litter));
-    const inSoil = tint.rgb.mul(grain).mul(mix(1.1, 0.66, hollow)).mul(mix(1, 1.2, litter));
+    const inMud = tint.rgb.mul(grain).mul(mix(1.2, 0.66, hollow)).mul(mix(1, 1.12, litter));
+    const inSoil = tint.rgb.mul(grain).mul(mix(1.12, 0.52, hollow)).mul(mix(1, 1.2, litter));
     const inBark = tint.rgb.mul(mix(1, float(1).sub(tint.a), hollow)).mul(grain);
     const colour = inSnow.mul(snow).add(inMud.mul(mud)).add(inSoil.mul(float(1).sub(snow).sub(mud).sub(bark))).add(inBark.mul(bark)).mul(sky);
 

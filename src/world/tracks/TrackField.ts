@@ -73,6 +73,8 @@ const MARKS_PER_FRAME = 260;
 const PATCH = 0.3;
 
 const KIND: Record<Substrate, number> = { soil: 0, mud: 0.5, snow: 1 };
+/** Shelled cone scales, seen as a whole. */
+const LITTER = new THREE.Color(0x5a4433);
 const WET_SOIL = new THREE.Color(0x3d2f20);
 const REACH_SOIL = new THREE.Color(0x5d4a34);
 const OLD_WOOD = { sapsucker: new THREE.Color(0x3a2c20), pileated: new THREE.Color(0xa07448), rub: new THREE.Color(0xc79a62) };
@@ -95,11 +97,16 @@ interface BarkMark {
 
 type Found = { mark: Mark; trail: Trail; story: Story } | { sign: Sign; story: Story } | { bark: BarkMark };
 
+const cellsAcross = (length: number): number => Math.min(8, Math.max(1, Math.ceil(length / PATCH)));
+const verticesOf = (m: Mark): number => (cellsAcross(STAMPS[m.stamp].width * m.scale) + 1) * (cellsAcross(STAMPS[m.stamp].length * m.scale) + 1);
+
 const ATTRIBUTES = [['position', 3], ['normal', 3], ['uv', 2], ['rect', 4], ['axis', 4], ['look', 4], ['tint', 4]] as const;
 type Arrays = Record<(typeof ATTRIBUTES)[number][0], Float32Array>;
 
 export class TrackField {
   readonly group = new THREE.Group();
+  /** The print images, which the notebook draws from too. */
+  readonly images: TrackImages;
   /** Depth of settled snow (m) at a point. The weather system may put its own here. */
   snowDepth: ((x: number, z: number) => number) | null = null;
   /** Height (m) of the snow surface above the ground mesh, once snow is drawn with thickness. */
@@ -130,12 +137,14 @@ export class TrackField {
   private laidAt = { x: Infinity, z: 0, now: -1 };
   /** Where the player settled, and when: what is made after that must not appear under their eyes. */
   private here = { x: Infinity, z: 0, since: 0 };
-  private boot = 0;
+  /** The player's own prints, in the slots at the front of the mesh. */
+  private readonly boots: Array<Mark | null> = new Array(BOOTS).fill(null);
   private bootCount = 0;
   private readonly p0: GroundPoint = { y: 0, nx: 0, ny: 1, nz: 0 };
 
   private constructor(options: TrackFieldOptions, images: TrackImages) {
     this.o = options;
+    this.images = images;
     this.group.name = 'tracks';
     this.planner = new TrackPlanner(options.world, options.land, undefined, options.keepOff);
     this.sheet = new GroundSheet((x, z) => options.world.heightAt(x, z));
@@ -205,13 +214,17 @@ export class TrackField {
       this.lastSnow = c.yearDay;
     } else if (!this.weatherSnows) this.lastSnow = calendarSnow(c.yearDay);
     if (c.weather.rain > 0.25) this.lastRain = c.yearDay;
+    const elapsed = c.yearDay - this.moment.now;
+    if (elapsed < -0.01) this.forget();
+    if (this.lastSnow > this.moment.lastSnow && elapsed >= 0) this.clearBoots();
     this.moment.now = c.yearDay;
     this.moment.yearPhase = c.yearPhase;
     this.moment.lastSnow = this.lastSnow;
     this.moment.lastRain = this.lastRain;
 
     const moved = Math.hypot(c.x - this.here.x, c.z - this.here.z) > 30;
-    if (moved || c.yearDay < this.here.since) this.here = { x: c.x, z: c.z, since: c.yearDay };
+    // After a night's sleep the player looks out on whatever went by.
+    if (moved || elapsed > 0.04) this.here = { x: c.x, z: c.z, since: c.yearDay };
     this.listIn -= dt;
     if (moved || this.listIn <= 0) {
       this.listIn = 0.6;
@@ -221,6 +234,15 @@ export class TrackField {
     const stale = Math.hypot(c.x - this.laidAt.x, c.z - this.laidAt.z) > 3 || Math.abs(c.yearDay - this.laidAt.now) > 0.12;
     if (!this.job && (this.changed || stale)) this.begin(c.x, c.z);
     if (this.job) this.lay();
+  }
+
+  /** Starts afresh, for a new game or an earlier save. */
+  private forget(): void {
+    this.told.clear();
+    this.met.clear();
+    this.clearBoots();
+    this.here.x = Infinity;
+    this.changed = true;
   }
 
   /** Works everything out at once, behind a loading screen or after a jump. */
@@ -298,12 +320,18 @@ export class TrackField {
     // When there is too much, what looks smallest goes first.
     near.sort((a, b) => a.key - b.key);
     const bark = [...this.trunks.values()].filter((b): b is BarkMark => !!b?.grid && Math.hypot(b.x - x, b.z - z) < 40);
-    this.job = { marks: near.map((n) => n.mark), bark, at: 0, vertex: BOOT_VERTICES };
+    // Within what fits, mud lies lowest, then beds and troughs, then feet, the latest on top.
+    let room = MAX_VERTICES - BOOT_VERTICES - 3000;
+    const kept = near.filter(({ mark }) => (room -= verticesOf(mark)) > 0).map((n) => n.mark);
+    const layer = (m: Mark) => (m.stamp === 'mud' ? 0 : STAMPS[m.stamp].strip || STAMPS[m.stamp].width > 0.4 ? 1 : 2) * 1000 + m.madeAt - this.moment.now;
+    kept.sort((a, b) => layer(a) - layer(b));
+    this.job = { marks: kept, bark, at: 0, vertex: BOOT_VERTICES };
     this.writeBits(x, z);
   }
 
   private signMark(s: Sign): Mark {
     const f = footingAt(this.o.world, s.x, s.z, this.snow(s.x, s.z));
+    if (s.stamp === 'mud') return { stamp: 'mud', x: s.x, z: s.z, heading: s.heading, right: true, scale: s.scale, depth: 0.012, through: 0, substrate: 'soil', clarity: 0.6, madeAt: this.moment.now, maker: s.maker, seed: s.seed };
     // Things pawed or pressed hard show on any ground.
     const depth = { bed: 0.09, scuffle: 0.07, wings: 0.09, roost: 0.16, scrape: 0.05, scratch: 0.045 }[s.stamp as string] ?? 0.05;
     const onSnow = f.substrate === 'snow';
@@ -353,6 +381,9 @@ export class TrackField {
   /** Moves the finished marks into view, leaving boot prints as they are. */
   private show(vertices: number): void {
     const g = this.mesh.geometry;
+    const live = this.live();
+    // Boot prints age along with the rest.
+    this.boots.forEach((b, i) => b && this.writeMark(live, i * 4, b, i));
     for (const [name, size] of ATTRIBUTES) {
       const a = g.attributes[name] as THREE.BufferAttribute;
       const from = BOOT_VERTICES * size;
@@ -369,6 +400,7 @@ export class TrackField {
   }
 
   private indexCount = BOOTS * 6;
+  private readonly tone = new THREE.Color();
 
   private put(to: Arrays, v: number, p: GroundPoint, x: number, z: number, lift: number): void {
     to.position[v * 3] = x + p.nx * lift;
@@ -384,8 +416,8 @@ export class TrackField {
     const s = STAMPS[m.stamp];
     const w = s.width * m.scale;
     const l = s.length * m.scale;
-    const nx = boot >= 0 ? 1 : Math.min(8, Math.max(1, Math.ceil(w / PATCH)));
-    const ny = boot >= 0 ? 1 : Math.min(8, Math.max(1, Math.ceil(l / PATCH)));
+    const nx = boot >= 0 ? 1 : cellsAcross(w);
+    const ny = boot >= 0 ? 1 : cellsAcross(l);
     const count = (nx + 1) * (ny + 1);
     if (v + count > MAX_VERTICES) return -1;
     if (boot < 0) {
@@ -397,10 +429,11 @@ export class TrackField {
     const cos = Math.cos(m.heading);
     const [u0, v0, u1, v1] = s.uv;
     const wear = wearOf(m, this.moment);
-    const soil = this.soilAt(m.x, m.z, m.substrate);
+    // Bare mud between the prints is as pale as their rims, or nothing would show in it.
+    const soil = m.stamp === 'mud' ? this.tone.copy(m.maker ? LITTER : this.soilAt(m.x, m.z, m.substrate)).multiplyScalar(m.maker ? 1.1 : 1.55) : this.soilAt(m.x, m.z, m.substrate);
     // Snow lets feet drag and grains fall back; nothing in it is as sharp as in mud.
-    const soft = m.substrate === 'snow' ? 0.14 : m.substrate === 'mud' ? 0.02 : 0.25;
-    const strength = m.substrate === 'snow' ? 1 : Math.min(1, m.clarity * (m.substrate === 'mud' ? 1.15 : 1.25));
+    const soft = STAMPS[m.stamp].strip ? 0.35 : m.substrate === 'snow' ? 0.14 : m.substrate === 'mud' ? 0.02 : 0.25;
+    const strength = m.substrate === 'snow' ? 1 : Math.min(1, m.clarity * (m.substrate === 'mud' ? 1.2 : 1.6));
     const mirror = m.right ? 1 : -1;
     for (let j = 0; j <= ny; j++) {
       const fy = j / ny;
@@ -435,24 +468,28 @@ export class TrackField {
     const right = this.bootCount % 2 === 0;
     const heading = -yaw;
     const side = right ? 0.085 : -0.085;
-    const depth = f.substrate === 'snow' ? Math.min(0.085, f.snow) : f.substrate === 'mud' ? 0.02 : 0.008;
+    const depth = f.substrate === 'snow' ? Math.min(0.055, f.snow) : f.substrate === 'mud' ? 0.02 : 0.008;
     const mark: Mark = {
       stamp: 'boot', x: x + Math.cos(heading) * side, z: z + Math.sin(heading) * side, heading: heading + (right ? 0.12 : -0.12), right, scale: 1, depth, substrate: f.substrate, clarity: f.clarity,
       madeAt: now, maker: 'you', seed: this.bootCount, through: f.substrate === 'snow' ? Math.max(0, 1 - (f.snow - depth) / 0.05) : 0,
     };
-    const slot = this.boot * 4;
-    const live = Object.fromEntries(ATTRIBUTES.map(([name]) => [name, (this.mesh.geometry.attributes[name] as THREE.BufferAttribute).array])) as Arrays;
-    this.writeMark(live, slot, mark, this.boot);
+    const slot = this.bootCount % BOOTS;
+    this.boots[slot] = mark;
+    this.writeMark(this.live(), slot * 4, mark, slot);
     for (const [name, size] of ATTRIBUTES) {
       const a = this.mesh.geometry.attributes[name] as THREE.BufferAttribute;
-      a.addUpdateRange(slot * size, 4 * size);
+      a.addUpdateRange(slot * 4 * size, 4 * size);
       a.needsUpdate = true;
     }
-    this.boot = (this.boot + 1) % BOOTS;
+  }
+
+  private live(): Arrays {
+    return Object.fromEntries(ATTRIBUTES.map(([name]) => [name, (this.mesh.geometry.attributes[name] as THREE.BufferAttribute).array])) as Arrays;
   }
 
   /** Forgets the player's own trail, after new snow or a new game. */
   clearBoots(): void {
+    this.boots.fill(null);
     const look = this.mesh.geometry.attributes.look as THREE.BufferAttribute;
     (look.array as Float32Array).fill(0, 0, BOOT_VERTICES * 4);
     look.addUpdateRange(0, BOOT_VERTICES * 4);
@@ -595,7 +632,7 @@ export class TrackField {
         if (!list || this.moment.now - t.story.trails[i].madeAt > 5) return;
         for (const m of list) {
           const d = Math.hypot(m.x - x, m.z - z);
-          if (d > range || STAMPS[m.stamp].strip || wearOf(m, this.moment) > 1.1) continue;
+          if (d > range || !m.maker || STAMPS[m.stamp].strip || wearOf(m, this.moment) > 1.1) continue;
           add({ kind: 'fauna', id: m.maker, x: m.x, y: this.sheet.at(m.x, m.z, this.p0).y, z: m.z, radius: Math.max(0.035, STAMPS[m.stamp].length * m.scale * 0.42), state: 'tracks' }, d, { mark: m, trail: t.story.trails[i], story: t.story });
         }
       });
@@ -639,7 +676,7 @@ export class TrackField {
       const along = dx * s - dz * c;
       const across = dx * c + dz * s;
       const strip = STAMPS[q.stamp].strip;
-      return !strip && Math.abs(along) < span && Math.abs(across) < span * 0.4 ? [{ stamp: q.stamp, along, across, turn: q.heading - m.heading, right: q.right, scale: q.scale }] : [];
+      return !strip && q.maker && Math.abs(along) < span && Math.abs(across) < span * 0.4 ? [{ stamp: q.stamp, along, across, turn: q.heading - m.heading, right: q.right, scale: q.scale }] : [];
     });
     return {
       key: trail.id, maker: m.maker, state: 'tracks', substrate: m.substrate, ageDays: now - m.madeAt, wear: wearOf(m, this.moment), tale: f.story.tale,
@@ -666,11 +703,12 @@ export class TrackField {
   }
 
   /** Where the nearest story of a kind can be read, within a long walk. For tests and tours. */
-  find(kind: string, x = 0, z = 0): { x: number; z: number; story: Story } | null {
+  find(kind: string, x = 0, z = 0, state?: string): { x: number; z: number; story: Story } | null {
     let best: { x: number; z: number; story: Story; d: number } | null = null;
     for (const e of this.planner.episodes(this.moment, x, z, 2400)) {
       if (e.kind !== kind) continue;
       const story = e.build();
+      if (state && !story.signs.some((s) => s.state === state)) continue;
       const d = Math.hypot(e.x - x, e.z - z) + rnd(e.x) * 0.01;
       if (story.trails.length + story.signs.length && (!best || d < best.d)) best = { x: e.x, z: e.z, story, d };
     }

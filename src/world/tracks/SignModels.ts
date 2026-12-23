@@ -69,17 +69,6 @@ const stick = (() => {
 })();
 const scale = unit(new THREE.CircleGeometry(0.5, 5).scale(1, 0.8, 1).rotateX(-Math.PI / 2));
 const needle = unit(new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0).rotateX(-Math.PI / 2));
-const mound = (() => {
-  const g = new THREE.SphereGeometry(1, 18, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getZ(i), p.getX(i));
-    const k = 1 + 0.16 * Math.sin(a * 3) + 0.09 * Math.sin(a * 5 + 1);
-    p.setXYZ(i, p.getX(i) * k, p.getY(i) * (0.85 + 0.3 * rnd(i)), p.getZ(i) * k);
-  }
-  g.computeVertexNormals();
-  return g;
-})();
 
 interface Put {
   x?: number;
@@ -128,7 +117,7 @@ export function writeSign(out: Bits, s: Sign, y: number, up: THREE.Vector3): voi
   };
   switch (s.kind) {
     case 'pellets':
-      return heap(pellet, 26, 0.075, [0.015, 0.0095, 0.0095], 0x2b2117);
+      return heap(pellet, 26, 0.075, [0.015, 0.0095, 0.0095], 0x3b2e20);
     case 'moose_pellets':
       return heap(pellet, 34, 0.15, [0.029, 0.02, 0.02], 0x5b452b);
     case 'hare_pellets':
@@ -186,6 +175,15 @@ export function writeSign(out: Bits, s: Sign, y: number, up: THREE.Vector3): voi
           put(stick, { x: cx, y: Math.cos(tilt) * (from + len / 2), z: cz, size: [len, thick, thick], turn: [0, turn, rise], color, vary: 0.15 });
         };
         stem(h, 0, torn ? 0.0062 : 0.0048, lean, a, 0x66513f);
+        // Side twigs still whole, with a bud at each tip.
+        for (let b = 0; b < 3; b++) {
+          const up = h * span(0.3, 0.85);
+          const way = a + span(-1.6, 1.6);
+          const reach = h * span(0.12, 0.24);
+          const at = { x: x + Math.cos(a) * Math.sin(lean) * up, y: Math.cos(lean) * up, z: z - Math.sin(a) * Math.sin(lean) * up };
+          put(stick, { x: at.x + Math.cos(way) * reach * 0.4, y: at.y + reach * 0.4, z: at.z - Math.sin(way) * reach * 0.4, size: [reach * 1.13, 0.0024, 0.0024], turn: [0, way, 0.785], color: 0x735a44 });
+          put(lump, { x: at.x + Math.cos(way) * reach * 0.8, y: at.y + reach * 0.8, z: at.z - Math.sin(way) * reach * 0.8, size: [0.009, 0.0048, 0.0048], turn: [0, way, 0.785], color: 0x8a4f34 });
+        }
         if (torn) {
           // A ragged tuft of pale fibre, and a strip of bark hanging.
           for (let f = 0; f < 5; f++) stem(span(0.008, 0.02), h - 0.003, 0.0016, lean + (r() - 0.5) * 0.5, a + (r() - 0.5) * 0.9, 0xd8c493);
@@ -197,16 +195,15 @@ export function writeSign(out: Bits, s: Sign, y: number, up: THREE.Vector3): voi
       return;
     }
     case 'cones': {
-      put(mound, { y: -0.012, size: [0.5, 0.085, 0.42], color: 0x6b4a32, vary: 0.1 });
-      for (let i = 0; i < 260; i++) {
+      for (let i = 0; i < 620; i++) {
         const a = r() * 6.28;
-        const d = r() ** 0.6 * 0.62;
-        put(scale, { x: Math.cos(a) * d, z: Math.sin(a) * d * 0.85, y: 0.078 * Math.sqrt(Math.max(0, 1 - (d / 0.5) ** 2)) + 0.003, size: [0.012, 1, 0.0135], turn: [(r() - 0.5) * 1.1, r() * 6, (r() - 0.5) * 1.1], color: r() < 0.3 ? 0xa57c52 : 0x7d583a });
+        const d = r() ** 0.62 * 0.7;
+        put(scale, { x: Math.cos(a) * d, z: Math.sin(a) * d * 0.85, y: 0.006 + r() * 0.004, size: [0.0145, 1, 0.016], turn: [(r() - 0.5) * 1.1, r() * 6, (r() - 0.5) * 1.1], color: r() < 0.3 ? 0x9a7a58 : r() < 0.5 ? 0x6f5540 : 0x54402f });
       }
       for (let i = 0; i < 16; i++) {
         const a = r() * 6.28;
         const d = r() * 0.5;
-        put(stick, { x: Math.cos(a) * d, z: Math.sin(a) * d * 0.85, y: 0.08 * Math.sqrt(Math.max(0, 1 - (d / 0.5) ** 2)) + 0.006, size: [0.034, 0.0058, 0.0058], turn: [0, r() * 6, 0.1], color: 0x9b7148 });
+        put(stick, { x: Math.cos(a) * d, z: Math.sin(a) * d * 0.85, y: 0.007, size: [0.034, 0.0058, 0.0058], turn: [0, r() * 6, 0.1], color: 0x9b7148 });
       }
       return;
     }

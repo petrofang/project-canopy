@@ -51,9 +51,10 @@ async function main() {
         window.__hold = { x: f.bark.x, y: f.bark.y, z: f.bark.z, h: ${o.h ?? 1.6}, fov: ${o.fov ?? 45} };
         return JSON.stringify(f.bark.sign);
       }
-      f = t.find(kind, from.x, from.z);
+      const state = '${o.state ?? ''}'.replaceAll('_', ' ');
+      f = t.find(kind, from.x, from.z, state || undefined);
       if (!f) return 'none';
-      const sign = ${o.sign ?? 'null'};
+      const sign = state ? f.story.signs.findIndex((q) => q.state === state) : ${o.sign ?? 'null'};
       const tr = f.story.trails[${o.trail ?? 0}];
       let p = sign === null ? tr.route.sample(tr.route.length * ${o.at ?? 0.5}) : f.story.signs[sign];
       const g = 'prints';
@@ -71,8 +72,8 @@ async function main() {
       const boot = ${o.boots ? 1 : 0};
       if (boot) for (let k = 0; k < 14; k++) t.step(p.x - Math.sin(a - 0.5) * (4 - k * 0.62) + 0.5, p.z + Math.cos(a - 0.5) * (4 - k * 0.62), -(a - 0.5));
       if (${o.torch ? 1 : 0}) while (s.flashlight.mode !== 'white') s.flashlight.cycle(); else while (s.flashlight.mode !== 'off') s.flashlight.cycle();
-      return f.story.tale + ' | ' + s.tracks.moment.now.toFixed(2) + ' made ' + (tr ?? f.story.signs[0]).madeAt.toFixed(2) + ' snow ' + s.tracks.lastSnow.toFixed(2) + ' at ' + p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' ' + s.terrain.land.habitatAt(p.x, p.z);
-    })()`);
+      return f.story.tale + ' | ' + f.story.signs.map((q) => q.state).join('/') + ' | ' + s.tracks.moment.now.toFixed(2) + ' made ' + (tr ?? f.story.signs[0]).madeAt.toFixed(2) + ' snow ' + s.tracks.lastSnow.toFixed(2) + ' at ' + p.x.toFixed(1) + ',' + p.z.toFixed(1) + ' ' + s.terrain.land.habitatAt(p.x, p.z);
+    })()`).catch((e) => 'FAILED ' + e.message.slice(0, 200));
     // Hold the eye still at the wanted height; the game would otherwise stand the player up.
     await cdp.eval(`(() => {
       const s = canopy.scene, before = s.__frame ?? (s.__frame = s.onFrame);

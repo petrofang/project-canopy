@@ -41,6 +41,11 @@ export const MORE_FEET = {
   // As drawn in decals.mjs, but the size of a grown animal's.
   deer: (x, y) => FEET.deer(x / 1.14, y / 1.14),
   beaver_hind: (x, y) => FEET.beaver_hind(x / 1.1, y / 1.1),
+  // Fur softens the sole, but four long toes still part the snow.
+  hare_hind: (x, y) => pressed([
+    [0.66, smax(pad(x, y, 1, -26, 14, 33, -0.04), pad(x, y, 0, 8, 22, 23, 0, 2.2), 12) + rough(x, y, 0.28, 11) * 1.6],
+    ...toes(x, y, [[-22, 23, 5.6, 13, 0.46], [-8.5, 40, 5.8, 15, 0.13], [8, 42, 5.8, 15, -0.11], [22, 27, 5.6, 13, -0.44]].map((t) => [...t, 0, 0]), 1, 1, 1),
+  ], 4),
   // The toes spread and the dewclaws touch down when a deer runs or sinks.
   deer_run: (x, y) => {
     const parts = [-1, 1].map((s) => {
@@ -224,6 +229,12 @@ const drag = (x, y, T) => {
   return [-step(-4, 12, d) * (0.8 + wave(y, T, 2, 0.3) * 0.16), d];
 };
 
+/** A smear of bare mud where the litter has been washed or trodden away, for prints to lie in. */
+const mud = (x, y) => {
+  const d = pad(x, y, 0, 0, 470, 430, 0, 2.2) + rough(x, y, 0.008, 121) * 150 + rough(x, y, 0.03, 122) * 50;
+  return [-step(-30, 150, d) * (0.62 + rough(x, y, 0.02, 123) * 0.35 + rough(x, y, 0.07, 124) * 0.12), d];
+};
+
 // ---------------------------------------------------------------- marks on bark, y up the trunk
 /** Level rows of small square wells, each row a little apart. */
 const sapsucker = (x, y) => {
@@ -265,7 +276,7 @@ export const STAMPS = {
   ruffed_grouse: [5, 2, 1, 1, 79, foot('ruffed_grouse', 2.4)], wild_turkey: [6, 2, 1, 1, 160, foot('wild_turkey', 4.5)], great_blue_heron: [7, 2, 1, 1, 224, foot('great_blue_heron', 4)],
   raven: [0, 3, 1, 1, 142, foot('raven', 3)], vole: [1, 3, 1, 1, 48, foot('vole', 1)],
   roost: [2, 3, 1, 1, 440, { mark: roost }], scratch: [3, 3, 1, 1, 620, { mark: pawed(130, 235, 101) }],
-  tunnel: [4, 3, 1, 1, 128, { mark: tunnel, strip: true }], drag: [5, 3, 1, 1, 128, { mark: drag, strip: true }],
+  tunnel: [4, 3, 1, 1, 128, { mark: tunnel, strip: true }], drag: [5, 3, 1, 1, 128, { mark: drag, strip: true }], mud: [6, 3, 1, 1, 1400, { mark: mud }],
   bear_hind: [0, 4, 1, 2, 134, foot('bear_hind', 6)], boot: [1, 4, 1, 2, 180, foot('boot', 7)],
   slide: [2, 4, 1, 2, 360, { mark: slide, strip: true }], trough: [3, 4, 1, 2, 330, { mark: trough, strip: true }],
   bed: [4, 4, 2, 2, 1300, { mark: bed }], scuffle: [6, 4, 2, 2, 1500, { mark: scuffle }],

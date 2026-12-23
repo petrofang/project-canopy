@@ -96,12 +96,18 @@ export function marksOf(t: Trail, world: TrackWorld, snow: TrackMoment['snow']):
       });
     }
   }
+  let patch = -Infinity;
   for (const s of t.stretches) {
     for (const p of layPrints(gaitOf(t.maker, s.gait), t.route, s.from, Math.min(s.to, t.route.length), seed + s.from)) {
       const f = footing(p.at);
       const bite = f.clarity * (1 + 0.36 * (rnd(p.seed * 1.7) - 0.5));
       if (bite < 0.3) continue;
       const depth = printDepth(t.maker, f) * (s.gait === 'gallop' ? 1.3 : 1);
+      // Prints only take where there is bare mud, so show it.
+      if (f.substrate === 'mud' && Math.abs(p.at - patch) > 0.8) {
+        patch = p.at;
+        out.push({ stamp: 'mud', x: p.x, z: p.z, heading: rnd(p.seed) * 6.28, right: rnd(p.seed + 2) < 0.5, scale: 0.75 + rnd(p.seed + 1) * 0.5, depth: 0.012, through: 0, substrate: 'mud', clarity: f.clarity * 0.62, madeAt: t.madeAt, maker: '', seed: p.seed });
+      }
       out.push({
         stamp: p.stamp, x: p.x, z: p.z, heading: p.heading, right: p.right, scale: t.size * (p.registered ? 1.03 : 1), depth, through: through(f, depth),
         substrate: f.substrate, clarity: Math.min(1, bite), madeAt: t.madeAt, maker: t.maker, seed: p.seed,

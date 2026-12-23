@@ -8,7 +8,7 @@ export type StampId =
   | 'deer' | 'deer_run' | 'moose' | 'bear_front' | 'bear_hind' | 'red_fox' | 'fox_hind' | 'bobcat' | 'fisher' | 'marten' | 'mink'
   | 'river_otter' | 'beaver_front' | 'beaver_hind' | 'hare_front' | 'hare_hind' | 'raccoon_front' | 'raccoon_hind' | 'porcupine_front'
   | 'porcupine_hind' | 'squirrel_front' | 'squirrel_hind' | 'ruffed_grouse' | 'wild_turkey' | 'great_blue_heron' | 'raven' | 'vole' | 'boot'
-  | 'roost' | 'scratch' | 'tunnel' | 'drag' | 'slide' | 'trough' | 'bed' | 'scuffle' | 'wings' | 'scrape' | 'sapsucker' | 'pileated' | 'rub';
+  | 'roost' | 'mud' | 'scratch' | 'tunnel' | 'drag' | 'slide' | 'trough' | 'bed' | 'scuffle' | 'wings' | 'scrape' | 'sapsucker' | 'pileated' | 'rub';
 
 export type GaitId = 'walk' | 'trot' | 'two_by_two' | 'three_by' | 'hop' | 'bound' | 'paired' | 'waddle' | 'scurry' | 'strut' | 'stalk' | 'gallop';
 

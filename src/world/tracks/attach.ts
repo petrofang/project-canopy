@@ -1,5 +1,6 @@
 /** Joins the tracks to the rest of the world, so SceneManager needs only a few lines. */
 import * as THREE from 'three/webgpu';
+import { evidenceClearings, planEvidence } from '../../nature/EvidencePlan';
 import type { SceneManager } from '../SceneManager';
 import { TrackField, type TrackContext } from './TrackField';
 
@@ -18,7 +19,7 @@ export async function attachTracks(s: SceneManager): Promise<TrackField | null> 
       const d = drawn.get(`${t.x},${t.z}`);
       return d ? { geometry: d.meshes.tiers[0][0].geometry, matrix: new THREE.Matrix4().fromArray(d.matrix) } : null;
     },
-    keepOff: [{ x: landscape.camp.x, z: landscape.camp.z, radius: 14 }],
+    keepOff: [{ x: landscape.camp.x, z: landscape.camp.z, radius: 14 }, ...evidenceClearings(planEvidence(terrain.land, (z) => terrain.axisX(z)))],
   });
   if (field) {
     s.scene.add(field.group);

@@ -115,6 +115,8 @@ const beside = (k: Kit, p: RoutePoint, d: number): RoutePoint => {
   const a = k.r.next() * 6.28;
   return { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d };
 };
+/** A little to one side, unless that is in the water. */
+const nudged = (k: Kit, p: RoutePoint, dx: number, dz: number): RoutePoint => (wetAt(k.world, p.x + dx, p.z + dz) ? p : { x: p.x + dx, z: p.z + dz });
 const end = (t: Trail): RoutePoint => t.route.sample(t.route.length);
 const long = (points: RoutePoint[], metres = 8): boolean => points.length > 2 && new Route(points).length >= metres;
 const maybe = <T>(k: Kit, chance: number, v: T): T | null => (k.r.next() < chance ? v : null);
@@ -191,9 +193,9 @@ const deerYard: StoryKind = {
     if (hubs.length < 3) return null;
     const trails: Trail[] = [];
     const signs: Sign[] = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 18; i++) {
       const a = hubs[i % hubs.length];
-      const b = hubs[(i * 2 + 1) % hubs.length];
+      const b = hubs[(i * 2 + 1 + Math.floor(i / 6)) % hubs.length];
       if (a === b) continue;
       // A shared seed keeps every deer to nearly the same path.
       const points = findWay(k.world, a, b, { seed: 11 + (i % 3) * 0.02, wander: 0.5 });
@@ -223,7 +225,7 @@ const foxAndHare: StoryKind = {
     hare.stretches = [{ gait: 'hop', from: 0, to: L - chase }, { gait: 'gallop', from: L - chase, to: L }];
     // The fox cuts the hare's line part way along, turns, and follows it by nose.
     const cut = Math.floor(hops.length * (0.25 + k.r.next() * 0.2));
-    const along = hops.slice(cut).map((p, i) => ({ x: p.x + 0.35 * Math.sin(i * 0.5), z: p.z + 0.35 * Math.cos(i * 0.7) }));
+    const along = hops.slice(cut).map((p, i) => nudged(k, p, 0.35 * Math.sin(i * 0.5), 0.35 * Math.cos(i * 0.7)));
     const fox = trail(k, 'fox', 'red_fox', [...findWay(k.world, lair, hops[cut], { seed: seed + 9, wander: 0.3 }), ...along.slice(1)], 'the open', 'the hare', { madeAt: k.madeAt + 0.002 });
     const F = fox.route.length;
     fox.stretches = [{ gait: 'trot', from: 0, to: F - chase * 0.85 }, { gait: 'gallop', from: F - chase * 0.85, to: F }];
@@ -346,7 +348,7 @@ const hareRunway: StoryKind = {
     }
     if (!trails.length) return null;
     // A second trip over the same ground starts a runway.
-    if (k.r.next() < 0.6) trails.push({ ...trails[0], id: `${trails[0].id}+`, route: new Route(trails[0].route.points.map((p) => ({ x: p.x + 0.16, z: p.z - 0.12 }))), madeAt: k.madeAt + 0.05 });
+    if (k.r.next() < 0.6) trails.push({ ...trails[0], id: `${trails[0].id}+`, route: new Route(trails[0].route.points.map((p) => nudged(k, p, 0.16, -0.12))), madeAt: k.madeAt + 0.05 });
     trails[trails.length - 1].resting = maybe(k, 0.4, 'bedded');
     return { tale: 'A hare fed from thicket to thicket along paths it knows.', trails, signs };
   },
@@ -498,7 +500,7 @@ const midden: StoryKind = {
   kind: 'midden', perDay: [16, 16, 16, 16], starts: ['spruce_fir', 'hemlock_ravine'], hours: 'any', reach: 16, fixed: true,
   tell(k) {
     const t = k.tree(k.at, 0, 14, (id) => /spruce|hemlock|fir|pine/.test(id));
-    return t && { tale: 'A squirrel’s table.', trails: [], signs: [sign(k, 'cones', 'red_squirrel', 'midden', { x: t.x + t.r + 0.35, z: t.z + 0.2 })] };
+    return t && { tale: 'A squirrel’s table.', trails: [], signs: [sign(k, 'cones', 'red_squirrel', 'midden', { x: t.x + t.r + 0.35, z: t.z + 0.2 }, { stamp: 'mud' })] };
   },
 };
 
