@@ -22,7 +22,7 @@
       "name": "Stone wall packed with small stones",
       "category": "human",
       "see": "A broad wall holds many fist-sized and smaller stones among the large ones. Often two outer faces of big stones enclose a rubble filling.",
-      "means": "At least one side of this wall was ploughed, year after year. Frost kept heaving stones up into the bare soil, and each spring somebody picked them off and threw them on the wall.",
+      "means": "At least one side of this wall was very likely ploughed, year after year. Frost kept heaving stones up into the bare soil, and each spring somebody picked them off and threw them on the wall.",
       "tellApart": "Nobody carries small stones out of a pasture, because a cow can step around them. To find the ploughed side, compare the ground: the tilled side is smoother and has fewer surface stones, and soil may be banked against the uphill face of the wall. A lone heap of small stones in the middle of the woods can also mark an old tilled field.",
       "dating": "Most New England walls were built between about 1750 and 1850. The number of small stones hints at how long the ploughing went on, but it does not give a date.",
       "supports": ["cultivation", "abandonment"],
@@ -75,8 +75,10 @@
       "dating": null,
       "supports": ["abandonment"],
       "rulesOut": ["old_growth"],
-      "verified": false,
-      "sources": []
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Syringa_vulgaris"
+      ]
     },
     {
       "id": "old_apple",
@@ -113,13 +115,16 @@
       "name": "Juniper under the trees",
       "category": "succession",
       "see": "Low, prickly mats of common juniper sprawl beneath a closed canopy. Many are thin, grey or already dead.",
-      "means": "This ground was once open and sunny, and most likely grazed. Animals eat the grass and leave the prickly juniper, so it spreads in tired pastures. Shade then kills it slowly.",
+      "means": "This ground was once open and sunny, and most likely grazed. Animals eat the grass and mostly leave the prickly juniper, so it spreads in tired pastures. Shade then wears it down slowly.",
       "tellApart": "The clue is juniper that is dying in shade. Healthy juniper on a bare sunny ledge can be entirely natural and says nothing about cows. Common juniper has sharp needles in threes, each with a pale stripe. Red cedar grows upright and carries tiny flat scales on its older twigs.",
-      "dating": "Juniper fades within a few decades of being shaded. Living plants under the trees mean the canopy closed fairly recently.",
+      "dating": "Juniper fades once it is shaded, though not at a rate you can count on. Living plants under the trees suggest the canopy closed fairly recently.",
       "supports": ["pasture", "abandonment"],
       "rulesOut": ["old_growth"],
-      "verified": false,
-      "sources": []
+      "verified": true,
+      "sources": [
+        "https://gobotany.nativeplanttrust.org/species/juniperus/communis/",
+        "https://en.wikipedia.org/wiki/Juniperus_communis"
+      ]
     },
     {
       "id": "weeviled_pine",
@@ -225,11 +230,13 @@
       "see": "A low stump has a flat top. One side may have a notch, with a thin ridge of torn wood across the middle.",
       "means": "A person felled this tree. The notch steered the fall, and the torn ridge is the last strip of wood that broke as the tree went over.",
       "tellApart": "A saw leaves a level face, and an axe leaves broad, sloping chips. A beaver leaves a cone covered in paired tooth grooves. Wind leaves splinters. Find several stumps before you call it logging, because a single one may be a cleared trail or a removed hazard.",
-      "dating": "Firm wood with bark still tight means a cut within the last few years. Count the rings of sprouts at the base, or the sudden wide rings in a neighbouring tree, to find the year of the cut.",
+      "dating": "Firm wood with bark still tight usually means a cut within the last several years. Count the rings of sprouts at the base, or the sudden wide rings in a neighbouring tree, to find the year of the cut.",
       "supports": ["logging"],
       "rulesOut": ["old_growth"],
-      "verified": false,
-      "sources": []
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Felling"
+      ]
     },
     {
       "id": "decayed_stump",
@@ -282,13 +289,16 @@
       "name": "Old logging road",
       "category": "human",
       "see": "A level shelf about as wide as a truck or a team of horses is cut into the hillside. Young trees, ferns or sedges fill it now.",
-      "means": "Timber was hauled out this way. The packed soil still holds water and slows the roots of new trees.",
+      "means": "Timber was hauled out this way. Soil packed by heavy loads can stay packed for decades, which slows both draining water and the roots of new trees.",
       "tellApart": "A logging road branches and fades out in the woods, with stumps and scarred trees along it. A farm lane runs between walls and leads to a field or cellar hole. A footpath is narrow and is not cut into the slope. A stream terrace is level too, but it follows the water and has rounded stones.",
       "dating": "The oldest tree growing in the roadbed has been there since soon after the last load came out.",
       "supports": ["logging"],
       "rulesOut": [],
-      "verified": false,
-      "sources": []
+      "verified": true,
+      "sources": [
+        "https://northernwoodlands.org/outside_story/article/how-often-does-fire-burn-the-northern-forest",
+        "https://doi.org/10.1016/j.geoderma.2023.116473"
+      ]
     },
     {
       "id": "sugarhouse_ruin",
@@ -329,7 +339,7 @@
       "see": "Just under the leaves there are black, brittle bits that crush to powder and mark your fingers. They may be scattered thinly, or packed in a broad, level circle.",
       "means": "Wood burned here. A thin scatter over a wide area suggests a forest fire. A thick black layer in one round platform suggests charcoal makers, who cut wood and burned it slowly under a cover of earth.",
       "tellApart": "Charcoal is light, shows the grain of the wood and draws a black line on paper. Rotted wood is soft and brown inside. Dark humus smears but has no grain. The black skin on dead beech and maple is a fungus. A small patch ringed with stones is only a campfire.",
-      "dating": "Surface char fades within years, but buried pieces can last for centuries or longer. Charcoal by itself does not tell you the date without a laboratory.",
+      "dating": "Char at the surface is usually gone within years, but pieces sealed in mud or soil can last for centuries or much longer. Charcoal by itself does not tell you the date without a laboratory.",
       "supports": ["fire", "logging"],
       "rulesOut": [],
       "verified": true,
@@ -440,11 +450,15 @@
       "see": "Bare, silver trunks stand upright in shallow water or in an open wet meadow. They have lost their bark but not their footing.",
       "means": "These trees grew on drier ground. Then the water rose, their roots ran out of air, and they died where they stood. A beaver dam is the usual reason.",
       "tellApart": "Trees that grow in swamps by nature have living neighbours of all ages. Here every trunk died at about the same time and at the same water level. Follow the outlet and look for the dam. If you find a road or a blocked culvert instead, people caused the flood. Fire leaves dead trees too, but on dry ground, with scars or char.",
-      "dating": "Fine twigs drop in the first few years and bark in roughly the first ten. Hard conifer snags can stand for several decades.",
+      "dating": "Fine twigs go first, then bark, then branches. Birch and aspen snags often fall within about ten years, while large, durable trees can stand much longer.",
       "supports": ["beaver"],
       "rulesOut": [],
-      "verified": false,
-      "sources": []
+      "verified": true,
+      "sources": [
+        "https://en.wikipedia.org/wiki/Snag_(ecology)",
+        "https://en.wikipedia.org/wiki/Beaver_dam",
+        "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/shallow-emergent-marsh"
+      ]
     },
     {
       "id": "ice_storm_crown",
@@ -458,6 +472,7 @@
       "rulesOut": [],
       "verified": true,
       "sources": [
+        "https://doi.org/10.1139/x02-089",
         "https://en.wikipedia.org/wiki/January_1998_North_American_ice_storm",
         "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/northern-hardwood-forest",
         "https://naturallycuriouswithmaryholland.wordpress.com/2013/02/08/black-bear-nest/"
@@ -523,6 +538,7 @@
       "rulesOut": [],
       "verified": true,
       "sources": [
+        "https://doi.org/10.1130/2020.2548(15)",
         "https://en.wikipedia.org/wiki/Glacial_erratic"
       ]
     },
@@ -538,6 +554,8 @@
       "rulesOut": [],
       "verified": true,
       "sources": [
+        "https://doi.org/10.1130/abs/2022ne-375124",
+        "https://doi.org/10.1130/2020.2548(15)",
         "https://en.wikipedia.org/wiki/Glacial_striation"
       ]
     },
@@ -709,8 +727,8 @@
         "Look for tree seedlings that have been clipped by the mower.",
         "Compare the air temperature here with the shade at the edge of the woods."
       ],
-      "verified": false,
-      "sources": []
+      "verified": true,
+      "sources": ["https://en.wikipedia.org/wiki/Meadow", "https://en.wikipedia.org/wiki/Old_field_(ecology)"]
     },
     {
       "id": "old_field",
