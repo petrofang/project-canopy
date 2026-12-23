@@ -10,6 +10,7 @@ import { HABITAT_LABEL } from '../nature/Logbook';
 import { SIGN_STATES } from '../nature/TrackReading';
 import type { FaunaRecord, Observable, Observation } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
+import { Scroll } from './Scroll';
 import { drawPartial, drawVoice } from './logbook/PartialSketch';
 import './identify.css';
 
@@ -318,13 +319,16 @@ export class IdentifyPanel {
     if (!e.repeat) this.choose(Number(n));
   };
 
+  private readonly scroll = new Scroll();
   /** Once the glasses are lowered the wheel runs down the list; until then it belongs to them. */
   private wheel = (e: WheelEvent): void => {
     if (!this.answering || this.looking || this.scene.binoculars.raised || !e.deltaY) return;
     e.stopImmediatePropagation();
+    const step = this.scroll.pick(e);
+    if (!step) return;
     const q = this.session!;
     const n = q.options.length + 1;
-    q.at = q.at < 0 ? (e.deltaY > 0 ? 0 : n - 1) : (q.at + Math.sign(e.deltaY) + n) % n;
+    q.at = q.at < 0 ? (step > 0 ? 0 : n - 1) : (q.at + step + n) % n;
     q.stay = STAY;
     this.page.querySelectorAll('button[data-n]').forEach((b, i) => b.classList.toggle('on', i === q.at));
   };

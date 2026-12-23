@@ -23,6 +23,7 @@ import { gatherLessons, wayLesson } from './book/lessons';
 import { CampSetup } from './CampSetup';
 import { controlsHtml } from './controls';
 import { measureAt, registerFieldTools } from './FieldTools';
+import { Scroll } from './Scroll';
 import { Toolbar } from './Toolbar';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
@@ -96,6 +97,7 @@ export class HudController {
   readonly wayfinding: Orienteering;
   /** What is in the player's hands. Other systems bring their tools with `toolbar.register`. */
   readonly toolbar: Toolbar;
+  private readonly scroll = new Scroll();
   readonly trailcam: TrailCamera;
   private readonly almanac: AlmanacPages;
   /** The field glasses in use. */
@@ -396,7 +398,10 @@ export class HudController {
     document.addEventListener(
       'wheel',
       (e) => {
-        if (this.scene.pointerLocked && !this.glasses.wheel(Math.sign(e.deltaY)) && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.toolbar.cycle(Math.sign(e.deltaY));
+        if (!this.scene.pointerLocked) return;
+        if (this.glasses.up) this.glasses.wheel(this.scroll.dial(e));
+        else if (this.wayfinding.up) this.wayfinding.wheel(this.scroll.dial(e));
+        else this.toolbar.cycle(this.scroll.pick(e));
       },
       { passive: true },
     );
@@ -426,6 +431,7 @@ export class HudController {
       if (this.glasses.up && e.code.startsWith('Digit') && e.code !== `Digit${this.toolbar.keyFor('binoculars')}`) this.glasses.raise(false);
       if (this.toolbar.key(e.code)) return;
       if (e.code === 'KeyQ') this.toolbar.cycle(1, true);
+      else if (e.code === 'BracketLeft' || e.code === 'BracketRight') this.toolbar.cycle(e.code === 'BracketRight' ? 1 : -1);
       else if (e.code === 'KeyE') this.use(e.repeat);
       else if (e.code === 'KeyV') this.study.looking = true;
       else if (e.code === 'KeyR') this.trySleep();

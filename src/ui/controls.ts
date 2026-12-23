@@ -20,7 +20,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'Looking',
     list: [
       { keys: 'V, right mouse', does: 'Hold to look closely, and write down what you see', words: 'study identify record observe' },
-      { keys: 'G', does: 'Field glasses up or down; hold for a quick look. The wheel focuses', words: 'binoculars' },
+      { keys: 'G', does: 'Field glasses up or down; hold for a quick look. Scroll to focus', words: 'binoculars' },
       { keys: 'L', does: 'Flashlight: white, red, off', words: 'torch light night dark' },
       { keys: 'O', does: 'Paint the brook’s readings on the land, one after another', words: 'survey lens temperature oxygen turbidity ph moisture' },
     ],
@@ -30,7 +30,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     list: [
       { keys: '1 – 9, 0', does: 'Take up a tool, in the order you earned them' },
       { keys: 'E, left mouse', does: 'Use what is in your hands' },
-      { keys: 'Wheel, Q', does: 'In the planting kit: next choice, next kind of work', words: 'seedlings cobbles amendments plant' },
+      { keys: 'Scroll, [ ], Q', does: 'In the planting kit: scroll or brackets for the choice, Q for the kind of work', words: 'seedlings cobbles amendments plant' },
       { keys: 'Ctrl + Z', does: 'Undo your last planting or digging' },
       { keys: 'B', does: 'Core the tree in front of you, once you have the borer', words: 'increment rings age' },
       { keys: 'H', does: 'Hang the trail camera or take it down; elsewhere, open its album', words: 'photograph pictures strap' },
@@ -60,7 +60,7 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     title: 'With the compass up',
     list: [
       { keys: 'N', does: 'Raise or lower it; hold, or hold right mouse, to look closer', words: 'compass north direction' },
-      { keys: 'Wheel, [ ]', does: 'Turn the ring' },
+      { keys: 'Scroll, [ ]', does: 'Turn the ring' },
       { keys: 'E', does: 'Take a bearing on what is ahead' },
       { keys: 'X', does: 'Hold to turn the declination screw, once you know what it is for' },
     ],

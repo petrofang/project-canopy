@@ -4,6 +4,7 @@ import type { Land, PlaceId } from '../../nature/Land';
 import type { PlacedEvidence } from '../../nature/EvidencePlan';
 import { pathLength, surveySteps, type Pt, type TopoSheet } from '../../nature/Topo';
 import type { TrailNetwork } from '../../nature/Trails';
+import { Scroll, zoomFactor } from '../Scroll';
 import { MapNotes, paces, type Landmark, type PencilMark } from './MapNotes';
 import { describeFix, drawnBearing, resect, type BearingLine } from './plotting';
 import { Grips, HAND_SIZE, wrapPi, type Keep, type Pose, type Side, type View } from './grip';
@@ -110,6 +111,7 @@ export class PaperMap {
   /** Time of the last frame while anything moves, 0 when all is still. */
   private clock = 0;
   private tool: MapTool = 'hold';
+  private readonly scroll = new Scroll();
   private drag: { mode: 'pan' | 'turn' | 'draw' | 'dial'; x: number; y: number; moved: number } | null = null;
   private drawing: Pt[] = [];
   private pending: BearingLine | null = null;
@@ -291,8 +293,8 @@ export class PaperMap {
       (e) => {
         if ((e.target as HTMLElement).closest('form, .pm-tools')) return;
         e.preventDefault();
-        if (e.shiftKey) this.turnBy(Math.sign(e.deltaY || e.deltaX) * TURN_STEP);
-        else this.zoomAt(e.offsetX, e.offsetY, Math.exp(-Math.sign(e.deltaY) * 0.16));
+        if (e.shiftKey) this.turnBy(this.scroll.dial({ deltaY: e.deltaY || e.deltaX, deltaMode: e.deltaMode, timeStamp: e.timeStamp }) * TURN_STEP);
+        else this.zoomAt(e.offsetX, e.offsetY, zoomFactor(e));
       },
       { passive: false },
     );
