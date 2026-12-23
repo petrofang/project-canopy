@@ -51,13 +51,13 @@ export function net(k: Kit, handle = 0.62): void {
 /** A pocket thermometer in a brass guard, spring-clipped to the frame. */
 function thermometer(k: Kit, at: V3): void {
   k.group(at, [0, 0, 0], () => {
-    k.tube([[0, -0.085, -0.002], [0, 0.075, -0.002]], 0.0105, F.brass, { flat: 0.55, sides: 14 });
-    k.sheet(1, 1, (u, v) => [-0.0078 + 0.0156 * u, -0.05 + 0.115 * v, 0.0046], { color: 0xffffff, rough: 0.4, print: 'scale' });
-    k.tube([[0, -0.066, 0.006], [0, 0.026, 0.006]], 0.0022, { color: 0xc4190f, rough: 0.15 }, { sides: 8 });
-    k.tube([[0, 0.026, 0.006], [0, 0.066, 0.006]], 0.002, { color: 0xdfe4e0, rough: 0.1 }, { sides: 8 });
-    k.ball(0.0052, { color: 0xc4190f, rough: 0.12 }, [0, -0.068, 0.005]);
+    k.tube([[0, -0.085, -0.002], [0, 0.075, -0.002]], 0.0138, F.brass, { flat: 0.45, sides: 16 });
+    k.sheet(1, 1, (u, v) => [-0.0112 + 0.0224 * u, -0.056 + 0.124 * v, 0.0047], { color: 0xffffff, rough: 0.4, print: 'scale' });
+    k.tube([[0, -0.066, 0.006], [0, 0.02, 0.006]], 0.0027, { color: 0xd01a10, rough: 0.2 }, { sides: 8 });
+    k.tube([[0, 0.02, 0.006], [0, 0.066, 0.006]], 0.0021, { color: 0xdfe4e0, rough: 0.1 }, { sides: 8 });
+    k.ball(0.0066, { color: 0xd01a10, rough: 0.15 }, [0, -0.068, 0.0045]);
     k.ring(0.005, 0.0012, F.brass, [0, 0.082, 0], [0, 0, 0], 16);
-    for (const y of [-0.028, 0.045]) k.box(0.024, 0.007, 0.012, F.bright, [-0.004, y, -0.006]);
+    for (const y of [-0.028, 0.045]) k.box(0.026, 0.007, 0.01, F.bright, [-0.004, y, -0.006]);
   });
 }
 

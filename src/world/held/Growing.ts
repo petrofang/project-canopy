@@ -347,7 +347,7 @@ const PLANTS: Record<string, Grower> = {
       const turned: V3 = [Math.acos(Math.max(-1, Math.min(1, d[1]))), Math.atan2(d[0], d[2]), 0];
       k.group(p, [0, turned[1], 0], () => k.group([0, 0, 0], [turned[0], 0, 0], () => {
         k.turn([[0.0052, -0.0034], [0.0042, -0.0004], [0.0018, 0.0006]], r() > 0.35 ? pink : { ...pink, color: 0xc97688 }, undefined, undefined, 10);
-        k.turn([[0.0021, 0], [0.0032, 0.0032], [0.001, 0.0036]], { color: 0xf3cdc9, rough: 0.5 }, undefined, undefined, 8);
+        k.turn([[0.0022, 0], [0.0029, 0.0026], [0.0012, 0.0036], [0, 0.0037]], { color: 0xefbcbd, rough: 0.5 }, undefined, undefined, 8);
       }));
     }
     k.tube([at(1), [0.003, 0.18, 0.012], c], 0.002, stalk, { sides: 6 });
