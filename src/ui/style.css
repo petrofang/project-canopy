@@ -97,6 +97,13 @@ kbd {
 .slot.active { border-color: rgba(232, 214, 168, 0.8); background: rgba(214, 178, 110, 0.18); }
 .slot.active .name { color: var(--ink); }
 
+.slot.torch { margin-left: 10px; }
+.torch .bulb { width: 13px; height: 13px; margin: 5px 0 7px; border-radius: 50%; border: 1px solid rgba(232, 228, 216, 0.55); transition: background 0.15s, box-shadow 0.15s; }
+.torch[data-mode='white'] { border-color: rgba(255, 240, 205, 0.6); }
+.torch[data-mode='white'] .bulb { background: #fff3d8; box-shadow: 0 0 12px 3px rgba(255, 236, 196, 0.6); }
+.torch[data-mode='red'] { border-color: rgba(226, 84, 60, 0.6); }
+.torch[data-mode='red'] .bulb { background: #e2432c; box-shadow: 0 0 12px 3px rgba(226, 67, 44, 0.5); }
+
 .lens-legend { position: absolute; right: 20px; bottom: 22px; font-size: 11px; color: var(--ink); background: var(--glass); padding: 8px 10px; border-radius: 6px; }
 .lens-legend div { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .lens-legend i { display: block; width: 160px; height: 6px; border-radius: 3px; }

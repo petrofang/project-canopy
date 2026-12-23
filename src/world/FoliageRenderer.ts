@@ -379,6 +379,8 @@ export class FoliageRenderer {
   nearDistance = 20;
   private redraw = true;
   private bareGround: ReadonlyArray<{ x: number; z: number; radius: number }> = [];
+  /** How worn the ground is by feet, 0 to 1. */
+  tread: (x: number, z: number) => number = () => 0;
 
   /** Keeps grass from standing where tents and hearths are. */
   setBareGround(circles: ReadonlyArray<{ x: number; z: number; radius: number }>): void {
@@ -551,6 +553,7 @@ export class FoliageRenderer {
         if (!site || site.y > snowLineUniform.value + 5) continue;
         const { x, z } = site;
         if (this.bareGround.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < c.radius * c.radius)) continue;
+        if (this.tread(x, z) > 0.3) continue;
         const dist2 = (x - cx) ** 2 + (z - cz) ** 2;
         const cell = tileAt(x, z);
         const tile = cell ? this.sim.tile(cell[0], cell[1]) : undefined;
