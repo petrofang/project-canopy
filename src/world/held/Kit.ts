@@ -42,7 +42,7 @@ export const F = {
   brass: { color: 0xc9994a, rough: 0.27, metal: 1, grain: 'brass' },
   black: { color: 0x25241f, rough: 0.55, grain: 'enamel' },
   leather: { color: 0x7c4a29, rough: 0.6, grain: 'leather' },
-  glove: { color: 0x9a7a52, rough: 0.8, grain: 'leather' },
+  glove: { color: 0x7d6040, rough: 0.82, grain: 'leather' },
   canvas: { color: 0x9c8d63, rough: 0.95, grain: 'weave' },
   burlap: { color: 0xbd9763, rough: 1, grain: 'burlap' },
   cord: { color: 0xc2ab7c, rough: 0.95, grain: 'cord' },
@@ -128,9 +128,9 @@ export class Kit {
 
   /** Something round drawn along a curve. `flat` squashes it across its second axis. */
   tube(points: V3[], radius: number | ((t: number) => number), finish: Finish, options: { sides?: number; steps?: number; flat?: number; closed?: boolean; cap?: boolean; up?: V3; tint?: (t: number) => V3 } = {}): void {
-    const { sides = 10, steps = Math.max(4, points.length * 5), flat = 1, closed = false, cap = true, up, tint } = options;
+    const { sides = 10, steps = points.length === 2 && typeof radius === 'number' ? 1 : Math.max(4, points.length * 5), flat = 1, closed = false, cap = true, up, tint } = options;
     const curve: THREE.Curve<THREE.Vector3> = points.length === 2 ? new THREE.LineCurve3(new THREE.Vector3(...points[0]), new THREE.Vector3(...points[1])) : new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), closed);
-    const n = points.length === 2 && typeof radius === 'number' ? 1 : this.seg(steps);
+    const n = steps === 1 ? 1 : this.seg(steps);
     const m = Math.max(3, this.seg(sides));
     const length = curve.getLength();
     const pos: number[] = [];

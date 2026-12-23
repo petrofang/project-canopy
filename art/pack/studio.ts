@@ -84,7 +84,7 @@ export const SHOTS: Record<string, Shot> = {
     },
     turn: [DOWN, -0.1, 0], eye: 0.95,
   },
-  camera: { make: camera, turn: [0, -0.42, 0], eye: 0.3 },
+  camera: { make: camera, turn: [0, -0.36, 0], eye: 0.3 },
   kit: { make: kit, turn: [0, -0.3, 0], eye: STAND },
   ...Object.fromEntries(SPECIES.map((id) => [`seed_${id}`, planted(id)])),
   cobble: { make: cobbles, eye: 0.5 },
@@ -239,7 +239,9 @@ function composite(sum: Float32Array, size: number, shot: Shot): Plate {
     const samples = sum[i * 7 + 6];
     const cover = sum[i * 7 + 3] / samples;
     const shadow = a1[i] > 1e-6 ? Math.min(1, s1[i] / a1[i]) : 0;
-    const dark = 0.74 * Math.max(0, shadow - 0.02) * (1 - cover);
+    // A shadow must not be cut off by the edge of the frame.
+    const rim = Math.min(i % size, size - 1 - (i % size), Math.floor(i / size), size - 1 - Math.floor(i / size)) / size;
+    const dark = 0.74 * Math.max(0, shadow - 0.02) * (1 - cover) * Math.min(1, rim / 0.11);
     let alpha = cover + dark;
     const rgb = [0, 1, 2].map((c) => (cover > 1e-4 ? develop(sum[i * 7 + c] / samples / cover, 1) * cover : 0));
     if (halo) {
