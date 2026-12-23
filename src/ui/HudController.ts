@@ -21,6 +21,8 @@ import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
 import { Glasses } from './Glasses';
 import { TrackCard } from './TrackCard';
+import { IdentifyPanel } from './IdentifyPanel';
+import { SightingsPage } from './logbook/SightingsPage';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
@@ -167,6 +169,11 @@ export class HudController {
       },
       progress: (e) => this.tutorial.notify(e),
       sky: (dx, dy, dz) => this.skySubject(dx, dy, dz),
+      watch: new IdentifyPanel(root, scene, this.expedition, {
+        toast: (m, k) => this.toast(m, k),
+        cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
+        noticed: () => this.tutorial.notify('look'),
+      }),
       sketch: (entry) => {
         const canvas = document.createElement('canvas');
         canvas.width = 276;
@@ -193,6 +200,7 @@ export class HudController {
       pages: () => this.expedition.pages,
       glossary: GLOSSARY,
       prints: (id) => this.trailcam.pasted(id),
+      sightings: new SightingsPage(this.expedition, () => this.scene.cues?.pencil()),
       revealedPlaces: () => this.expedition.revealed,
       mapHalfExtent: WORLD_HALF,
       elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
