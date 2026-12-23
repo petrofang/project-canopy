@@ -251,7 +251,8 @@ describe('a sit spot', () => {
           if (t < 0.05) brain.hush.level = 0.8;
           level = brain.hush.level;
           singing = brain.animals.filter((a) => a.state === 'singing').length;
-          if (t < 60) early.push(singing);
+          // Songs begun before the disturbance are let finish.
+          if (t > 30 && t < 80) early.push(singing);
           else if (t > 500) late.push(singing);
         },
       });

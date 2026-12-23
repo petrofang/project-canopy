@@ -204,7 +204,7 @@ export class FaunaDirector {
    */
   force(id: string, x: number, z: number, wild = false): { x: number; y: number; z: number } | null {
     const one = this.brain.spawn(id, x, z);
-    if (one) one.tame = !wild;
+    if (one) one.tame = one.pinned = !wild;
     return one && { x: one.x, y: one.y, z: one.z };
   }
 

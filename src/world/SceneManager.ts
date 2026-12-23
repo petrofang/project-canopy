@@ -548,7 +548,7 @@ export class SceneManager {
     const e = this.camera.position;
     const inView = (mx - e.x) * ahead.x + (y - e.y) * ahead.y + (mz - e.z) * ahead.z > away * 0.45;
     if (!this.maker || (inView && !this.sight.blocked(e, { x: mx, y, z: mz, radius: 0.4 }))) return;
-    this.fauna.force(id, mx, mz);
+    this.fauna.force(id, mx, mz, true);
     this.maker = null;
   }
 
@@ -771,7 +771,7 @@ export class SceneManager {
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
       weather: this.weatherNow,
-      snow: this.sim.flags.seasons ? snowAt(this.player.position.y, this.yearPhase) : 0,
+      snow: this.sim.flags.seasons ? this.weather.snowCover(this.player.position.y, this.yearPhase) : 0,
       shade: this.atmosphere.canopy,
       glare: this.glare,
     };

@@ -109,7 +109,7 @@ const WHEN: ReadonlyArray<{ family: string; word: RegExp; test: Test }> = [
   { family: 'doing', word: /\b(perched|sitting|at rest|still)\b/, test: (c) => !IN_AIR(c) && !MOVING(c) && !['swimming', 'walking', 'climbing'].includes(c.state) },
   { family: 'doing', word: /\b(singing|calling|drumming|song|voice|heard|hooting)\b/, test: (c) => VOICES.has(c.state) },
   { family: 'doing', word: /\bresting|roosting\b/, test: is('resting', 'alert', 'watching you') },
-  { family: 'doing', word: /\bforaging|feeding|hunting\b/, test: is('foraging') },
+  { family: 'doing', word: /\bforaging|feeding|hunting\b/, test: is('foraging', 'hunting', 'gathering food', 'feeding young') },
   { family: 'doing', word: /\bwalking\b/, test: is('walking') },
   { family: 'doing', word: /\brunning|fleeing|alarmed|bounding\b/, test: MOVING },
   { family: 'doing', word: /\bswimming|diving|afloat|on the water\b/, test: is('swimming') },
