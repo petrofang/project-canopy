@@ -2,7 +2,7 @@ import { clamp01, Loft, MeshKit, mixRgb, ramp, rgb, type Paint, type PaintFn, ty
 import { gait, glance, pulse, type AnimalModel, type Animator } from './Rig';
 
 const INK = rgb(0x15120f);
-const wet = (c: Rgb, extra: Omit<Paint, 'c'> = {}): Paint => ({ c, gloss: 0.42, grain: 0.05, ...extra });
+export const wet = (c: Rgb, extra: Omit<Paint, 'c'> = {}): Paint => ({ c, gloss: 0.42, grain: 0.05, ...extra });
 
 /* ---------------------------------------------------------------- frogs (unit = snout to vent) */
 
@@ -109,9 +109,9 @@ const frogMotion =
     }
   };
 
-const frog = (o: FrogOpts, rate: number, burst: number): AnimalModel => ({ build: (cm) => buildFrog(o, cm), animate: frogMotion(rate, burst), stride: 3.2, blend: 10 });
+export const frog = (o: FrogOpts, rate: number, burst: number): AnimalModel => ({ build: (cm) => buildFrog(o, cm), animate: frogMotion(rate, burst), stride: 3.2, blend: 10 });
 
-const legBars =
+export const legBars =
   (c: Rgb, under: Rgb, bars: number): PaintFn =>
   (p) =>
     wet(mixRgb(c, under, ramp(0.55, 0.85, p.s)), { bars: bars * ramp(0.6, 0.4, p.s) });
@@ -434,7 +434,7 @@ function buildTurtle(lengthCm: number) {
   return k.build();
 }
 
-const turtleMotion: Animator = (r, s) => {
+export const turtleMotion: Animator = (r, s) => {
   const { w, time, seed } = s;
   const go = clamp01(s.speed / (r.unit * 0.15)) * Math.max(w.walk, w.run, w.forage);
   const look = glance(time, seed, 5);

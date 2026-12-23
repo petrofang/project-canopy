@@ -10,7 +10,8 @@ import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
 import { dayPart } from '../nature/Land';
 import { loadForest } from '../nature/Forest';
 import { IRON_STRENGTH } from '../nature/Wayfinding';
-import { FaunaDirector } from './fauna/FaunaDirector';
+import { FaunaDirector, type FaunaContext } from './fauna/FaunaDirector';
+import { Passage } from './fauna/Passage';
 import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
 import { Compass } from './Compass';
@@ -90,6 +91,8 @@ export class SceneManager {
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
   readonly fauna: FaunaDirector;
+  /** Loons and coyotes from beyond the valley. */
+  readonly passage: Passage;
   /** Wildflowers, ferns, shrubs, mosses, lichens and fungi. */
   readonly understory: UnderstoryRenderer;
   readonly atmosphere: Atmosphere;
@@ -173,9 +176,10 @@ export class SceneManager {
     this.scene.add(this.camp.group);
     this.waterfall = new Waterfall(this.terrain);
     this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
+    this.passage = new Passage(FAUNA_RECORDS, this.landscape.query);
     this.understory = new UnderstoryRenderer(FLORA_RECORDS, this.landscape.query);
     this.understory.setBareGround(this.camp.bareGround);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.understory.group);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.passage.group, this.understory.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -196,7 +200,7 @@ export class SceneManager {
       this.ambience = new Ambience(ctx, output);
       this.cues = new Cues(ctx, output);
     };
-    this.fauna.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
+    this.fauna.onCall = this.passage.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z)];
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
     const camp = this.landscape.camp;
@@ -224,6 +228,7 @@ export class SceneManager {
     sm.landscape.updateLod(sm.view);
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
     sm.fauna.prewarm(sm.season);
+    sm.passage.prewarm(sm.season);
     const conceal = sm.camp.reveal();
     sm.compass.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
@@ -450,7 +455,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.passage.observables(), ...this.understory.observables()];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -617,7 +622,7 @@ export class SceneManager {
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     const ahead = this.player.forward();
-    this.fauna.update(dt, {
+    const around: FaunaContext = {
       x: this.player.position.x,
       y: this.player.position.y,
       z: this.player.position.z,
@@ -630,7 +635,9 @@ export class SceneManager {
       storm: storm ? 1 : 0,
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
-    });
+    };
+    this.fauna.update(dt, around);
+    this.passage.update(dt, around, this.weatherNow);
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
     this.updateCompass(dt);

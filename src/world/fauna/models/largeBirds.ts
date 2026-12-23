@@ -132,7 +132,7 @@ const owl: BirdSpec = {
 
 /* ---------------------------------------------------------------- woodpeckers (drawn clinging, bark at z = 0) */
 
-const WOODPECKER: Station[] = [
+export const WOODPECKER: Station[] = [
   [-0.18, -0.13, -0.13, -0.14, 0.03],
   [-0.235, -0.05, -0.113, -0.07, 0.064],
   [-0.28, 0.07, -0.1, 0.05, 0.086],
@@ -157,7 +157,7 @@ interface WoodpeckerOpts {
   extra?: (k: MeshKit, body: Loft) => void;
 }
 
-const woodpecker = (o: WoodpeckerOpts): BirdSpec => ({
+export const woodpecker = (o: WoodpeckerOpts): BirdSpec => ({
   st: o.st,
   neck: 4,
   head: 6,

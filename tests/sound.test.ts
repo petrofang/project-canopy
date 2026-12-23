@@ -13,7 +13,8 @@ const PATIENCE = 60000;
 
 /**
  * Where field guides and sonograms put each voice: the band (Hz) holding most of its energy, and how long
- * one performance may last (s). Species with two kinds of call span both.
+ * one performance may last (s). Species with two kinds of call span both. The bands from blue_jay to american_toad
+ * were set from general knowledge of these voices and written descriptions, not measured from recordings.
  */
 const PUBLISHED: Record<string, [low: number, high: number, shortest: number, longest: number]> = {
   hermit_thrush: [1500, 7000, 6, 12], wood_thrush: [1700, 8000, 4, 7], veery: [1700, 5800, 1.5, 3],
@@ -26,7 +27,13 @@ const PUBLISHED: Record<string, [low: number, high: number, shortest: number, lo
   american_pipit: [4000, 7600, 0.3, 4], broad_winged_hawk: [3500, 4800, 0.8, 1.5], wild_turkey: [450, 2700, 0.7, 3], moose: [90, 700, 1.5, 5],
   white_tailed_deer: [700, 5500, 0.25, 3], american_beaver: [50, 5000, 0.8, 1.6], river_otter: [700, 5500, 0.4, 3], red_fox: [450, 3200, 0.6, 1.8],
   porcupine: [300, 2200, 0.8, 5], red_squirrel: [1800, 9000, 1.2, 4], eastern_chipmunk: [1000, 7000, 2.5, 6.5], wood_frog: [450, 2200, 0.6, 3],
-  spring_peeper: [2500, 3400, 2, 7], gray_treefrog: [900, 2600, 2.5, 5], green_frog: [150, 1800, 0.2, 1.8],
+  blue_jay: [1500, 6000, 0.7, 3], american_robin: [1700, 3700, 3, 10], american_goldfinch: [3000, 6000, 1.5, 4.5],
+  white_breasted_nuthatch: [1100, 4000, 0.4, 2.5], red_breasted_nuthatch: [1700, 5200, 1.2, 4.5], downy_woodpecker: [700, 5200, 0.5, 3],
+  hairy_woodpecker: [500, 6000, 0.5, 3], red_winged_blackbird: [1500, 5000, 0.8, 1.6], song_sparrow: [2000, 7500, 1.5, 4], american_crow: [450, 3500, 0.8, 3.5],
+  red_tailed_hawk: [1300, 5500, 1.8, 3.2], bald_eagle: [1800, 5000, 0.7, 2.5], common_loon: [500, 2600, 1, 7], great_horned_owl: [200, 700, 2, 3.5],
+  northern_saw_whet_owl: [950, 1300, 4, 11], mallard: [500, 3800, 0.9, 3.2], canada_goose: [280, 2700, 1, 5], ruby_throated_hummingbird: [4500, 9500, 0.5, 5],
+  mourning_dove: [380, 800, 2.8, 4.5], coyote: [400, 3500, 3, 10], eastern_gray_squirrel: [900, 6000, 0.8, 4], woodchuck: [1500, 4500, 0.6, 1.5],
+  northern_flying_squirrel: [3500, 7000, 1, 7], american_toad: [1350, 1950, 5, 13], spring_peeper: [2500, 3400, 2, 7], gray_treefrog: [900, 2600, 2.5, 5], green_frog: [150, 1800, 0.2, 1.8],
 };
 
 /** The band that holds the middle 90 % of a performance's energy. */
