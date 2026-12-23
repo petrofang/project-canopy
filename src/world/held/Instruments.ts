@@ -75,7 +75,7 @@ export function corer(k: Kit): void {
   k.turn([[r - wall, top], [r - wall, bottom]], F.steel, undefined, undefined, 28, [open, Math.PI * 2 - open]);
   for (const s of [-1, 1]) k.sheet(1, 1, (u, v) => [s * Math.sin(open) * (r - wall * (s > 0 ? u : 1 - u)), bottom + (top - bottom) * v, Math.cos(open) * (r - wall * (s > 0 ? u : 1 - u))], F.bright);
   // The soil itself, read from the top.
-  k.tube([[0, top - 0.004, 0.0005], [0, bottom + 0.004, 0.0005]], (t) => r - wall - 0.0006 - 0.0012 * Math.sin(t * 40) ** 2, { color: 0xffffff, rough: 1, grain: 'profile' }, { sides: 26, steps: 34 });
+  k.tube([[0, top - 0.004, 0.0005], [0, bottom + 0.004, 0.0005]], (t) => r - wall - 0.0006 - 0.0012 * Math.sin(t * 40) ** 2, { color: 0xffffff, rough: 1, grain: 'profile' }, { sides: 30, steps: 90 });
   // Depth, painted beside the slot every ten centimetres.
   k.sheet(6, 1, (u, v) => {
     const a = open + 0.02 + 0.95 * u;

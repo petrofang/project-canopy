@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, cameraProjectionMatrix, float, fract, mix, positionView, smoothstep, texture, uv, vec4 } from 'three/tsl';
+import { Fn, attribute, cameraProjectionMatrix, float, fract, mix, normalView, positionView, positionViewDirection, smoothstep, texture, uniform, uv, vec4 } from 'three/tsl';
 import { grain, noise3, type Grain, type GrainKind } from './held/Grain';
 import { SPECIES, pot, seedling } from './held/Growing';
 import { cradle, fist, pinch } from './held/Hand';
@@ -22,7 +22,7 @@ const HELD: Record<ToolKind, { at: V3; turn: V3; scale?: number; make(k: Kit, va
     },
   },
   corer: {
-    at: [0.02, 0.04, 0], turn: [-0.2, 0.1, -0.62], scale: 0.9,
+    at: [0.03, 0.12, -0.02], turn: [-0.05, 0.1, -0.66], scale: 0.85,
     make: (k) => {
       corer(k);
       k.group([0.066, 0.136, 0], [2.05, 0, Math.PI / 2], () => fist(k, 0.0165));
@@ -165,6 +165,9 @@ const heldClip = Fn((builder: { renderer: THREE.WebGPURenderer }) => {
   return vec4(p.xy, webgpu ? z : z.mul(2).sub(p.w), p.w);
 }) as unknown as () => THREE.Node<'vec4'>;
 
+/** Light from all round on whatever is held, in step with the fill light, so that it reads as well in the open as in the shade. */
+export const heldLift = uniform(new THREE.Color(0, 0, 0));
+
 interface Skins {
   solid: THREE.Material;
   clear: THREE.Material;
@@ -181,9 +184,13 @@ function dress(): Skins {
   solid.fog = false;
   solid.vertexNode = heldClip();
   const fine = texture(speckle(), attribute<'vec2'>('weft', 'vec2')).r.sub(0.5).mul(surface.z);
-  solid.colorNode = tint.mul(texture(printSheet(), uv()).rgb).mul(fine.add(1));
-  solid.roughnessNode = surface.x.add(fine.mul(0.25)).clamp(0.05, 1);
-  solid.metalnessNode = surface.y;
+  const paint = tint.mul(texture(printSheet(), uv()).rgb).mul(fine.add(1));
+  solid.colorNode = paint;
+  solid.emissiveNode = paint.mul(heldLift);
+  // Toward the outline a sun behind the thing would leave a broken white line, so it turns matt there.
+  const edge = float(1).sub(normalView.dot(positionViewDirection).abs()).clamp(0, 1).pow(3);
+  solid.roughnessNode = mix(surface.x.add(fine.mul(0.25)).clamp(0.05, 1), float(1), edge);
+  solid.metalnessNode = surface.y.mul(edge.oneMinus());
 
   const clear = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
   clear.name = 'held-clear';
@@ -193,6 +200,7 @@ function dress(): Skins {
   const cell = fract(uv().mul(170)).sub(0.5).abs();
   const thread = smoothstep(0.28, 0.42, cell.x.max(cell.y));
   clear.colorNode = tint;
+  clear.emissiveNode = tint.mul(heldLift);
   clear.roughnessNode = surface.x;
   clear.metalnessNode = float(0);
   clear.opacityNode = surface.w.mul(mix(float(1), thread.mul(0.85).add(0.15), surface.z));
@@ -240,9 +248,9 @@ function join(parts: Kit['parts']): THREE.BufferGeometry {
       color[o * 3 + 1] = srgb.g * G.g * a.tint.getY(i);
       color[o * 3 + 2] = srgb.b * G.b * a.tint.getZ(i);
       // Polished edges a pixel wide would glitter as the hand moves.
-      surface[o * 4] = Math.max(f.rough + G.rough, f.metal ? 0.42 : f.veins ? 0.5 : 0);
+      surface[o * 4] = Math.max(f.rough + G.rough, f.metal ? 0.5 : f.veins ? 0.5 : 0);
       // Fully metal, a thing is only as bright as what stands round it, and in a wood that is dark.
-      surface[o * 4 + 1] = (f.metal ?? 0) * G.metal * 0.78;
+      surface[o * 4 + 1] = (f.metal ?? 0) * G.metal * 0.65;
       if (f.alpha === undefined) surface[o * 4 + 2] = amount;
       else {
         surface[o * 4 + 2] = f.through === 'net' ? 1 : 0;
