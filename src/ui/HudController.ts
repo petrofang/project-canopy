@@ -20,6 +20,7 @@ import { CampSetup } from './CampSetup';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
 import { Glasses } from './Glasses';
+import { TrackCard } from './TrackCard';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
@@ -90,6 +91,8 @@ export class HudController {
   private readonly logbook: LogbookView;
   private readonly tent: CampSetup;
   private readonly core: CorePanel;
+  /** Studying prints; its `ruler` is the tool for the belt. */
+  readonly trackCard: TrackCard;
   /** The compass in use, bearings and lessons. */
   readonly wayfinding: Orienteering;
   readonly trailcam: TrailCamera;
@@ -142,7 +145,16 @@ export class HudController {
     this.journal.onClose = () => this.scene.lockPointer();
     this.tutorial = new Tutorial(root);
     this.expedition = new Expedition(scene.terrain.land);
+    this.trackCard = new TrackCard(root, {
+      tracks: () => scene.tracks,
+      observe: (o) => this.study.note(o),
+      crouching: () => scene.player.crouching,
+      subject: () => this.study.subject,
+      toast: (m, k) => this.toast(m, k),
+    });
+    this.trackCard.onClose = () => scene.lockPointer();
     this.study = new FieldStudy(root, scene, this.expedition, {
+      sign: this.trackCard,
       subjects: () => this.subjects(),
       toast: (m, k) => this.toast(m, k),
       cue: (kind) => {
@@ -392,7 +404,7 @@ export class HudController {
   }
 
   private get modalOpen(): boolean {
-    return this.core.isOpen || this.journal.isOpen || this.logbook.isOpen || this.mapDesk.isOpen || this.microscope.isOpen || this.trailcam.isOpen || !this.el.modal.classList.contains('hidden');
+    return this.trackCard.isOpen || this.core.isOpen || this.journal.isOpen || this.logbook.isOpen || this.mapDesk.isOpen || this.microscope.isOpen || this.trailcam.isOpen || !this.el.modal.classList.contains('hidden');
   }
 
   private applySettings(): void {
@@ -932,6 +944,7 @@ export class HudController {
       trailcam: this.trailcam,
       glasses: this.glasses,
       look: (on: boolean) => (this.study.looking = on),
+      trackCard: this.trackCard,
       subject: () => this.study.subject,
     };
   }

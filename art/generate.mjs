@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { finish } from './lib.mjs';
+import { paintTracks } from './tracks.mjs';
 
 const CACHE = join(import.meta.dirname, '.cache');
 
@@ -20,6 +21,7 @@ async function jobs() {
   if (ground) for (const [id, d] of Object.entries(ground.GROUNDS)) list[id] = { kind: 'ground', w: 1024, h: 1024, ss: d.ss ?? 2, def: d };
   const decals = await optional('decals.mjs');
   if (decals) list.atlas = { kind: 'decals', w: 1024, h: 1024, ss: 2, def: decals.ATLAS };
+  list.tracks = { stamps: true };
   return list;
 }
 
@@ -44,6 +46,11 @@ if (isMainThread) {
   const list = await jobs();
   parentPort.on('message', (name) => {
     const start = performance.now();
+    if (list[name].stamps) {
+      paintTracks(CACHE);
+      parentPort.postMessage(`tracks               ${((performance.now() - start) / 1000).toFixed(1)} s`);
+      return;
+    }
     const { kind, w, h, ss, def } = list[name];
     let surf = def.make(w * ss, h * ss);
     for (let k = ss; k > 1; k /= 2) surf = surf.half();

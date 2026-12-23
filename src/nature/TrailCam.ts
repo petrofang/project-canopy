@@ -288,12 +288,23 @@ const HABITS: Record<string, Habit> = {
   great_blue_heron: { perDay: 0.06, acts: [0, 1.5, 1, 1], lures: { pond: 3, bank: 2.4, dam: 1.6 }, wet: true, lingers: 0.6, pace: 0.35 },
   wood_duck: { perDay: 0.06, acts: [0, 1.7, 0.6, 1.5], lures: { pond: 3, dam: 1 }, wet: true, lingers: 0.4, pace: 0.4, company: 0.4 },
   american_woodcock: { perDay: 0.03, acts: [0.8, 1.8, 0.1, 1.8], lingers: 0.5, pace: 0.25 },
+  coyote: { perDay: 0.12, acts: [1.4, 1.7, 0.3, 1.7], lures: { trail: 3.2, wall_gap: 1.6, crossing: 1.4, dam: 1 }, roams: true, pace: 1.5, company: 0.2 },
+  raccoon: { perDay: 0.2, acts: [2, 0.7, 0.03, 1.2], year: [1, 1, 1.3, 0.2], lures: { bank: 2.4, pond: 2, dam: 2.8, crossing: 2, mast: 1.2, log: 1 }, roams: true, lingers: 0.35, pace: 0.6, company: 0.2 },
+  striped_skunk: { perDay: 0.12, acts: [2, 0.6, 0.02, 1.2], year: [1, 1, 1.2, 0.05], lures: { wall: 1.8, wall_gap: 2.2, trail: 1.6 }, lingers: 0.4, pace: 0.45 },
+  ermine: { perDay: 0.05, acts: [1.3, 1.4, 0.7, 1.4], lures: { wall: 3, log: 2.4, dam: 1.6, den: 1.6 }, pace: 1.6 },
+  woodchuck: { perDay: 0.2, acts: [0, 1.3, 1.1, 1.3], year: [0.8, 1, 0.8, 0], lures: { wall: 2.4, wall_gap: 2 }, lingers: 0.6, pace: 0.4 },
+  eastern_gray_squirrel: { perDay: 0.35, acts: [0, 1.7, 1.1, 0.7], lures: { mast: 3, log: 1.6, wall: 1 }, lingers: 0.5, pace: 0.8 },
+  canada_goose: { perDay: 0.05, acts: [0, 1.4, 1, 1], lures: { pond: 3, bank: 1 }, wet: true, lingers: 0.6, pace: 0.4, company: 0.7 },
+  mallard: { perDay: 0.06, acts: [0, 1.6, 0.8, 1.3], lures: { pond: 3, bank: 1.6, dam: 1 }, wet: true, lingers: 0.5, pace: 0.4, company: 0.5 },
   hermit_thrush: { perDay: 0.05, acts: [0, 1.6, 0.8, 1.2], lures: { log: 0.6, trail: 0.6 }, lingers: 0.6, pace: 0.4 },
 };
 /** Out from an hour after sunset for about two hours, and again before sunrise (Animal Diversity Web, Glaucomys sabrinus). */
 const FLYING_SQUIRREL: Habit = { perDay: 0.3, acts: [1, 0, 0, 0], lures: { log: 1.2, mast: 1.6 }, lingers: 0.5, pace: 0.7 };
 /** Common to seldom seen, by the catalogue's rarity, for animals not described above. */
 const BY_RARITY = [0.45, 0.16, 0.06, 0.03, 0.012];
+
+/** Body length (cm) below which an animal seldom warms the sensor enough to fire it: mice, voles, moles. */
+const SMALLEST = 20;
 
 const isGlider = (id: string) => id.includes('flying_squirrel');
 
@@ -302,7 +313,7 @@ export function habitOf(r: FaunaRecord): Habit | null {
   const known = HABITS[r.id];
   if (known) return known;
   if (isGlider(r.id)) return FLYING_SQUIRREL;
-  if (r.group !== 'mammal' || r.lengthCm < 12 || r.id.includes('bat')) return null;
+  if (r.group !== 'mammal' || r.lengthCm < SMALLEST || r.id.includes('bat')) return null;
   const on = (part: FaunaRecord['active'][number]) => (r.active.includes(part) ? 1.4 : 0.1);
   return { perDay: BY_RARITY[Math.max(0, Math.min(4, r.rarity - 1))], acts: [on('night'), on('dawn'), on('day'), on('dusk')], lures: { trail: 1.6, wall_gap: 1.2, crossing: 1, bank: 0.8 }, roams: r.lengthCm > 40, pace: 0.9 };
 }

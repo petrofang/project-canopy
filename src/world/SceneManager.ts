@@ -37,12 +37,15 @@ import { SkyHold } from '../sky/SkyHold';
 import { MAGNIFICATION, STAR_GAIN } from '../nature/Optics';
 import { snowAt, snowLine, vernalFillAt } from '../nature/Land';
 import type { PlacedEvidence } from '../nature/EvidencePlan';
+import type { TrailEnd } from '../nature/TrackPlan';
 import { Ambience } from '../sound/Ambience';
 import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
 import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
+import { attachTracks, trackContext } from './tracks/attach';
+import type { TrackField } from './tracks/TrackField';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
@@ -115,6 +118,9 @@ export class SceneManager {
   readonly sight: Sight;
   readonly flashlight: Flashlight;
   readonly trailcams: TrailCams;
+  /** Prints and other animal sign; null if their images could not be loaded. */
+  tracks: TrackField | null = null;
+  private maker: TrailEnd | null = null;
   readonly sound = new Soundscape();
   readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
@@ -223,7 +229,10 @@ export class SceneManager {
     };
     this.fauna.onCall = this.passage.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z), ...this.trails.obstacles(x, z)];
-    this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
+    this.player.onStep = (surface, intensity) => {
+      this.sound.footstep(surface, intensity);
+      this.tracks?.step(this.player.position.x, this.player.position.z, this.player.yaw);
+    };
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
@@ -257,6 +266,7 @@ export class SceneManager {
     sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
     sm.fauna.prewarm(sm.season);
     sm.passage.prewarm(sm.season);
+    sm.tracks = await attachTracks(sm);
     const conceal = sm.camp.reveal();
     const putAway = sm.trailcams.reveal();
     sm.compass.root.visible = sm.binoculars.root.visible = true;
@@ -508,9 +518,26 @@ export class SceneManager {
     this.camp.setConditions(this.siteConditions());
   }
 
+  /** Lets a fresh trail end at the animal that made it, put there while nobody is looking. */
+  private meetMaker(): void {
+    const { x, z } = this.player.position;
+    this.maker ??= this.tracks?.makerAhead(x, z) ?? null;
+    if (!this.maker) return;
+    const { id, x: mx, z: mz } = this.maker;
+    const away = Math.hypot(mx - x, mz - z);
+    if (away > 80 || away < 12) this.maker = null;
+    const y = this.terrain.heightAt(mx, mz) + 0.4;
+    const ahead = this.camera.getWorldDirection(new THREE.Vector3());
+    const e = this.camera.position;
+    const inView = (mx - e.x) * ahead.x + (y - e.y) * ahead.y + (mz - e.z) * ahead.z > away * 0.45;
+    if (!this.maker || (inView && !this.sight.blocked(e, { x: mx, y, z: mz, radius: 0.4 }))) return;
+    this.fauna.force(id, mx, mz);
+    this.maker = null;
+  }
+
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.passage.observables(), ...this.understory.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.passage.observables(), ...this.understory.observables(), ...(this.tracks?.observables(x, z) ?? [])];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -740,6 +767,8 @@ export class SceneManager {
     };
     this.fauna.update(dt, around);
     this.passage.update(dt, around, this.weatherNow);
+    this.tracks?.update(dt, trackContext(this));
+    if (this.frameCount % 20 === 7) this.meetMaker();
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
     this.updateCompass(dt);

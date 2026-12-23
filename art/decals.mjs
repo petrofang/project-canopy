@@ -11,25 +11,25 @@ const leafItem = (kind, seed, len, color, opts = {}) => (P, w, h) =>
   leaf(P, leafSprite(kind, seed, 360), w / 2, h * (opts.at ?? 0.55), len, UP, { color, age: 0.14, curl: 0.7, seed: seed * 31, contact: 0, cling: 0, lift: 0.5, ...opts });
 
 // ---------------------------------------------------------------- tracks
-const seg = (x, y, ax, ay, bx, by, ra, rb) => {
+export const seg = (x, y, ax, ay, bx, by, ra, rb) => {
   const vx = bx - ax;
   const vy = by - ay;
   const t = clamp(((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1));
   return lerp(ra, rb, t) - Math.hypot(x - ax - vx * t, y - ay - vy * t);
 };
-const pad = (x, y, cx, cy, rx, ry, rot = 0, p = 2) => {
+export const pad = (x, y, cx, cy, rx, ry, rot = 0, p = 2) => {
   const c = Math.cos(rot);
   const s = Math.sin(rot);
   const X = ((x - cx) * c + (y - cy) * s) / rx;
   const Y = (-(x - cx) * s + (y - cy) * c) / ry;
   return (1 - (Math.abs(X) ** p + Math.abs(Y) ** p) ** (1 / p)) * Math.min(rx, ry);
 };
-const smax = (a, b, k) => {
+export const smax = (a, b, k) => {
   const t = clamp(0.5 + (0.5 * (a - b)) / k);
   return lerp(b, a, t) + k * t * (1 - t);
 };
 /** Union of parts, each `[depth, signedDistance]`. */
-const pressed = (parts, wall) => {
+export const pressed = (parts, wall) => {
   let deep = 0;
   let near = -99;
   for (const [depth, d] of parts) {
@@ -40,7 +40,7 @@ const pressed = (parts, wall) => {
 };
 
 /** Feet, in mm; +y is the direction of travel, x to the animal's right. Each returns [depth 0-1, distance]. */
-const FEET = {
+export const FEET = {
   // Two pointed crescents, blunt behind; 14 x 11 cm.
   moose: (x, y) => pressed([-1, 1].map((s) => {
     const X = x * s;
@@ -120,7 +120,7 @@ const FEET = {
   // Long thin toes with the hind toe in line; 16.5 cm.
   great_blue_heron: (x, y) => bird(x, y, [[4, 88, 4], [-54, 52, 3.8], [50, 58, 3.8]], [-9, -72, 3.8], 6, 3.4, 0),
 };
-function bird(x, y, toes, hind, heel, wall, root, fringe = 0) {
+export function bird(x, y, toes, hind, heel, wall, root, fringe = 0) {
   const parts = [[0.95, pad(x, y, 0, root, heel, heel)]];
   for (const [a, b, r] of [...toes, hind]) {
     const L = Math.hypot(a, b - root);
