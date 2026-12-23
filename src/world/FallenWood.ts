@@ -33,6 +33,24 @@ interface Limb {
   held: number;
 }
 
+/** The damp, leafless ground a limb leaves bare: ragged, and fading into the litter round it. */
+function bareEarth(across: number, along: number, roll: () => number): THREE.BufferGeometry {
+  const g = new THREE.RingGeometry(0.02, 1, 30, 4).rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  const ragged = Array.from({ length: 30 }, () => 0.78 + roll() * 0.22);
+  const c = new THREE.Color();
+  const paint = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getZ(i));
+    const spread = 1 + (ragged[(i % 31) % 30] - 1) * r;
+    p.setXYZ(i, p.getX(i) * across * spread, 0, p.getZ(i) * along * spread);
+    c.set(0x4b3725).multiplyScalar(0.72 + 0.4 * roll());
+    paint.set([c.r, c.g, c.b, r > 0.9 ? 0 : r > 0.6 ? 0.85 : 1], i * 4);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(paint, 4));
+  return g;
+}
+
 /**
  * Rotten limbs on the slope round the vernal pool, which the player can roll aside to see who is lying up beneath.
  * A salamander is there or not by the day, not by the player.
@@ -52,7 +70,7 @@ export class FallenWood {
     const pool = land.waters.find((w) => w.id === 'vernal_pool')!;
     const roll = dice(1938);
     const wood = logMaterial('sugar_maple', BARK_SIZE.sugar_maple);
-    const earth = new THREE.MeshStandardNodeMaterial({ color: 0x1a120b, roughness: 1 });
+    const earth = new THREE.MeshStandardNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 1 });
     for (let tries = 0; tries < 200 && this.limbs.length < LIMBS; tries++) {
       const a = (this.limbs.length / LIMBS) * Math.PI * 2 + roll() * 0.8;
       const d = 5 + roll() * 11;
@@ -71,7 +89,7 @@ export class FallenWood {
       const mesh = new THREE.Mesh(shape, wood);
       mesh.rotation.order = 'YZX';
       mesh.castShadow = mesh.receiveShadow = true;
-      const hollow = new THREE.Mesh(new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2).scale(radius * 1.25, 1, half * 0.95), earth);
+      const hollow = new THREE.Mesh(bareEarth(radius * 1.35, half * 0.98, roll), earth);
       const y = world.heightAt(x, z);
       const rise = (world.heightAt(x + Math.sin(yaw) * half, z + Math.cos(yaw) * half) - world.heightAt(x - Math.sin(yaw) * half, z - Math.cos(yaw) * half)) / (half * 2);
       const pitch = Math.atan(rise);
