@@ -150,8 +150,8 @@ export function loupe(k: Kit): void {
   k.turn([[0, -0.0098], [0.0048, -0.0094], [0.0052, -0.0074], [0.0052, 0.0074], [0.0048, 0.0094], [0, 0.0098]], F.brass, [0, -0.011, 0], [Math.PI / 2, 0, 0], 18);
 }
 
-/** A leather-cased winding tape with its end drawn out. */
-export function tapeCase(k: Kit, pull = 0.12): void {
+/** A leather-cased winding tape with its end drawn out to the right, or with `side` -1 to the left, where its numbers stand on their heads. */
+export function tapeCase(k: Kit, pull = 0.12, side: 1 | -1 = 1): void {
   const R = 0.05;
   k.group([0, 0, 0], [Math.PI / 2, 0, 0], () => {
     k.turn([[0, -0.0145], [R - 0.004, -0.0145], [R, -0.0115], [R, 0.0115], [R - 0.004, 0.0145], [0, 0.0145]], F.leather, undefined, undefined, 48);
@@ -166,19 +166,19 @@ export function tapeCase(k: Kit, pull = 0.12): void {
     k.ball(0.0036, F.bright, [0, 0, 0.0014], [1, 1, 0.6]);
   });
   // The mouth, and linen tape with its ring.
-  k.box(0.015, 0.012, 0.024, F.brass, [0.043, -0.04, 0], [0, 0, 0.05], 0.0015);
+  k.box(0.015, 0.012, 0.024, F.brass, [side * 0.043, -0.04, 0], [0, 0, side * 0.05], 0.0015);
   const y0 = -0.0435;
   // It leaves the case on edge and is let twist, so that its numbers face the reader.
-  const run = (t: number): V3 => [0.046 + pull * t, y0 + 0.002 - 0.009 * Math.sin(Math.PI * t * 0.95) + 0.02 * t * t * t, 0.012 * t];
+  const run = (t: number): V3 => [side * (0.046 + pull * t), y0 + 0.002 - 0.009 * Math.sin(Math.PI * t * 0.95) + 0.02 * t * t * t, 0.012 * t];
   k.sheet(40, 2, (u, v) => {
     const p = run(u);
     const a = (Math.PI / 2) * (1 - Math.min(1, u * 3.4)) ** 2 + 0.22;
     const s = (v - 0.5) * 0.026 * Math.min(1, 0.8 + u * 2);
     return [p[0], p[1] + s * Math.cos(a), p[2] - s * Math.sin(a)];
-  }, { color: 0xffffff, rough: 0.6, print: 'tape' });
+  }, { color: 0xffffff, rough: 0.6, print: 'tape' }, { print: (u, v) => (side > 0 ? [u, v] : [u, 1 - v]) });
   const end = run(1);
   k.box(0.008, 0.028, 0.004, F.brass, end, [-0.22, 0, 0], 0.0012);
-  k.ring(0.0098, 0.0016, F.brass, [end[0] + 0.0125, end[1], end[2]], [-0.22, 0.3, 0], 26);
+  k.ring(0.0098, 0.0016, F.brass, [end[0] + side * 0.0125, end[1], end[2]], [-0.22, 0.3, 0], 26);
 }
 
 /** A sighting clinometer: a small alloy block with a floating scale behind a window and an eyehole in its edge. */

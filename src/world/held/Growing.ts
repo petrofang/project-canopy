@@ -69,8 +69,8 @@ function cut(name: string, limit: number): Cut {
   const hit = cuts.get(key);
   if (hit) return hit;
   let { poly } = leafShape(name);
-  // In the hand, half the points of a finely toothed edge are enough.
-  if (limit > 0.25 && poly.length > 90) poly = poly.filter((_, i) => i % 2 === 0);
+  // In the hand, half the points of a finely toothed edge are enough; lobes need all of theirs.
+  if (limit > 0.25 && poly.length > 90 && !/oak|maple/i.test(name)) poly = poly.filter((_, i) => i % 2 === 0);
   const points: V2[] = poly.map(([x, y]): V2 => [x, y]);
   let tris = THREE.ShapeUtils.triangulateShape(points.map(([x, y]) => new THREE.Vector2(x, y)), []).flat();
   for (let pass = 0; pass < 5; pass++) {
@@ -468,7 +468,7 @@ const PLANTS: Record<string, Grower> = {
     spray(at(0.82), 1.9, 0.036, 0.1, false);
     spray(at(0.88), 0.6, 0.032, 0.1, false);
     spray(at(0.95), 1.45, 0.028, -0.2, false);
-    needles.into(k, { color: 0x5b8a48, rough: 0.5, through: 'thin' });
+    needles.into(k, { color: 0x6b9c52, rough: 0.5, through: 'thin' });
   },
   // Stiff and bristling: needles all round every twig like a bottlebrush, on orange-brown wood.
   red_spruce(k, r) {

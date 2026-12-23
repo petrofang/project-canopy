@@ -375,9 +375,10 @@ function trace(job: Job): Float32Array {
       const x = Math.min(s.w - 1, Math.max(0, Math.floor(tu * s.w)));
       const y = Math.min(s.h - 1, Math.max(0, Math.floor((1 - tv) * s.h)));
       const o = (y * s.w + x) * 4;
-      S.r *= srgb(s.data[o] / 255);
-      S.g *= srgb(s.data[o + 1] / 255);
-      S.b *= srgb(s.data[o + 2] / 255);
+      const ink = s.data[o + 3] / 255;
+      S.r *= 1 - ink + ink * srgb(s.data[o] / 255);
+      S.g *= 1 - ink + ink * srgb(s.data[o + 1] / 255);
+      S.b *= 1 - ink + ink * srgb(s.data[o + 2] / 255);
     }
     if (f.through === 'net') {
       // Coarser than life, or it would only be a haze.

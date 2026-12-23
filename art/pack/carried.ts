@@ -245,7 +245,7 @@ export function flashlight(k: Kit, state: string): void {
     k.sheet(40, 12, (u, v) => {
       const q = 0.0314 * Math.max(1e-3, 1 - v);
       return [Math.sin(u * 6.2832) * q, 0.0985 + 0.0022 * v, Math.cos(u * 6.2832) * q];
-    }, { color: red ? 0xff2a14 : 0xffe6a4, rough: 0.1, glow: red ? 3.6 : 4.4 }, {
+    }, { color: red ? 0xff2a14 : 0xffeab4, rough: 0.1, glow: red ? 3.6 : 5 }, {
       tint: (_, v) => {
         const q = 0.34 + 0.75 * v ** 0.8 + 0.1 * Math.sin(v * 26);
         return red ? [q, q * (0.5 + 0.9 * v * v), q * 0.7] : [q, q, q];
@@ -410,13 +410,10 @@ export function compass(k: Kit): void {
     adopt(k, body, 'compassInk', surface(body), (_, t) => t < 2);
     adopt(k, bezel, 'compassInk', surface(bezel), undefined, brighter);
     adopt(k, needle, 'compassInk', surface(needle));
-    adopt(k, glass, 'compassPlate', surface(glass), undefined, (f) => ({ ...f, color: 0xf0f4ee, rough: 0.12, alpha: 0.04, haze: 0.22, through: 'plate' }));
+    // Only the plate is inked; the window above the dial must stay clear.
+    const inked = (i: number): Reading => ({ ...surface(glass)(i), printed: glass.geometry.attributes.surface.getW(i) < 1.5 });
+    adopt(k, glass, 'compassPlate', inked, undefined, (f) => ({ ...f, color: 0xe6efe6, rough: 0.12, alpha: 0.04, haze: f.print ? 0.17 : 0.02, through: 'plate' }));
   }, 0.001);
-  // Only the plate is inked; the window above the dial must stay clear, and its edges catch the light.
-  k.parts.filter((p) => p.finish.through === 'plate').forEach((p) => {
-    p.geometry.computeBoundingBox();
-    if (p.geometry.boundingBox!.max.z > 0.008) p.finish = { ...p.finish, print: undefined, alpha: 0.03, haze: 0 };
-  });
   k.tube([[0.0266, -0.0385, 0.0012], [0.0282, -0.046, 0.003], [0.018, -0.0535, 0.0025], [-0.006, -0.0515, 0.002], [-0.024, -0.054, 0.002], [-0.02, -0.0615, 0.002], [0.004, -0.0625, 0.002], [0.027, -0.059, 0.002], [0.031, -0.047, 0.0032], [0.0268, -0.0372, 0.0034]], 0.0013, { color: 0xa9442f, rough: 0.95, grain: 'cord' }, { sides: 8, steps: 90 });
 }
 
@@ -427,7 +424,7 @@ export function binoculars(k: Kit): void {
   const [glove, strap] = [0x8f7350, 0x5a3d26];
   const near = (a: number, b: number) => [16, 8, 0].every((s) => Math.abs(((a >> s) & 255) - ((b >> s) & 255)) < 3);
   k.group([0, 0, 0], [0, 0, 0], () => {
-    adopt(k, body, 'glassesInk', surface(body), (c) => !near(c, glove) && !near(c, strap), (f) => ({ ...f, color: new THREE.Color(f.color).multiplyScalar(f.color < 0x606060 ? 2.5 : 1.2).getHex(), rough: f.rough * 0.9 }));
+    adopt(k, body, 'glassesInk', surface(body), (c) => !near(c, glove) && !near(c, strap), (f) => ({ ...f, color: new THREE.Color(f.color).multiplyScalar(f.color < 0x606060 ? 3.4 : 1.3).getHex(), rough: f.rough * 0.9 }));
     for (const s of [-1, 1]) {
       k.turn([[0, 0.3], [9.4, 0], [10.8, -1]].reverse() as V2[], { color: 0x1c2746, rough: 0.04 }, [s * 32, 0, -7.5], [Math.PI / 2, 0, 0], 40);
       k.turn([[24.6, -1], [18, 1.2], [0, 3.6]], { color: 0x2a2f5c, rough: 0.03 }, [s * 60, 0, -147], [-Math.PI / 2, 0, 0], 48);
@@ -441,7 +438,7 @@ export function binoculars(k: Kit): void {
 
 export function camera(k: Kit): void {
   const model = buildTrailCam();
-  const r = 0.07;
+  const r = 0.056;
   const deep = -r + 0.004;
   model.tie(Array.from({ length: 40 }, (_, i): [number, number] => [Math.cos((i / 40) * Math.PI * 2) * (r + 0.004), deep + Math.sin((i / 40) * Math.PI * 2) * (r + 0.004)]));
   model.root.updateMatrixWorld(true);
@@ -450,11 +447,11 @@ export function camera(k: Kit): void {
     adopt(k, m, 'cameraSkin', (i) => {
       const s = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry).attributes.finish;
       return { rough: s.getX(i), metal: s.getY(i), printed: s.getZ(i) > 0.5 };
-    }, undefined, (f) => ({ ...f, color: f.print || f.color > 0x303030 ? f.color : new THREE.Color(f.color).multiplyScalar(1.5).getHex() }));
+    }, undefined, (f) => ({ ...f, color: f.print || f.color > 0x303030 ? f.color : new THREE.Color(f.color).multiplyScalar(1.9).getHex() }));
   }
   // A length of the trunk it is strapped to.
   const bark: Finish = { color: 0xa5937c, rough: 1, grain: 'bark' };
-  const [y0, y1] = [-0.106, 0.108];
+  const [y0, y1] = [-0.092, 0.098];
   const wide = (a: number, y: number) => {
     const [x, z] = [Math.sin(a) * r, Math.cos(a) * r];
     const ridge = Math.min(0.4, Math.abs(noise3(x * 85, y * 17, z * 85) - 0.5) * 2) / 0.4;

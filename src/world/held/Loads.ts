@@ -5,9 +5,9 @@ import { Needles, blade, seeded } from './Growing';
 import { arc, F, type Finish, type Kit, type V2, type V3 } from './Kit';
 
 /** A stone rolled round in a brook. */
-export function cobble(k: Kit, r: number, squash: V3, finish: Finish, seed: number, at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0]): void {
-  const across = k.seg(28);
-  const g = new THREE.SphereGeometry(1, across, k.seg(20));
+export function cobble(k: Kit, r: number, squash: V3, finish: Finish, seed: number, at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0], close = 1): void {
+  const across = k.seg(28 * close);
+  const g = new THREE.SphereGeometry(1, across, k.seg(20 * close));
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -46,8 +46,8 @@ export function cobbles(k: Kit): void {
 /** Height of the sack's mouth. */
 const H = 0.118;
 
-/** An open burlap sack, its mouth rolled down round what it holds. */
-export function sack(k: Kit, what: string): void {
+/** An open burlap sack, its mouth rolled down round what it holds, with some of it spilt in front if it stands on the ground. */
+export function sack(k: Kit, what: string, standing = true): void {
   const radius = (v: number, a: number) => {
     const fold = 1 + 0.035 * Math.sin(a * 5 + 1) * (0.3 + v) + 0.02 * Math.sin(a * 9 + v * 7);
     return (0.074 + 0.022 * Math.sin(Math.PI * Math.min(1, 0.16 + v * 0.7)) - 0.001 * v ** 3) * fold * (v < 0.1 ? 0.86 + 1.4 * v : 1);
@@ -78,7 +78,7 @@ export function sack(k: Kit, what: string): void {
     const q = near + (far - near) * r();
     return [Math.sin(a) * q, 0.003, Math.cos(a) * q];
   };
-  (CONTENTS[what] ?? CONTENTS.leaf_compost)(k, r, spot, spilt, Math.min(1, 0.22 + 0.4 * k.fine));
+  (CONTENTS[what] ?? CONTENTS.leaf_compost)(k, r, spot, standing ? spilt : null, Math.min(1, 0.22 + 0.4 * k.fine));
 }
 
 const heap = (q: number): number => H - 0.008 + 0.04 * Math.sqrt(Math.max(0, 1 - q * q));
@@ -90,7 +90,7 @@ const mound = (k: Kit, finish: Finish) =>
     return [x, heap(v) - 0.003 + 0.006 * (fbm3(x * 90, 2, z * 90) - 0.5), z];
   }, finish);
 
-type Filling = (k: Kit, r: () => number, spot: () => [V3, number], spilt: (near: number, far: number) => V3, few: number) => void;
+type Filling = (k: Kit, r: () => number, spot: () => [V3, number], spilt: ((near: number, far: number) => V3) | null, few: number) => void;
 
 const CONTENTS: Record<string, Filling> = {
   crushed_limestone(k, r, spot, spilt, few) {
@@ -112,7 +112,7 @@ const CONTENTS: Record<string, Filling> = {
       k.add(g, { color: shade > 0.7 ? 0xf2efe6 : shade > 0.3 ? 0xd9d6cc : 0xb6b6b2, rough: 0.85, grain: 'stone' }, p, [r() * 6, r() * 6, r() * 6]);
     };
     for (let i = 0; i < 210 * few; i++) chip(spot()[0], 0.0058 + 0.0062 * r() ** 2);
-    for (let i = 0; i < 17; i++) chip(spilt(0.105, 0.15), 0.005 + 0.006 * r());
+    if (spilt) for (let i = 0; i < 17; i++) chip(spilt(0.105, 0.15), 0.005 + 0.006 * r());
   },
   pine_needles(k, r, spot, spilt, few) {
     mound(k, { color: 0x5e3a20, rough: 1, grain: 'soil' });
@@ -136,7 +136,7 @@ const CONTENTS: Record<string, Filling> = {
       const a = -1.3 + 2.6 * r();
       bundle(i % 2 ? rust : straw, [Math.sin(a) * 0.074, H + 0.014, Math.cos(a) * 0.066], a + (r() - 0.5) * 2, -0.1 - 0.35 * r(), 1);
     }
-    for (let i = 0; i < 30; i++) {
+    if (spilt) for (let i = 0; i < 30; i++) {
       const p = spilt(0.09, 0.125);
       bundle(i % 3 ? rust : straw, [p[0], 0.002 + 0.004 * r(), p[2]], 1.57 + (r() - 0.5) * 2.4 + (i % 2) * Math.PI, 0.02, 0.8 + 0.3 * r());
     }
@@ -148,13 +148,13 @@ const CONTENTS: Record<string, Filling> = {
     mound(k, F.soil);
     const crumb: Finish = { color: 0x4a3323, rough: 1, grain: 'soil' };
     for (let i = 0; i < 120 * few; i++) k.ball(0.0042 + 0.0056 * r(), r() > 0.4 ? crumb : { ...crumb, color: 0x2f2018 }, spot()[0], [1, 0.75, 1], [r() * 3, r() * 3, 0], 7);
-    for (let i = 0; i < 13; i++) k.ball(0.004 + 0.005 * r(), crumb, spilt(0.1, 0.135), [1, 0.75, 1], undefined, 7);
+    if (spilt) for (let i = 0; i < 13; i++) k.ball(0.004 + 0.005 * r(), crumb, spilt(0.1, 0.135), [1, 0.75, 1], undefined, 7);
     // Last year's leaves, part way to being soil.
     const dead = (color: number, name: string): Finish => ({ color, rough: 0.8, grain: 'leaf', through: 'thin', veins: name });
     blade(k, 'maple', dead(0xb9762f, 'maple'), [-0.045, 0.156, 0.01], [0.75, 0.05, 0.5], [0.1, 1, 0.55], { size: 0.072, curl: 0.7, fold: 0.22, ripple: 0.05 });
     blade(k, 'beech', dead(0xc79a5a, 'beech'), [0.02, 0.153, -0.03], [0.9, 0.05, 0.5], [0, 1, 0.5], { size: 0.056, curl: 0.9, fold: 0.35, ripple: 0.04 });
     blade(k, 'redOak', dead(0x9a5a30, 'redOak'), [-0.02, 0.16, -0.03], [-0.6, -0.1, 0.5], [0, 1, 0.4], { size: 0.07, curl: 0.9, fold: 0.3, ripple: 0.05 });
-    blade(k, 'birch', dead(0xd2a848, 'birch'), [0.045, 0.004, 0.1], [0.8, 0.02, 0.5], [0, 1, 0.3], { size: 0.036, curl: 0.4, fold: 0.2, ripple: 0.04 });
+    if (spilt) blade(k, 'birch', dead(0xd2a848, 'birch'), [0.045, 0.004, 0.1], [0.8, 0.02, 0.5], [0, 1, 0.3], { size: 0.036, curl: 0.4, fold: 0.2, ripple: 0.04 });
     // Whoever makes the soil is at home.
     k.tube([[0.004, 0.15, 0.048], [0.016, 0.153, 0.053], [0.028, 0.147, 0.05], [0.036, 0.142, 0.056], [0.047, 0.134, 0.054]], (t) => 0.0027 * Math.min(1, 6 * t + 0.35, 5 * (1 - t) + 0.3), { color: 0xc98577, rough: 0.3 }, { sides: 9, steps: 30, tint: (t) => (t > 0.24 && t < 0.36 ? [1.15, 1, 0.95] : [0.94 + 0.06 * Math.sin(t * 160), 0.9, 0.9]) });
   },

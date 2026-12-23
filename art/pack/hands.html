@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>In the hand</title>
+<style>body { margin: 0; overflow: hidden }</style>
+<script type="module">
+  // Shows each held tool as the game's camera would, against a plain wood edge. `show(kind, option)` changes it.
+  import * as THREE from 'three/webgpu';
+  import { HeldTool } from '../../src/world/HeldTool.ts';
+  const renderer = new THREE.WebGPURenderer({ antialias: true });
+  renderer.setSize(1200, 675);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+  document.body.append(renderer.domElement);
+  await renderer.init();
+  const scene = new THREE.Scene();
+  const sky = new THREE.Scene();
+  sky.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({ color: 0x9fb6c9, side: THREE.BackSide })));
+  sky.add(new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 9, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x39452a, side: THREE.BackSide })));
+  sky.add(new THREE.Mesh(new THREE.CircleGeometry(30, 24).rotateX(-Math.PI / 2).translate(0, -3, 0), new THREE.MeshBasicMaterial({ color: 0x4d4a30, side: THREE.DoubleSide })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(sky).texture;
+  scene.environmentIntensity = 0.7;
+  scene.background = new THREE.Color(0x7c8a68);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5b5a38, roughness: 1 }));
+  ground.position.y = -1.6;
+  scene.add(ground);
+  const sun = new THREE.DirectionalLight(0xffe8c8, 3);
+  sun.position.set(-4, 6, 3);
+  scene.add(sun, new THREE.HemisphereLight(0xbcd0e0, 0x55502f, 0.8));
+  const camera = new THREE.PerspectiveCamera(68, 16 / 9, 0.08, 4200);
+  camera.rotation.x = -0.12;
+  scene.add(camera);
+  const held = new HeldTool(camera);
+  window.show = async (kind, option) => {
+    held.set(kind, option);
+    for (let i = 0; i < 8; i++) held.tick(0.1, 0, 0);
+    await renderer.renderAsync(scene, camera);
+    let triangles = 0;
+    held.root.traverseVisible((o) => { if (o.isMesh) triangles += o.geometry.index.count / 3; });
+    return triangles;
+  };
+  window.ready = true;
+</script>

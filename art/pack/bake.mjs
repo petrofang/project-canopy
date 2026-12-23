@@ -1,7 +1,8 @@
 // Makes the pictures of everything carried, from the models in src/world/held and art/pack, and puts them in src/ui/pack/art.
-//   node art/pack/bake.mjs [name ...]            remake all of them, or only those named (about five minutes for the set)
+//   node art/pack/bake.mjs [name ...]            remake all of them, or only those named (fifteen minutes or so for the set)
 //   node art/pack/bake.mjs --draft=<dir> [name]  quick rough PNGs somewhere else, to look at
 //   node art/pack/bake.mjs --sheet=<file.png>    photograph the finished set as the game shows it, at 160, 64 and 40 px
+//   node art/pack/bake.mjs --hands=<dir> [kind ...]  photograph what the hand holds, e.g. net or seed:paper_birch
 // Needs Edge or Chrome, as tests/browser.mjs does; the same SMOKE_ variables choose the browser and ports.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ const flag = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.sli
 const asked = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const draft = flag('draft');
 const sheet = flag('sheet');
+const hands = flag('hands');
 
 const BROWSER = [
   process.env.SMOKE_BROWSER,
@@ -29,11 +31,11 @@ const BROWSER = [
 const server = await createServer({
   root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error', cacheDir: join(ROOT, 'art/.cache/vite'),
   server: { port: APP, strictPort: true, host: '127.0.0.1', hmr: false, watch: null, fs: { strict: false } },
-  optimizeDeps: { entries: ['art/pack/studio.html', 'art/pack/sheet.html'] },
+  optimizeDeps: { entries: ['art/pack/studio.html', 'art/pack/sheet.html', 'art/pack/hands.html'] },
 });
 await server.listen();
 const profile = mkdtempSync(join(tmpdir(), 'canopy-bake-'));
-const browser = spawn(BROWSER, ['--headless=new', `--remote-debugging-port=${CDP}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--window-size=1600,1000', 'about:blank'], { stdio: 'ignore' });
+const browser = spawn(BROWSER, ['--headless=new', `--remote-debugging-port=${CDP}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--enable-unsafe-webgpu', '--window-size=1600,1000', 'about:blank'], { stdio: 'ignore' });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, what, ms = 60000) {
@@ -84,6 +86,20 @@ try {
     writeFileSync(sheet, Buffer.from(result.data, 'base64'));
     console.log(`${sheet}  ${w} x ${h}`);
     page.close();
+  } else if (hands) {
+    mkdirSync(hands, { recursive: true });
+    const page = await open('art/pack/hands.html');
+    await page.send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 675, deviceScaleFactor: 1, mobile: false });
+    await until(() => page.evaluate('window.ready'), 'hands');
+    const kinds = ['net', 'corer', 'borer', 'loupe', 'tape', 'ear', 'tracks', 'cobble', 'seed:sugar_maple', 'amend:crushed_limestone', 'clear'];
+    for (const what of asked.length ? asked : kinds) {
+      const triangles = await page.evaluate(`show(${JSON.stringify(what.split(':')[0])}, ${JSON.stringify(what)})`);
+      await wait(250);
+      const { result } = await page.send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(join(hands, `${what.replace(':', '_')}.png`), Buffer.from(result.data, 'base64'));
+      console.log(`${what.padEnd(28)} ${triangles} triangles`);
+    }
+    page.close();
   } else {
     const page = await open('art/pack/studio.html');
     await until(() => page.evaluate('!!window.studio'), 'studio');
@@ -91,7 +107,7 @@ try {
     const workers = Math.max(1, Math.min(14, availableParallelism() - 6));
     const how = draft
       ? { size: 400, spp: Number(flag('spp') ?? 42), workers, type: 'image/png', sizes: [{ size: 400, quality: 1, sharpen: 0 }] }
-      : { size: 640, spp: Number(flag('spp') ?? 420), workers, sizes: [{ size: 320, quality: 0.84, sharpen: 0.22 }, { size: 96, quality: 0.86, sharpen: 0.42 }] };
+      : { size: 640, spp: Number(flag('spp') ?? 140), workers, sizes: [{ size: 320, quality: 0.84, sharpen: 0.22 }, { size: 96, quality: 0.86, sharpen: 0.42 }] };
     mkdirSync(draft ?? OUT, { recursive: true });
     let total = 0;
     for (const n of names) {
