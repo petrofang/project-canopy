@@ -358,7 +358,7 @@ export class Journal {
       ['V / right mouse', 'Look closely'],
       ['N', 'Raise or lower the compass; hold to look closer'],
       ['Wheel / [ ]', 'With the compass up: turn the ring'],
-      ['E', 'With the compass up: hold the bearing you face, or let it go'],
+      ['E', 'With the compass up: take a bearing'],
       ['X (hold)', 'With the compass up: turn the declination screw'],
       ['L', 'Flashlight: white, red, off'],
       ['R', 'Sleep until dawn (at camp)'],

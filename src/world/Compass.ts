@@ -43,11 +43,6 @@ export class Compass {
   close = false;
   /** Bearing the ring is set to, and is turning toward. */
   bezel = 0;
-  /**
-   * The thumb keeps the ring's N on the red end of the needle, so that the letter at the travel arrow is always the way
-   * the player faces. Off while the ring is held to a bearing.
-   */
-  free = true;
   /** Where the declination screw stands. */
   adjustment = 0;
   /** Old iron lying about the valley. */
@@ -122,7 +117,6 @@ export class Compass {
     const tilt = Math.max(0, Math.abs(holder.pitch / RAD) - 8);
     stepNeedle(this.needle, dt, { north: DECLINATION + this.pull, turnRate: dt > 0 ? turned / dt : 0, shake: pace, tilt, time: this.time });
 
-    if (this.free) this.bezel = dialReading(this.heading, DECLINATION + this.pull, this.adjustment);
     this.pose(dt, turned, pace);
     this.turnParts(dt, tilt);
     this.light(dt, sky);

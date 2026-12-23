@@ -362,11 +362,6 @@ export class WayfindingBook {
     this.course = { x, z };
   }
 
-  /** Lets the ring go, to follow the needle again. */
-  clearBearing(): void {
-    this.course = null;
-  }
-
   write(note: BearingNote): void {
     this.notes.push(note);
     if (this.notes.length > NOTES_KEPT) this.notes.shift();
@@ -380,7 +375,7 @@ export class WayfindingBook {
   }
 
   serialize(): string {
-    return JSON.stringify({ version: 2, adjustment: this.adjustment, bezel: this.bezel, course: this.course, notes: this.notes, known: [...this.known], feats: [...this.feats] });
+    return JSON.stringify({ version: 1, adjustment: this.adjustment, bezel: this.bezel, course: this.course, notes: this.notes, known: [...this.known], feats: [...this.feats] });
   }
 
   /** Restores a save; anything missing or damaged is left as at the start. */
@@ -396,8 +391,7 @@ export class WayfindingBook {
     if (number(raw.adjustment)) this.adjustment = Math.max(-40, Math.min(40, raw.adjustment));
     if (number(raw.bezel)) this.bezel = wrap360(raw.bezel);
     const course = raw.course as { x?: unknown; z?: unknown } | null;
-    // In older saves the ring stood wherever it was last left, which was seldom a bearing anyone meant to follow.
-    if (raw.version !== 1 && course && number(course.x) && number(course.z)) this.course = { x: course.x, z: course.z };
+    if (course && number(course.x) && number(course.z)) this.course = { x: course.x, z: course.z };
     if (Array.isArray(raw.notes)) {
       this.notes = (raw.notes as BearingNote[]).filter((n) => n && number(n.dial) && number(n.day) && number(n.hour) && typeof n.from === 'string').slice(-NOTES_KEPT);
     }
