@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { instanceColor, positionGeometry, positionLocal, sin, time, uniform, vec3 } from 'three/tsl';
+import { instanceColor, positionGeometry, positionLocal, sin, time, transformNormalToView, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { FLORA, GRID_SIZE, clamp, type WatershedSim } from '../sim/WatershedSim';
 import type { FloraForm, Season, Tile } from '../sim/Types';
@@ -405,7 +405,10 @@ export class FoliageRenderer {
       const meshes = this.herbMeshes([model.near.base, model.near.bloom], [model.far.base, model.far.bloom], mat, capacity, model.castShadow);
       this.batches.set(sp.id, { model, meshes, colonies: new Map() });
     }
-    this.grass = makeInstanced(grassTuftGeometry(), windMaterial(0.35), MAX_GRASS);
+    const blades = windMaterial(0.35);
+    // Blades are too thin to be lit as walls: they take the light of the sky above, as the ground they stand on does.
+    blades.normalNode = transformNormalToView(vec3(0, 1, 0));
+    this.grass = makeInstanced(grassTuftGeometry(), blades, MAX_GRASS);
     this.grass.receiveShadow = true;
     this.farGrass = new FarGrass(this.grass.geometry, this.grass.material as THREE.Material, GRASS_CELL, (i, j, m, c) => this.tuft(i, j, m, c, 0, 0, Infinity));
     this.group.add(this.grass, this.farGrass.mesh);

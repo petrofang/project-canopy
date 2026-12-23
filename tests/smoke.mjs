@@ -89,6 +89,17 @@ async function main() {
   check('O toggles the survey lens overlay', await cdp.eval(`canopy.scene.scene.getObjectByName('analysis-overlay').visible`));
   for (let i = 0; i < 5; i++) await cdp.press('KeyO');
 
+  // Aimed five metres along the line of sight; the beam follows the view a frame later.
+  const beam = `(() => { const { camera, flashlight } = canopy.scene; const p = camera.getWorldDirection(camera.position.clone()).multiplyScalar(5).add(camera.position); return flashlight.beamHits(p.x, p.y, p.z); })()`;
+  const torch = [];
+  for (const mode of ['white', 'red', 'off']) {
+    await cdp.press('KeyL');
+    const shown = await cdp.eval(`document.querySelector('.torch').dataset.mode`);
+    const lit = await waitFor(() => cdp.eval(mode === 'off' ? `${beam} === 0` : `${beam} > 0.5`), 15000, `the beam (${mode})`).catch(() => false);
+    torch.push(shown === mode && lit);
+  }
+  check('L cycles the flashlight: white, red, off', torch.every(Boolean) && errors.length === 0, torch.join(', '));
+
   const day = await cdp.eval(`canopy.sim.day`);
   await cdp.eval(`(() => { const c = canopy.scene.landscape.camp; canopy.scene.player.teleport(c.x + 1.5, c.z + 2.5); })()`);
   await cdp.press('KeyR');

@@ -79,6 +79,22 @@ export class Glasses {
     return true;
   }
 
+  /* For a tool belt: taking them in hand raises them, putting them back lets them down. */
+
+  select(): void {
+    if (this.expedition.tools.has('binoculars')) this.raise(true);
+  }
+
+  deselect(): void {
+    this.raise(false);
+  }
+
+  /** E or a click: raises them if they are down; if they are up, focuses afresh on what is in the middle. */
+  use(): void {
+    if (!this.up) this.select();
+    else this.scene.binoculars.refocus();
+  }
+
   /** Lets go of the key, as when the window loses the mouse. */
   release(): void {
     if (this.held?.raised) this.raise(false);
@@ -93,6 +109,8 @@ export class Glasses {
   /** Call once a frame. */
   update(): void {
     const { raised } = this.scene.binoculars;
+    // The belt steps aside while they are on their way up, so nothing is drawn across them.
+    this.root.classList.toggle('glasses-rising', this.up || raised);
     if (raised === this.wasRaised) return;
     this.wasRaised = raised;
     this.root.classList.toggle('glasses-up', raised);

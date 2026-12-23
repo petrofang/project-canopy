@@ -98,17 +98,17 @@ function atlas(): THREE.CanvasTexture {
     g.textBaseline = 'middle';
     const line = (s: string, y: number, size: number) => {
       g.font = `600 ${size * px}px ${FACE}`;
-      engrave(g, 1.1, 'rgba(232,226,206,0.9)', () => g.fillText(s, x0 + w / 2, y0 + y * h));
+      engrave(g, 1.1, 'rgba(232,226,206,0.9)', () => g.fillText(s, x0 + w * (side < 0 ? 0.25 : 0.75), y0 + y * h));
     };
     if (side < 0) {
-      line('8 × 42', 0.4, 9.5);
-      line('FIELD 7.5°', 0.63, 4.4);
+      line('8 × 42', 0.36, 6.6);
+      line('FIELD 7.5°', 0.53, 3.7);
     } else {
-      line('394 FT', 0.38, 6);
-      line('AT 1000 YDS', 0.55, 4.4);
+      line('394 FT', 0.34, 4.8);
+      line('AT 1000 YDS', 0.48, 3.5);
       // Scratched in by hand with a needle.
       g.save();
-      g.translate(x0 + w * 0.7, y0 + h * 0.8);
+      g.translate(x0 + w * 0.72, y0 + h * 0.66);
       g.rotate(-0.12);
       g.font = `400 ${5 * px}px "Segoe Print", "Bradley Hand", cursive`;
       g.fillStyle = 'rgba(214,190,132,0.75)';
@@ -265,7 +265,7 @@ function hands(): THREE.BufferGeometry {
     m.limb([[94 * s, -2, -100], [101 * s, -20, -84], [104 * s, -46, -60], [108 * s, -84, -22], [116 * s, -140, 40]], (t) => [15 + 12 * t, 24 - 3 * t + 6 * Math.max(0, t - 0.6)], 9, 12, leather, false, true);
     // Fingers lie across the top of the barrel, reaching in toward the hinge.
     for (const [z, inward, up] of [[-72, 16, 37], [-94, 26, 36], [-115, 29, 35], [-135, 37, 33]]) {
-      m.limb([[97 * s, -4, z + 4], [94 * s, 18, z + 2], [80 * s, up - 3, z], [60 * s, up + 1, z], [(inward + 8) * s, up - 6, z + 1], [inward * s, up - 14, z + 2]], (t) => [(10 - 1.6 * t) * round(t), (9.4 - 2.2 * t) * round(t)], 14, 10, leather, true, true);
+      m.limb([[97 * s, -4, z + 4], [94 * s, 18, z + 2], [80 * s, up - 3, z], [60 * s, up + 1, z], [(inward + 8) * s, up - 6, z + 1], [inward * s, up - 14, z + 2]], (t) => [(10 - 1.6 * t) * round(t), (9.4 - 2.2 * t) * round(t)], 18, 14, leather, true, true);
     }
     // Thumb along the underside.
     m.limb([[96 * s, -20, -86], [84 * s, -33, -82], [66 * s, -37, -84], [48 * s, -34, -90]], (t) => [(12 - 2.4 * t) * round(t), (11 - 2.6 * t) * round(t)], 9, 9, leather, true, true);

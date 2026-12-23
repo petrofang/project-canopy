@@ -1,5 +1,5 @@
 /* Behind the eyepieces there is only the view: the belt, prompts and pointer step aside. */
-.glasses-up .hotbar-wrap, .glasses-up .prompt, .glasses-up .camp-hint, .glasses-up .reticle, .glasses-up .lead-question, .glasses-up .look-vignette { opacity: 0; }
+.glasses-rising .hotbar-wrap, .glasses-rising .prompt, .glasses-up .camp-hint, .glasses-up .reticle, .glasses-up .lead-question, .glasses-up .look-vignette { opacity: 0; }
 .glasses-up .reticle, .glasses-up .look-vignette { transition: none; }
 .glasses-up .find-card { bottom: 24px; }
 .glasses-up .look-label { top: auto; bottom: calc(11% - 44px); }

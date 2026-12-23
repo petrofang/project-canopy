@@ -31,7 +31,7 @@ export interface Eye {
 }
 
 /** Why a subject cannot be recorded yet; null means it can. */
-export type Obstacle = 'too_far' | 'needs_loupe' | 'hidden';
+export type Obstacle = 'too_far' | 'needs_loupe' | 'hidden' | 'too_dark';
 
 export interface FocusTarget {
   subject: Observable;
@@ -51,10 +51,16 @@ export function identifyRange(radius: number, seeing: Seeing = NAKED): number {
   return namingRange(radius, seeing);
 }
 
+/** Greatest distance (m) at which anything can be made out in this much light, 0 (pitch dark) to 1. */
+export function sightRange(light: number): number {
+  return light >= 0.5 ? Infinity : 2.2 + 18 * light + 60 * light * light;
+}
+
 /**
  * Picks the subject nearest the centre of view.
  * @param tiny whether a subject is of a kind that only shows its marks under the lens
  * @param blocked line-of-sight test against the ground and trees
+ * @param light how well lit a subject is, 0 (pitch dark) to 1
  * @param seeing what the glasses are worth while they are up; owning them is no help
  */
 export function pickSubject(
@@ -63,6 +69,7 @@ export function pickSubject(
   tools: ReadonlySet<FieldTool>,
   tiny: (s: Observable) => boolean = (s) => s.radius < TINY,
   blocked: (s: Observable) => boolean = () => false,
+  light: (s: Observable) => number = () => 1,
   seeing: Seeing = NAKED,
 ): FocusTarget | null {
   let best: FocusTarget | null = null;
@@ -91,6 +98,7 @@ export function pickSubject(
     if (!aimed || blocked(s)) obstacle = 'hidden';
     else if (needsLens && !tools.has('loupe')) obstacle = 'needs_loupe';
     else if (distance > range) obstacle = 'too_far';
+    else if (distance > sightRange(light(s)) * seeing.power) obstacle = 'too_dark';
     const heard = obstacle !== null && byEar;
     if (heard) obstacle = null;
     // Prefer what is centred and small in front of what is large and behind.
@@ -113,4 +121,5 @@ export const OBSTACLE_TEXT: Record<Obstacle, string> = {
   too_far: 'Too far off to be sure. Move closer, slowly.',
   needs_loupe: 'Too small to tell apart by eye. A hand lens would do it.',
   hidden: 'Something is in the way.',
+  too_dark: 'Too dark to be sure. Try your flashlight.',
 };

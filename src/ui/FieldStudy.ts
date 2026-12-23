@@ -172,6 +172,7 @@ export class FieldStudy {
         return g === 'moss' || g === 'lichen' ? s.radius < 0.16 : s.radius < 0.02;
       },
       (s) => this.scene.sight.blocked(eye, s, s.kind === 'fauna'),
+      (s) => this.scene.lightAt(s.x, s.y, s.z),
       this.scene.binoculars.seeing,
     );
     if ((!this.target || this.target.obstacle) && eye.dy > 0.06) {
@@ -193,7 +194,9 @@ export class FieldStudy {
     const name = level === 'unknown' ? (UNKNOWN_LABEL[entry.group] ?? 'Something new') : entry.name;
     const state = t.subject.state && !t.byEar ? ` · ${t.subject.state}` : '';
     const help = t.obstacle
-      ? OBSTACLE_TEXT[t.obstacle]
+      ? t.obstacle === 'too_dark' && this.scene.flashlight.on
+        ? 'Too dark to be sure. Go closer with your light.'
+        : OBSTACLE_TEXT[t.obstacle]
       : t.byEar && !this.looking
         ? 'You can hear it. Hold <kbd>V</kbd> to listen.'
         : level === 'unknown' && !this.looking

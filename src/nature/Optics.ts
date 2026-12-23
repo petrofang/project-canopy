@@ -57,10 +57,11 @@ export const smallestMark = (distance: number, { power }: Seeing = NAKED): numbe
 export const markRange = (size: number, { power }: Seeing = NAKED): number => (size * power) / MARK_ANGLE;
 
 /**
- * How much brighter the view looks than the bare eye finds it. By day the eye's own pupil is the narrower, so
- * nothing is gained; at dusk the wide exit pupil and the enlarged image make plain what was lost in gloom.
+ * How much brighter to draw the view than the bare eye finds it. No glass makes a meadow brighter than it is, but
+ * by day the eye opens a little to a bright disc in the dark, and at dusk a wide exit pupil and a larger image make
+ * plain what was lost in gloom.
  */
-export const lightGain = (light: number): number => lerp(1.9, 1.04, smoothstep(0, 0.75, light));
+export const lightGain = (light: number): number => lerp(2.5, 1.3, smoothstep(0, 0.7, light));
 
 /** Extra magnitudes of star: the area of a 42 mm glass against that of a dark-adapted eye, less losses in the glass. */
 export const STAR_GAIN = 2.5 * Math.log10((OBJECTIVE_MM / 6.5) ** 2 * 0.8);
@@ -161,6 +162,11 @@ export class FocusWheel {
     this.wait = 0;
     const true_ = 1 / Math.max(CLOSEST_FOCUS, subject);
     this.setting = Math.min(1 / CLOSEST_FOCUS, true_ + 3.2 / SQUARED);
+  }
+
+  /** Forgets the player's own setting. */
+  release(): void {
+    this.own = null;
   }
 
   /** Turns the wheel by hand: positive for farther off. */

@@ -63,9 +63,9 @@ describe('field glasses', () => {
     const crown: Observable = { kind: 'flora', id: 'sugar_maple', x: 0, y: 1.7, z: -45, radius: 5 };
     const owned = new Set(['binoculars' as const]);
     expect(pickSubject(eye, [bird], owned)?.obstacle).toBe('too_far');
-    expect(pickSubject(eye, [crown, bird], owned, undefined, undefined, { power: 6 })).toMatchObject({ subject: { id: 'hermit_thrush' }, obstacle: null });
+    expect(pickSubject(eye, [crown, bird], owned, undefined, undefined, undefined, { power: 6 })).toMatchObject({ subject: { id: 'hermit_thrush' }, obstacle: null });
     // Aim is as much finer: a degree off is another part of the view.
-    expect(pickSubject(eye, [{ ...bird, x: 0.8 }], owned, undefined, undefined, { power: 6 })).toBeNull();
+    expect(pickSubject(eye, [{ ...bird, x: 0.8 }], owned, undefined, undefined, undefined, { power: 6 })).toBeNull();
   });
 });
 

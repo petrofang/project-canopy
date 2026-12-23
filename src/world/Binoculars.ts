@@ -120,6 +120,11 @@ export class Binoculars {
     return this.raised ? sharpness(distance, this.focus.distance) : 1;
   }
 
+  /** Gives the wheel back to the focus assist. */
+  refocus(): void {
+    this.focus.release();
+  }
+
   /** Turns the focus wheel by hand; positive for farther off. */
   turnWheel(notches: number): void {
     this.focus.turn(notches);
