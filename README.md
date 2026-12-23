@@ -29,6 +29,7 @@ You start at the field station at the head of the valley at dawn. Days pass in r
 | `E` / left click | Use the tool on the ground or water you're looking at |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
 | Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
+| `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
 | `R` | Sleep until dawn (at the station or your tent) |
 | `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |

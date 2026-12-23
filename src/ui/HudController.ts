@@ -19,6 +19,7 @@ import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection
 import { CampSetup } from './CampSetup';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
+import { Glasses } from './Glasses';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
@@ -92,6 +93,8 @@ export class HudController {
   /** The compass in use, bearings and lessons. */
   readonly wayfinding: Orienteering;
   readonly trailcam: TrailCamera;
+  /** The field glasses in use. */
+  readonly glasses: Glasses;
   /** The paper map and the trail signs. */
   readonly mapDesk: MapDesk;
   private slot = 0;
@@ -197,6 +200,7 @@ export class HudController {
       ahead: () => this.knownSubject(),
       overcast: () => this.sim.weather.stormDays > 0,
     });
+    this.glasses = new Glasses(root, scene, this.expedition, { clearHands: () => this.wayfinding.raise(false) });
     this.wayfinding.sky = () => this.skyView();
     this.trailcam = new TrailCamera(root, scene, this.expedition, {
       toast: (m, k) => this.toast(m, k),
@@ -289,6 +293,7 @@ export class HudController {
       this.scene.player.enabled = locked;
       if (!locked) this.tent.cancel();
       if (!locked) this.wayfinding.release();
+      if (!locked) this.glasses.release();
       this.showPause(!locked && !this.modalOpen);
     });
     document.addEventListener('mousedown', (e) => {
@@ -306,13 +311,15 @@ export class HudController {
       if (e.code === 'KeyV') this.study.looking = false;
       this.tent.keyUp(e.code);
       this.wayfinding.keyUp(e);
+      this.glasses.keyUp(e);
     });
     window.addEventListener('blur', () => (this.study.looking = false));
     window.addEventListener('blur', () => this.wayfinding.release());
+    window.addEventListener('blur', () => this.glasses.release());
     document.addEventListener(
       'wheel',
       (e) => {
-        if (this.scene.pointerLocked && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.cycleOption(Math.sign(e.deltaY));
+        if (this.scene.pointerLocked && !this.glasses.wheel(Math.sign(e.deltaY)) && !this.wayfinding.wheel(Math.sign(e.deltaY))) this.cycleOption(Math.sign(e.deltaY));
       },
       { passive: true },
     );
@@ -337,6 +344,7 @@ export class HudController {
       }
       if (this.microscope.isOpen || this.trailcam.isOpen) return;
       if (!this.sleeping && this.tent.keyDown(e)) return;
+      if (!this.sleeping && this.glasses.keyDown(e)) return;
       if (!this.sleeping && this.wayfinding.keyDown(e)) return;
       if (e.code === 'Enter') this.tutorial.next();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
@@ -536,7 +544,7 @@ export class HudController {
 
   /** Works out what the current tool would do at the current target. */
   private resolveAction(t: GroundTarget | null): Action | null {
-    if (!t || this.wayfinding.up) return null;
+    if (!t || this.wayfinding.up || this.glasses.up) return null;
     const tile = t.tile;
     const kind = SLOTS[this.slot].kind;
     if (!tile) return null;
@@ -599,6 +607,7 @@ export class HudController {
   use(): void {
     if (this.sleeping) return;
     if (this.tent.previewing) return this.tent.confirm();
+    if (this.glasses.up) return this.glasses.use();
     if (this.wayfinding.use()) return;
     if (this.trailcam.use()) return;
     this.target = this.scene.pickGround();
@@ -805,6 +814,7 @@ export class HudController {
     this.mapDesk.update(dt);
     this.wayfinding.update(dt);
     this.trailcam.update(dt);
+    this.glasses.update();
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -920,6 +930,7 @@ export class HudController {
       mapDesk: this.mapDesk,
       wayfinding: this.wayfinding,
       trailcam: this.trailcam,
+      glasses: this.glasses,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
     };

@@ -19,8 +19,8 @@ const none = new Set<FieldTool>();
 describe('looking closely', () => {
   it('needs field glasses for a distant bird but not for a moose', () => {
     expect(pickSubject(eye, [bird(-30)], none)?.obstacle).toBe('too_far');
-    expect(pickSubject(eye, [bird(-30)], new Set<FieldTool>(['binoculars']))?.obstacle).toBeNull();
-    expect(identifyRange(1.3, none)).toBeGreaterThan(90);
+    expect(pickSubject(eye, [bird(-30)], new Set<FieldTool>(['binoculars']), undefined, undefined, undefined, { power: 6 })?.obstacle).toBeNull();
+    expect(identifyRange(1.3)).toBeGreaterThan(90);
   });
 
   it('recognises a hidden singer only with the listening horn', () => {

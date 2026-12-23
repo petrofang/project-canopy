@@ -322,7 +322,8 @@ export class TrailCams {
     const { stage } = this.busy;
     if (stage.waiting) return true;
     const { sim, atmosphere } = { sim: this.scene['sim'], atmosphere: this.scene.atmosphere };
-    const now = { day: sim.day, phase: atmosphere.phase, preset: atmosphere.preset, canopy: atmosphere.canopy, clouds: atmosphere.clouds, exposure: this.scene.renderer.toneMappingExposure };
+    const view = this.scene['view'];
+    const now = { zoom: view.zoom, glass: view.glass, day: sim.day, phase: atmosphere.phase, preset: atmosphere.preset, canopy: atmosphere.canopy, clouds: atmosphere.clouds, exposure: this.scene.renderer.toneMappingExposure };
     this.away = true;
     try {
       sim.day = dayOf(stage.order.frame.at);
@@ -335,6 +336,8 @@ export class TrailCams {
       this.busy = null;
     } finally {
       sim.day = now.day;
+      view.zoom = now.zoom;
+      view.glass = now.glass;
       atmosphere.preset = now.preset;
       atmosphere.phase = now.phase;
       atmosphere.canopy = now.canopy;
@@ -364,6 +367,7 @@ export class TrailCams {
     s['applyYear'](0);
     const view = s['view'];
     view.zoom = 1;
+    view.glass = null;
     view.invalidate();
     view.update(this.lens, a.lightDir);
     const then = dayOf(frame.at);

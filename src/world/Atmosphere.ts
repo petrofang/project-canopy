@@ -274,7 +274,8 @@ export class Atmosphere {
     return 1 - smooth(-0.12, 0.05, this.sunDir.y);
   }
 
-  update(dt: number, cameraPos: THREE.Vector3): void {
+  /** @param shaded middle of the area where shadows are drawn */
+  update(dt: number, cameraPos: THREE.Vector3, shaded = cameraPos): void {
     this.time += dt;
     if (this.preset === 'cycle') {
       const before = this.phase;
@@ -317,7 +318,7 @@ export class Atmosphere {
       this.sun.intensity = 1.7 * moonlight * (1 - this.storm * 0.8) * (1 - cover * 0.6);
     }
     this.sun.color.copy(this.sunColor);
-    this.sun.target.position.copy(cameraPos).setY(cameraPos.y - 2);
+    this.sun.target.position.copy(shaded).setY(shaded.y - 2);
     this.sun.position.copy(this.sun.target.position).addScaledVector(this.lightDir, 120);
 
     // The sky goes on lighting the land well after sunset; by full dark the eye has opened to what is left.
