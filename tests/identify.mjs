@@ -79,11 +79,19 @@ async function main() {
   };
   const debug = () => cdp.eval(`JSON.stringify({ subject: canopy.hud.subject()?.id, seen: window.seen, label: document.querySelector('.look-label')?.innerText })`);
   // Sets the star down on open ground, where neither trunk nor fern stands between it and the camera.
-  const inTheOpen = (dist) => cdp.eval(`(() => {
+  const inTheOpen = async (dist) => {
+    for (let seed = 0; seed < 8; seed++) {
+      await place(dist, seed);
+      await cdp.eval(`follow(canopy.scene.fauna.brain.animals.find((x) => x.key === window.star).record.id)`);
+      await sleep(1300);
+      if (await cdp.eval(`canopy.hud.subject()?.individual === window.star`)) return;
+    }
+  };
+  const place = (dist, seed) => cdp.eval(`(() => {
     const s = canopy.scene, a = s.fauna.brain.animals.find((x) => x.key === window.star), T = s.terrain;
     let best = null;
     for (let tries = 0; tries < 240; tries++) {
-      const px = a.x + ((tries * 7) % 31) - 15, pz = a.z + ((tries * 13) % 29) - 14, g = tries * 0.7;
+      const px = a.x + ((tries * 7 + ${seed * 5}) % 31) - 15, pz = a.z + ((tries * 13 + ${seed * 3}) % 29) - 14, g = tries * 0.7 + ${seed};
       const x = px + Math.cos(g) * ${dist}, z = pz + Math.sin(g) * ${dist};
       const off = (o) => { const t = Math.max(0, Math.min(1, ((o.x - px) * (x - px) + (o.z - pz) * (z - pz)) / ${dist * dist})); return Math.hypot(px + (x - px) * t - o.x, pz + (z - pz) * t - o.z); };
       const slope = Math.abs(T.heightAt(x, z) - T.heightAt(px, pz));

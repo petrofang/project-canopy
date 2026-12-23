@@ -50,6 +50,9 @@ interface Session {
   /** Seconds since there was last something new to see. */
   idle: number;
   asking: boolean;
+  /** Marks noted when it was last worked out whether they are enough, and the answer. */
+  counted: number;
+  enough: boolean;
   /** Seconds before it may ask again. */
   hold: number;
   options: string[];
@@ -140,7 +143,7 @@ export class IdentifyPanel {
 
   private begin(id: string, s: Observable): void {
     const known = this.expedition.sightings.get(id);
-    this.session = { id, individual: s.individual, before: new Set(known?.marks), noting: null, progress: 0, idle: 0, asking: false, hold: 0, options: [], at: -1, lost: 0, stay: STAY_BRIEF, asked: null, fresh: null, clear: 1 };
+    this.session = { id, individual: s.individual, before: new Set(known?.marks), noting: null, progress: 0, idle: 0, asking: false, counted: 0, enough: false, hold: 0, options: [], at: -1, lost: 0, stay: STAY_BRIEF, asked: null, fresh: null, clear: 1 };
     this.timer = 0;
     this.render();
   }
@@ -191,8 +194,12 @@ export class IdentifyPanel {
       if (q.progress >= 1) this.write(q, q.noting, s, t);
     } else q.idle += dt;
     const marks = sightings.get(q.id)?.marks.length ?? 0;
+    if (marks !== q.counted) {
+      q.counted = marks;
+      q.enough = this.enough(q.id);
+    }
     q.hold -= dt;
-    if (!q.asking && marks && q.hold <= 0 && (q.idle > PAUSE || this.enough(q.id))) this.ask(q);
+    if (!q.asking && marks && q.hold <= 0 && (q.idle > PAUSE || q.enough)) this.ask(q);
   }
 
   /** Whether the notes already leave only one answer standing. */

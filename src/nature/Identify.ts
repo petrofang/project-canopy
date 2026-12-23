@@ -239,6 +239,10 @@ export function sizeWords(r: Pick<Kind, 'group' | 'lengthCm'>): string {
   return cm < 2.6 ? 'under an inch long' : cm < 6 ? 'no longer than a thumb' : cm < 12 ? 'about finger-length' : 'longer than a hand';
 }
 
+const BUILDS = [/owl/, /duck|mallard|goose|loon|merganser|teal/, /heron|bittern|egret/, /woodpecker|sapsucker|flicker/, /hawk|eagle|vulture|falcon|osprey|harrier|raven/, /grouse|turkey|woodcock|snipe/, /moose|deer(?! mouse)/, /bear/, /fox|coyote|wolf/, /bobcat|lynx/, /otter|mink|fisher|marten|ermine|weasel|skunk/, /bat$/, /butterfly|moth|swallowtail|fritillary|monarch|viceroy|cloak|copper|arctic/, /dragonfly|jewelwing|darner|clubtail/, /frog|toad|peeper/, /salamander|newt/, /turtle/, /snake/];
+/** Whether two animals are built alike enough for one to pass for the other at a glance. */
+const sameBuild = (a: Kind, b: Kind) => BUILDS.findIndex((r) => r.test(a.name.toLowerCase())) === BUILDS.findIndex((r) => r.test(b.name.toLowerCase()));
+
 export type Bearing = 'for' | 'against' | 'silent';
 /** What the notes say about one animal it might be: ids of the marks that fit, that do not, and that settle nothing. */
 export interface Evidence {
@@ -260,6 +264,8 @@ export interface Circumstances {
 }
 
 const MAX_CHOICES = 4;
+/** Animals nobody lists as look-alikes only make up the numbers to here. */
+const PADDED_CHOICES = 3;
 const isKind = (v: Partial<Kind> | undefined): v is Kind => !!v && typeof v.id === 'string' && typeof v.name === 'string' && typeof v.group === 'string';
 
 export class FieldGuide {
@@ -415,9 +421,13 @@ export class FieldGuide {
     return out.slice(0, 2);
   }
 
-  /** Whether everything there is to see could ever tell two animals apart. */
-  private separable(truth: string, candidate: string, byEar: boolean): boolean {
-    return this.sheet(truth).marks.some((m) => (!byEar || isVoice(m)) && this.bearing(truth, m, candidate) === 'against');
+  /** How many marks would rule a candidate out, counting only those on show whatever the animal is doing. */
+  private tellsApart(truth: string, candidate: string, byEar: boolean): number {
+    return this.sheet(truth).marks.filter((m) => (byEar ? isVoice(m) : !isVoice(m) && !WHEN.some((w) => w.family === 'doing' && w.word.test(m.when ?? ''))) && this.bearing(truth, m, candidate) === 'against').length;
+  }
+
+  private declared(id: string): Set<string> {
+    return new Set(this.sheet(id).lookalikes.flatMap((l) => this.kind(l.id)?.id ?? []));
   }
 
   /* ---------- choices ---------- */
@@ -434,29 +444,31 @@ export class FieldGuide {
     const byEar = seen.length > 0 && seen.every(isVoice);
     if (sheet.unmistakable && !at.guess && (seen.length >= 3 || sheet.marks.slice(0, 2).some((m) => seen.includes(m)))) return [kind.id];
 
-    const declared = new Set(sheet.lookalikes.map((l) => this.kind(l.id)?.id));
-    const scored: Array<{ id: string; score: number }> = [];
+    const declared = this.declared(kind.id);
+    // The look-alikes of a look-alike are fair company too.
+    const cousins = new Set([...declared].flatMap((d) => [...this.declared(d)]));
+    const scored: Array<{ id: string; score: number; known: boolean }> = [];
     for (const k of this.kinds.values()) {
       if (k.id === kind.id) continue;
-      const known = declared.has(k.id);
+      const known = declared.has(k.id) || this.declared(k.id).has(kind.id);
       if (!known && (k.group !== kind.group || this.strangers.has(k.id))) continue;
       const voice = this.sheet(k.id).marks.some(isVoice);
       if (byEar && !voice) continue;
       const ratio = Math.max(k.lengthCm, kind.lengthCm) / Math.min(k.lengthCm, kind.lengthCm);
       const here = k.habitats.includes(at.habitat);
       const now = k.seasons.includes(at.season);
-      let score = (known ? 6 : 0) + (now ? 5 : 0) + (here ? 3 : 0) - Math.min(5, (ratio - 1) * 2.5) - (this.strangers.has(k.id) ? 0.5 : 0);
+      let score = (known ? 6 : cousins.has(k.id) ? 1.5 : 0) + (now ? 5 : 0) + (here ? 3 : 0) - Math.min(5, (ratio - 1) * 2.5) - (this.strangers.has(k.id) ? 0.5 : 0) - (known || sameBuild(k, kind) ? 0 : 2.5);
       if (byEar && kind.call && k.call) score += (k.call.pattern === kind.call.pattern ? 2 : 0) - Math.abs(Math.log2((k.call.lowHz + k.call.highHz) / (kind.call.lowHz + kind.call.highHz)));
       // A rival that nothing could ever rule out would be a trap; it is offered only when there is no other.
-      if (!this.separable(kind.id, k.id, byEar)) score -= 50;
-      scored.push({ id: k.id, score });
+      if (this.tellsApart(kind.id, k.id, byEar) < (known || byEar ? 1 : 2)) score -= 50;
+      scored.push({ id: k.id, score, known });
     }
     scored.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
     // Beyond the true look-alikes, only animals that could be here now and are not absurd.
     const fair = scored.filter((s, i) => i < 1 || s.score >= 6);
     const guess = at.guess ? this.kind(at.guess)?.id : undefined;
     const out = new Set<string>([kind.id, ...(guess ? [guess] : [])]);
-    for (const s of fair) if (out.size < MAX_CHOICES) out.add(s.id);
+    for (const s of fair) if (out.size < (s.known ? MAX_CHOICES : PADDED_CHOICES)) out.add(s.id);
     return [...out].sort((a, b) => (this.kind(a)!.name < this.kind(b)!.name ? -1 : 1));
   }
 
