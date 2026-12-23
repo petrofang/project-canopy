@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, attribute, float, smoothstep, uniform, varying, vec3, vec4 } from 'three/tsl';
 import { dice, type Act, type Stage } from './Stage';
 
-const CRACKS = 14;
+const CRACKS = 18;
 const STEPS = 190;
 /** Room for the main split and the branches off it. */
 const STRIPS = 7;
@@ -18,8 +18,9 @@ export class IceSong implements Act {
   private readonly fade = uniform(1);
   private readonly from: THREE.Vector3[] = [];
   private readonly to: THREE.Vector3[] = [];
-  private laid = false;
   private next = 0;
+  /** Splits not yet used, by number. */
+  private readonly fresh: number[] = [];
   private wait = 1;
   private echo: { at: number; x: number; y: number; z: number } | null = null;
   private readonly middle = new THREE.Vector3();
@@ -48,7 +49,7 @@ export class IceSong implements Act {
     m.colorNode = Fn(() => {
       // It crosses the pond in about a third of a second, bright at the running tip, then stays as a white seam.
       const reached = age.mul(3.2).sub(course.x).toVar();
-      const seam = smoothstep(1, 0.15, course.y.abs());
+      const seam = smoothstep(0.42, 0.12, course.y.abs()).add(smoothstep(1, 0, course.y.abs()).mul(0.22)).min(1);
       const tip = smoothstep(0.35, 0, reached).mul(1.4);
       const alpha = smoothstep(0, 0.015, reached).mul(seam).mul(float(0.5).add(tip.min(0.5))).mul(this.fade);
       return vec4(vec3(0.82, 0.9, 1).mul(this.light.mul(tip.add(1))), alpha);
@@ -61,8 +62,7 @@ export class IceSong implements Act {
   }
 
   /** Draws every split the pond will make, bank to bank, before the first of them runs. */
-  private lay(stage: Stage): void {
-    this.laid = true;
+  prepare(stage: Stage): void {
     const pond = stage.land.waters.find((w) => w.id === 'beaver_pond')!;
     this.y = pond.level + 0.035;
     this.middle.set(pond.x, pond.level, pond.z);
@@ -72,6 +72,7 @@ export class IceSong implements Act {
     const strip = (slot: number, x: number, z: number, heading: number, length: number, width: number, start: number) => {
       let a = heading;
       const step = length / STEPS;
+      let gape = 0.8;
       for (let i = 0; i < STEPS; i++) {
         const u = i / (STEPS - 1);
         // Mostly straight, with sudden small changes of mind.
@@ -80,7 +81,8 @@ export class IceSong implements Act {
         x += Math.cos(a) * step;
         z += Math.sin(a) * step;
         const inside = ((x - pond.x) / (pond.rx * 0.97)) ** 2 + ((z - pond.z) / (pond.rz * 0.97)) ** 2 < 1;
-        const w = inside ? width * (1 - u * 0.6) * (0.3 + roll() ** 2 * 1.5) : 0;
+        gape += (0.45 + roll() * 0.9 - gape) * 0.3;
+        const w = inside ? width * (1 - u * 0.6) * gape : 0;
         const o = (slot * STEPS + i) * 2;
         p.setXYZ(o, x - Math.sin(a) * w, this.y, z + Math.cos(a) * w);
         p.setXYZ(o + 1, x + Math.sin(a) * w, this.y, z - Math.cos(a) * w);
@@ -94,26 +96,41 @@ export class IceSong implements Act {
       const x = pond.x + Math.cos(a) * pond.rx;
       const z = pond.z + Math.sin(a) * pond.rz;
       const long = pond.rx * (1.5 + roll() * 0.5);
-      strip(k * STRIPS, x, z, across, long, 0.022, 0);
+      strip(k * STRIPS, x, z, across, long, 0.085, 0);
       this.from.push(new THREE.Vector3(x, this.y, z));
       this.to.push(new THREE.Vector3(x + Math.cos(across) * long, this.y, z + Math.sin(across) * long));
       for (let b = 1; b < STRIPS; b++) {
         const u = 0.15 + roll() * 0.7;
-        strip(k * STRIPS + b, x + Math.cos(across) * long * u, z + Math.sin(across) * long * u, across + (roll() < 0.5 ? -1 : 1) * (0.45 + roll() * 0.6), 3 + roll() * 15, 0.012, (u * long) / 78);
+        strip(k * STRIPS + b, x + Math.cos(across) * long * u, z + Math.sin(across) * long * u, across + (roll() < 0.5 ? -1 : 1) * (0.45 + roll() * 0.6), 3 + roll() * 15, 0.05, (u * long) / 78);
       }
     }
     p.needsUpdate = c.needsUpdate = true;
   }
 
   begin(stage: Stage): void {
-    if (!this.laid) this.lay(stage);
     this.wait = 2.5;
     // One or two are there already.
-    if (this.next === 0) for (let i = 0; i < 2; i++) this.run(-60);
+    if (this.next === 0) for (let i = 0; i < 4; i++) this.run(-60, stage);
   }
 
-  private run(at: number): number {
-    const k = this.next++ % CRACKS;
+  /** Lets a split go: whichever of those left passes nearest to where the player is looking. */
+  private run(at: number, stage: Stage): number {
+    if (!this.fresh.length) for (let i = 0; i < CRACKS; i++) this.fresh.push(i);
+    const x = stage.eye.x + stage.look.x * 11;
+    const z = stage.eye.z + stage.look.z * 11;
+    let best = 0;
+    let gap = Infinity;
+    this.fresh.forEach((k, i) => {
+      const [a, b] = [this.from[k], this.to[k]];
+      const t = Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / a.distanceToSquared(b)));
+      const d = Math.hypot(a.x + (b.x - a.x) * t - x, a.z + (b.z - a.z) * t - z);
+      if (d < gap) {
+        gap = d;
+        best = i;
+      }
+    });
+    const [k] = this.fresh.splice(best, 1);
+    this.next++;
     const span = STRIPS * STEPS * 2;
     (this.bornAttribute.array as Float32Array).fill(at, k * span, (k + 1) * span);
     this.bornAttribute.needsUpdate = true;
@@ -123,11 +140,11 @@ export class IceSong implements Act {
   update(stage: Stage, strength: number): void {
     this.clock.value += stage.dt;
     this.fade.value = 1;
-    this.light.value = 0.1 + stage.daylight * 0.75 + stage.moonlight * 0.4;
+    this.light.value = 0.34 + stage.daylight * 0.75 + stage.moonlight * 0.4;
     this.wait -= stage.dt;
     const now = this.clock.value;
     if (this.wait <= 0 && strength > 0.2) {
-      const k = this.run(now);
+      const k = this.run(now, stage);
       const [a, b] = [this.from[k], this.to[k]];
       const s = stage.sound('iceWhistle', a.x, a.y, a.z, 1);
       if (s) Object.assign(s, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
@@ -147,12 +164,12 @@ export class IceSong implements Act {
 
   focus(out: THREE.Vector3): boolean {
     out.copy(this.middle);
-    return this.next > 2;
+    return this.next > 4;
   }
 
   /** The seams stay in the ice for the rest of the cold. */
   linger(stage: Stage): void {
-    this.light.value = 0.1 + stage.daylight * 0.75 + stage.moonlight * 0.4;
-    this.fade.value = this.laid && stage.season === 'winter' ? 0.8 : 0;
+    this.light.value = 0.34 + stage.daylight * 0.75 + stage.moonlight * 0.4;
+    this.fade.value = stage.season === 'winter' ? 0.8 : 0;
   }
 }

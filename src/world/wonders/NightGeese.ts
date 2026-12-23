@@ -60,8 +60,8 @@ export class NightGeese implements Act {
     const aim = stage.moon.y > 0.1 && stage.moonlight > 0.02 ? stage.moon : stage.sun;
     const flat = Math.hypot(aim.x, aim.z) || 1;
     const up = Math.max(0.3, Math.min(1.2, aim === stage.moon ? aim.y / flat : 0.42));
-    const height = 62 + roll() * 22;
-    const away = Math.min(190, height / up);
+    const height = 44 + roll() * 14;
+    const away = Math.min(150, height / up);
     this.count = 26 + Math.floor(roll() * (MOST - 26));
     this.long = 0.38 + roll() * 0.24;
     this.from.set(stage.eye.x + (aim.x / flat) * away - this.dir.x * REACH, stage.eye.y + away * up, stage.eye.z + (aim.z / flat) * away - this.dir.y * REACH);
@@ -86,7 +86,7 @@ export class NightGeese implements Act {
     }
     const { from, dir, lead } = this;
     lead.set(from.x + dir.x * this.along, from.y + Math.sin(time * 0.3) * 1.5, from.z + dir.y * this.along);
-    const k = 0.05 + stage.moonlight * 0.5 + stage.daylight * 1.1;
+    const k = 0.12 + stage.moonlight * 1.9 + stage.daylight * 1.1;
     this.lift.value.setRGB(k * 0.8, k * 0.87, k);
     const right = Math.floor(this.count * this.long);
     for (let i = 0; i < this.count; i++) {

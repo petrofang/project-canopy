@@ -7,7 +7,6 @@ import type { Atmosphere } from '../Atmosphere';
 import type { Landscape } from '../Landscape';
 import type { Player } from '../Player';
 import type { TerrainMesh } from '../TerrainMesh';
-import type { WaterSystem } from '../WaterSystem';
 import { BigNight } from './BigNight';
 import { DrawnGround } from './DrawnGround';
 import { FireflyField } from './FireflyField';
@@ -21,6 +20,7 @@ import { NightGeese } from './NightGeese';
 import { SkyDance } from './SkyDance';
 import { SnowFleas } from './SnowFleas';
 import { SpinnerFall } from './SpinnerFall';
+import { SpringCarpet } from './SpringCarpet';
 import { skyline, type Act, type Stage } from './Stage';
 
 /** The parts of the world the year's moments are played in; SceneManager is one. */
@@ -30,7 +30,6 @@ export interface WonderHost {
   readonly player: Player;
   readonly atmosphere: Atmosphere;
   readonly terrain: TerrainMesh;
-  readonly water: WaterSystem;
   readonly landscape: Landscape;
   readonly day: number;
   readonly hour: number;
@@ -74,6 +73,7 @@ export class WonderDirector {
     this.acts = {
       big_night: new BigNight(land.waters.find((w) => w.id === 'vernal_pool')!),
       sky_dance: new SkyDance(),
+      nine_days: new SpringCarpet(),
       spinner_fall: new SpinnerFall(),
       luna_moths: new LunaMoths(lamp),
       firefly_field: new FireflyField(),
@@ -89,7 +89,7 @@ export class WonderDirector {
       act.group.visible = false;
       this.group.add(act.group);
     }
-    const { terrain, water, landscape } = host;
+    const { terrain, landscape } = host;
     const ground = new DrawnGround(terrain);
     this.stage = {
       dt: 0, time: 0, eye: new THREE.Vector3(), look: new THREE.Vector3(), day: 0, hour: 12, season: 'spring', weather: host.weatherNow, progress: 0,
@@ -97,10 +97,8 @@ export class WonderDirector {
       haze: new THREE.Color(), land, station: landscape.camp,
       heightAt: (x, z) => ground.at(x, z),
       waterAt: (x, z) => terrain.waterSurfaceAt(x, z),
-      axisX: (z) => terrain.axisX(z),
-      distanceToStream: (x, z) => terrain.distanceToStream(x, z),
+      brook: terrain.centerline,
       treesNear: (x, z, r) => landscape.query.treesNear(x, z, r),
-      ripple: (x, z, size, strength) => water.spawnRipple(x, z, size, strength),
       sound: (name, x, y, z, volume) => this.sound?.play(name, x, y, z, volume) ?? null,
     };
     this.moment = { day: 0, hour: 12, sunrise: 6, sunset: 18, weather: this.stage.weather, moonlight: 0, health: 0 };
@@ -117,6 +115,8 @@ export class WonderDirector {
    * clears it again.
    */
   reveal(): () => void {
+    this.refresh(0, 0, 1);
+    for (const act of Object.values(this.acts)) act.prepare?.(this.stage);
     const hidden: THREE.Object3D[] = [];
     this.group.traverse((o) => {
       if (!o.visible) hidden.push(o);
@@ -239,7 +239,7 @@ export class WonderDirector {
     this.almanac.attend(w.id, dt, this.moment, stage.eye.x, stage.eye.z);
   }
 
-  /** Moments the rest of the valley already puts on: flowers, coloured hills. Being there is enough. */
+  /** Moments the rest of the valley already puts on: coloured hills. Being there is enough. */
   private passive(w: WonderRecord, dt: number): void {
     const { stage } = this;
     const away = Math.hypot(this.centre(w, this.spot).x - stage.eye.x, this.spot.z - stage.eye.z);
@@ -283,11 +283,12 @@ export class WonderDirector {
     host.atmosphere.phase = (hour % 24) / 24;
     const c = this.centre(w, new THREE.Vector3());
     const a = 0.6;
-    if (w.id === 'fog_sea') host.player.teleport(c.x + 96, c.z - 26);
-    else if (w.id === 'hawk_kettle' || w.id === 'painted_hills') this.clearing(c, w.range * 0.45);
+    if (w.id === 'luna_moths' && this.acts.luna_moths!.focus(c)) host.player.teleport(c.x + 1.2, c.z + 1.6);
+    else if (w.id === 'fog_sea' || w.id === 'painted_hills') host.player.teleport(c.x + 96, c.z - 26);
+    else if (w.id === 'hawk_kettle') this.clearing(c, w.range * 0.45);
     else if (w.view.back) host.player.teleport(c.x + Math.cos(a) * w.view.back, c.z + Math.sin(a) * w.view.back);
     host.player.update(0);
-    if (w.id === 'fog_sea') host.player.lookAt(host.player.position.x + this.stage.sun.x * 300 + 120, host.player.position.y - 62, host.player.position.z + this.stage.sun.z * 300 + 90);
+    if (w.id === 'fog_sea' || w.id === 'painted_hills') host.player.lookAt(host.player.position.x + this.stage.sun.x * 300 + 120, host.player.position.y - 62, host.player.position.z + this.stage.sun.z * 300 + 90);
     else host.player.lookAt(c.x, c.y + w.view.lift, c.z);
     host.player.update(0);
     return { day: w.window[0], hour };

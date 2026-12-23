@@ -33,18 +33,17 @@ export interface Stage {
   readonly station: THREE.Vector3;
   heightAt(x: number, z: number): number;
   waterAt(x: number, z: number): number | null;
-  /** Stream centreline x. */
-  axisX(z: number): number;
-  distanceToStream(x: number, z: number): number;
+  /** The middle of the brook, in short even steps from its head to its mouth; `y` is z in the world. */
+  readonly brook: ReadonlyArray<{ x: number; y: number }>;
   treesNear(x: number, z: number, radius: number): Array<{ x: number; y: number; z: number; height: number; id: string }>;
-  /** A ring on the brook. */
-  ripple(x: number, z: number, size: number, strength: number): void;
   sound(name: string, x: number, y: number, z: number, volume?: number): Sounding | null;
 }
 
 /** One moment of the year on stage. Built once, hidden until its hour. */
 export interface Act {
   readonly group: THREE.Object3D;
+  /** Slow work that can be done once, behind the title screen. */
+  prepare?(stage: Stage): void;
   begin(stage: Stage): void;
   /** @param strength 0 – 1, already smoothed */
   update(stage: Stage, strength: number): void;
@@ -54,6 +53,28 @@ export interface Act {
   /** Shown on the days that follow. */
   linger?(stage: Stage, days: number | null): void;
   observables?(out: Observable[]): void;
+}
+
+/** Long work done a few milliseconds at a time. The last job asked for is the only one that matters. */
+export class Chore {
+  private job: Generator<void> | null = null;
+
+  start(job: Generator<void>): void {
+    this.job = job;
+  }
+
+  /** Returns true on the call that finishes the job. */
+  work(budgetMs: number): boolean {
+    if (!this.job) return false;
+    const until = performance.now() + budgetMs;
+    do {
+      if (this.job.next().done) {
+        this.job = null;
+        return true;
+      }
+    } while (performance.now() < until);
+    return false;
+  }
 }
 
 /** Repeatable random numbers for laying things out. */

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { FAUNA_RECORDS, FLORA_RECORDS, SKY_RECORDS } from '../src/nature/Expedition';
 import type { WeatherNow } from '../src/nature/types';
 import { Almanac, WONDERS, conditionsLine, hourly, hoursOn, wishes, wonder, type WonderId, type WonderMoment } from '../src/nature/Wonders';
+import { LEAF_FLOOR, LEAF_TOP, leavesAt } from '../src/nature/LeafCalendar';
+import { WONDER_VOICES, composeWonder, type WonderVoice } from '../src/sound/WonderSound';
+import { renderNotes } from '../src/sound/Score';
 import { calendarDate, moonlight, sunTimes } from '../src/sky/Astronomy';
 import trees from '../src/data/trees.json';
 
@@ -123,7 +126,7 @@ describe('the almanac', () => {
     expect(hourly(w, { ...day, hour: 23.9 })).toBe(1);
     expect(hourly(w, { ...day, hour: 0.2 })).toBe(1);
     expect(hourly(w, { ...day, hour: 3 })).toBe(0);
-    expect(hoursOn(wonder('sky_dance'), day)[0]).toBeCloseTo(day.sunset + 0.25);
+    expect(hoursOn(wonder('sky_dance'), day)[0]).toBeCloseTo(day.sunset + wonder('sky_dance').hours.from);
   });
 
   it('meets the showers on their real dates', () => {
@@ -195,6 +198,38 @@ describe('what the wonders say', () => {
       const [from, to] = wonder(w.id).window;
       expect(w.day - 120).toBeGreaterThanOrEqual(from);
       expect(w.day - 120).toBeLessThanOrEqual(to);
+    }
+  });
+});
+
+describe('leaves on the mountain', () => {
+  const on = (day: number, up: number) => leavesAt(day / 60, up);
+
+  it('stays bare over the spring flowers, then greens from the valley up', () => {
+    expect(LEAF_TOP).toBeGreaterThan(LEAF_FLOOR);
+    for (const day of wonder('nine_days').window) expect(on(day, 0).amount).toBeLessThan(0.3);
+    expect(on(10, 0).amount).toBeGreaterThan(on(10, 1).amount + 0.3);
+    for (const day of [15, 20, 28]) for (const up of [0, 1]) expect(on(day, up).amount).toBe(1);
+  });
+
+  it('turns from the top down, and lets go in the same order', () => {
+    expect(on(32, 1).turned).toBeGreaterThan(on(32, 0).turned + 0.3);
+    expect(on(37, 1).amount).toBeLessThan(on(37, 0).amount - 0.3);
+    // Plenty still to fall on the morning they fall.
+    expect(on(wonder('leaf_fall').window[0], 0).amount).toBeGreaterThan(0.9);
+    expect(on(42, 0).amount).toBe(0);
+    expect(leavesAt(50 / 60, 0, 0.2).amount).toBeCloseTo(0.2);
+    expect(leavesAt(1 / 60, 0, 0.2).amount).toBeCloseTo(0.2);
+  });
+});
+
+describe('the sounds of it', () => {
+  it('renders every voice clean and within bounds', () => {
+    for (const name of Object.keys(WONDER_VOICES) as WonderVoice[]) {
+      const { left } = renderNotes(composeWonder(name, 3), 16000, 3);
+      let peak = 0;
+      for (const v of left) peak = Math.max(peak, Math.abs(v));
+      expect(Number.isFinite(peak) && peak > 0.02 && peak < 4, `${name}: ${peak}`).toBe(true);
     }
   });
 });

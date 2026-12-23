@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, float, floor, fract, max, min, positionGeometry, screenSize, sin, smoothstep, step, uniform, uv, varying, vec3, vec4 } from 'three/tsl';
-import { dice, type Act, type Stage } from './Stage';
+import { Chore, dice, type Act, type Stage } from './Stage';
 
-const FLEAS = 6500;
+const FLEAS = 15000;
 const REACH = 8;
 
 /** Springtails out on the snow round the feet of the maples: pepper that moves when you look at it. */
@@ -14,6 +14,7 @@ export class SnowFleas implements Act {
   private readonly share = uniform(0);
   private readonly laid = new THREE.Vector2(Infinity, 0);
   private readonly middle = new THREE.Vector3();
+  private readonly chore = new Chore();
   private found = false;
 
   constructor() {
@@ -54,24 +55,31 @@ export class SnowFleas implements Act {
     this.group.add(mesh);
   }
 
-  /** They gather in the warm ring at the foot of a trunk, thickest in hollows, and thin out over the open snow. */
-  private lay(stage: Stage): void {
-    const { eye } = stage;
-    this.laid.set(eye.x, eye.z);
+  /** They gather in the warm ring at the foot of a trunk, in patches like spilled pepper, and thin out over the open snow. */
+  private *lay(stage: Stage): Generator<void> {
+    const eye = { x: stage.eye.x, z: stage.eye.z };
+    const fresh = new Float32Array(FLEAS * 4);
     const roll = dice(Math.round(eye.x) * 13 + Math.round(eye.z));
-    const trees = stage.treesNear(eye.x, eye.z, REACH + 2);
-    const beds = trees.slice(0, 7).map((t) => ({ x: t.x, z: t.z, r: 0.35 + Math.min(0.5, t.height * 0.02), w: 1.5 }));
+    const trees = stage.treesNear(eye.x, eye.z, REACH + 2).sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z));
+    const beds = trees.slice(0, 6).map((t) => ({ x: t.x, z: t.z, r: 0.35 + Math.min(0.5, t.height * 0.02), w: 1.5 }));
     for (let i = 0; i < 4; i++) beds.push({ x: eye.x + (roll() - 0.5) * 11, z: eye.z + (roll() - 0.5) * 11, r: 0.1, w: 0.7 });
     this.found = beds.length > 0;
     let best = Infinity;
-    for (let i = 0; i < FLEAS; i++) {
+    const patches = Array.from({ length: 64 }, (_, i) => {
       const b = beds[i % beds.length];
       const a = roll() * Math.PI * 2;
-      const streak = 1 + Math.sin(a * 3 + b.x) * 0.5;
-      const r = b.r + roll() ** 2.1 * b.w * streak;
+      const r = b.r + 0.05 + roll() ** 1.8 * b.w;
+      return { x: b.x + Math.cos(a) * r, z: b.z + Math.sin(a) * r, r: 0.07 + roll() ** 2 * 0.3 };
+    });
+    for (let i = 0; i < FLEAS; i++) {
+      if (i % 400 === 0) yield;
+      // Most keep to a patch; the rest have wandered off.
+      const b = patches[i % patches.length];
+      const a = roll() * Math.PI * 2;
+      const r = i % 9 === 0 ? roll() * 1.4 : b.r * Math.sqrt(-Math.log(1 - roll() * 0.97)) * 0.75;
       const x = b.x + Math.cos(a) * r;
-      const z = b.z + Math.sin(a) * r;
-      this.spots.setXYZW(i, x, stage.heightAt(x, z) + 0.012, z, roll());
+      const z = b.z + Math.sin(a) * r * 0.75;
+      fresh.set([x, stage.heightAt(x, z) + 0.012, z, roll()], i * 4);
     }
     for (const b of beds) {
       const d = Math.hypot(b.x - eye.x - stage.look.x * 2, b.z - eye.z - stage.look.z * 2);
@@ -81,16 +89,19 @@ export class SnowFleas implements Act {
       }
     }
     this.middle.y = stage.heightAt(this.middle.x, this.middle.z);
+    this.spots.array.set(fresh);
     this.spots.needsUpdate = true;
     this.geometry.instanceCount = FLEAS;
   }
 
   begin(stage: Stage): void {
-    this.lay(stage);
+    this.laid.set(stage.eye.x, stage.eye.z);
+    this.chore.start(this.lay(stage));
   }
 
   update(stage: Stage, strength: number): void {
-    if (Math.hypot(stage.eye.x - this.laid.x, stage.eye.z - this.laid.y) > 4) this.lay(stage);
+    if (Math.hypot(stage.eye.x - this.laid.x, stage.eye.z - this.laid.y) > 4) this.begin(stage);
+    this.chore.work(1.5);
     this.clock.value += stage.dt;
     this.share.value = strength;
   }

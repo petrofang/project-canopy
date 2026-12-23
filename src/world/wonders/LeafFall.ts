@@ -4,10 +4,10 @@ import { FoliageMaterial } from '../trees/FoliageMaterial';
 import { Flock } from './Flock';
 import { dice, type Act, type Stage } from './Stage';
 
-const LEAVES = 3400;
-const REACH = 21;
+const LEAVES = 4400;
+const REACH = 17;
 /** Seconds a fallen leaf lies before it is wanted again overhead. */
-const LIES = 24;
+const LIES = 15;
 
 /** A sugar maple leaf, a hand's breadth across, cupped as it dries. */
 function leaf(): THREE.BufferGeometry {
@@ -52,6 +52,7 @@ export class LeafFall implements Act {
   private readonly leaves: Falling[] = [];
   private readonly roll = dice(1017);
   private patter = 0;
+  private frame = 0;
   private readonly middle = new THREE.Vector3();
 
   constructor() {
@@ -95,6 +96,7 @@ export class LeafFall implements Act {
     const wx = -Math.sin(b) * wind * (0.5 + breath);
     const wz = Math.cos(b) * wind * (0.5 + breath);
     const n = Math.round(LEAVES * strength);
+    this.frame++;
     let fresh = 40;
     for (let i = 0; i < n; i++) {
       const f = this.leaves[i];
@@ -119,7 +121,10 @@ export class LeafFall implements Act {
       f.z += (wz + Math.sin(t * 0.83) * f.swing * 0.55) * dt;
       f.y -= f.speed * (1 + 0.45 * Math.sin(t * 2)) * dt;
       f.spin += dt * f.swing * 0.5;
+      // It drifts as it falls, and on a slope the ground is somewhere else by the time it lands.
+      if ((i + this.frame) % 6 === 0) f.floor = stage.heightAt(f.x, f.z) + 0.03;
       if (f.y <= f.floor) {
+        f.floor = stage.heightAt(f.x, f.z) + 0.03;
         f.y = f.floor;
         f.lain = 0.001;
       }

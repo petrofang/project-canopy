@@ -161,7 +161,7 @@ export async function launch() {
   children.push(browserProc);
   const target = await waitFor(
     async () => (await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json()).find((t) => t.type === 'page'),
-    20000,
+    60000,
     'browser DevTools endpoint',
   );
 

@@ -34,10 +34,13 @@ export class SkyDance implements Act {
   private sound: Sounding | null = null;
   private flights = 0;
 
-  begin(stage: Stage): void {
+  prepare(): void {
     this.bird ??= createAnimal(recordOf('american_woodcock'), { season: 'spring', seed: 0.31 });
     this.bird.object.rotation.order = 'YXZ';
     this.group.add(this.bird.object);
+  }
+
+  begin(stage: Stage): void {
     const farm = stage.land.place('farm');
     const roll = dice(stage.day + 11);
     let best = -Infinity;

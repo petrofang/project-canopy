@@ -16,7 +16,8 @@ export class Flock {
   private readonly tint: THREE.InstancedBufferAttribute;
   private readonly geometry: THREE.InstancedBufferGeometry;
 
-  constructor(name: string, model: THREE.BufferGeometry, capacity: number, material: THREE.MeshStandardNodeMaterial | THREE.MeshBasicNodeMaterial, shoulder = 0) {
+  /** @param through daylight showing through thin wings from behind, for birds seen against the sky */
+  constructor(name: string, model: THREE.BufferGeometry, capacity: number, material: THREE.MeshStandardNodeMaterial | THREE.MeshBasicNodeMaterial, shoulder = 0, through: Node<'float'> | null = null) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = model.index;
     for (const [key, a] of Object.entries(model.attributes)) g.setAttribute(key, a as THREE.BufferAttribute);
@@ -58,6 +59,7 @@ export class Flock {
     const own = material.colorNode as unknown as V3 | null;
     const paint = vertexColor().rgb.mul(varying(attribute<'vec3'>('iTint', 'vec3')));
     material.colorNode = own ? paint.mul(own) : paint;
+    if (through && 'emissive' in material) material.emissiveNode = paint.mul(through) as never;
 
     this.mesh = new THREE.Mesh(g, material);
     this.mesh.name = name;

@@ -19,23 +19,26 @@ export class MooseRut implements Act {
   private moan = 5;
   private readonly head = new THREE.Vector3();
 
-  begin(stage: Stage): void {
+  prepare(): void {
     this.bull ??= createAnimal(recordOf('moose'), { season: 'autumn', seed: 0.2 });
     // Her winter look is the one without antlers.
     this.cow ??= createAnimal(recordOf('moose'), { season: 'winter', seed: 0.7 });
     this.bull.object.rotation.order = this.cow.object.rotation.order = 'YXZ';
     this.cow.object.scale.setScalar(0.9);
     this.group.add(this.bull.object, this.cow.object);
+  }
+
+  begin(stage: Stage): void {
     const bog = stage.land.place('bog');
     const pool = stage.land.waters.find((w) => w.id === 'bog_pool')!;
-    // She stands at the edge of the pool, on the far side from the player; he comes out of the spruces beyond.
-    const a = Math.atan2(bog.z - stage.eye.z, bog.x - stage.eye.x);
-    const edge = a + 0.55;
+    // She stands at the edge of the pool, across a corner of it from the player; he comes out of the spruces to one side.
+    const a = Math.atan2(stage.eye.z - bog.z, stage.eye.x - bog.x);
+    const edge = a + 1.15;
     this.c.x = pool.x + Math.cos(edge) * (pool.rx + 2.5);
     this.c.z = pool.z + Math.sin(edge) * (pool.rz + 2.5);
     this.c.yaw = Math.atan2(-Math.cos(edge), -Math.sin(edge)) + 0.7;
-    this.b.x = pool.x + Math.cos(a - 0.75) * (pool.rx + 24);
-    this.b.z = pool.z + Math.sin(a - 0.75) * (pool.rz + 24);
+    this.b.x = pool.x + Math.cos(edge - 1.75) * (pool.rx + 13);
+    this.b.z = pool.z + Math.sin(edge - 1.75) * (pool.rz + 13);
     this.b.yaw = Math.atan2(this.c.x - this.b.x, this.c.z - this.b.z);
     this.b.state = 'come';
     this.b.t = 0;

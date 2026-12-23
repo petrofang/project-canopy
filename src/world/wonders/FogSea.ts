@@ -26,7 +26,6 @@ export class FogSea implements Act {
   private readonly middle = new THREE.Vector3();
   private readonly gold = new THREE.Color();
   private readonly geometry: THREE.BufferGeometry;
-  private baked = false;
   private readonly bank: THREE.Mesh;
 
   constructor() {
@@ -90,9 +89,9 @@ export class FogSea implements Act {
     this.group.add(this.bank);
   }
 
-  begin(stage: Stage): void {
-    if (this.baked) return;
-    this.baked = true;
+  begin(): void {}
+
+  prepare(stage: Stage): void {
     const p = this.geometry.attributes.position;
     const ground = this.geometry.attributes.ground as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) ground.setX(i, backdropHeight(stage.land, p.getX(i), p.getZ(i)));

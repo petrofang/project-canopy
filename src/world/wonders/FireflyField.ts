@@ -7,8 +7,8 @@ const PHOTINUS = 0;
 const CANDLE = 1;
 const PHOTURIS = 2;
 const ANSWER = 3;
-const LIGHTS = 1150;
-const SPREAD = 88;
+const LIGHTS = 2800;
+const SPREAD = 74;
 /** Slices along each streak of light. */
 const SLICES = 12;
 
@@ -27,7 +27,6 @@ export class FireflyField implements Act {
   private readonly geometry: THREE.InstancedBufferGeometry;
   private readonly clock = uniform(0);
   private readonly power = uniform(0);
-  private laid = false;
   private readonly middle = new THREE.Vector3();
 
   constructor() {
@@ -74,10 +73,10 @@ export class FireflyField implements Act {
       // Brightness of each point of the stroke: lit as the insect passes, then the eye lets go of it.
       const lasts = is(PHOTINUS).mul(0.55).add(is(CANDLE).mul(1.05)).add(is(PHOTURIS).mul(0.75)).add(is(ANSWER).mul(0.4));
       const since = t.sub(s.mul(lasts)).toVar();
-      const held = step(0, since).mul(exp(since.mul(-5.5)));
+      const held = step(0, since).mul(exp(since.mul(-4.2)));
       const swell = smoothstep(-0.05, 0.2, s).mul(smoothstep(1.05, 0.7, s));
       const gutter = mix(float(1), sin(s.mul(56)).mul(0.5).add(0.5).pow(1.5).mul(0.95).add(0.05), is(CANDLE));
-      const triple = mix(float(1), smoothstep(0.25, 0.75, sin(s.mul(18.85)).abs()), is(PHOTURIS));
+      const triple = mix(float(1), smoothstep(0.25, 0.75, sin(s.mul(9.42)).abs()), is(PHOTURIS));
       const silent = step(mix(float(0.12), float(0.62), is(ANSWER)), h2);
       const light = held.mul(swell).mul(gutter).mul(triple).mul(silent).mul(this.power).toVar();
 
@@ -92,8 +91,8 @@ export class FireflyField implements Act {
       // Never thinner than a pixel or two, and dimmed instead, so far lights twinkle rather than vanish.
       const pixel = d.mul(2).div(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(screenSize.y);
       const real = float(0.03);
-      const width = max(real, pixel.mul(2.1)).toVar();
-      glow.assign(hue.mul(light).mul(mix(float(0.35), float(1), clamp(real.div(width), 0, 1))).mul(exp(d.mul(-0.006))).mul(3.4));
+      const width = max(real, pixel.mul(3)).toVar();
+      glow.assign(hue.mul(light).mul(mix(float(0.35), float(1), clamp(real.div(width), 0, 1))).mul(exp(d.mul(-0.006))).mul(4.6));
       across.assign(positionGeometry.x);
       const along = next.xy.sub(view.xy);
       const n = normalize(vec2(along.y.negate(), along.x).add(1e-5));
@@ -105,7 +104,7 @@ export class FireflyField implements Act {
     })();
     m.colorNode = Fn(() => {
       const core = exp(across.mul(across).mul(-26));
-      const halo = exp(across.mul(across).mul(-4)).mul(0.2);
+      const halo = exp(across.mul(across).mul(-4)).mul(0.32);
       return vec4(glow.mul(core.add(halo)).mul(smoothstep(1, 0.7, across.abs())), 1);
     })();
     this.mesh = new THREE.Mesh(g, m);
@@ -116,8 +115,7 @@ export class FireflyField implements Act {
   }
 
   /** Takes its places once: most over open grass, the ambers where it is damp, the greens along the trees. */
-  private lay(stage: Stage): void {
-    this.laid = true;
+  prepare(stage: Stage): void {
     const farm = stage.land.place('farm');
     const roll = dice(77);
     let n = 0;
@@ -144,8 +142,7 @@ export class FireflyField implements Act {
     this.middle.set(farm.x, stage.heightAt(farm.x, farm.z) + 1, farm.z);
   }
 
-  begin(stage: Stage): void {
-    if (!this.laid) this.lay(stage);
+  begin(): void {
     this.clock.value = 0;
   }
 

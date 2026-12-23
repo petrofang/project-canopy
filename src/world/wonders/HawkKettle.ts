@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import type { Observable } from '../../nature/types';
 import { Facets, Flock, rgb } from './Flock';
 import { dice, openest, skyline, type Act, type Stage } from './Stage';
@@ -39,6 +40,8 @@ export class HawkKettle implements Act {
   private readonly foot = new THREE.Vector3();
   private readonly drift = new THREE.Vector2();
   private readonly seeds: Array<{ offset: number; angle: number; radius: number; wobble: number; lane: number; size: number }> = [];
+  /** Sun coming through the flight feathers, and light thrown up from the hill. */
+  private readonly through = uniform(0.3);
   private clock = 0;
   private whistle = 3;
   private readonly p = new THREE.Vector3();
@@ -47,8 +50,7 @@ export class HawkKettle implements Act {
 
   constructor() {
     const material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.9 });
-    // Sun comes through the flight feathers.
-    this.flock = new Flock('hawks', hawk(), BIRDS, material, 0.035);
+    this.flock = new Flock('hawks', hawk(), BIRDS, material, 0.035, this.through);
     this.group.add(this.flock.mesh);
     const roll = dice(51);
     for (let i = 0; i < BIRDS; i++) {
@@ -104,6 +106,7 @@ export class HawkKettle implements Act {
 
   update(stage: Stage, strength: number): void {
     this.clock += stage.dt;
+    this.through.value = 0.34 * stage.daylight;
     const { p, q } = this;
     const shown = Math.round(BIRDS * Math.min(1, strength * 1.2));
     this.middle.set(0, 0, 0);

@@ -1,21 +1,22 @@
 import * as THREE from 'three/webgpu';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { normalView, positionViewDirection } from 'three/tsl';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { WaterBody } from '../../nature/Land';
 import type { Observable } from '../../nature/types';
 import { createAnimal, type Animal } from '../fauna/AnimalModels';
 import type { Pose } from '../fauna/models/Rig';
 import { Flock } from './Flock';
+import { Rings } from './Rings';
 import { recordOf } from './SkyDance';
 import { dice, turnToward, type Act, type Stage } from './Stage';
 
-const SALAMANDERS = 26;
+const SALAMANDERS = 34;
 const FROGS = 13;
 /** Of the frogs, how many are already in the water and shouting. */
 const AFLOAT = 6;
 /** Metres round the player within which they are kept. */
-const NEAR = 13;
+const NEAR = 7;
 const EGGS = 26;
-const RINGS = 14;
 
 interface Walker {
   id: 'spotted_salamander' | 'wood_frog';
@@ -30,12 +31,18 @@ interface Walker {
   pace: number;
   weave: number;
   afloat: boolean;
+  size: number;
+  /** 0 under the leaves – 1 out on top of them. */
+  out: number;
 }
 
 /** One egg mass: a lump of clear jelly with the embryos showing through it. */
 function eggMass(): { jelly: THREE.BufferGeometry; embryos: THREE.BufferGeometry } {
   const roll = dice(5);
-  const jelly = new THREE.IcosahedronGeometry(0.055, 3);
+  const ball = new THREE.IcosahedronGeometry(0.055, 3);
+  ball.deleteAttribute('uv');
+  ball.deleteAttribute('normal');
+  const jelly = mergeVertices(ball);
   const p = jelly.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -43,13 +50,12 @@ function eggMass(): { jelly: THREE.BufferGeometry; embryos: THREE.BufferGeometry
     p.setXYZ(i, x * k * 1.15, y * k * 0.72, z * k);
   }
   jelly.computeVertexNormals();
-  jelly.deleteAttribute('uv');
-  const embryos = Array.from({ length: 60 }, () => {
+  const embryos = Array.from({ length: 85 }, () => {
     const a = roll() * 6.28;
     const h = roll() * 2 - 1;
     const r = 0.046 * roll() ** 0.4;
     const s = Math.sqrt(1 - h * h) * r;
-    return new THREE.OctahedronGeometry(0.0032, 0).translate(Math.cos(a) * s * 1.15, h * r * 0.7, Math.sin(a) * s);
+    return new THREE.OctahedronGeometry(0.0038, 0).translate(Math.cos(a) * s * 1.15, h * r * 0.7, Math.sin(a) * s);
   });
   const dots = mergeGeometries(embryos);
   dots.deleteAttribute('uv');
@@ -63,8 +69,7 @@ export class BigNight implements Act {
   private readonly walkers: Walker[] = [];
   private readonly jelly: Flock;
   private readonly embryos: Flock;
-  private readonly rings: Flock;
-  private readonly waves: Array<{ x: number; z: number; t: number; size: number }> = [];
+  private readonly rings = new Rings('pool-rings', 14);
   private readonly roll = dice(311);
   private eggsLaid = false;
   private quack = 1;
@@ -75,20 +80,20 @@ export class BigNight implements Act {
     this.pool = pool;
     this.level = pool.level;
     const { jelly, embryos } = eggMass();
-    this.jelly = new Flock('egg-jelly', jelly, EGGS, new THREE.MeshStandardNodeMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, roughness: 0.08, depthWrite: false, side: THREE.DoubleSide }));
+    const clear = new THREE.MeshStandardNodeMaterial({ transparent: true, roughness: 0.12, depthWrite: false });
+    // Clear in the middle, milky where you look along the skin of it.
+    clear.opacityNode = normalView.dot(positionViewDirection).abs().oneMinus().pow(1.8).mul(0.42).add(0.07);
+    this.jelly = new Flock('egg-jelly', jelly, EGGS, clear);
     this.embryos = new Flock('egg-embryos', embryos, EGGS, new THREE.MeshStandardNodeMaterial({ roughness: 0.6 }));
-    const ring = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    this.rings = new Flock('pool-rings', new THREE.RingGeometry(0.955, 1, 48).rotateX(-Math.PI / 2), RINGS * 3, ring);
     // Seen through the water, which is drawn before them.
     this.embryos.mesh.renderOrder = 3;
     (this.embryos.mesh.material as THREE.Material).transparent = true;
     this.jelly.mesh.renderOrder = 4;
-    this.rings.mesh.renderOrder = 5;
     this.group.add(this.jelly.mesh, this.embryos.mesh, this.rings.mesh);
     for (let i = 0; i < EGGS; i++) {
       this.embryos.paint(i, 0.02, 0.018, 0.016);
-      const milky = i % 3 === 0 ? 1.25 : 0.7;
-      this.jelly.paint(i, milky, milky, milky * 0.95);
+      const milky = i % 3 === 0 ? 0.8 : 0.42;
+      this.jelly.paint(i, milky * 0.9, milky, milky * 0.92);
     }
   }
 
@@ -104,10 +109,9 @@ export class BigNight implements Act {
     const id = frog ? 'wood_frog' : 'spotted_salamander';
     const animal = createAnimal(recordOf(id), { season: 'spring', seed: n * 0.618 });
     animal.object.rotation.order = 'YXZ';
-    animal.object.scale.setScalar(0.86 + this.roll() * 0.3);
     this.group.add(animal.object);
     const afloat = frog && this.walkers.filter((w) => w.afloat).length < AFLOAT;
-    const w: Walker = { id, animal, x: 0, y: 0, z: 0, yaw: 0, t: this.roll() * 3, moving: true, pace: frog ? 0.9 : 0.075 + this.roll() * 0.06, weave: this.roll() * 6.28, afloat };
+    const w: Walker = { id, animal, x: 0, y: 0, z: 0, yaw: 0, t: this.roll() * 3, moving: true, pace: frog ? 0.9 : 0.075 + this.roll() * 0.06, weave: this.roll() * 6.28, afloat, size: 0.86 + this.roll() * 0.3, out: 0 };
     this.walkers.push(w);
     this.put(stage, w, true);
   }
@@ -116,6 +120,7 @@ export class BigNight implements Act {
   private put(stage: Stage, w: Walker, inView: boolean): void {
     const { pool, roll } = this;
     const { eye, look } = stage;
+    w.out = 0;
     for (let k = 0; k < 14; k++) {
       if (w.afloat) {
         const a = roll() * Math.PI * 2;
@@ -126,8 +131,8 @@ export class BigNight implements Act {
         return;
       }
       const facing = Math.atan2(look.z, look.x);
-      const a = inView ? facing + (roll() - 0.5) * 1.5 : roll() * Math.PI * 2;
-      const r = 1.8 + roll() ** 1.25 * (NEAR - 2.5);
+      const a = inView && roll() < 0.6 ? facing + (roll() - 0.5) * 1.8 : roll() * Math.PI * 2;
+      const r = 1.2 + roll() ** 1.7 * (NEAR - 1.2);
       w.x = eye.x + Math.cos(a) * r;
       w.z = eye.z + Math.sin(a) * r;
       const out = Math.hypot((w.x - pool.x) / pool.rx, (w.z - pool.z) / pool.rz);
@@ -141,7 +146,7 @@ export class BigNight implements Act {
   }
 
   private ring(x: number, z: number, size: number): void {
-    if (this.waves.length < RINGS) this.waves.push({ x, z, t: 0, size });
+    this.rings.add(x, this.level + 0.02, z, size);
   }
 
   update(stage: Stage, strength: number): void {
@@ -149,7 +154,6 @@ export class BigNight implements Act {
     this.recruit(stage);
     this.level = stage.waterAt(this.pool.x, this.pool.z) ?? this.pool.level;
     const shown = Math.ceil(this.walkers.length * Math.min(1, strength * 1.4));
-    let near = Infinity;
     this.walkers.forEach((w, i) => {
       const { object } = w.animal;
       object.visible = i < shown;
@@ -183,21 +187,23 @@ export class BigNight implements Act {
         } else if (w.id === 'wood_frog') pose = 'alert';
         w.y = stage.heightAt(w.x, w.z) + 0.006;
         const away = Math.hypot(w.x - eye.x, w.z - eye.z);
-        near = Math.min(near, away);
         if (w.y < this.level - 0.03) {
           // In with hardly a sound, and the next one starts down the hill.
           this.ring(w.x, w.z, 0.35);
           stage.sound('sip', w.x, this.level, w.z, 0.35);
           this.put(stage, w, false);
-        } else if (away > NEAR + 3) this.put(stage, w, true);
+        } else if (away > NEAR + 1.5) this.put(stage, w, true);
       }
       w.x += Math.sin(w.yaw) * speed * dt;
       w.z += Math.cos(w.yaw) * speed * dt;
+      // Up through the litter, a little at a time.
+      w.out = Math.min(1, w.out + dt / 1.6);
+      object.scale.setScalar(w.size * Math.max(0.05, w.out));
       object.position.set(w.x, w.y, w.z);
       object.rotation.set(0, w.yaw, 0);
       w.animal.animate(pose, time, dt, speed);
     });
-    this.spread(dt, stage);
+    this.rings.update(dt, 0.05 + stage.moonlight * 0.2 + stage.daylight * 0.3);
     this.quack -= dt;
     if (this.quack <= 0) {
       this.quack = 0.9 + Math.random() * 1.8;
@@ -208,29 +214,9 @@ export class BigNight implements Act {
     if (first) this.middle.set(eye.x + stage.look.x * 3, stage.heightAt(eye.x + stage.look.x * 3, eye.z + stage.look.z * 3), eye.z + stage.look.z * 3);
   }
 
-  private spread(dt: number, stage: Stage): void {
-    for (let i = this.waves.length - 1; i >= 0; i--) {
-      this.waves[i].t += dt / 2.2;
-      if (this.waves[i].t >= 1) this.waves.splice(i, 1);
-    }
-    const light = 0.05 + stage.moonlight * 0.2 + stage.daylight * 0.3;
-    let n = 0;
-    for (const w of this.waves) {
-      // Two or three rings to a splash, each fainter than the last.
-      for (let r = 0; r < 3; r++) {
-        const t = w.t - r * 0.13;
-        if (t <= 0) continue;
-        this.rings.set(n, w.x, this.level + 0.02, w.z, w.size * (0.15 + Math.sqrt(t) * 1.8), 0);
-        const k = light * (1 - w.t) ** 2 * 0.55 ** r;
-        this.rings.paint(n++, k, k, k);
-      }
-    }
-    this.rings.commit(n);
-  }
-
   end(): void {
     for (const w of this.walkers) w.animal.object.visible = false;
-    this.rings.commit(0);
+    this.rings.clear();
   }
 
   focus(out: THREE.Vector3): boolean {

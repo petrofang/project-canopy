@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { float, positionWorld, uniform, vec3 } from 'three/tsl';
 import type { Observable } from '../../nature/types';
 import { createAnimal, type Animal } from '../fauna/AnimalModels';
 import type { Pose } from '../fauna/models/Rig';
@@ -26,19 +27,38 @@ export class LunaMoths implements Act {
   private readonly lamp = new THREE.Vector3();
   private readonly moths: Moth[] = [];
   private readonly want = new THREE.Vector3();
+  private readonly glow = uniform(0);
   private rustle = 0;
 
   constructor(lamp: THREE.Vector3) {
     this.lamp.copy(lamp);
+    this.build();
   }
 
-  begin(): void {
-    for (let i = this.moths.length; i < 3; i++) {
+  /** The lantern's glass glows but throws no light of its own in this world, so the moths carry what they would catch. */
+  private build(): void {
+    const d = positionWorld.sub(uniform(this.lamp)).length();
+    const lit = new Map<THREE.Material, THREE.Material>();
+    for (let i = 0; i < 3; i++) {
       const animal = createAnimal(recordOf('luna_moth'), { season: 'spring', seed: i * 0.37 + 0.1 });
       animal.object.rotation.order = 'YXZ';
+      animal.object.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const plain = o.material as THREE.MeshStandardNodeMaterial;
+        let own = lit.get(plain) as THREE.MeshStandardNodeMaterial | undefined;
+        if (!own) {
+          own = plain.clone();
+          own.emissiveNode = (own.colorNode as unknown as ReturnType<typeof vec3>).mul(vec3(0.82, 0.88, 0.5)).mul(float(0.5).div(d.mul(d).mul(5).add(1))).mul(this.glow);
+          lit.set(plain, own);
+        }
+        o.material = own;
+      });
       this.group.add(animal.object);
       this.moths.push({ animal, at: new THREE.Vector3(), vel: new THREE.Vector3(), t: 0, resting: false, rest: new THREE.Vector3(), yaw: 0, seed: i * 2.1 + 0.6 });
     }
+  }
+
+  begin(): void {
     this.moths.forEach((m, i) => {
       const a = i * 2.2 + 0.5;
       m.at.set(this.lamp.x + Math.cos(a) * 6, this.lamp.y + 2.6, this.lamp.z + Math.sin(a) * 6);
@@ -53,6 +73,7 @@ export class LunaMoths implements Act {
   update(stage: Stage, strength: number): void {
     const { dt, time } = stage;
     const { lamp, want } = this;
+    this.glow.value = stage.night;
     this.moths.forEach((m, i) => {
       m.t -= dt;
       const near = m.at.distanceTo(m.rest);
@@ -78,7 +99,7 @@ export class LunaMoths implements Act {
         // Never a clean circle: it overshoots, tumbles and comes back.
         const s = m.seed;
         const a = time * (0.95 + i * 0.17) + s * 3 + Math.sin(time * 0.7 + s) * 1.3;
-        const r = 0.42 + 0.3 * Math.sin(time * 0.53 + s * 2) + 0.22 * Math.sin(time * 1.9 + s) + (1 - strength) * 5;
+        const r = 0.38 + 0.2 * Math.sin(time * 0.53 + s * 2) + 0.14 * Math.sin(time * 1.9 + s) + (1 - strength) * 5;
         if (landing) want.copy(m.rest);
         else want.set(lamp.x + Math.cos(a) * r, lamp.y + 0.28 + 0.3 * Math.sin(time * 1.13 + s * 4) + 0.12 * Math.sin(time * 3.7 + s) + (1 - strength) * 2.5, lamp.z + Math.sin(a) * r);
         const pull = landing ? 9 : 7;

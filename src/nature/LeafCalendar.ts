@@ -33,7 +33,7 @@ export function leavesAt(yearPhase: number, up = 0, held = 0): LeafState {
   // Last year's leaves are pushed off by the new buds.
   if (p < 0.112 + spring) return { summer: 0, turned: 1, dry: 1, amount: held * (1 - ramp(0.06, 0.112, spring)) };
   return {
-    summer: ramp(0.15, 0.3, spring),
+    summer: ramp(0.04, 0.3, spring),
     turned: ramp(0.5, 0.578, autumn),
     dry: ramp(0.6, 0.69, autumn),
     amount: p < 0.5 ? open : 1 - (1 - held) * ramp(0.583, 0.68, autumn),

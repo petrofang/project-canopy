@@ -18,14 +18,16 @@ async function main() {
   await cdp.eval(`canopy.hud.hidePause?.(); document.querySelector('.pause')?.classList.add('hidden'); document.querySelector('.status').parentElement.style.display = 'none'; canopy.scene.held.root.scale.setScalar(0); { const a = canopy.scene.wonders.almanac, was = a.onWitness; a.onWitness = (m, r, f) => { was?.(m, r, f); window.seen = [...(window.seen ?? []), r.id]; }; } 0`);
   await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 120000, 'first frames');
   // A stand-in for the player's lamp, for looking at things that happen in the dark.
-  if (process.argv.includes('--lamp')) await cdp.eval(`(() => { const s = canopy.scene, l = s.camp.light.clone(); l.intensity = ${flag('lamp', '14')}; l.distance = 22; l.color.set(0xffe2b8); s.scene.add(l); const was = s.onFrame; s.onFrame = (dt) => { was?.(dt); const f = s.player.forward(); l.position.set(s.camera.position.x + f.x * 0.6, s.camera.position.y + 0.1, s.camera.position.z + f.z * 0.6); }; })()`);
+  if (flag('lamp', '')) await cdp.eval(`(() => { const s = canopy.scene, l = s.camp.light.clone(); l.intensity = ${flag('lamp', '14')}; l.distance = 22; l.color.set(0xffe2b8); s.scene.add(l); const was = s.onFrame; s.onFrame = (dt) => { was?.(dt); const f = s.player.forward(); l.position.set(s.camera.position.x + f.x * 0.6, s.camera.position.y + 0.1, s.camera.position.z + f.z * 0.6); }; })()`);
   const ids = only.length ? only : ['sky_dance'];
   for (const spec of ids) {
     const [id, dayText] = spec.split('@');
     const day = await cdp.eval(`(() => { const s = canopy.scene; s.wonders.force(null); canopy.sim.day = ${dayText ?? flag('day', 'null')} ?? s.wonders.visit('${id}').day; s.syncFromSim(); return canopy.sim.day; })()`);
     await sleep(1800);
-    await cdp.eval(`(() => { const s = canopy.scene; s.wonders.visit('${id}', ${flag('along', '0.45')}); if (${!natural}) s.wonders.force('${id}'); s.setZoom(${flag('fov', 'null')}); ${flag('js', '')}; return 0; })()`);
+    await cdp.eval(`(() => { const s = canopy.scene; s.wonders.visit('${id}', ${flag('along', '0.45')}); if (${!natural}) s.wonders.force('${id}'); if (${flag('fov', 'null')}) { const zoom = (s.zoomTo ??= s.setZoom.bind(s)); s.setZoom = () => {}; zoom(${flag('fov', 'null')}); } ${flag('js', '')}; return 0; })()`);
     await sleep(Number(flag('settle', '6')) * 1000);
+    // Frames are slow and each counts for at most a twentieth of a second, so run the act on by itself.
+    await cdp.eval(`(() => { const s = canopy.scene; for (let k = 0; k < ${Number(flag('ahead', '0')) * 20}; k++) s.wonders.update(0.05, (window.ran = (window.ran ?? s.elapsed) + 0.05), 1); })()`);
     for (let i = 0; i < Number(flag('shots', '1')); i++) {
       if (!process.argv.includes('--still')) await cdp.eval(`canopy.scene.wonders.face('${id}'); ${flag('js', '')}; 0`);
       await sleep(350);
@@ -33,6 +35,7 @@ async function main() {
       writeFileSync(join(out, `${id}-${i}.jpg`), Buffer.from(data, 'base64'));
       await sleep(Number(flag('every', '2')) * 1000);
     }
+    if (flag('ask', '')) console.log(await cdp.eval(flag('ask', '')));
     console.log(id, 'day', day, await cdp.eval(`canopy.scene.clock + ' ' + canopy.scene.fps + ' fps, active ' + JSON.stringify(canopy.scene.wonders.active) + ', seen ' + (window.seen ?? []).join(' ')`));
   }
   if (errors.length) console.log('ERRORS', errors.slice(0, 6));
