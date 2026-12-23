@@ -10,6 +10,8 @@ export interface Focus {
   radius: number;
   /** Unit direction from the clue toward a good viewpoint. Defaults to +Z. */
   from?: [number, number];
+  /** Living things modelled on the piece that can be looked at in their own right, and the way their surface faces. */
+  also?: Array<{ id: string; x: number; y: number; z: number; radius: number; facing: [number, number] }>;
 }
 
 export type Aux = [number, number, number, number];

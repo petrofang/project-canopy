@@ -161,7 +161,7 @@
       "place": "cove",
       "title": "The garden nobody planted",
       "question": "Why do so many wildflowers crowd into this one hollow?",
-      "intro": "A few hundred steps from here the forest floor is bare brown leaves. In this fold of the hill it is a garden. Take a soil core and compare.",
+      "intro": "A few hundred steps from here the forest floor is bare brown leaves. In this fold of the hill it is a garden, once the first week of spring is out. By autumn most of it has gone back underground. Take a soil core and compare.",
       "clues": ["maidenhair_fern", "blue_cohosh", "wild_ginger", "bloodroot", "dutchmans_breeches"],
       "enough": 3,
       "hypotheses": [

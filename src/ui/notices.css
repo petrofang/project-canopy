@@ -1,0 +1,28 @@
+/* What the valley says, one thing at a time: pencil on the evening air, not a panel. */
+.hud-foot { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(500px, 44vw); }
+.notice { opacity: 0; padding: 8px 34px; font: 16px/1.45 Georgia, 'Times New Roman', serif; color: #f3ecdb; text-align: center; text-wrap: balance; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.55); background: radial-gradient(closest-side, rgba(10, 12, 9, 0.5), rgba(10, 12, 9, 0.32) 60%, transparent); transition: opacity 0.9s; }
+.notice.on { opacity: 1; transition-duration: 0.45s; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 5px; font-size: 15px; }
+.notice b { font-weight: 400; font-style: italic; color: #ecd09a; }
+.notice .t-place { font: italic 25px/1.25 Georgia, 'Times New Roman', serif; letter-spacing: 0.02em; }
+.notice .t-day { font: italic 20px/1.3 Georgia, 'Times New Roman', serif; }
+.notice .t-event { font-style: italic; }
+/* Longer matter comes on a page of its own, in the corner, in the same turn as everything else. */
+.notice-page { pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.9s, visibility 0s 0.9s; }
+.notice-page.lesson { position: absolute; left: 22px; bottom: 24px; width: min(350px, 36vw); padding: 15px 20px 14px; color: #3a3226; background: rgba(236, 227, 205, 0.95); border-radius: 2px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); font: 15px/1.48 Georgia, 'Times New Roman', serif; }
+.notice-page.on { opacity: 1; visibility: visible; transition: opacity 0.7s; }
+.notice-page.lesson h3 { margin: 0 0 6px; font: italic 20px/1.2 Georgia, 'Times New Roman', serif; }
+.notice-page.lesson p { margin: 0 0 6px; }
+.notice-page.lesson small { font: italic 13px/1.4 Georgia, 'Times New Roman', serif; color: #6b2f24; }
+/* Behind the eyepieces only a reply to what the player just did may cross the view. */
+.glasses-up .notice:not(.answer), .glasses-up .notice-page:not(.find-card) { opacity: 0; }
+#hud:has(.tool-card.on) .camp-hint { opacity: 0; }
+.notice .t-almanac { font-style: italic; }
+.notice .t-warning, .notice .t-action { font-size: 15px; }
+.notice .t-warning { color: #f0d3c5; }
+
+/* While the bottom of the view is spoken for, notices move to the top. */
+.compass-up .hud-foot, #hud:has(.site-card:not(.hidden)) .hud-foot, #hud:has(.pause:not(.hidden)) .hud-foot { top: 20px; bottom: auto; flex-direction: column-reverse; }
+#hud:has(.pause:not(.hidden)) .hud-foot { z-index: 41; }
+@media (prefers-reduced-motion: reduce) { .notice, .notice.on, .notice-page, .notice-page.on { transition-duration: 0.01s; } }

@@ -72,7 +72,7 @@ export class AlmanacPages {
 
   private remark(id: string): void {
     this.quiet = QUIET;
-    this.toast(`${LESSONS.get(id)!.title}. A page on it is in your survey book (<kbd>J</kbd>, Almanac).`, 'info');
+    this.toast(`${LESSONS.get(id)!.title}. A page on it is in your survey book (<kbd>J</kbd>, Almanac).`, 'hint');
   }
 
   /** The page, as HTML. */

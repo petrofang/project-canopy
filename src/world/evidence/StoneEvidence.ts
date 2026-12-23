@@ -1,5 +1,5 @@
 import { Sculpt, add, clamp01, cross, lerp, mixC, norm, smooth, sub, tint, type V3 } from './Sculpt';
-import { LITTER, TAU, TREES, bole, branch, fern, leafScatter, rock, type Builder } from './EvidenceParts';
+import { LITTER, TAU, TREES, bole, branch, fern, leafScatter, rock, type Builder, type Focus } from './EvidenceParts';
 
 /** Centres and normals of a stone's facets, for seating lichens and ferns on it. */
 function facetSpots(faces: V3[][]): Array<{ p: V3; n: V3; area: number }> {
@@ -42,8 +42,11 @@ const glacial_erratic: Builder = (s) => {
   const spots = facetSpots(faces);
   const walls = spots.filter((f) => Math.abs(f.n[1]) < 0.55 && f.p[1] > g + 0.9 && f.p[1] < g + 3.5);
   // Rock tripe grows in colonies on the steep shaded faces.
+  const also: Focus['also'] = [];
   for (let c = 0; c < 12 && walls.length; c++) {
     const seat = walls[Math.floor(s.rand() * walls.length)];
+    const across = Math.hypot(seat.n[0], seat.n[2]) || 1;
+    also.push({ id: 'rock_tripe', x: seat.p[0], y: seat.p[1], z: seat.p[2], radius: 0.4, facing: [seat.n[0] / across, seat.n[2] / across] });
     for (let i = 0; i < 11; i++) {
       const near = walls.reduce((best, f) => {
         const d = (q: typeof f) => Math.hypot(...sub(q.p, add(seat.p, [s.jit(0.55), s.jit(0.5), s.jit(0.55)])));
@@ -61,7 +64,7 @@ const glacial_erratic: Builder = (s) => {
   }
   for (const [x, z, L] of [[2.9, 1.6, 0.8], [-3.0, 1.9, 0.6], [3.4, -0.6, 0.5], [-3.6, -0.5, 0.9]]) s.stone(s.on(x, z, L * 0.16), [L, L * 0.65, L * 0.8], { rotation: [s.jit(0.2), s.jit(3), s.jit(0.2)], paint: rock(s, 0.6, 0.7) });
   s.disc(0, 0, 4.1, 3, 26, (r) => 0.1 * (1 - r) - 0.01 * r, (r) => ({ color: tint(LITTER), aux: [0.25, 1 - smooth(0.78, 1, r), 0, 0.1] }), 1.12);
-  return { x: 0, y: g + 2, z: 1.2, radius: 2.8 };
+  return { x: 0, y: g + 2, z: 1.2, radius: 2.8, also };
 };
 
 const glacial_striations: Builder = (s) => {

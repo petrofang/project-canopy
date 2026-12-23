@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import type { EvidenceId } from '../../nature/types';
 import { rng } from '../trees/TreeGrower';
-import type { Builder } from './EvidenceParts';
+import type { Builder, Focus } from './EvidenceParts';
 import { FARM } from './FarmEvidence';
 import { LOGGING } from './LoggingEvidence';
 import { NATURE } from './NatureEvidence';
@@ -12,6 +12,9 @@ export { applyEvidenceSeason } from './Sculpt';
 
 const BUILDERS: Record<EvidenceId, Builder> = { ...FARM, ...LOGGING, ...NATURE, ...GLACIAL };
 
+/** Marks on a single trunk that face one way, and cannot be seen from behind it. */
+const ONE_SIDED = new Set<EvidenceId>(['bear_claw_marks', 'fire_scar', 'frost_crack']);
+
 export interface EvidenceModel {
   /** Base at the origin, +Y up, true metres. One mesh per surface; geometry is its own, materials are shared. */
   object: THREE.Object3D;
@@ -19,6 +22,8 @@ export interface EvidenceModel {
   focus: { x: number; y: number; z: number; radius: number };
   /** Horizontal unit direction from the clue toward the best viewpoint. */
   viewFrom: { x: number; z: number };
+  /** Living things on it, in the same frame. */
+  also: NonNullable<Focus['also']>;
 }
 
 /**
@@ -31,8 +36,9 @@ export function buildEvidence(id: EvidenceId, seed: number, groundAt: Ground, co
   let salt = 0;
   for (const ch of id) salt = (Math.imul(salt, 31) + ch.charCodeAt(0)) | 0;
   const sculpt = new Sculpt(Math.floor(rng((seed ^ salt) >>> 0)() * 4294967296), groundAt);
-  const { from, ...focus } = BUILDERS[id](sculpt);
+  const { from, also, ...focus } = BUILDERS[id](sculpt);
   const object = sculpt.build(id, cover);
   object.userData.evidence = id;
-  return { object, focus, viewFrom: { x: from?.[0] ?? 0, z: from?.[1] ?? 1 } };
+  object.userData.oneSided = ONE_SIDED.has(id);
+  return { object, focus, viewFrom: { x: from?.[0] ?? 0, z: from?.[1] ?? 1 }, also: also ?? [] };
 }

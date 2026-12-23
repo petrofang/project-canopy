@@ -30,6 +30,7 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | Mouse wheel / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
 | `E` / left click | Use the tool in your hands |
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
+| `Enter` | Put a message away, or open the question in hand again |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
 | Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
 | `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
@@ -115,10 +116,13 @@ src/
            and frost), Precipitation, Airborne (mist, smoke, midges, lightning), WeatherStation
     trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
            TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)
-  ui/      HudController (in-world HUD), Journal, TitleScreen, Tutorial, SaveStore, MicroscopeModal,
+  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), Journal, TitleScreen, Tutorial, SaveStore, MicroscopeModal,
            LitmusOverlay, style.css
 tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test),
+           playthrough.mjs (every case, played on screen), newcomer.mjs (trying to break it), opening.mjs (the first minutes),
            weather-tour.mjs (photographs any weather, place and hour, or a whole day of the calendar's own)
 ```
+
+**Telling the player something:** call `notices.say(text, priority)`. Priorities are `whisper` (nice to know, dropped if the player is busy), `note` (ordinary), `news` (not to be missed) and `answer` (a reply to what the player just did, shown at once). Give related messages the same `group` to show them together, and use `{}` in the text with `join` to merge a list: `say('Marked on your map: {}.', 'news', { join: name })`.
 
 `src/sim/` has no Three.js or DOM dependencies, so it runs headless in tests. The Three.js world and the HUD load as lazy chunks, so the title screen appears before the 3D engine has downloaded.

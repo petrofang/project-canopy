@@ -15,7 +15,7 @@ async function main() {
   await waitFor(() => cdp.eval(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 240000, '3D renderer');
   await cdp.eval(`document.querySelector('[data-choice="sandbox"]').click()`);
   await waitFor(() => cdp.eval(`!!window.canopy?.hud`), 60000, 'HUD');
-  await cdp.eval(`document.head.insertAdjacentHTML('beforeend', '<style>.status,.hotbar-wrap,.toasts,.look-label,.lead-question,.prompt,.backend,.reticle,.look-ring{display:none!important}</style>'); canopy.hud.hidePause(); document.querySelector('.tutorial')?.classList.add('hidden')`);
+  await cdp.eval(`document.head.insertAdjacentHTML('beforeend', '<style>.status,.hotbar-wrap,.notice,.notice-page,.look-label,.lead-question,.prompt,.backend,.reticle,.look-ring{display:none!important}</style>'); canopy.hud.hidePause(); document.querySelector('.tutorial')?.classList.add('hidden')`);
   await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 120000, 'first frames');
   let i = 0;
   for (const shot of shots) {

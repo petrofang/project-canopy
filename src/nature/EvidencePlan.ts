@@ -30,6 +30,9 @@ const CLEAR: Partial<Record<EvidenceId, number>> = {
   glacial_erratic: 9, glacial_striations: 5, talus_slope: 10, ice_storm_crown: 6, deer_browse_line: 6, moose_browse: 3,
 };
 
+/** Living things that are part of a piece, and can be looked at on it. */
+export const GROWS_ON: Partial<Record<EvidenceId, string>> = { glacial_erratic: 'rock_tripe' };
+
 /** Rotation that points a piece's long axis along a compass bearing (degrees clockwise from north, −z). */
 export const bearingToYaw = (degrees: number): number => Math.PI / 2 - (degrees * Math.PI) / 180;
 

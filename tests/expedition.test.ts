@@ -56,6 +56,15 @@ describe('expedition', () => {
     expect(seen).toEqual(['case_open:bare_banks', 'case_ready:bare_banks']);
   });
 
+  it('puts the question of the place the player is in first, and otherwise goes where the new tool is wanted', () => {
+    const e = new Expedition(land);
+    play(e, 'bare_banks');
+    const [slope, bog] = [land.place('blowdown'), land.place('bog')];
+    // Maren's page has just sent the player to the farm with the corer.
+    expect(e.leadCase(bog.x, bog.z)?.id).toBe('house_field');
+    expect(e.leadCase(slope.x, slope.z)?.id).toBe('tumbled_slope');
+  });
+
   it('refuses a guess that the evidence contradicts, and gives nothing for it', () => {
     const e = new Expedition(land);
     see(e, 'cut_stump', 'reach');

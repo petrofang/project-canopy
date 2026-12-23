@@ -14,7 +14,6 @@ const TICK = 0.2;
 /** Degrees by which the needle may miss the outline and still be called home. */
 const LINED_UP = 4;
 const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-const LESSON_SECONDS = 24;
 /** Degrees per second at which the declination screw turns, and degrees between its clicks. */
 const SCREW_SPEED = 8;
 const SCREW_CLICK = 2;
@@ -34,6 +33,8 @@ export interface OrienteeringHooks {
   ahead(): string | null;
   /** Whether cloud hides the sun and stars. */
   overcast(): boolean;
+  /** Puts a lesson before the player when there is a quiet moment. */
+  lesson(html: string): void;
 }
 
 /** Everything the player does with the compass, and the quiet lessons that come of it. */
@@ -48,13 +49,10 @@ export class Orienteering {
   private readonly hooks: OrienteeringHooks;
   private readonly root: HTMLElement;
   private readonly note: HTMLElement;
-  private readonly card: HTMLElement;
   private readonly pace = new PaceCounter();
   private readonly apprentice = new Apprenticeship();
   private readonly journey = new Journey();
   private readonly mosses: string[];
-  private readonly queue: Lesson[] = [];
-  private cardTimer = 0;
   private timer = 0;
   private held: { since: number; raised: boolean } | null = null;
   private taking: { time: number; calm: number } | null = null;
@@ -73,10 +71,9 @@ export class Orienteering {
     this.sky = () => this.plainSky();
     this.mosses = expedition.logbook.entries.filter((e) => e.group === 'moss').map((e) => e.id);
     const host = document.createElement('div');
-    host.innerHTML = '<div class="compass-note"></div><aside class="way-lesson hidden"></aside>';
+    host.innerHTML = '<div class="compass-note"></div>';
     root.appendChild(host);
     this.note = host.querySelector('.compass-note')!;
-    this.card = host.querySelector('.way-lesson')!;
     const footstep = scene.player.onStep;
     scene.player.onStep = (surface, intensity) => {
       footstep?.(surface, intensity);
@@ -295,7 +292,6 @@ export class Orienteering {
     if (this.timer < TICK) return;
     this.observe(this.timer);
     this.renderNote();
-    this.showLessons(this.timer);
     this.timer = 0;
   }
 
@@ -310,6 +306,12 @@ export class Orienteering {
   private known(id: string): boolean {
     const e = this.expedition.logbook.entry(id);
     return !!e && this.expedition.logbook.level(e) !== 'unknown';
+  }
+
+  /** A trace of wind says where north is only once the player has worked out what made it; sooner would give the answer away. */
+  private settled(id: string): boolean {
+    const e = this.expedition.logbook.entry(id, 'evidence');
+    return !!e && !!this.expedition.logbook.dataFor(e)?.cases.length;
   }
 
   private observe(dt: number): void {
@@ -340,7 +342,7 @@ export class Orienteering {
       sky,
       open,
       iron: compass.pull,
-      found: (id) => (id === 'moss' ? this.mosses.some((m) => this.known(m)) : this.known(id)),
+      found: (id) => (id === 'moss' ? this.mosses.some((m) => this.known(m)) : this.settled(id)),
     });
     for (const id of earned) this.learn(id);
   }
@@ -349,24 +351,10 @@ export class Orienteering {
   learn(id: string): boolean {
     const lesson = this.book.learn(id);
     if (lesson) {
-      this.queue.push(lesson);
+      this.hooks.lesson(`<small>Finding your way</small><h3>${lesson.title}</h3><p>${lesson.body}</p>`);
       this.expedition.learn(`lesson:${id}`);
     }
     return !!lesson;
-  }
-
-  private showLessons(dt: number): void {
-    if (this.cardTimer > 0) {
-      this.cardTimer -= dt;
-      this.card.classList.toggle('leaving', this.cardTimer < 1);
-      if (this.cardTimer > 0) return;
-      this.card.classList.add('hidden');
-    }
-    const next = this.queue.shift();
-    if (!next) return;
-    this.card.innerHTML = `<small>Finding your way</small><h3>${next.title}</h3><p>${next.body}</p>`;
-    this.card.classList.remove('hidden', 'leaving');
-    this.cardTimer = LESSON_SECONDS;
   }
 
   private renderNote(): void {
@@ -422,8 +410,5 @@ export class Orienteering {
     this.pace.reset();
     this.taken = this.book.notes.length;
     this.noted = false;
-    this.queue.length = 0;
-    this.cardTimer = 0;
-    this.card.classList.add('hidden');
   }
 }
