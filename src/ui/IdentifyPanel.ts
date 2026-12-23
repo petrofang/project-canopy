@@ -113,11 +113,12 @@ export class IdentifyPanel {
   update(dt: number, t: FocusTarget | null, looking: boolean): number | null {
     this.looking = looking;
     // Prints and other sign have a page of their own.
-    const s = SIGN_STATES.has(t?.subject.state ?? '') ? undefined : t?.subject;
+    if (SIGN_STATES.has(t?.subject.state ?? '')) t = null;
+    const s = t?.subject;
     const entry = s?.kind === 'fauna' ? this.expedition.logbook.entry(s.id, 'fauna') : undefined;
     const unknown = !!entry && entry.group !== 'stream_life' && this.expedition.logbook.level(entry) === 'unknown';
     if (this.session && this.expedition.logbook.level(this.expedition.logbook.entry(this.session.id, 'fauna')!) !== 'unknown') this.close();
-    if (s && entry && !unknown && looking && !t.obstacle) this.meet(entry.id, s, t);
+    if (t && s && entry && !unknown && looking && !t.obstacle) this.meet(entry.id, s, t);
     if (!looking) this.metKey = '';
 
     if (unknown && looking && !t!.obstacle) {

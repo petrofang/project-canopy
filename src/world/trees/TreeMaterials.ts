@@ -11,6 +11,7 @@ import {
   normalViewGeometry,
   positionGeometry,
   positionLocal,
+  positionWorld,
   sin,
   smoothstep,
   texture,
@@ -23,6 +24,7 @@ import {
   vertexColor,
 } from 'three/tsl';
 import { TREE_RECORDS, type TreeRecord } from '../../sim/TreeSpecies';
+import { LEAF_FLOOR, LEAF_TOP, leavesAt } from '../../nature/LeafCalendar';
 import { windStrength } from '../FoliageRenderer';
 import { barkTexture } from './BarkTexture';
 import { FoliageMaterial } from './FoliageMaterial';
@@ -141,6 +143,8 @@ export interface SpeciesLook {
   /** Fraction of leaves on the tree (0 bare – 1 full). */
   leafAmount: NumberUniform;
   farColor: ColorUniform;
+  /** The same six for the top of the mountain; trees between take a blend by height. */
+  high: Pick<SpeciesLook, 'leafA' | 'leafB' | 'leafC' | 'leafMix' | 'leafAmount' | 'farColor'>;
   colors: { spring: THREE.Color; summer: THREE.Color; autumn: THREE.Color; autumn2: THREE.Color; winter: THREE.Color; far: THREE.Color };
 }
 
@@ -250,12 +254,16 @@ function buildLook(r: RenderTree): SpeciesLook {
     winter: new THREE.Color(L.winter),
     far: new THREE.Color(L.far),
   };
-  const leafA = uniform(colors.summer.clone());
-  const leafB = uniform(colors.autumn.clone());
-  const leafC = uniform(colors.autumn2.clone());
-  const leafMix = uniform(0);
-  const leafAmount = uniform(1);
-  const farColor = uniform(colors.far.clone());
+  const calendar = () => ({
+    leafA: uniform(colors.summer.clone()), leafB: uniform(colors.autumn.clone()), leafC: uniform(colors.autumn2.clone()),
+    leafMix: uniform(0), leafAmount: uniform(1), farColor: uniform(colors.far.clone()),
+  });
+  const low = calendar();
+  const high = calendar();
+  // Spring climbs the mountain and autumn comes down it.
+  const up = smoothstep(LEAF_FLOOR, LEAF_TOP, positionWorld.y);
+  const [leafA, leafB, leafC, farColor] = [mix(low.leafA, high.leafA, up), mix(low.leafB, high.leafB, up), mix(low.leafC, high.leafC, up), mix(low.farColor, high.farColor, up)];
+  const [leafMix, leafAmount] = [mix(low.leafMix, high.leafMix, up), mix(low.leafAmount, high.leafAmount, up)];
   const conifer = r.type === 'conifer';
   const flex = conifer ? 0.00045 : 0.00055;
 
@@ -318,7 +326,7 @@ function buildLook(r: RenderTree): SpeciesLook {
     farBare.colorNode = vec4(farRgb, mix(float(1), leafAmount.mul(1.1).add(conifer ? 0.16 : 0.2).add(rank.sub(0.5).mul(-0.7)).clamp(0, 1), leafyAttr));
   }
 
-  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, farBare, barkColor: new THREE.Color(L.bark), leafA, leafB, leafC, leafMix, leafAmount, farColor, colors };
+  return { record: r, leafKind: L.leaf as LeafKind, bark, leaves, far, farBare, barkColor: new THREE.Color(L.bark), ...low, high, colors };
 }
 
 let looks: Map<string, SpeciesLook> | null = null;
@@ -342,36 +350,34 @@ export function applySeason(yearPhase: number): void {
   for (const look of speciesLooks().values()) {
     const c = look.colors;
     const r = look.record;
-    if (r.evergreen) {
-      // New shoots flush pale in late spring; needles darken through winter.
-      const flush = Math.sin(Math.PI * k(0.06, 0.24)) * 0.45;
-      tmpA.copy(c.summer).lerp(c.spring, flush).lerp(c.winter, k(0.72, 0.8) * (1 - k(0.97, 1)));
-      look.leafA.value.copy(tmpA);
-      look.leafB.value.copy(tmpA);
-      look.leafC.value.copy(tmpA);
-      look.leafMix.value = 0;
-      look.leafAmount.value = 1;
-    } else {
-      const marcescent = r.look.marcescent ?? 0;
-      tmpA.copy(c.spring).lerp(c.summer, k(0.04, 0.3));
-      tmpB.copy(c.autumn).lerp(c.winter, k(0.66, 0.76));
-      look.leafA.value.copy(tmpA);
-      look.leafB.value.copy(tmpB);
-      look.leafC.value.copy(c.autumn2).lerp(c.winter, k(0.66, 0.76));
-      look.leafMix.value = k(0.5, 0.66);
-      const leafOut = 0.65 + 0.35 * k(0, 0.05);
-      const fall = 1 - (1 - marcescent) * k(0.66, 0.76);
-      look.leafAmount.value = p < 0.5 ? leafOut : fall;
+    for (const at of [look, look.high]) {
+      if (r.evergreen) {
+        // New shoots flush pale in late spring; needles darken through winter.
+        const flush = Math.sin(Math.PI * k(0.06, 0.24)) * 0.45;
+        tmpA.copy(c.summer).lerp(c.spring, flush).lerp(c.winter, k(0.72, 0.8) * (1 - k(0.97, 1)));
+        at.leafA.value.copy(tmpA);
+        at.leafB.value.copy(tmpA);
+        at.leafC.value.copy(tmpA);
+        at.leafMix.value = 0;
+        at.leafAmount.value = 1;
+      } else {
+        const now = leavesAt(p, at === look ? 0 : 1, r.look.marcescent ?? 0);
+        at.leafA.value.copy(c.spring).lerp(c.summer, now.summer);
+        at.leafB.value.copy(c.autumn).lerp(c.winter, now.dry);
+        at.leafC.value.copy(c.autumn2).lerp(c.winter, now.dry);
+        at.leafMix.value = now.turned;
+        at.leafAmount.value = now.amount;
+      }
+      // Distant crowns: summer silhouette colour shifted by the current foliage hue, fading to bare twigs.
+      const mixNow = THREE.MathUtils.clamp(at.leafMix.value * 1.3 - 0.15, 0, 1);
+      tmpB.copy(at.leafB.value).lerp(at.leafC.value, 0.5);
+      tmpA.copy(at.leafA.value).lerp(tmpB, mixNow);
+      at.farColor.value.setRGB(
+        (c.far.r * tmpA.r) / Math.max(0.02, c.summer.r),
+        (c.far.g * tmpA.g) / Math.max(0.02, c.summer.g),
+        (c.far.b * tmpA.b) / Math.max(0.02, c.summer.b),
+      );
+      if (!r.evergreen) at.farColor.value.lerp(TWIG, 1 - at.leafAmount.value);
     }
-    // Distant crowns: summer silhouette colour shifted by the current foliage hue, fading to bare twigs.
-    const mixNow = THREE.MathUtils.clamp(look.leafMix.value * 1.3 - 0.15, 0, 1);
-    tmpB.copy(look.leafB.value).lerp(look.leafC.value, 0.5);
-    tmpA.copy(look.leafA.value).lerp(tmpB, mixNow);
-    look.farColor.value.setRGB(
-      (c.far.r * tmpA.r) / Math.max(0.02, c.summer.r),
-      (c.far.g * tmpA.g) / Math.max(0.02, c.summer.g),
-      (c.far.b * tmpA.b) / Math.max(0.02, c.summer.b),
-    );
-    if (!r.evergreen) look.farColor.value.lerp(TWIG, 1 - look.leafAmount.value);
   }
 }

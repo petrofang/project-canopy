@@ -22,6 +22,18 @@ interface Chunk {
   level: number;
 }
 
+/** Height of the ridges drawn past the edge of the walkable land, running on from the ground inside it. */
+export function backdropHeight(land: Land, x: number, z: number): number {
+  const edge = LAND_HALF - 2;
+  const cx = Math.max(-edge, Math.min(edge, x));
+  const cz = Math.max(-edge, Math.min(edge, z));
+  const out = Math.hypot(x - cx, z - cz);
+  if (out === 0) return land.height(cx, cz);
+  const ridge = Math.abs(fbm(x * 0.0011 + 3, z * 0.0011 + 8) - 0.47) * 2;
+  const far = 20 + 190 * (1 - Math.min(1, ridge * 2.2)) + 60 * fbm(x * 0.004, z * 0.004);
+  return lerp(land.height(cx, cz) - 2, far, smoothstep(0, 520, out));
+}
+
 /** The walkable country around the reach: chunked, detailed near the player, coarse in the distance. */
 export class WildTerrain {
   readonly group = new THREE.Group();
@@ -171,14 +183,9 @@ export class WildTerrain {
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
-      const cx = Math.max(-edge, Math.min(edge, x));
-      const cz = Math.max(-edge, Math.min(edge, z));
-      const out = Math.hypot(x - cx, z - cz);
-      const ridge = Math.abs(fbm(x * 0.0011 + 3, z * 0.0011 + 8) - 0.47) * 2;
-      const far = 20 + 190 * (1 - Math.min(1, ridge * 2.2)) + 60 * fbm(x * 0.004, z * 0.004);
       // Inside the real land the sheet hides well below ground.
-      const y = out === 0 ? this.land.height(cx, cz) - 40 : lerp(this.land.height(cx, cz) - 2, far, smoothstep(0, 520, out));
-      pos.setY(i, y);
+      const inside = Math.abs(x) <= edge && Math.abs(z) <= edge;
+      pos.setY(i, backdropHeight(this.land, x, z) - (inside ? 40 : 0));
     }
     geo.computeVertexNormals();
     const colors = new Float32Array(pos.count * 3);

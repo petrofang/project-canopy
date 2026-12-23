@@ -157,6 +157,11 @@ export class Camp {
 
   // ---------------------------------------------------------------- where things are
 
+  /** Flame of the lantern on the station's work table. */
+  get stationLamp(): THREE.Vector3 {
+    return new THREE.Vector3().fromArray(this.home.model.lamp).add(this.station);
+  }
+
   /** The nearer camp and its distance (m). */
   nearest(x: number, z: number): { at: 'station' | 'tent'; distance: number } {
     const home = Math.hypot(x - this.station.x, z - this.station.z);
