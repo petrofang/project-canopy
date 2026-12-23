@@ -76,3 +76,15 @@ export const SOUGHT: readonly string[] = Object.keys(SENSES);
 
 /** What somebody who knew the creature would say of this spot, or null when it says nothing either way. */
 export const remarkOn = (clue: string, s: Surroundings): Remark | null => SENSES[clue]?.(s) ?? null;
+
+/** Limbs that have a salamander under them on a given day. */
+const AT_HOME = 3;
+
+/** Which of `n` limbs somebody lies under today. It is never none: whoever rolls them all is not sent away. */
+export function limbsLivedUnder(day: number, n: number): Set<number> {
+  const draw = (i: number) => {
+    const h = Math.sin((i + 1) * 127.1 + Math.floor(day) * 311.7) * 43758.5453;
+    return h - Math.floor(h);
+  };
+  return new Set(Array.from({ length: n }, (_, i) => i).sort((a, b) => draw(a) - draw(b)).slice(0, AT_HOME));
+}

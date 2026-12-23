@@ -22,7 +22,7 @@
         { "id": "ruts", "clue": "logging_road", "text": "Follow the ruts away from the water." },
         { "id": "larvae", "clue": "midge_larva", "tool": "net", "text": "Sweep the kick-net and see who lives here." },
         { "id": "open", "act": "net", "tool": "net", "text": "Read the thermometer on the net, out in the open water.", "finding": { "name": "Open water, {v} °C", "means": "Water in the sun follows the air above it. Shaded water stays near the temperature of the ground it came out of. The gap is small in spring, and by July it is the difference between trout and midges." }, "for": ["cut"], "against": [] },
-        { "id": "shade", "act": "net", "tool": "net", "at": "falls", "text": "Read it again in the shade, up by the falls, within a day or two. Water changes with the season, so the two must be taken together.", "with": "open", "finding": { "name": "Shaded water, {v} °C", "means": "The same brook, a few minutes upstream. Whatever changed it did so on the way down to here." }, "for": ["cut"], "against": [] }
+        { "id": "shade", "act": "net", "tool": "net", "at": "falls", "text": "Read it again in the shade, up by the falls, within a day or two. Water changes with the season, so the two must be taken together.", "with": "open", "finding": { "name": "Shaded water, {v} °C", "means": "The same brook, a few minutes upstream. Whatever changed it did so on the way down to here.", "alike": "Much alike today. In the cold months open water loses its heat as fast as it gains it in the warm ones. From the thaw until the leaves turn, this shaded water stays the cooler, and by July there is ten degrees in it." }, "for": ["cut"], "against": [] }
       ],
       "key": ["open"]
     },
@@ -444,7 +444,7 @@
       "requires": { "cases": 12, "solved": ["bare_banks", "house_field", "lost_lake", "never_cut"], "tools": ["net", "kit"] },
       "survey": [
         { "id": "reach", "act": "net", "tool": "net", "at": "reach", "text": "Read the thermometer in the reach once more.", "finding": { "name": "The reach, {v} °C", "means": "The patient." }, "for": ["together"], "against": [] },
-        { "id": "ravine", "act": "net", "tool": "net", "at": "ravine", "with": "reach", "text": "Read it in the ravine within a day or two.", "finding": { "name": "The ravine, {v} °C", "means": "The same water, before anything has happened to it." }, "for": ["together"], "against": ["drought", "storm"] },
+        { "id": "ravine", "act": "net", "tool": "net", "at": "ravine", "with": "reach", "text": "Read it in the ravine within a day or two.", "finding": { "name": "The ravine, {v} °C", "means": "The same water, before anything has happened to it.", "alike": "Much alike today. It is summer that parts them: one stays cool and the other does not. This is the same water, before anything has happened to it." }, "for": ["together"], "against": ["drought", "storm"] },
         { "id": "row", "act": "plant", "tool": "kit", "at": "reach", "ids": ["speckled_alder"], "n": 3, "text": "Plant three alders along the bank of the reach.", "finding": { "name": "Three alders in the ground", "means": "Roots to hold the bank now, shade in a while, and something for a beaver to come back for." }, "for": ["together"], "against": ["poison"] },
         { "id": "riffle", "act": "riffle", "tool": "kit", "at": "reach", "text": "Lay cobbles in the channel until the water talks.", "finding": { "name": "One riffle, talking", "means": "Water that tumbles over stone takes in air as it goes." }, "for": ["together"], "against": [] }
       ],

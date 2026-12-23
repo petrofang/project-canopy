@@ -366,6 +366,8 @@ async function main() {
           else { if (land.waterAt(x, z) !== null) return false; const h = ${JSON.stringify(task.habitats ?? null)}; if (h && !h.includes(land.habitatAt(x, z))) return false; s.player.teleport(x, z); s.player.lookAt(x - 1.6, land.height(x - 1.6, z), z); }
           return true; })()`);
         if (!ready) continue;
+        // On a slow machine the look has to catch up with the feet before the tool finds anything.
+        await js(`new Promise((done) => { let n = 6; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); })`);
         await sleep(450);
         await cdp.press('KeyE');
         await sleep(500);
@@ -542,6 +544,33 @@ async function main() {
     await sleep(700);
   };
 
+  /** By day a salamander lies up under rotten wood. Rolls the limbs round the pool one after another. */
+  const underLimbs = async (id, shot, note) => {
+    const light = await js(`canopy.scene.hour`);
+    await js(`canopy.scene.setTimeOfDay('noon')`);
+    const n = await js(`canopy.scene.fallenWood.limbs.length`);
+    let ok = false;
+    let rolled = 0;
+    for (let k = 0; k < n && !ok; k++) {
+      const l = `canopy.scene.fallenWood.limbs[${k}]`;
+      await js(`(() => { const s = canopy.scene, l = ${l}; play.aim = null; s.player.teleport(l.x + 1.1, l.z + 0.7); s.player.crouching = true; s.player.lookAt(l.x, l.y + 0.05, l.z); })()`);
+      await sleep(1200);
+      if (!k) await shoot(`${shot}-limb`);
+      await cdp.keyDown('KeyV');
+      if (await waitFor(() => js(`${l}.open === 1`), 15000, 'a limb to roll').catch(() => false)) rolled++;
+      if (await js(`canopy.scene.fallenWood.host === ${l}`)) {
+        ok = !!(await waitFor(() => js(`canopy.hud.expedition.logbook.isFound('${id}')`), 40000, 'a record').catch(() => false));
+        await shoot(`${shot}-under`);
+      }
+      await cdp.keyUp('KeyV');
+      await sleep(300);
+    }
+    await js(`canopy.scene.player.crouching = false; canopy.scene.setTimeOfDay(${light} > 19 || ${light} < 5 ? 'night' : 'noon')`);
+    check('rotten limbs by the pool can be rolled aside by day', rolled > 0, ok ? `one was at home under limb ${rolled}` : `nobody under ${rolled}`);
+    note.push(ok ? `under a limb, the ${rolled}${['st', 'nd', 'rd'][rolled - 1] ?? 'th'} rolled` : 'nobody under the limbs');
+    return ok;
+  };
+
   /** Argues a question in the ordinary way: a wrong idea first, for the answer it gets, and then the right one. */
   const chooseOfFour = async (c, tag) => {
     const right = c.hypotheses.find((h) => h.correct);
@@ -568,7 +597,7 @@ async function main() {
   };
 
   /** Writes a case off as solved, so the ones after it open as they should. */
-  const settle = (c) => js(`(() => { const e = canopy.hud.expedition; for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } for (const { task } of e.survey('${c.id}')) if (task.act === 'core') e.readCore('${c.id}'); else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) { const q = canopy.scene.terrain.land.places.find((q) => q.id === (task.at ?? '${c.place}')) ?? { x: 0, z: 0 }; const at = { day: canopy.scene.day, season: 'spring', hour: 21, habitat: task.habitats?.[0] ?? 'hardwood', elevationM: 400, x: q.x + i * 6, z: q.z }; if (task.act === 'camera') e.observe({ ...at, kind: 'fauna', id: task.ids[0], means: 'camera', state: 'walking' }); else if (task.act === 'listen') { play.think('${c.id}'); for (let j = 0; j < (task.n ?? 1); j++) for (let k = 0; k < 30; k++) e.pass(1, { ...at, season: task.seasons?.[0] ?? 'spring', x: q.x + j * (task.apart ?? 0) }); } else e.measure({ ...at, act: task.act, value: task.aim ?? task.min ?? 9, id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means }); } for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } e.solve('${c.id}', '${c.hypotheses.find((h) => h.correct).id}', ${JSON.stringify(c.clues)}); return !!e.cases.state('${c.id}').solved; })()`);
+  const settle = (c) => js(`(() => { const e = canopy.hud.expedition; for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } for (const { task } of e.survey('${c.id}')) if (task.act === 'core') e.readCore('${c.id}'); else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) { const q = canopy.scene.terrain.land.places.find((q) => q.id === (task.at ?? '${c.place}')) ?? { x: 0, z: 0 }; const at = { day: canopy.scene.day, season: 'spring', hour: 21, habitat: task.habitats?.[0] ?? 'hardwood', elevationM: 400, x: q.x + i * 6, z: q.z }; if (task.act === 'camera') e.observe({ ...at, kind: 'fauna', id: task.ids[0], means: 'camera', state: 'walking' }); else if (task.act === 'listen') { play.think('${c.id}'); for (let j = 0; j < (task.n ?? 1); j++) for (let k = 0; k < 30; k++) e.pass(1, { ...at, season: task.seasons?.[0] ?? 'spring', x: q.x + j * (task.apart ?? 0) }); } else e.measure({ ...at, act: task.act, value: task.aim ?? task.min ?? (task.with ? 6 : 9), id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means }); } for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } e.solve('${c.id}', '${c.hypotheses.find((h) => h.correct).id}', ${JSON.stringify(c.clues)}); return !!e.cases.state('${c.id}').solved; })()`);
 
   let n = 0;
   const tried = new Set();
@@ -644,7 +673,8 @@ async function main() {
       } else if (FAUNA.has(id)) {
         if (!LUCK.has(id)) {
           await js(`(() => { const a = 0.6, r = ${centre.radius} * 0.62; canopy.scene.player.teleport(${centre.x} + Math.cos(a) * r, ${centre.z} + Math.sin(a) * r); })()`);
-          ok = await wait(id, centre, shot, note, 150);
+          if (id === 'spotted_salamander') ok = await underLimbs(id, shot, note);
+          ok ||= await wait(id, centre, shot, note, 150);
         } else note.push('left to luck');
       } else if (AQUATIC.has(id)) ok = await net(id, shot, note);
       else {

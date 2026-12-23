@@ -6,7 +6,7 @@ import { loadForest, type GrownTree } from '../src/nature/Forest';
 import { TreeIndex } from '../src/nature/ForestPlan';
 import type { PlaceId } from '../src/nature/Land';
 import { SHAPES, type Order, type Predict, type Wait } from '../src/nature/Reasoning';
-import { SOUGHT, remarkOn, type Surroundings } from '../src/nature/Seeking';
+import { SOUGHT, limbsLivedUnder, remarkOn, type Surroundings } from '../src/nature/Seeking';
 import { createValley } from '../src/nature/StreamLine';
 import { outwardSigns } from '../src/nature/TreeSigns';
 import { scoreMark } from '../src/nature/TreeRings';
@@ -278,6 +278,19 @@ describe('readings of water', () => {
   });
 });
 
+describe('readings of water that come out alike', () => {
+  it('say so in the cold months, instead of claiming a difference that is not there', () => {
+    const said = (open: number, shaded: number) => {
+      const { e } = before('bare_banks');
+      e.measure({ ...at('reach'), act: 'net', value: open });
+      e.measure({ ...at('falls'), act: 'net', value: shaded });
+      return e.surveys.means('survey:bare_banks.shade');
+    };
+    expect(said(5.6, 2.6)).toMatch(/on the way down to here/);
+    expect(said(1.2, 3.4)).toMatch(/^Much alike today/);
+  });
+});
+
 describe('the last question', () => {
   it('waits for most of the valley, and for the four pages it is made of', () => {
     const e = new Expedition(land);
@@ -311,6 +324,12 @@ describe('looking for small, shy things', () => {
     const amphibian = (o: Partial<Surroundings>) => remarkOn('spotted_salamander', { ...here, habitat: 'vernal_pool', ...o })?.key;
     expect([amphibian({}), amphibian({ log: 1.5 }), amphibian({ hour: 22 }), amphibian({ hour: 22, raining: true }), amphibian({ season: 'winter' })]).toEqual(['day', 'log', 'dry', 'rain', 'winter']);
     for (const id of SOUGHT) expect(new Expedition(land).logbook.entry(id), id).toBeDefined();
+  });
+
+  it('puts somebody under a few of the rotten limbs every day, and not always the same ones', () => {
+    const days = Array.from({ length: 45 }, (_, day) => limbsLivedUnder(day, 7));
+    expect(days.every((d) => d.size === 3)).toBe(true);
+    for (let i = 0; i < 7; i++) expect(days.filter((d) => d.has(i)).length).toBeGreaterThan(8);
   });
 
   it('puts lungwort on many of the old broad-leaved trees of the ravine and hardly anywhere on young ones', () => {

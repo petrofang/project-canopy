@@ -6,6 +6,7 @@ import type { Season } from '../sim/Types';
 import { createAnimal, type Animal } from './fauna/AnimalModels';
 import { logMaterial } from './StoneAndWood';
 import { BARK_SIZE, barkUv } from './Textures';
+import { limbsLivedUnder } from '../nature/Seeking';
 import { dice } from './wonders/Stage';
 
 const LIMBS = 7;
@@ -15,8 +16,6 @@ const AIM = 0.93;
 /** Seconds it takes to roll, and stays rolled. */
 const ROLL = 1.3;
 const HELD = 14;
-/** Share of limbs with somebody at home by day, outside winter. */
-const AT_HOME = 0.45;
 
 interface Limb {
   x: number;
@@ -110,7 +109,7 @@ export class FallenWood {
       const d = Math.hypot(dx, dy, dz);
       if (Math.hypot(dx, dz) > REACH || (dx * this.look.x + dy * this.look.y + dz * this.look.z) / d < AIM) continue;
       l.held = HELD;
-      const home = !this.host && !this.when.night && dice(this.limbs.indexOf(l) * 31 + this.when.day * 7 + 3)() < AT_HOME;
+      const home = !this.host && !this.when.night && limbsLivedUnder(this.when.day, this.limbs.length).has(this.limbs.indexOf(l));
       if (home) this.host = l;
       this.onTurn?.(home);
       return;

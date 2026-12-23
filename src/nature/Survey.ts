@@ -35,7 +35,8 @@ export interface SurveyTask {
   clue?: string;
   /** Met by a measurement; `core` by reading the case's tree core. */
   act?: Act | 'core';
-  finding?: { name: string; means: string };
+  /** `alike`: what it means instead when a paired reading comes out much the same as its fellow. */
+  finding?: { name: string; means: string; alike?: string };
   /** Ideas it argues for, and ideas it cannot be squared with. */
   for?: string[];
   against?: string[];
@@ -82,6 +83,8 @@ interface Reading {
 
 /** Days within which two readings of water can fairly be set side by side. */
 export const PAIR_DAYS = 2;
+/** How much warmer (°C) open water must read than shaded before the two say anything about shade. */
+const TOLD_APART = 1.5;
 /** Least wind (m/s) worth the name. */
 const BLOWING = 2.5;
 
@@ -199,7 +202,12 @@ export class SurveyBook {
   }
 
   means(id: string): string {
-    return this.task(id)?.finding?.means ?? '';
+    const t = this.task(id);
+    if (t?.with && t.finding?.alike) {
+      const v = [id, id.replace(/\.[^.]+$/, `.${t.with}`)].map((k) => this.readings.get(k)?.[0]?.v);
+      if (v[0] != null && v[1] != null && v[1] - v[0] < TOLD_APART) return t.finding.alike;
+    }
+    return t?.finding?.means ?? '';
   }
 
   private fits(c: SurveyCase, t: SurveyTask, m: Pick<Measure, 'x' | 'z' | 'habitat' | 'season' | 'hour'>): boolean {
