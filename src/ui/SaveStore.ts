@@ -1,6 +1,8 @@
 const SAVE_KEY = 'canopy.save.v3';
 const TUTORIAL_KEY = 'canopy.tutorialDone.fp';
 const SETTINGS_KEY = 'canopy.settings';
+const HINTS_KEY = 'canopy.hints';
+const shownHints = new Set<string>();
 
 export interface ExpeditionSave {
   sim: string;
@@ -58,6 +60,22 @@ export const SaveStore = {
   set tutorialDone(done: boolean) {
     if (done) storage()?.setItem(TUTORIAL_KEY, '1');
     else storage()?.removeItem(TUTORIAL_KEY);
+  },
+  /** Whether a one-time hint is still to be shown; asking marks it as shown. */
+  firstTime(hint: string): boolean {
+    try {
+      for (const h of JSON.parse(storage()?.getItem(HINTS_KEY) ?? '[]') as string[]) shownHints.add(h);
+    } catch {
+      // Unreadable: rely on this session's memory.
+    }
+    if (shownHints.has(hint)) return false;
+    shownHints.add(hint);
+    try {
+      storage()?.setItem(HINTS_KEY, JSON.stringify([...shownHints]));
+    } catch {
+      // Storage full or blocked; the hint may return next session.
+    }
+    return true;
   },
   get settings(): Settings {
     try {
