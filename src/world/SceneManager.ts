@@ -6,6 +6,7 @@ import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
+import { Flashlight } from './Flashlight';
 import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
 import { Player } from './Player';
@@ -66,6 +67,7 @@ export class SceneManager {
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
+  readonly flashlight: Flashlight;
   readonly sound = new Soundscape();
   readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
@@ -143,6 +145,7 @@ export class SceneManager {
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.held = new HeldTool(this.camera);
+    this.flashlight = new Flashlight(this.scene, this.camera, [this.terrain.mesh], [this.foliage['grass']]);
     this.falls = this.waterfall.base;
 
     window.addEventListener('resize', () => this.resize());
@@ -244,6 +247,23 @@ export class SceneManager {
 
   get campDistance(): number {
     return Math.hypot(this.player.position.x - this.landscape.camp.x, this.player.position.z - this.landscape.camp.z);
+  }
+
+  /** How well lit a point is for the eye, 0 (pitch dark) to 1: by the sky, the campfire and the flashlight. */
+  lightAt(x: number, y: number, z: number): number {
+    const { daylight, canopy, sun, night } = this.atmosphere;
+    const { camp } = this.landscape;
+    const moon = 0.13 * night * Math.min(1, sun.intensity) * (1 - 0.7 * canopy);
+    const fire = 0.6 * Math.max(0, 1 - Math.hypot(x - camp.x, z - camp.z) / 9);
+    const torch = this.flashlight.beamHits(x, y, z) * (this.flashlight.mode === 'red' ? 0.6 : 1);
+    return Math.min(1, daylight * 2.5 + moon + fire + torch);
+  }
+
+  /** Roughly how far (m) the ground is along the line of sight, up to 8 m. */
+  private groundAhead(): number {
+    const e = this.camera.matrixWorld.elements;
+    for (let d = 1; d < 8; d += 0.5) if (e[13] - e[9] * d < this.terrain.heightAt(e[12] - e[8] * d, e[14] - e[10] * d)) return d;
+    return 8;
   }
 
   /** Sleeps through to the next dawn (or several), advancing the simulation. */
@@ -411,7 +431,7 @@ export class SceneManager {
       this.player.lookScale = this.camera.fov / BASE_FOV;
       this.view.zoom = Math.min(5, BASE_FOV / this.camera.fov);
     }
-    this.held.root.visible = this.camera.fov > BASE_FOV - 6;
+    this.held.root.visible = this.flashlight.body.visible = this.camera.fov > BASE_FOV - 6;
     this.player.update(dt);
     this.canopyTimer -= dt;
     if (this.canopyTimer <= 0) {
@@ -441,6 +461,8 @@ export class SceneManager {
     this.water.tick(dt);
     this.waterfall.tick(dt, this.atmosphere.daylight);
     const viewChanged = this.view.update(this.camera, this.atmosphere.lightDir);
+    this.flashlight.update(dt, Math.min(1.6, this.player.speed / 3.2), this.atmosphere.night, Math.max(0, 1 - this.campDistance / 9), this.flashlight.on ? this.groundAhead() : Infinity);
+    this.renderer.toneMappingExposure *= this.flashlight.exposure;
     this.foliage.tick(dt, this.view, viewChanged);
     this.trees.tick();
     this.applyYear(dt);
@@ -450,6 +472,7 @@ export class SceneManager {
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
+    this.held.fill.intensity = 0.6 - 0.48 * this.atmosphere.night;
 
     this.healthTimer -= dt;
     if (this.healthTimer <= 0) {

@@ -252,9 +252,12 @@ export class Soundscape {
     this.burst('lowpass', 420, 0.4 * level, 0.02, 1.2, Math.random() - 0.5, 0.6);
   }
 
-  /** Short tactile cue for tool use (soil, water, stone, leaves). */
-  toolSound(kind: 'soil' | 'water' | 'stone' | 'leaves'): void {
-    if (kind === 'water') this.burst('bandpass', 700, 0.3, 0.01, 0.5, 0, 0.8);
+  /** Short tactile cue for tool use (soil, water, stone, leaves, or the click of a switch). */
+  toolSound(kind: 'soil' | 'water' | 'stone' | 'leaves' | 'switch'): void {
+    if (kind === 'switch') {
+      this.burst('bandpass', 2600, 0.12, 0.001, 0.018, -0.2, 1.6);
+      setTimeout(() => this.burst('bandpass', 1700, 0.07, 0.001, 0.025, -0.2, 1.4), 45);
+    } else if (kind === 'water') this.burst('bandpass', 700, 0.3, 0.01, 0.5, 0, 0.8);
     else if (kind === 'stone') {
       this.burst('bandpass', 1800, 0.35, 0.002, 0.08, 0, 1.4);
       setTimeout(() => this.burst('bandpass', 1400, 0.25, 0.002, 0.1, 0, 1.3), 120);

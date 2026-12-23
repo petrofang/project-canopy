@@ -63,6 +63,8 @@ function buildTool(kind: ToolKind): THREE.Group {
 /** Tool held in the lower right of the view; bobs with walking and dips when used. */
 export class HeldTool {
   readonly root = new THREE.Group();
+  /** A soft fill so the tool reads even in deep shade; dimmed at night. */
+  readonly fill = new THREE.PointLight(0xfff1e0, 0.6, 1.5);
   private readonly tools = new Map<ToolKind, THREE.Group>();
   private current: ToolKind = 'corer';
   private use = 0;
@@ -77,10 +79,8 @@ export class HeldTool {
     }
     this.root.position.set(0.32, -0.3, -0.62);
     camera.add(this.root);
-    // A soft fill so the tool reads even in deep shade.
-    const fill = new THREE.PointLight(0xfff1e0, 0.6, 1.5);
-    fill.position.set(0.1, 0.25, 0.2);
-    this.root.add(fill);
+    this.fill.position.set(0.1, 0.25, 0.2);
+    this.root.add(this.fill);
   }
 
   set(kind: ToolKind): void {

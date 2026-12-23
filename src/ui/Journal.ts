@@ -346,6 +346,7 @@ export class Journal {
       ['Wheel / Q', 'Choose species or amendment'],
       ['E / Left click', 'Use tool'],
       ['V / right mouse', 'Look closely'],
+      ['L', 'Flashlight: white, red, off'],
       ['R', 'Sleep until dawn (at camp)'],
       ['T', 'Wait for evening (at camp)'],
       ['Y', 'Rest five days (at camp)'],
