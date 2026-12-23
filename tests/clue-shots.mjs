@@ -55,6 +55,7 @@ async function main() {
       try { for (let i = 0; i < 9 && !u.settled; i++) u.update(s.view, false, s.season, (s.sim.day % 15) + 1); }
       finally { performance.now = now; delete u.draw; }
       u.dirty = true;
+      s.view.invalidate();
     })()`);
   };
 

@@ -556,12 +556,12 @@ const beaver_dam: Builder = (s) => {
   // The dry side: poles leaned up against the push of the water, butts on the ground, tips standing over the crest.
   for (let i = 0; i < 150; i++) {
     const x = s.jit(HALF);
-    const top = s.range(0.08, 0.4) * (i % 7 ? 1 : 1.6);
+    const top = s.range(0.1, 0.46) * (i % 7 ? 1 : 1.6);
     const foot = s.range(1.1, 2.5);
     stick(at(x + s.jit(0.5), foot, s.range(0.0, 0.1)), at(x + s.jit(0.35), s.range(-0.25, 0.45), top), s.range(0.014, 0.038) * (i % 9 ? 1 : 1.6), s.rand() < 0.42);
   }
   // Woven lengthwise through the crest and down both faces, layer over layer.
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 160; i++) {
     const x = s.jit(HALF * 0.96);
     const z = i % 3 ? s.range(-0.55, 0.7) : s.range(0.6, 2.1);
     const L = s.range(0.45, 1.25);
@@ -575,10 +575,18 @@ const beaver_dam: Builder = (s) => {
     stick(at(x - L * 0.6, -s.range(0.35, 0.85), 0.1 + slant), at(x + L * 0.6, -s.range(0.35, 0.85), 0.1 - slant * 0.6), s.range(0.014, 0.03), s.rand() < 0.72, 0.03, 1.45);
   }
   // A few whole trunks, as thick as a leg, that took a night to drag here.
-  for (let i = 0; i < 5; i++) {
-    const x = lerp(-HALF * 0.75, HALF * 0.75, i / 4) + s.jit(0.7);
+  for (let i = 0; i < 4; i++) {
+    const x = lerp(-HALF * 0.75, HALF * 0.75, i / 3) + s.jit(0.7);
     const L = s.range(0.9, 1.5);
-    stick(at(x - L, s.range(0.1, 1.5), 0.08), at(x + L, s.range(-0.1, 1.1), 0.12), s.range(0.055, 0.085), i % 2 === 0, 0);
+    stick(at(x - L, s.range(0.4, 1.5), 0.08), at(x + L, s.range(0.2, 1.1), 0.12), s.range(0.055, 0.085), i % 2 === 0, 0);
+  }
+  // Poles laid end to end along the top, a course or two high: the straight pale line that shows from across the water.
+  for (let i = 0; i < 18; i++) {
+    const x = lerp(-HALF * 0.86, HALF * 0.86, (i % 9) / 8) + s.jit(0.35);
+    const L = s.range(0.8, 1.25);
+    const z = -0.42 + s.jit(0.1);
+    const h = (i < 9 ? 0.07 : 0.2) + s.jit(0.03);
+    stick(at(x - L, z, h + s.jit(0.05)), at(x + L, z + s.jit(0.12), h + s.jit(0.05)), s.range(0.045, 0.075), i % 5 < 3, 0.01, 1.15);
   }
   // Sedge roots in the mud of an old, much mended crest.
   for (let i = 0; i < 26; i++) {

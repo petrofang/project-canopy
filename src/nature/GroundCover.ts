@@ -167,12 +167,14 @@ export class GroundCover {
       w[ID.hardwood_litter] += hollow * 0.8;
       wet = Math.max(wet, hollow * 0.75);
     }
-    // The dam is mud and rotted sticks; the meadow under it stays sodden.
+    // The dam is mud and rotted sticks, and the brook's old bed behind it is silt; the meadow under it stays sodden.
+    let brook = land.streamAt(x, z);
     if (z > DAM_Z - 14 && z < DAM_Z + 20) {
       const { below, along } = land.damAt(x, z);
       if (Math.abs(along) < 34) {
         const bank = smoothstep(-2.6, -0.8, below) * (1 - smoothstep(1.2, 3, below));
         for (let i = 0; i < COVER_COUNT; i++) w[i] *= 1 - bank;
+        if (below < 2.2) brook = Infinity;
         w[ID.wet_mud] += bank + 0.4 * smoothstep(0.5, 2, below) * (1 - smoothstep(3, 9, below));
         wet = Math.max(wet, bank * 0.6, 0.7 * smoothstep(0.5, 2, below) * (1 - smoothstep(8, 20, below)));
       }
@@ -190,7 +192,7 @@ export class GroundCover {
       if (pool.id === 'vernal_pool') w[ID.hardwood_litter] += shore * 0.7;
       wet = Math.max(wet, shore);
     }
-    out.wet = streamEdge(land.streamAt(x, z), w, wet);
+    out.wet = streamEdge(brook, w, wet);
 
     const light = 0.88 + n * 0.26;
     out.tint[0] = out.tint[1] = out.tint[2] = light;

@@ -70,7 +70,7 @@ export interface WaterBody {
 }
 
 /** The dam's crest stands this far (m) above the water it holds, and the wet meadow below lies this far under it. */
-const DAM_FREEBOARD = 0.5;
+const DAM_FREEBOARD = 0.62;
 const DAM_DROP = 1.1;
 const DAM_HALF = 33;
 
