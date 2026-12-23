@@ -1,22 +1,3 @@
-.wonder-note {
-  position: absolute;
-  left: 28px;
-  bottom: 120px;
-  width: min(360px, 38vw);
-  padding: 18px 22px 16px;
-  color: #3a3226;
-  background: #ece3cdee;
-  border-radius: 2px;
-  box-shadow: 0 10px 34px #0007;
-  opacity: 0;
-  transform: translateY(10px) rotate(-0.6deg);
-  transition: opacity 1.6s ease, transform 1.6s ease;
-  pointer-events: none;
-}
-.wonder-note.on {
-  opacity: 1;
-  transform: rotate(-0.6deg);
-}
 .wonder-page h3 {
   margin: 0 0 8px;
   font: italic 600 21px/1.2 Georgia, 'Times New Roman', serif;
@@ -28,10 +9,4 @@
 .wonder-page small {
   font: italic 13px/1.4 Georgia, 'Times New Roman', serif;
   opacity: 0.75;
-}
-@media (prefers-reduced-motion: reduce) {
-  .wonder-note {
-    transition: opacity 0.2s;
-    transform: none;
-  }
 }

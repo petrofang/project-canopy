@@ -1,12 +1,17 @@
+import { readingTime } from './Notices';
 import { SaveStore } from './SaveStore';
 
-export type TutorialEvent = 'look' | 'place' | 'answer' | 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
+export type TutorialEvent = 'look' | 'ready' | 'place' | 'answer' | 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
 
 interface Step {
   title: string;
   body: string;
-  /** Event that completes the step; steps without one use a Next button. */
+  /** Event that completes the step; steps without one turn over by themselves once read, or with Enter. */
   until?: TutorialEvent;
+  /** What is left on screen once the step has been read. */
+  cue?: string;
+  /** From this step on, the question in hand is worth showing in full. */
+  asks?: boolean;
 }
 
 const STORY_STEPS: Step[] = [
@@ -18,25 +23,32 @@ const STORY_STEPS: Step[] = [
     title: 'Go and look',
     body: 'Click to look around. <b>WASD</b> to walk, <b>Shift</b> to stride, <b>C</b> to crouch. Head down toward the sound of water.',
     until: 'move',
+    cue: '<b>WASD</b> to walk, down toward the water',
   },
   {
     title: 'Look closely',
     body: 'Walk up to a tree or a flower. Hold <b>V</b> (or the right mouse button) with the dot on it until the ring fills. What you recognise goes into your logbook. Animals take longer: watch one until you have noted enough to say what it is.',
     until: 'look',
+    cue: 'Hold <b>V</b> on a tree or a flower',
   },
   {
     title: 'Ask the water',
     body: 'You carry two tools to begin with. Take the <b>kick-net</b> (key 2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is, and the thermometer on the frame tells you how warm.',
     until: 'kicknet',
+    cue: 'Kick-net <b>2</b>, then <b>E</b> at the brook',
   },
   {
     title: 'Ask the land',
-    body: 'Something shaded this brook once. Look closely at the odd things along its banks. Your current question is at the top left, with what there is still to do here.',
+    body: 'Something shaded this brook once. Look closely at the odd things along its banks. The question you are working on stands above, with what there is still to do. When it has folded away, <b>Enter</b> opens it again.',
+    until: 'ready',
+    cue: 'Look closely at whatever is odd along the banks',
+    asks: true,
   },
   {
     title: 'Make your case',
     body: 'When you have enough clues, press <b>Tab</b> to open the logbook. Under <b>Cases</b>, choose what you think happened and pin the evidence that supports it. You can be wrong; you will learn why.',
     until: 'answer',
+    cue: '<b>Tab</b>, then Cases, when you have enough clues',
   },
   {
     title: 'One place leads to the next',
@@ -61,36 +73,43 @@ const STEPS: Step[] = [
     title: 'Walk the banks',
     body: 'Click to look around. <b>WASD</b> to walk, <b>Shift</b> to stride, <b>C</b> to crouch. Head down toward the sound of water.',
     until: 'move',
+    cue: '<b>WASD</b> to walk, down toward the water',
   },
   {
     title: 'Read the soil',
     body: 'Hold the <b>soil corer</b> (key 3), aim at the ground and press <b>E</b> or click.',
     until: 'soil',
+    cue: 'Soil corer <b>3</b>, then <b>E</b> at the ground',
   },
   {
     title: 'Sample the stream',
     body: 'Take the <b>kick-net</b> (2), aim at the water and sweep it. Blood-red midge larvae mean degraded water.',
     until: 'kicknet',
+    cue: 'Kick-net <b>2</b>, then <b>E</b> at the stream',
   },
   {
     title: 'Shade the channel',
     body: 'Take the <b>planting kit</b> (4). The mouse wheel goes through the seedlings; choose <b>Speckled Alder</b> and plant it on the bank right beside the water.',
     until: 'plant:speckled_alder',
+    cue: 'Planting kit <b>4</b>: plant speckled alder on the bank',
   },
   {
     title: 'Give the water a voice',
     body: 'In the same kit, press <b>Q</b> until you have <b>river cobbles</b>, and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
     until: 'riffle',
+    cue: 'Planting kit <b>4</b>, <b>Q</b> for cobbles, stacked in the channel',
   },
   {
     title: 'Your field journal',
     body: 'Press <b>J</b> for the stream survey: objectives, readings, and what lives here. <b>M</b> unfolds the map, where the same readings can be laid over the brook. <b>Tab</b> opens your logbook. <b>O</b> toggles the survey lens.',
     until: 'journal',
+    cue: '<b>J</b> opens the stream survey',
   },
   {
     title: 'Let time work',
     body: 'Days pass as you explore, about eight minutes each. Back at camp, press <b>R</b> by the fire to sleep until dawn. Farther out, <b>K</b> pitches your tent.',
     until: 'sleep',
+    cue: '<b>R</b> by the campfire sleeps until dawn',
   },
   {
     title: 'Listen',
@@ -98,10 +117,18 @@ const STEPS: Step[] = [
   },
 ];
 
+/** Seconds a finished reader is given before a step folds to its cue, or turns over. */
+const LINGER = 5;
+
+/** The opening lessons, one at a time in the margin. Each folds to a short cue once read, and steps aside for anything else. */
 export class Tutorial {
   private readonly root: HTMLElement;
   private index = -1;
   private steps = STEPS;
+  private readonly done = new Set<string>();
+  private left = 0;
+  /** The current step has not been written on the page yet. */
+  private due = false;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -113,49 +140,88 @@ export class Tutorial {
     return this.index >= 0;
   }
 
+  /** Whether the question in hand should keep to its title: the player is still learning to look, or has a lesson to read. */
+  get hushes(): boolean {
+    if (!this.active) return false;
+    const asks = this.steps.findIndex((s) => s.asks);
+    if (asks < 0 || this.index < asks) return true;
+    return this.index > asks && !this.root.classList.contains('slim');
+  }
+
+  /** Whether the current step is about a tool on the bar. */
+  get needsTools(): boolean {
+    const until = this.steps[this.index]?.until;
+    return until === 'soil' || until === 'kicknet' || until === 'riffle' || until === 'plant:speckled_alder';
+  }
+
   start(story = false): void {
     this.steps = story ? STORY_STEPS : STEPS;
-    this.index = 0;
+    this.go(0);
+    this.render();
+  }
+
+  /** Takes up the lessons where an earlier sitting left them. */
+  resume(story = false): void {
+    const at = SaveStore.tutorialStep;
+    this.steps = story ? STORY_STEPS : STEPS;
+    if (SaveStore.tutorialDone || at === null || at >= this.steps.length) return;
+    this.go(at);
     this.render();
   }
 
   notify(event: string): void {
     if (this.index < 0) return;
-    if (this.steps[this.index].until === event) this.advance();
+    this.done.add(event);
+    if (this.steps[this.index].until === event) this.go(this.index + 1);
   }
 
-  /** Advances a Next-button step (also bound to Enter). */
-  next(): void {
-    if (this.index >= 0 && !this.steps[this.index].until) this.advance();
+  /** Turns over a step that only needs reading (bound to Enter). Returns whether it did. */
+  next(): boolean {
+    if (this.index < 0 || this.steps[this.index].until) return false;
+    this.go(this.index + 1);
+    if (this.active) this.render();
+    return true;
   }
 
-  private advance(): void {
-    this.index++;
-    if (this.index >= this.steps.length) this.finish();
-    else this.render();
+  /** Moves to a step, passing over any the player has already managed unprompted. */
+  private go(to: number): void {
+    let i = to;
+    while (i < this.steps.length && this.done.has(this.steps[i].until ?? '')) i++;
+    if (i >= this.steps.length) return this.finish();
+    this.index = i;
+    SaveStore.tutorialStep = i;
+    this.due = true;
   }
 
-  private finish(): void {
-    this.index = -1;
+  finish(): void {
     SaveStore.tutorialDone = true;
-    this.root.classList.add('hidden');
+    this.hide();
   }
 
   hide(): void {
     this.index = -1;
+    SaveStore.tutorialStep = null;
     this.root.classList.add('hidden');
+  }
+
+  /** @param busy the player is watching or reading something else */
+  update(dt: number, busy: boolean): void {
+    if (this.index < 0) return;
+    this.root.classList.toggle('aside', busy);
+    if (busy) return;
+    if (this.due) this.render();
+    if (this.left <= 0) return;
+    this.left -= dt;
+    if (this.left > 0) return;
+    if (this.steps[this.index].until) this.root.classList.add('slim');
+    else this.next();
   }
 
   private render(): void {
     const step = this.steps[this.index];
-    const last = this.index === this.steps.length - 1;
-    this.root.innerHTML = `
-      <div class="tutorial-head"><span>Field notes ${this.index + 1}/${this.steps.length}</span><button class="link skip">skip</button></div>
-      <h3>${step.title}</h3>
-      <p>${step.body}</p>
-      ${step.until ? '' : `<button class="next">${last ? 'Begin' : 'Next'} <span class="muted">(Enter)</span></button>`}`;
-    this.root.classList.remove('hidden');
-    this.root.querySelector('.skip')!.addEventListener('click', () => this.finish());
-    this.root.querySelector('.next')?.addEventListener('click', () => this.advance());
+    this.due = false;
+    this.left = readingTime(step.body) + LINGER;
+    this.root.innerHTML = `<h3>${step.title}</h3><p>${step.body}</p>${step.cue ? `<p class="cue">${step.cue}</p>` : ''}${step.until ? '' : '<p class="turn"><kbd>Enter</kbd> to go on</p>'}`;
+    this.root.classList.remove('hidden', 'slim');
   }
 }

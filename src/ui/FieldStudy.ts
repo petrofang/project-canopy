@@ -4,6 +4,7 @@ import type { PlaceId } from '../nature/Land';
 import type { CatalogueEntry, RecordResult } from '../nature/Logbook';
 import type { Observable, Observation } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
+import { readingTime, type NoticeOptions } from './Notices';
 import { Insights } from './Insights';
 import { ProgressNotes } from './ProgressNotes';
 import placesData from '../data/places.json';
@@ -11,7 +12,10 @@ import { SIGN_STATES } from '../nature/TrackReading';
 import type { TrackCard } from './TrackCard';
 
 const PICK_INTERVAL = 0.12;
-const CARD_SECONDS = 11;
+/** Seconds the question stands in full before it folds to its title. */
+const LEAD_SECONDS = 9;
+/** Finds after which the player no longer needs telling how to look closely. */
+const PRACTISED = 8;
 /** Vertical field of view while looking closely, by eye and through each tool. */
 const FOV = { stars: 56, eye: 40, loupe: 26, glasses: null };
 
@@ -27,9 +31,11 @@ export interface FieldStudyHooks {
   subjects(): Observable[];
   /** What the eye rests on in the sky, in the given direction. */
   sky?(dx: number, dy: number, dz: number): Observable | null;
-  toast(message: string, kind: string): void;
+  toast(message: string, kind: string, options?: NoticeOptions): void;
+  /** Takes back anything still waiting to be said about a subject. */
+  retract(item: string): void;
   /** Something worth telling the tutorial. */
-  progress(event: 'look' | 'answer'): void;
+  progress(event: 'look' | 'ready' | 'answer'): void;
   cue(kind: 'write' | 'discover' | 'solved' | 'page' | 'tool'): void;
   sketch?(entry: CatalogueEntry): HTMLCanvasElement | null;
   /** Tracks and sign are worked out on a page of their own before they are written down. */
@@ -47,12 +53,13 @@ export class FieldStudy {
   looking = false;
   /** Give the distance and direction of the next question, instead of directions in words. */
   guided = false;
+  /** Keep the question to its title for now. */
+  hushed = false;
   private readonly scene: SceneManager;
   private readonly expedition: Expedition;
   private readonly hooks: FieldStudyHooks;
   private readonly ring: HTMLElement;
   private readonly label: HTMLElement;
-  private readonly card: HTMLElement;
   private readonly lead: HTMLElement;
   private readonly vignette: HTMLElement;
   private target: FocusTarget | null = null;
@@ -60,8 +67,9 @@ export class FieldStudy {
   private progress = 0;
   private pickTimer = 0;
   private slowTimer = 0;
-  private cardTimer = 0;
   private doneId: string | null = null;
+  private leadTimer = 0;
+  private leadKey = '';
   readonly insights: Insights;
   readonly notes: ProgressNotes;
   /** Called when a tool has just been earned. */
@@ -77,23 +85,38 @@ export class FieldStudy {
       <div class="look-vignette"></div>
       <svg class="look-ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"></circle><circle class="fill" cx="22" cy="22" r="19" pathLength="1"></circle></svg>
       <div class="look-label"></div>
-      <aside class="find-card hidden"></aside>
       <div class="lead-question"></div>`;
     root.appendChild(host);
     const q = (s: string) => host.querySelector<HTMLElement>(s)!;
     this.ring = q('.look-ring');
     this.label = q('.look-label');
-    this.card = q('.find-card');
     this.lead = q('.lead-question');
     this.vignette = q('.look-vignette');
-    this.insights = new Insights(host, scene, expedition);
-    this.notes = new ProgressNotes(host, this.lead, scene, expedition);
+    this.insights = new Insights(scene, expedition, hooks.toast);
+    this.notes = new ProgressNotes(host, scene, expedition, hooks.toast);
     expedition.onEvent = (e) => this.announce(e);
   }
 
   /** What the player is aiming at right now, for tools that act on it. */
   get subject(): Observable | null {
     return this.target?.subject ?? null;
+  }
+
+  /** The player is watching something alive, or looking closely. */
+  get watching(): boolean {
+    return this.looking || this.target?.subject.kind === 'fauna';
+  }
+
+  /** The page for naming an animal is open. */
+  get naming(): boolean {
+    return !!this.ring.closest('.identifying');
+  }
+
+  /** Opens the question in full, for a while. */
+  showLead(): void {
+    this.hushed = false;
+    this.leadTimer = readingTime(this.lead.textContent ?? '') + LEAD_SECONDS;
+    this.lead.classList.remove('slim');
   }
 
   /** By what means, and from how far, something is being seen. */
@@ -124,7 +147,8 @@ export class FieldStudy {
     return this.expedition.observe({ ...at, ...how, means, kind: subject.kind, id: subject.id, state: subject.state });
   }
 
-  update(dt: number): void {
+  /** @param wall seconds by the clock on the wall, for things that are read */
+  update(dt: number, wall = dt): void {
     this.pickTimer -= dt;
     if (this.pickTimer <= 0) {
       this.pickTimer = PICK_INTERVAL;
@@ -138,9 +162,10 @@ export class FieldStudy {
       if (place) this.expedition.arrive(place.id as PlaceId, this.moment(p.x, p.z));
       this.expedition.pass(1, this.moment(p.x, p.z), this.scene.compass.up, this.scene.weatherNow.sky);
       this.renderLead();
-      this.notes.update(1);
+      this.notes.update();
     }
-    if (this.cardTimer > 0 && (this.cardTimer -= dt) <= 0) this.card.classList.add('leaving');
+    this.leadTimer -= wall;
+    this.lead.classList.toggle('slim', this.hushed || this.leadTimer <= 0);
 
     const t = this.target;
     this.insights.update(dt, this.looking, t, !!t && t.subject.id === this.doneId);
@@ -235,7 +260,7 @@ export class FieldStudy {
         : this.glassesHelp(t) ?? OBSTACLE_TEXT[t.obstacle]
       : t.byEar && !this.looking
         ? 'You can hear it. Hold <kbd>V</kbd> to listen.'
-        : level === 'unknown' && !this.looking
+        : level === 'unknown' && !this.looking && this.expedition.logbook.progress().found < PRACTISED
           ? 'Hold <kbd>V</kbd> or right mouse to look closely.'
           : '';
     const text = `<b class="${level}">${name}</b>${state}${glance.far ? ` · ${glance.far}` : ''}${help ? `<span>${help}</span>` : ''}${glance.remark ? `<span class="remark">${glance.remark}</span>` : ''}`;
@@ -263,13 +288,17 @@ export class FieldStudy {
         cue(e.result.isNew ? 'discover' : 'write');
         break;
       case 'case_open':
-        toast(`A new question: ${e.case.title}`, 'event');
+        toast('Something to puzzle out: {}.', 'event', { group: `arrival:${e.case.place}`, join: e.case.title, fresh: 25 });
         break;
       case 'case_ready':
-        toast(`You have enough to argue <b>${e.case.title}</b>. Open the logbook (<kbd>Tab</kbd>) and make your case.`, 'goal');
+        toast('You have enough to argue {}. Open the logbook with <kbd>Tab</kbd> and make your case.', 'goal', { join: `<b>${e.case.title}</b>` });
+        this.hooks.progress('ready');
         break;
       case 'case_solved':
         cue('solved');
+        // By the time the book is closed, these are old news.
+        this.hooks.retract(`<b>${e.case.title}</b>`);
+        this.hooks.retract(e.case.title);
         this.hooks.progress('answer');
         break;
       case 'tool':
@@ -281,42 +310,39 @@ export class FieldStudy {
         cue('page');
         break;
       case 'place_revealed':
-        toast(`Marked on your map: ${e.name}.`, 'info');
+        toast('Marked on your map: {}.', 'goal', { group: 'reward', join: e.name });
         break;
       case 'place_reached':
-        toast(e.name, 'day');
+        toast(e.name, 'place', { group: `arrival:${e.place}`, fresh: 25 });
         break;
       case 'rank':
-        toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'goal');
+        toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'event');
         break;
       default:
         this.notes.announce(e);
     }
   }
 
+  /** A card for something new; for an old friend a line at most, and only when there is something new to say of it. */
   private showFind(r: RecordResult): void {
     const e = r.entry;
     if (e.kind === 'place') return;
-    const heading = r.isNew ? 'New in your logbook' : r.levelUp === 'studied' ? 'You know this better now' : r.levelUp === 'known' ? 'You know this well' : 'Noted again';
-    this.card.innerHTML = '';
-    const sketch = this.hooks.sketch?.(e);
-    if (sketch) this.card.appendChild(sketch);
-    const body = document.createElement('div');
-    const add = (tag: string, text: string, cls = '') => {
-      const el = document.createElement(tag);
-      el.textContent = text;
-      if (cls) el.className = cls;
-      body.appendChild(el);
-    };
-    add('small', heading);
-    add('h3', e.name);
-    if (e.latin) add('i', e.latin);
-    for (const fact of r.newFacts.slice(0, r.isNew ? 1 : 3)) add('p', fact);
-    if (r.isNew && e.indicates) add('p', e.indicates, 'indicates');
-    if (r.isNew && e.caution && e.kind !== 'evidence') add('p', e.caution, 'caution');
-    this.card.appendChild(body);
-    this.card.classList.remove('hidden', 'leaving');
-    this.cardTimer = r.isNew ? CARD_SECONDS : CARD_SECONDS * 0.5;
+    const { toast } = this.hooks;
+    if (!r.isNew) {
+      const better = r.levelUp === 'known' ? 'You know this well now.' : r.levelUp === 'studied' ? 'You know this better now.' : '';
+      if (better || r.newFacts.length) toast(`<b>${e.name}.</b> ${[better, ...r.newFacts.slice(0, better ? 1 : 2)].filter(Boolean).join(' ')}`, 'again', { fresh: 15 });
+      return;
+    }
+    const lines = [`<small>New in your logbook</small><h3>${e.name}</h3>`, e.latin ? `<i>${e.latin}</i>` : '', ...r.newFacts.slice(0, 1).map((f) => `<p>${f}</p>`)];
+    if (e.indicates) lines.push(`<p class="indicates">${e.indicates}</p>`);
+    if (e.caution && e.kind !== 'evidence') lines.push(`<p class="caution">${e.caution}</p>`);
+    toast(`<div>${lines.join('')}</div>`, 'find', {
+      page: 'find-card', fresh: 20,
+      onShow: (el) => {
+        const sketch = this.hooks.sketch?.(e);
+        if (sketch) el.prepend(sketch);
+      },
+    });
   }
 
   /** The question being pursued, with how far along it is and which way to walk. */
@@ -333,7 +359,8 @@ export class FieldStudy {
     let directions = '';
     if (place) {
       const d = Math.hypot(place.x - p.x, place.z - p.z);
-      if (d > place.radius && !this.guided) directions = placesData.places.find((q) => q.id === place.id)?.hint ?? '';
+      if (progress.status === 'ready') where = '';
+      else if (d > place.radius && !this.guided) directions = placesData.places.find((q) => q.id === place.id)?.hint ?? '';
       else if (d > place.radius) {
         const bearing = ((Math.atan2(place.x - p.x, -(place.z - p.z)) * 180) / Math.PI + 360) % 360;
         where = ` · ${place.name}, ${Math.round(d / 10) * 10} m ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(bearing / 45) % 8]}`;
@@ -342,6 +369,12 @@ export class FieldStudy {
     const more = progress.needed - progress.found.length;
     const state = progress.status === 'ready' ? 'Ready to answer in your logbook' : more > 0 ? `${progress.found.length} of ${progress.needed} clues` : 'One more thing to measure';
     const task = progress.status !== 'ready' && place && Math.hypot(place.x - p.x, place.z - p.z) < place.radius + 30 ? this.notes.nextTask(c.id) : '';
+    // A new question, a new clue, a new task or a new place: worth reading again.
+    const key = [c.id, state, task, directions ? '' : place?.id].join();
+    if (key !== this.leadKey) {
+      this.leadKey = key;
+      this.leadTimer = readingTime(`${c.question} ${directions} ${task}`) + LEAD_SECONDS;
+    }
     this.lead.innerHTML = `<b>${c.title}</b><p>${c.question}</p><span>${state}${where}</span>${directions ? `<p class="directions">${directions}</p>` : task}`;
     this.lead.classList.toggle('ready', progress.status === 'ready');
   }

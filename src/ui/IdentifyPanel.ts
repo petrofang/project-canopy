@@ -253,7 +253,7 @@ export class IdentifyPanel {
     const sheet = guide.sheet(id);
     const look = this.glance(s, t);
     const fresh = sightings.meet(id, sheet.marks.filter((m) => clarity(m, look, guide.kind(id)!, sheet.shows) > 0).map((m) => m.id));
-    for (const form of fresh) this.hooks.toast(`Your first ${form === 'young' ? 'young ' : `${form} `}${midName(guide.kind(id)!.name)}.`, 'info');
+    for (const form of fresh) this.hooks.toast(`Your first ${form === 'young' ? 'young ' : `${form} `}${midName(guide.kind(id)!.name)}.`, 'hint');
   }
 
   private linger(dt: number, q: Session): void {

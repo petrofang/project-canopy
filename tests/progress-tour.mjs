@@ -161,12 +161,12 @@ async function main() {
   await shot('tape-720');
   await cdp.press('KeyE');
   await sleep(600);
-  check('the tape measures a trunk', /cm through/.test(await cdp.eval(`document.querySelector('.toasts').textContent`)), await cdp.eval(`document.querySelector('.toasts').firstElementChild?.textContent`));
+  check('the tape measures a trunk', /cm through/.test(await cdp.eval(`document.querySelector('.notice').textContent`)), await cdp.eval(`document.querySelector('.notice').textContent`));
   const crafts = await cdp.eval(`canopy.hud.expedition.crafts.stepsEarned`);
   await cdp.eval(`(() => { const s = canopy.scene, p = s.terrain.land.place('sugarbush'); s.player.teleport(p.x + 22, p.z + 4); s.player.yaw = 1.2; s.player.pitch = -0.02; canopy.hud.look(true); })()`);
   await sleep(3000);
   await shot('take-in-720');
-  console.log('    out:', await cdp.eval(`document.querySelector('.take-in').textContent`), `(${crafts} steps)`);
+  console.log('    out:', await cdp.eval(`document.querySelector('.notice').textContent`), `(${crafts} steps)`);
   await cdp.eval(`canopy.hud.look(false); canopy.hud.expedition.trips.take('frog_night', 24)`);
 
   // The end: everything answered, and the book put on the shelf.
@@ -182,7 +182,7 @@ async function main() {
   await cdp.eval(`canopy.hud.toolbar.select('kit')`);
   await sleep(900);
   await shot('kit-720');
-  await cdp.eval(`document.querySelectorAll('.tool-card, .craft-card, .way-lesson, .find-card').forEach((c) => c.classList.add('hidden')); canopy.hud.expedition.onEvent = null; canopy.hud.toolbar.select(null)`);
+  await cdp.eval(`canopy.hud.notices.queue.clear(); canopy.hud.expedition.onEvent = null; canopy.hud.toolbar.select(null)`);
   // Through the glasses, whatever is said stands beside the round field.
   await cdp.eval(`(() => { const s = canopy.scene, p = s.terrain.land.place('farm'); s.setTimeOfDay('noon'); s.player.teleport(p.x + 20, p.z + 30); s.player.yaw = 1.5; s.player.pitch = 0; canopy.hud.toolbar.select('binoculars'); })()`);
   await waitFor(() => cdp.eval(`canopy.scene.binoculars.raised`), 60000, 'the glasses');
@@ -197,7 +197,7 @@ async function main() {
     await cdp.eval(`canopy.hud.look(true)`);
     await sleep(name === 'view' ? 9000 : 3500);
     await shot(`say-${name}-720`);
-    console.log(`    ${name}: ${await cdp.eval(`document.querySelector('.look-label').textContent + ' | ' + (document.querySelector('.take-in.on')?.textContent ?? '')`)}`);
+    console.log(`    ${name}: ${await cdp.eval(`document.querySelector('.look-label').textContent + ' | ' + (document.querySelector('.notice.on')?.textContent ?? '')`)}`);
     await cdp.eval(`canopy.hud.look(false)`);
   };
   await say('view', `s.setTimeOfDay('noon'); const p = land.place('farm'); s.player.teleport(p.x + 20, p.z + 30); s.player.yaw = 1.5; s.player.pitch = 0.0;`);

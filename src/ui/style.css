@@ -48,8 +48,7 @@ kbd {
   text-align: center;
   margin-right: 6px;
 }
-.text-shadow, .status, .prompt, .toast-line, .option-name, .compass, .camp-hint { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.4); }
-
+.text-shadow, .status, .prompt, 
 /* ---------- in-world HUD ---------- */
 .status { position: absolute; top: 16px; left: 20px; font-size: 13px; letter-spacing: 0.02em; color: rgba(232, 228, 216, 0.85); }
 .status b { font-weight: 600; }
@@ -73,17 +72,6 @@ kbd {
 .camp-hint:not(.at-tent) .pack { display: none; }
 .camp-hint { position: absolute; left: 50%; top: calc(50% + 52px); transform: translateX(-50%); font-size: 13px; color: rgba(232, 228, 216, 0.8); }
 
-.toasts { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); width: 640px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.toast-line { font-size: 14px; text-align: center; line-height: 1.4; transition: opacity 1s; animation: rise 0.6s ease; max-width: 640px; }
-.toast-line.out { opacity: 0; }
-.toast-line.t-spawn, .toast-line.t-goal { color: #dbe8c6; }
-.toast-line.t-goal { color: var(--accent); font-weight: 600; }
-.toast-line.t-event { color: #d8dde3; font-style: italic; }
-.toast-line.t-morning { color: #ece4cf; font: 15px/1.45 Georgia, serif; }
-.toast-line.t-morning b { font-weight: 400; font-style: italic; color: var(--accent); }
-.toast-line.t-warning, .toast-line.t-despawn { color: #e6c2b6; }
-.toast-line.t-action { color: rgba(232, 228, 216, 0.85); font-size: 13px; }
-.toast-line.t-day { font: italic 22px Georgia, 'Times New Roman', serif; letter-spacing: 0.04em; color: #f0e8d4; margin-bottom: 6px; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
 .hotbar-wrap { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -283,8 +271,7 @@ kbd {
 .look-label span { display: block; margin-top: 3px; font: 12px 'Segoe UI', sans-serif; color: rgba(232, 228, 216, 0.8); }
 .look-vignette { position: fixed; inset: 0; opacity: 0; transition: opacity 0.35s; background: radial-gradient(circle at center, transparent 0 34vh, rgba(4, 5, 4, 0.92) 41vh); }
 .look-vignette.on { opacity: 1; }
-.find-card { position: absolute; right: 22px; bottom: 110px; width: 320px; display: flex; gap: 12px; padding: 14px 16px; background: rgba(236, 227, 203, 0.95); color: var(--paper-ink); border-left: 5px solid #8a5a32; border-radius: 2px 6px 6px 2px; font-family: Georgia, serif; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); animation: slide-in 0.5s ease; transition: opacity 0.8s, transform 0.8s; }
-.find-card.leaving { opacity: 0; transform: translateX(20px); }
+.find-card { position: absolute; right: 22px; bottom: 110px; width: 320px; display: flex; gap: 12px; padding: 14px 16px; background: rgba(236, 227, 203, 0.95); color: var(--paper-ink); border-left: 5px solid #8a5a32; border-radius: 2px 6px 6px 2px; font-family: Georgia, serif; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); }
 .find-card canvas { width: 92px; height: 112px; flex: none; }
 .find-card small { color: #8a5a32; font: 11px 'Segoe UI', sans-serif; letter-spacing: 0.05em; }
 .find-card h3 { margin: 2px 0 0; font: 400 19px Georgia, serif; }
@@ -292,7 +279,6 @@ kbd {
 .find-card p { margin: 7px 0 0; font-size: 13px; line-height: 1.42; }
 .find-card .indicates { color: #45603a; }
 .find-card .caution { color: #8a3a2a; font-size: 12px; }
-@keyframes slide-in { from { opacity: 0; transform: translateX(30px); } }
 .lead-question { position: absolute; left: 20px; top: 42px; width: 270px; font: 13px Georgia, serif; color: rgba(240, 232, 212, 0.92); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .lead-question b { font-weight: 400; font-style: italic; font-size: 15px; color: var(--accent); }
 .lead-question p { margin: 2px 0 3px; line-height: 1.35; }
@@ -322,12 +308,4 @@ kbd {
 .compass-note b { font-weight: 400; font-size: 21px; }
 .compass-note i { color: rgba(232, 228, 216, 0.7); font-size: 13px; margin-left: 6px; }
 .compass-note span { display: block; margin-top: 8px; font: 12px/1.9 'Segoe UI', sans-serif; color: rgba(232, 228, 216, 0.8); }
-.way-lesson { position: absolute; left: 20px; bottom: 24px; width: 330px; padding: 13px 16px; background: rgba(236, 227, 203, 0.95); color: var(--paper-ink); border-left: 5px solid #6b2f24; border-radius: 2px 6px 6px 2px; font-family: Georgia, serif; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); animation: rise 0.6s ease; transition: opacity 0.9s; }
-.way-lesson.leaving { opacity: 0; }
-.way-lesson small { color: #6b2f24; font: 11px 'Segoe UI', sans-serif; letter-spacing: 0.05em; }
-.way-lesson h3 { margin: 2px 0 0; font: 400 18px Georgia, serif; }
-.way-lesson p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; }
 .lead-question .directions { margin-top: 5px; font-style: italic; color: rgba(240, 232, 212, 0.85); }
-.way-lessons details { margin: 4px 0; font: 14px/1.5 Georgia, serif; }
-.way-lessons summary { cursor: pointer; }
-.way-lessons p { margin: 5px 0 5px 16px; }

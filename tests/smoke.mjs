@@ -221,7 +221,7 @@ async function main() {
   check('K again pitches it there, away from the station', !!site && !!spot && Math.hypot(spot.x - site.x, spot.z - site.z) < 1 && fromStation > 100, `${fromStation.toFixed(0)} m away`);
   await sleep(1200);
   await cdp.screenshot('fp-camp-tent');
-  check('the first tent brings a word about marking it on the map', await cdp.eval(`[...document.querySelectorAll('.toast-line')].some((t) => /pencil a mark/.test(t.textContent))`));
+  check('the first tent brings a word about marking it on the map', await waitFor(() => cdp.eval(`/pencil a mark/.test(document.querySelector('.notice.on')?.textContent ?? '')`), 30000, 'the word').catch(() => false));
   const eve = await cdp.eval(`canopy.sim.day`);
   await cdp.press('KeyR');
   await sleep(2600);

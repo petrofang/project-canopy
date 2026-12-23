@@ -1,16 +1,12 @@
 /* What the field crafts say while walking, and the slip for the field trip in hand. */
-.take-in { position: absolute; left: 50%; top: calc(50% + 60px); transform: translateX(-50%); width: min(560px, 80vw); text-align: center; font: italic 16px/1.5 Georgia, serif; color: #f0e8d4; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 14px rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.8s; }
-.take-in.on { opacity: 1; }
-.compass-close .take-in { display: none; }
 .look-label .remark { width: max-content; max-width: 440px; margin: 4px auto 0; white-space: normal; font: italic 13.5px/1.4 Georgia, serif; color: rgba(240, 232, 212, 0.92); }
 
-.trip-slip { position: absolute; left: 20px; width: 262px; font: 13px/1.35 Georgia, serif; color: rgba(240, 232, 212, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
-.trip-slip b { font-weight: 400; font-style: italic; font-size: 14.5px; color: #c9d6b0; }
+.trip-slip { font: 14px/1.4 Georgia, serif; color: rgba(240, 232, 212, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.trip-slip b { font-weight: 400; font-style: italic; font-size: 15px; color: #c9d6b0; }
 .trip-slip p { margin: 2px 0 0; }
 .trip-slip i { display: block; height: 2px; margin-top: 6px; background: rgba(201, 214, 176, 0.85); transition: width 1s linear; }
 
-.craft-card { position: absolute; right: 22px; top: 64px; width: 318px; padding: 13px 16px; background: rgba(236, 227, 203, 0.95); color: var(--paper-ink); border-left: 5px solid #5c7042; border-radius: 2px 6px 6px 2px; font-family: Georgia, serif; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); animation: slide-in 0.6s ease; transition: opacity 0.9s; }
-.craft-card.leaving { opacity: 0; }
+.craft-card { position: absolute; right: 22px; top: 64px; width: 318px; padding: 13px 16px; background: rgba(236, 227, 203, 0.95); color: var(--paper-ink); border-left: 5px solid #5c7042; border-radius: 2px 6px 6px 2px; font-family: Georgia, serif; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); }
 .craft-card small { color: #56683e; font: 11px 'Segoe UI', sans-serif; letter-spacing: 0.05em; }
 .craft-card h3 { margin: 2px 0 0; font: 400 19px Georgia, serif; }
 .craft-card p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.45; }
@@ -20,10 +16,6 @@
 .lead-question .next-task { margin-top: 6px; color: rgba(240, 232, 212, 0.95); }
 .lead-question .next-task kbd { margin-right: 2px; }
 
-/* Looking closely, the player wants the view and not the paper. */
-.look-vignette.on ~ .tool-card, .look-vignette.on ~ .craft-card { opacity: 0; transition: opacity 0.25s; }
 
 /* Through the field glasses the round field is left clear: what there is to say stands beside it. */
-.glasses-up .take-in { left: calc(50% + 49vh); top: calc(50% + 84px); width: calc(50% - 51vh); min-width: 120px; transform: none; text-align: left; font-size: 14px; }
 .glasses-up .look-label .remark { width: auto; max-width: none; margin-left: 0; }
-.glasses-up .trip-slip, .glasses-up .craft-card, .glasses-up .tool-card { opacity: 0; }
