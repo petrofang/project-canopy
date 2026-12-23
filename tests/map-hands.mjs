@@ -92,7 +92,7 @@ const LAB = `(() => {
       return { sheet: c.toDataURL('image/jpeg', 0.88), full };
     },
     async film(moves) {
-      const rec = new MediaRecorder(frame.captureStream(60), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 9e6 });
+      const rec = new MediaRecorder(frame.captureStream(30), { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 3e6 });
       const parts = [];
       rec.ondataavailable = (e) => parts.push(e.data);
       map.ask = () => undefined;
