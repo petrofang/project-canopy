@@ -102,6 +102,11 @@ export class FieldStudy {
     return this.target?.subject ?? null;
   }
 
+  /** The same, with how far off it is and what is in the way. */
+  get focus(): FocusTarget | null {
+    return this.target;
+  }
+
   /** The player is watching something alive, or looking closely. */
   get watching(): boolean {
     return this.looking || this.target?.subject.kind === 'fauna';

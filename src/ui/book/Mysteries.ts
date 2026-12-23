@@ -5,7 +5,7 @@ import { toolRecord } from '../../nature/Toolkit';
 import { coreFromCase, generateRings } from '../../nature/TreeRings';
 import { CoreView } from '../logbook/CoreView';
 import { seedOf } from '../logbook/sketch/pen';
-import { toolGlyph } from '../Toolbar';
+import { picture } from '../pack/pictures';
 import { missingFrom, taskFor } from './clues';
 import type { BookItem, Desk, Outcome, Section, Spread } from './Desk';
 import { blank, esc, go, hand, plural } from './html';
@@ -212,7 +212,7 @@ export class Mysteries implements Section {
   /** The card for something measured. */
   private measured(c: StoryCase, id: string): string {
     const task = this.desk.ctx.expedition.survey(c.id).find((s) => id.endsWith(`.${s.task.id}`))?.task;
-    return `<span class="bk-measure">${task?.tool ? toolGlyph(task.tool) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/></svg>'}</span>`;
+    return `<span class="bk-measure">${task?.tool ? picture(task.tool, { size: 72 }) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/></svg>'}</span>`;
   }
 
   /* ---------- answered ---------- */

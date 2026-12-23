@@ -1,4 +1,3 @@
-import { AMENDMENTS, FLORA } from '../sim/WatershedSim';
 import type { Expedition } from '../nature/Expedition';
 import type { GrownTree } from '../nature/Forest';
 import type { Act, Measure } from '../nature/Survey';
@@ -7,16 +6,9 @@ import type { Observable } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
 import { SPECIES_HEIGHT } from '../world/Landscape';
 import type { Glasses } from './Glasses';
-import type { Toolbar, ToolOption } from './Toolbar';
+import { KIT_OPTIONS } from './pack/tray';
+import type { Toolbar } from './Toolbar';
 import type { HandTool } from './TrailCamera';
-
-/** Everything in the planting kit, one ring of choices. The part before the colon says what kind of work it is. */
-export const KIT_OPTIONS: readonly ToolOption[] = [
-  ...FLORA.map((f) => ({ id: `seed:${f.id}`, label: f.name, group: 'seed' })).sort((a, b) => Number(b.id === 'seed:speckled_alder') - Number(a.id === 'seed:speckled_alder')),
-  { id: 'cobble:', label: 'River cobbles', group: 'cobble' },
-  ...AMENDMENTS.map((a) => ({ id: `amend:${a.id}`, label: a.name, group: 'amend' })),
-  { id: 'clear:', label: 'Spade', group: 'clear' },
-];
 
 export interface FieldToolHooks {
   toast(message: string, kind: string): void;
@@ -26,11 +18,13 @@ export interface FieldToolHooks {
   trunk(): GrownTree | null;
   look(on: boolean): void;
   takeCore(): void;
+  /** Lays the planting kit out to choose from. */
+  openTray(): void;
   measure(act: Act, at: { x: number; z: number }, value?: number, id?: string): void;
 }
 
 /** Marks worth laying a card beside, and what it shows. */
-const MARKS: Record<string, { size: (seed: number) => number; say: (cm: number) => string }> = {
+export const MARKS: Record<string, { size: (seed: number) => number; say: (cm: number) => string }> = {
   bear_claw_marks: { size: (s) => 9 + s * 3, say: (cm) => `Up to five marks to a set, ${cm.toFixed(0)} cm across.` },
   beaver_stump: { size: () => 0, say: () => 'Grooves in pairs, laid close together, all the way round the wood.' },
   moose_browse: { size: (s) => 210 + s * 40, say: (cm) => `Torn at ${(cm / 100).toFixed(1)} m. That is out of reach of a deer.` },
@@ -39,7 +33,7 @@ const MARKS: Record<string, { size: (seed: number) => number; say: (cm: number) 
 const CARD_REACH = 6;
 /** Farthest top (m) worth sighting with the clinometer. */
 const SIGHT = 45;
-const TALL_EVIDENCE = new Set(['ice_storm_crown', 'snapped_trunk', 'flag_trees', 'wolf_tree', 'drowned_snags', 'weeviled_pine']);
+export const TALL_EVIDENCE = new Set(['ice_storm_crown', 'snapped_trunk', 'flag_trees', 'wolf_tree', 'drowned_snags', 'weeviled_pine']);
 
 /** Gives the toolbar's own tools their behaviour. Other systems register over these with something better. */
 export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition: Expedition, own: { glasses: Glasses; camera: HandTool; ruler: HandTool }, hooks: FieldToolHooks): void {
@@ -61,7 +55,7 @@ export function registerFieldTools(bar: Toolbar, scene: SceneManager, expedition
   // The HUD works out what these three would do to the ground or the water.
   bar.register({ id: 'net', ...hold('net') });
   bar.register({ id: 'corer', ...hold('corer') });
-  bar.register({ id: 'kit', options: KIT_OPTIONS });
+  bar.register({ id: 'kit', options: KIT_OPTIONS, taken: hooks.openTray, again: hooks.openTray });
   bar.register({
     id: 'borer', ...hold('borer'), use: hooks.takeCore,
     prompt: () => (hooks.trunk() ? null : { label: 'Stand close to a good-sized trunk', valid: false }),

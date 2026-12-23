@@ -26,13 +26,14 @@ export const CONTROLS: ReadonlyArray<{ title: string; list: readonly Control[] }
     ],
   },
   {
-    title: 'Tools',
+    title: 'Your pack',
     list: [
+      { keys: 'B', does: 'Open your pack: everything you carry. For a quick pick, hold it, point, and let go', words: 'backpack inventory tools bag roll' },
       { keys: '1 – 9, 0', does: 'Take up a tool, in the order you earned them' },
       { keys: 'E, left mouse', does: 'Use what is in your hands' },
-      { keys: 'Scroll, [ ], Q', does: 'In the planting kit: scroll or brackets for the choice, Q for the kind of work', words: 'seedlings cobbles amendments plant' },
+      { keys: 'Q', does: 'With the planting kit: lay out the seedlings, stones, soil and spade, and choose', words: 'seedlings cobbles amendments plant tray' },
+      { keys: '[, ]', does: 'With the planting kit: the next thing either way. One swipe of a trackpad does the same', words: 'wheel scroll' },
       { keys: 'Ctrl + Z', does: 'Undo your last planting or digging' },
-      { keys: 'B', does: 'Core the tree in front of you, once you have the borer', words: 'increment rings age' },
       { keys: 'H', does: 'Hang the trail camera or take it down; elsewhere, open its album', words: 'photograph pictures strap' },
     ],
   },

@@ -22,7 +22,7 @@ export class CorePanel {
       (e) => {
         if (!this.isOpen) return;
         e.stopImmediatePropagation();
-        if (['Escape', 'KeyB', 'Tab'].includes(e.code)) {
+        if (['Escape', 'KeyE', 'Tab'].includes(e.code) && !e.repeat) {
           e.preventDefault();
           this.close();
         } else if (this.view?.key(e)) e.preventDefault();
@@ -33,7 +33,7 @@ export class CorePanel {
 
   open(tree: GrownTree, name: string, onMark: (score: MarkScore, year: number) => void): void {
     this.view?.dispose();
-    this.root.innerHTML = '<div class="core-card"><h2></h2><div class="core-life"></div><div class="core-host"></div><p class="core-help">Drag to move along the wood. Wide rings mean light, narrow ones mean waiting. If growth ever suddenly jumps, mark that ring. <kbd>B</kbd> puts the core back.</p></div>';
+    this.root.innerHTML = '<div class="core-card"><h2></h2><div class="core-life"></div><div class="core-host"></div><p class="core-help">Drag to move along the wood. Wide rings mean light, narrow ones mean waiting. If growth ever suddenly jumps, mark that ring. <kbd>E</kbd> puts the core back.</p></div>';
     this.root.querySelector('h2')!.textContent = `${name}, ${Math.round(tree.dbhCm)} cm through`;
     const life = this.root.querySelector('.core-life')!;
     for (const line of lifeOf(tree)) {
