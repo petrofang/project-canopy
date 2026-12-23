@@ -4,10 +4,14 @@ import type { ActionResult, ChangeKind, GameMode, Tile } from '../sim/Types';
 import type { GroundTarget, SceneManager } from '../world/SceneManager';
 import type { ToolKind } from '../world/HeldTool';
 import { OVERLAYS, type OverlayMode } from '../world/OverlayRamps';
-import { Expedition } from '../nature/Expedition';
+import { Expedition, GLOSSARY } from '../nature/Expedition';
+import { BASE_ELEVATION_M, WORLD_HALF } from '../nature/Land';
 import { HABITAT_LABEL } from '../nature/Logbook';
 import type { Observable } from '../nature/types';
 import { FieldStudy } from './FieldStudy';
+import { LogbookView, type LogbookPage } from './logbook/LogbookView';
+import { drawSketch } from './logbook/Sketches';
+import { valleyChart } from './valleyChart';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
@@ -61,6 +65,7 @@ export class HudController {
   private readonly tutorial: Tutorial;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
+  private readonly logbook: LogbookView;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -116,7 +121,41 @@ export class HudController {
         else c?.loupe();
       },
       progress: (e) => this.tutorial.notify(e),
+      sketch: (entry) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 276;
+        canvas.height = 276;
+        const g = canvas.getContext('2d');
+        if (!g) return null;
+        drawSketch(g, entry.subject.record, canvas.width, canvas.height);
+        return canvas;
+      },
     });
+    const land = scene.terrain.land;
+    const chart = valleyChart(land);
+    const summit = land.place('summit');
+    this.logbook = new LogbookView(root, this.expedition.logbook, this.expedition.cases, {
+      now: () => {
+        const p = this.scene.player.position;
+        return { day: scene.day, season: scene.season, hour: scene.hour, habitat: land.habitatAt(p.x, p.z), x: p.x, z: p.z };
+      },
+      rank: () => this.expedition.rank,
+      openCases: () => this.expedition.openCases,
+      solve: (c, h, k) => this.expedition.solve(c, h, k),
+      readCore: (id) => this.expedition.readCore(id),
+      canReadCore: () => this.expedition.tools.has('borer'),
+      pages: () => this.expedition.pages,
+      glossary: GLOSSARY,
+      revealedPlaces: () => this.expedition.revealed,
+      mapHalfExtent: WORLD_HALF,
+      elevationRange: [BASE_ELEVATION_M - 60, land.elevationM(summit.x, summit.z)],
+      drawMap: (g, _size, toMap) => {
+        const [x0, y0] = toMap(-WORLD_HALF, -WORLD_HALF);
+        const [x1, y1] = toMap(WORLD_HALF, WORLD_HALF);
+        g.drawImage(chart(), x0, y0, x1 - x0, y1 - y0);
+      },
+    });
+    this.logbook.onClose = () => this.scene.lockPointer();
     this.expedition.load(options.field);
     this.applySettings();
     this.bind();
@@ -154,7 +193,8 @@ export class HudController {
           <p class="muted">Click anywhere to step back into the valley.</p>
           <div class="pause-actions">
             <button data-act="resume" class="primary">Resume</button>
-            <button data-act="journal">Field journal</button>
+            <button data-act="logbook">Logbook</button>
+            <button data-act="journal">Stream survey</button>
             <button data-act="save">Save</button>
             <button data-act="load">Load last save</button>
             <button data-act="naturalist">Begin a new logbook</button>
@@ -214,9 +254,11 @@ export class HudController {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.code === 'Tab') {
         e.preventDefault();
-        this.toggleJournal();
+        if (this.journal.isOpen) this.journal.close();
+        else if (!this.logbook.isOpen && !this.microscope.isOpen) this.openLogbook();
         return;
       }
+      if (this.logbook.isOpen) return;
       if (this.journal.isOpen) {
         if (e.code === 'Escape') this.journal.close();
         if (e.code === 'KeyM') this.journal.open('map');
@@ -239,6 +281,7 @@ export class HudController {
       else if (e.code === 'KeyR') this.trySleep();
       else if (e.code === 'KeyY') this.trySleep(5);
       else if (e.code === 'KeyT') this.waitForEvening();
+      else if (e.code === 'KeyJ') this.openJournal();
       else if (e.code === 'KeyF') this.openJournal('here');
       else if (e.code === 'KeyM') this.openJournal('map');
       else if (e.code === 'KeyO') this.cycleLens();
@@ -262,7 +305,7 @@ export class HudController {
   }
 
   private get modalOpen(): boolean {
-    return this.journal.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
+    return this.journal.isOpen || this.logbook.isOpen || this.microscope.isOpen || !this.el.modal.classList.contains('hidden');
   }
 
   private applySettings(): void {
@@ -282,6 +325,7 @@ export class HudController {
 
   private pauseAction(act: string): void {
     if (act === 'resume') this.scene.lockPointer();
+    else if (act === 'logbook') this.openLogbook();
     else if (act === 'journal') this.openJournal();
     else if (act === 'save') this.toast(this.save() ? 'Expedition saved.' : 'Saving failed — storage unavailable.', 'info');
     else if (act === 'load') {
@@ -481,9 +525,13 @@ export class HudController {
     this.tutorial.notify('journal');
   }
 
-  private toggleJournal(): void {
-    if (this.journal.isOpen) this.journal.close();
-    else this.openJournal();
+  /** The naturalist's notebook: finds, places, cases and Maren's pages. */
+  private openLogbook(page?: LogbookPage): void {
+    document.exitPointerLock();
+    this.study.looking = false;
+    this.logbook.open(page);
+    this.scene.cues?.pageTurn();
+    this.tutorial.notify('journal');
   }
 
   private waitForEvening(): void {
@@ -657,6 +705,7 @@ export class HudController {
       closeMicroscope: () => this.microscope.close(),
       hidePause: () => this.showPause(false),
       expedition: this.expedition,
+      logbook: this.logbook,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
     };

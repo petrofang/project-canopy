@@ -279,3 +279,5 @@ kbd {
 .lead-question.ready span { color: #cfe3b4; }
 .tutorial { top: 142px; }
 .compass-strip span.place { font-size: 11px; top: 4px; }
+#hud .lb-backdrop { pointer-events: auto; }
+.find-card canvas { width: 104px; height: 104px; }

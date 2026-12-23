@@ -22,6 +22,7 @@ const BROWSERS = [
 
 const KEYS = {
   KeyW: ['w', 87], KeyE: ['e', 69], KeyO: ['o', 79], KeyR: ['r', 82], KeyZ: ['z', 90],
+  KeyJ: ['j', 74], KeyV: ['v', 86],
   Digit2: ['2', 50], Digit4: ['4', 52], Tab: ['Tab', 9], Escape: ['Escape', 27],
 };
 

@@ -80,7 +80,7 @@ export class Journal {
     if (!this.isOpen) return;
     this.root.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === this.page));
     const s = this.sim.seasonInfo();
-    const header = `<header><h1>Field Journal</h1><span>Day ${this.sim.day} · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}</span></header>`;
+    const header = `<header><h1>Stream Survey</h1><span>Day ${this.sim.day} · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}</span></header>`;
     let content = '';
     switch (this.page) {
       case 'objectives':
@@ -349,7 +349,8 @@ export class Journal {
       ['R', 'Sleep until dawn (at camp)'],
       ['T', 'Wait for evening (at camp)'],
       ['Y', 'Rest five days (at camp)'],
-      ['Tab', 'Field journal'],
+      ['Tab', 'Logbook'],
+      ['J', 'Stream survey (this book)'],
       ['F', 'Journal: here'],
       ['M', 'Journal: map'],
       ['O', 'Cycle survey lens'],

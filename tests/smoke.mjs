@@ -57,9 +57,9 @@ async function main() {
   await sleep(300);
   check('Ctrl+Z undoes the planting', tileKey && (await cdp.eval(`canopy.sim.tile(${tileKey[0]}, ${tileKey[1]}).plants.length === 0`)));
 
-  await cdp.press('Tab');
+  await cdp.press('KeyJ');
   await sleep(400);
-  check('Tab opens the field journal', await cdp.eval(`canopy.hud.journalOpen()`));
+  check('J opens the stream survey', await cdp.eval(`canopy.hud.journalOpen()`));
   await cdp.eval(`canopy.hud.journal('map')`);
   await sleep(300);
   await cdp.screenshot('fp-journal-map');

@@ -80,7 +80,7 @@ const STEPS: Step[] = [
   },
   {
     title: 'Your field journal',
-    body: 'Press <b>Tab</b> to open the journal: objectives, survey readings, a map, and what lives here. <b>O</b> toggles the survey lens.',
+    body: 'Press <b>J</b> for the stream survey: objectives, readings, a map, and what lives here. <b>Tab</b> opens your logbook. <b>O</b> toggles the survey lens.',
     until: 'journal',
   },
   {
