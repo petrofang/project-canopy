@@ -151,7 +151,7 @@ export function planEvidence(land: Land, axisX: (z: number) => number): PlacedEv
   for (const [dx, dz] of [[-10, 6], [14, -12], [-26, -24], [30, 20], [-34, 28]]) add('ridge', 'fire_scar', r.x + dx, r.z + dz);
   // Bare faces of old root pits, open to the way up from the maples and to the crest.
   add('ridge', 'charcoal_soil', r.x + 2, r.z + 16, 225);
-  add('ridge', 'charcoal_soil', r.x - 40, r.z + 6, 135);
+  add('ridge', 'charcoal_soil', r.x - 40, r.z + 6, 45);
   for (const [dx, dz] of [[22, 2], [-18, 14], [6, -30]]) add('ridge', 'coppiced_trunks', r.x + dx, r.z + dz);
 
   // The ravine nobody could reach with a plough or an ox.
@@ -194,8 +194,9 @@ export function planEvidence(land: Land, axisX: (z: number) => number): PlacedEv
   }
   // Ice went by at the bottom of the wall as well as over it; here a walker can reach what it left.
   add('talus', 'glacial_striations', t.x - 9, t.z - 1, ICE_FLOW);
-  add('talus', 'frost_crack', t.x - 16, t.z + 10);
-  add('talus', 'frost_crack', t.x - 18, t.z - 14);
+  // Bark in the winter sun warms and chills the most, so the seams face south: a little west of it, and a little east.
+  add('talus', 'frost_crack', t.x - 16, t.z + 10, 125);
+  add('talus', 'frost_crack', t.x - 18, t.z - 14, 65);
 
   // Flags stream southeast, away from the winter wind.
   const m = at('summit');

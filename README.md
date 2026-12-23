@@ -120,7 +120,8 @@ src/
            LitmusOverlay, style.css
 tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test),
            playthrough.mjs (every case, played on screen), newcomer.mjs (trying to break it), opening.mjs (the first minutes),
-           weather-tour.mjs (photographs any weather, place and hour, or a whole day of the calendar's own)
+           weather-tour.mjs (photographs any weather, place and hour, or a whole day of the calendar's own),
+           clue-shots.mjs (every clue from afar and close by, in three seasons, for comparing two builds)
 ```
 
 **Telling the player something:** call `notices.say(text, priority)`. Priorities are `whisper` (nice to know, dropped if the player is busy), `note` (ordinary), `news` (not to be missed) and `answer` (a reply to what the player just did, shown at once). Give related messages the same `group` to show them together, and use `{}` in the text with `join` to merge a list: `say('Marked on your map: {}.', 'news', { join: name })`.
