@@ -4,7 +4,7 @@ import type { Horizon } from '../../nature/Horizon';
 import { makeInstanced, rnd } from '../FoliageRenderer';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from '../ViewDetail';
 import { TreeGrowth, type TreeEnv, type TreeForm } from './TreeGrower';
-import { barkGeometry, farGeometry, leafGeometry } from './TreeMesher';
+import { barkGeometry, farGeometry, leafGeometry, puffGeometry } from './TreeMesher';
 import { speciesLooks, type SpeciesLook } from './TreeMaterials';
 
 /** Grown templates per species; instances vary by rotation, scale and tint. */
@@ -15,7 +15,6 @@ const MID_STRIDE = 3;
 const HYSTERESIS = 3;
 /** Trees are culled in squares of this size (m). */
 const CELL = 40;
-const STAND_IN: Record<string, string> = { eastern_white_pine: 'red_spruce', yellow_birch: 'paper_birch', tamarack: 'red_spruce', black_spruce: 'red_spruce', silver_maple: 'american_elm' };
 const FOREST_ENV: TreeEnv = { openness: 0.15, lightX: 0, lightZ: 0, neighbors: [] };
 
 interface VariantMeshes {
@@ -81,7 +80,7 @@ export class ForestRenderer {
     const up = new THREE.Vector3(0, 1, 0);
     const m = new THREE.Matrix4();
     for (const [id, trees] of bySpecies) {
-      const look = looks.get(id) ?? looks.get(STAND_IN[id])!;
+      const look = looks.get(id)!;
       for (let v = 0; v < VARIANTS; v++) {
         const mine = trees.filter((t) => Math.floor(rnd(t.seed + 23) * VARIANTS) === v);
         if (!mine.length) continue;
@@ -128,12 +127,11 @@ export class ForestRenderer {
     const sk = g.growTo(0.9 + (seed % 3) * 0.05, FOREST_ENV);
     const midBark = barkGeometry(sk, conifer ? 0.07 : 0.08, look.barkColor, seed);
     const midLeaves = leafGeometry(sk, seed, MID_STRIDE);
-    const far = farGeometry(sk, conifer, look.barkColor, seed);
     const tiers = [
       [makeInstanced(barkGeometry(sk, conifer ? 0.03 : 0.035, look.barkColor, seed), look.bark, capacity), makeInstanced(leafGeometry(sk, seed), look.leaves, capacity)],
       [makeInstanced(midBark, look.bark, capacity), makeInstanced(midLeaves, look.leaves, capacity)],
-      [makeInstanced(far, look.far, capacity)],
-      [makeInstanced(far, look.far, capacity)],
+      [makeInstanced(farGeometry(sk, conifer, look.barkColor, seed), look.far, capacity)],
+      [makeInstanced(puffGeometry(sk, conifer, look.barkColor, seed), look.far, capacity)],
     ];
     const shadow = [makeInstanced(midBark, look.bark, capacity), makeInstanced(midLeaves, look.leaves, capacity)];
     for (const mesh of tiers.flat()) mesh.receiveShadow = true;
