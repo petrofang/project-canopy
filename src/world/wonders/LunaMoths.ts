@@ -18,8 +18,10 @@ interface Moth {
   seed: number;
 }
 
-/** Table-top spots by the lantern, in the station's own frame: beside the lamp, on the logbook, on the plant press. */
-const RESTS: Array<[number, number, number]> = [[-0.19, -0.105, 0.1], [0.14, -0.105, 0.17], [-0.12, -0.105, -0.17]];
+/** Spots on the work table by the lantern: metres along it, across it and up from the flame. The last is the open logbook. */
+const RESTS: Array<[number, number, number]> = [[-0.22, -0.05, -0.105], [0.2, 0.02, -0.105], [-0.28, 0.28, -0.07]];
+/** How the table stands (see CampModels.buildStation). */
+const TABLE = Math.PI / 2 + 0.42;
 
 /** Three luna moths about the station lantern, late on a warm June night. */
 export class LunaMoths implements Act {
@@ -65,8 +67,8 @@ export class LunaMoths implements Act {
       m.vel.set(0, 0, 0);
       m.t = 6 + i * 4;
       m.resting = false;
-      const [x, y, z] = RESTS[i];
-      m.rest.set(this.lamp.x + x, this.lamp.y + y, this.lamp.z + z);
+      const [along, across, up] = RESTS[i];
+      m.rest.set(this.lamp.x + along * Math.cos(TABLE) - across * Math.sin(TABLE), this.lamp.y + up, this.lamp.z + along * Math.sin(TABLE) + across * Math.cos(TABLE));
     });
   }
 

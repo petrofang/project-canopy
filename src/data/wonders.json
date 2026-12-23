@@ -238,7 +238,7 @@
       "enough": [{ "rainMax": 0.1, "windMax": 6 }],
       "wish": { "clearSky": true, "windMax": 1, "tempMax": 6 },
       "after": 0,
-      "witness": { "seconds": 12, "within": 330 },
+      "witness": { "seconds": 12, "within": 480 },
       "linger": 3,
       "maren": "A clear, still night in the fall, cold enough to see your breath, and the valley will be gone by morning. You have to have slept high to see it.",
       "signs": [
