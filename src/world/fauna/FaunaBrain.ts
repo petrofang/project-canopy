@@ -121,6 +121,9 @@ export function flightDistance(t: Traits, speed: number, crouching: boolean, cal
 const TAU = Math.PI * 2;
 const MIN_SPAWN = 12;
 const DESPAWN = 130;
+/** Large animals and birds of open ground may also be about well beyond that, for those who look with glasses. */
+const FAR_OFF = 260;
+const FAR_CAST = 4;
 const TARGET = 18;
 const CEILING = 22;
 const VIEW_RANGE = 45;
@@ -129,6 +132,10 @@ const KIND_LIMIT = { bird: 9, mammal: 6, cold: 6, small: 7 } as const;
 
 type Kind = keyof typeof KIND_LIMIT;
 const kindOf = (r: FaunaRecord): Kind => (r.group === 'bird' ? 'bird' : r.group === 'mammal' ? 'mammal' : r.group === 'insect' || r.group === 'other_invertebrate' ? 'small' : 'cold');
+
+const OPEN_GROUND: ReadonlySet<HabitatId> = new Set(['meadow', 'old_field', 'alder_bank', 'bog', 'beaver_pond', 'alpine', 'krummholz', 'stream']);
+/** Kinds that can be watched from right across the valley. */
+const seenFar = (a: Individual): boolean => a.pinned || a.traits.near >= 90;
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -144,11 +151,13 @@ export class FaunaBrain {
   private readonly byId: Map<string, FaunaRecord>;
   private readonly world: WorldQuery;
   private readonly rng: Rng;
+  private readonly farRng: Rng;
   private readonly recent: string[] = [];
   private nextKey = 1;
   private nextFlock = 1;
   private spawnIn = 0;
   private censusIn = 0;
+  private farIn = 6;
   private started = false;
 
   constructor(records: readonly FaunaRecord[], world: WorldQuery, seed = 20_240_501) {
@@ -156,6 +165,7 @@ export class FaunaBrain {
     this.byId = new Map(records.map((r) => [r.id, r]));
     this.world = world;
     this.rng = new Rng(seed);
+    this.farRng = new Rng(seed + 77);
   }
 
   update(dt: number, ctx: FaunaContext): void {
@@ -326,12 +336,18 @@ export class FaunaBrain {
       this.censusIn = 0.5;
       this.census(ctx);
     }
+    this.farIn -= dt;
+    if (this.farIn <= 0) {
+      this.farIn = 5 + this.farRng.next() * 9;
+      this.distantArrival(ctx);
+    }
     this.spawnIn -= dt;
-    if (this.started && (this.spawnIn > 0 || this.animals.length >= TARGET)) return;
+    if (this.started && (this.spawnIn > 0 || this.closeBy(ctx) >= TARGET)) return;
     let tries = this.started ? 5 : 220;
     const goal = this.started ? this.animals.length + 1 : TARGET - 2;
+    const about = this.started ? this.closeBy(ctx) : 0;
     this.started = true;
-    this.spawnIn = this.animals.length < 14 ? 0.15 : 1.5 + this.rng.next() * 3;
+    this.spawnIn = about < 14 ? 0.15 : 1.5 + this.rng.next() * 3;
     while (tries-- > 0 && this.animals.length < goal) this.tryArrival(ctx);
   }
 
@@ -343,7 +359,40 @@ export class FaunaBrain {
       const inSeason = a.record.seasons.includes(ctx.season);
       const rightHour = a.record.active.includes(ctx.dayPart) || a.traits.roosts > 0.25;
       const stale = !a.pinned && !seen && d > 20 && (!inSeason || (!rightHour && a.age > 8) || a.age > a.life);
-      if (d > DESPAWN || stale) this.animals.splice(i, 1);
+      if (d > (seenFar(a) ? FAR_OFF : DESPAWN) || stale) this.animals.splice(i, 1);
+    }
+  }
+
+  /** Animals within ordinary range: those far off do not take the place of any near by. */
+  private closeBy(ctx: FaunaContext): number {
+    let n = 0;
+    for (const a of this.animals) if (Math.hypot(a.x - ctx.x, a.z - ctx.z) < DESPAWN) n++;
+    return n;
+  }
+
+  /**
+   * Now and then something large steps out on open ground far across the valley. It keeps its own dice, so the
+   * animals near the player are the same with or without it.
+   */
+  private distantArrival(ctx: FaunaContext): void {
+    if (this.animals.length - this.closeBy(ctx) >= FAR_CAST || this.animals.length >= CEILING + FAR_CAST) return;
+    const rng = this.farRng;
+    for (let i = 0; i < 12; i++) {
+      const angle = rng.next() * TAU;
+      const d = 135 + 95 * rng.next();
+      const x = ctx.x + Math.cos(angle) * d;
+      const z = ctx.z + Math.sin(angle) * d;
+      const habitat = this.world.habitatAt(x, z);
+      if (!OPEN_GROUND.has(habitat)) continue;
+      const able = this.records.filter((r) => traitsOf(r).near >= 90 && !this.animals.some((a) => a.record.id === r.id));
+      const weights = able.map((r) => abundance(r, habitat, ctx));
+      let pick = rng.next() * weights.reduce((s, w) => s + w, 0);
+      const record = able.find((_, k) => (pick -= weights[k]) < 0 && weights[k] > 0);
+      if (!record) continue;
+      const [lo, hi] = traitsOf(record).group;
+      const flock = this.nextFlock++;
+      for (let k = lo + Math.floor(rng.next() * (Math.min(3, hi) - lo + 1)); k > 0; k--) this.place(record, x + rng.next() * 7, z + rng.next() * 7, flock, undefined, rng);
+      return;
     }
   }
 
@@ -413,9 +462,9 @@ export class FaunaBrain {
     if (this.recent.length > 8) this.recent.shift();
   }
 
-  private place(record: FaunaRecord, x: number, z: number, flock: number, fits: (x: number, z: number) => boolean = () => true): Individual | null {
+  private place(record: FaunaRecord, x: number, z: number, flock: number, fits: (x: number, z: number) => boolean = () => true, dice = this.rng): Individual | null {
     const traits = traitsOf(record);
-    const rng = new Rng(Math.floor(this.rng.next() * 4294967296));
+    const rng = new Rng(Math.floor(dice.next() * 4294967296));
     const size = record.lengthCm / 100;
     const s = this.site({ traits, rng, record, size }, x, z);
     if (!s || !fits(s.x, s.z)) return null;

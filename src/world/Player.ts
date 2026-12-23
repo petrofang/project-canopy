@@ -23,6 +23,8 @@ export class Player {
   /** Slows the view while looking through a lens. */
   lookScale = 1;
   crouching = false;
+  /** Share of the usual pace, when something makes walking awkward. */
+  pace = 1;
   /** Water depth at the player's feet (0 when on land). */
   wading = 0;
   onStep: ((surface: StepSurface, intensity: number) => void) | null = null;
@@ -101,6 +103,7 @@ export class Player {
     let speed = sprint && !this.crouching ? SPRINT : WALK;
     if (this.crouching) speed *= 0.5;
     if (this.wading > 0.15) speed = Math.min(speed, WADE);
+    speed *= this.pace;
 
     const len = Math.hypot(mx, mz) || 1;
     const sin = Math.sin(this.yaw);

@@ -1,5 +1,5 @@
 import type { Expedition, ExpeditionEvent } from '../nature/Expedition';
-import { FIELD_TOOLS, OBSTACLE_TEXT, pickSubject, studySeconds, type FocusTarget } from '../nature/Field';
+import { FIELD_TOOLS, OBSTACLE_TEXT, identifyRange, pickSubject, studySeconds, type FocusTarget } from '../nature/Field';
 import type { PlaceId } from '../nature/Land';
 import type { CatalogueEntry, RecordResult } from '../nature/Logbook';
 import type { Observable, Observation } from '../nature/types';
@@ -11,7 +11,7 @@ import type { TrackCard } from './TrackCard';
 const PICK_INTERVAL = 0.12;
 const CARD_SECONDS = 11;
 /** Vertical field of view while looking closely, by eye and through each tool. */
-const FOV = { stars: 56, eye: 40, loupe: 26, binoculars: 13 };
+const FOV = { stars: 56, eye: 40, loupe: 26, glasses: null };
 
 const UNKNOWN_LABEL: Record<string, string> = {
   tree: 'A tree you have not recorded', shrub: 'An unfamiliar shrub', wildflower: 'An unfamiliar wildflower', fern: 'An unfamiliar fern',
@@ -86,6 +86,13 @@ export class FieldStudy {
     return this.target?.subject ?? null;
   }
 
+  /** By what means, and from how far, something is being seen. */
+  private how(t: FocusTarget): Pick<Observation, 'means' | 'distanceM'> {
+    if (t.subject.kind === 'sky') return { means: this.scene.binoculars.raised ? 'glasses' : 'eye' };
+    const lens = t.distance < 2.2 && t.subject.radius < 0.12 && this.expedition.tools.has('loupe');
+    return { means: t.byEar ? 'ear' : this.scene.binoculars.raised ? 'glasses' : lens ? 'lens' : 'eye', distanceM: Math.round(t.distance * 10) / 10 };
+  }
+
   private moment(x: number, z: number): Omit<Observation, 'kind' | 'id'> {
     const land = this.scene.terrain.land;
     return {
@@ -100,10 +107,11 @@ export class FieldStudy {
   }
 
   /** Records something noticed by other means, such as larvae in the kick-net. */
-  note(subject: Observable): RecordResult | null {
+  note(subject: Observable, how: Partial<Observation> = {}): RecordResult | null {
     const p = this.scene.player.position;
     const at = subject.kind === 'sky' ? this.moment(p.x, p.z) : this.moment(subject.x, subject.z);
-    return this.expedition.observe({ ...at, kind: subject.kind, id: subject.id, state: subject.state, ...(SIGN_STATES.has(subject.state ?? '') && { means: 'sign' }) });
+    const means = SIGN_STATES.has(subject.state ?? '') ? 'sign' : how.means;
+    return this.expedition.observe({ ...at, ...how, means, kind: subject.kind, id: subject.id, state: subject.state });
   }
 
   update(dt: number): void {
@@ -125,9 +133,11 @@ export class FieldStudy {
     const t = this.target;
     const tiny = t?.obstacle !== 'too_far' && !!t && t.distance < 2.2 && t.subject.radius < 0.12;
     const stars = t?.subject.kind === 'sky' && t.subject.id !== 'moon';
-    const zoom = !this.looking ? null : stars ? FOV.stars : tiny && this.expedition.tools.has('loupe') ? FOV.loupe : this.expedition.tools.has('binoculars') && (t?.distance ?? 99) > 6 ? FOV.binoculars : FOV.eye;
+    const { binoculars } = this.scene;
+    const zoom = !this.looking || binoculars.raised ? FOV.glasses : stars ? FOV.stars : tiny && this.expedition.tools.has('loupe') ? FOV.loupe : FOV.eye;
     this.scene.setZoom(zoom);
-    this.vignette.classList.toggle('on', this.looking && zoom !== FOV.eye && zoom !== FOV.stars);
+    binoculars.intent = this.looking && t && t.subject.kind !== 'sky' ? { radius: t.subject.radius, distance: t.distance } : null;
+    this.vignette.classList.toggle('on', zoom === FOV.loupe);
     // Known figures show their lines at a glance; new ones are traced as you study them.
     this.scene.atmosphere.nightSky.showFigure(stars ? t.subject.id : null, this.isNewSky(t) ? this.progress : 0.5);
 
@@ -137,7 +147,8 @@ export class FieldStudy {
     } else {
       if (this.held?.id !== t.subject.id) this.progress = 0;
       this.held = t.subject;
-      this.progress += dt / studySeconds(this.isNew(t.subject), t.distance);
+      // A blur teaches nothing.
+      this.progress += (dt * (t.byEar ? 1 : binoculars.sharpAt(t.distance))) / studySeconds(this.isNew(t.subject), t.distance);
       if (this.progress >= 1) this.finish(t);
     }
     this.ring.style.setProperty('--p', String(Math.min(1, this.progress)));
@@ -166,26 +177,25 @@ export class FieldStudy {
         const g = book.entry(s.id, s.kind)?.group;
         return g === 'moss' || g === 'lichen' ? s.radius < 0.16 : s.radius < 0.02;
       },
-      (s) => this.blocked(eye, s),
+      (s) => this.scene.sight.blocked(eye, s, s.kind === 'fauna'),
       (s) => this.scene.lightAt(s.x, s.y, s.z),
+      this.scene.binoculars.seeing,
     );
     if ((!this.target || this.target.obstacle) && eye.dy > 0.06) {
       const s = this.hooks.sky?.(eye.dx, eye.dy, eye.dz);
-      if (s && !this.blocked(eye, s)) this.target = { subject: s, distance: 100, obstacle: null, byEar: false };
+      // Glasses take in the Moon, but far too little sky for a constellation.
+      if (s && (s.id === 'moon' || !this.scene.binoculars.raised) && !this.scene.sight.blocked(eye, s, false)) this.target = { subject: s, distance: 100, obstacle: null, byEar: false };
     }
     this.renderLabel();
   }
 
-  /** Marches the line of sight over the ground. */
-  private blocked(eye: { x: number; y: number; z: number }, s: Observable): boolean {
-    const d = Math.hypot(s.x - eye.x, s.z - eye.z);
-    if (d < 6) return false;
-    const step = Math.max(1.5, d / 40);
-    for (let at = step; at < d - 2; at += step) {
-      const t = at / d;
-      if (this.scene.terrain.heightAt(eye.x + (s.x - eye.x) * t, eye.z + (s.z - eye.z) * t) > eye.y + (s.y - eye.y) * t + 0.15) return true;
-    }
-    return false;
+  /** What to say when something is out of reach and the glasses are, or might be, the answer. */
+  private glassesHelp(t: FocusTarget): string | null {
+    const { raised } = this.scene.binoculars;
+    if (t.obstacle === 'too_dark' && raised) return 'Too dark to be sure from here.';
+    if (t.obstacle !== 'too_far' || t.subject.kind !== 'fauna') return null;
+    if (raised) return this.scene.binoculars.seeing.power < 4 ? 'Too far off for unsteady hands. Stand still, crouch, or lean on a tree.' : null;
+    return this.expedition.tools.has('binoculars') && t.distance < identifyRange(t.subject.radius, { power: 6 }) ? 'Too far off to be sure. Raise your glasses with <kbd>G</kbd>, or go closer, slowly.' : null;
   }
 
   private renderLabel(): void {
@@ -206,7 +216,7 @@ export class FieldStudy {
     const help = t.obstacle
       ? t.obstacle === 'too_dark' && this.scene.flashlight.on
         ? 'Too dark to be sure. Go closer with your light.'
-        : OBSTACLE_TEXT[t.obstacle]
+        : this.glassesHelp(t) ?? OBSTACLE_TEXT[t.obstacle]
       : t.byEar && !this.looking
         ? 'You can hear it. Hold <kbd>V</kbd> to listen.'
         : level === 'unknown' && !this.looking
@@ -221,7 +231,7 @@ export class FieldStudy {
     this.doneId = t.subject.id;
     if (this.hooks.sign?.study(t.subject)) return;
     const state = t.byEar ? 'heard' : t.subject.state;
-    const result = this.note({ ...t.subject, state });
+    const result = this.note({ ...t.subject, state }, this.how(t));
     if (result?.suppressed) this.hooks.toast(`${result.entry.name}: already noted here.`, 'info');
     this.renderLabel();
   }
