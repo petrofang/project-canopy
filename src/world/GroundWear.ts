@@ -3,7 +3,7 @@
  * a path half a metre wide stays crisp although the terrain's own points stand two metres apart.
  */
 import * as THREE from 'three/webgpu';
-import { float, positionWorld, smoothstep, texture, uniform } from 'three/tsl';
+import { Fn, If, float, positionWorld, smoothstep, texture, uniform } from 'three/tsl';
 import { smoothstep as ease } from '../nature/noise';
 import type { FloatNode } from './Textures';
 
@@ -19,6 +19,8 @@ const STEP = 4;
 export class GroundWear {
   private readonly data = new Uint8Array(SIZE * SIZE);
   private readonly map: THREE.DataTexture;
+  /** Whether anything on the map is worn; if not, the ground skips reading it. */
+  private readonly any = uniform(0);
   private readonly center = uniform(new THREE.Vector2(1e6, 1e6));
   private readonly treads = new Map<string, Tread>();
   /** Cell at the low corner of the window. */
@@ -70,15 +72,23 @@ export class GroundWear {
     this.i0 = i0;
     this.j0 = j0;
     this.center.value.set((i0 + SIZE / 2) * CELL, (j0 + SIZE / 2) * CELL);
+    this.any.value = this.data.some((v) => v > 0) ? 1 : 0;
     this.map.needsUpdate = true;
   }
 
   /** Wear at a pixel, fading out before the map's edge. */
   node(): FloatNode {
-    const p = positionWorld.xz;
-    const away = p.sub(this.center).abs();
-    const inside = smoothstep(SPAN * 0.5 - STEP * 1.5, SPAN * 0.5 - STEP * 1.5 - 8, away.x.max(away.y));
-    return texture(this.map, p.div(SPAN)).level(float(0)).r.mul(inside);
+    const read = Fn(() => {
+      const out = float(0).toVar();
+      If(this.any.greaterThan(0), () => {
+        const p = positionWorld.xz;
+        const away = p.sub(this.center).abs();
+        const inside = smoothstep(SPAN * 0.5 - STEP * 1.5, SPAN * 0.5 - STEP * 1.5 - 8, away.x.max(away.y));
+        out.assign(texture(this.map, p.div(SPAN)).level(float(0)).r.mul(inside));
+      });
+      return out;
+    });
+    return read();
   }
 }
 

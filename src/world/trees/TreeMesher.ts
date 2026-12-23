@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { SPRAY_CELLS } from './LeafAtlas';
-import { BARK_MEAN, barkUv, type BarkId } from '../Textures';
+import { barkColor, barkUv, type BarkId } from '../Textures';
 import { rng, type LeafSite, type TreeSkeleton, type Vec3 } from './TreeGrower';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -109,7 +109,7 @@ class Curve {
  * Vertex colour multiplies the painted bark; its alpha is how readily moss climbs the foot of the trunk.
  */
 export function barkGeometry(sk: TreeSkeleton, minRadius: number, bark: BarkId, seed: number): THREE.BufferGeometry {
-  const mean = new THREE.Color(BARK_MEAN[bark]);
+  const mean = barkColor(bark);
   const twig = [TWIG_BARK.r / mean.r, TWIG_BARK.g / mean.g, TWIG_BARK.b / mean.b];
   const pos: number[] = [];
   const nrm: number[] = [];

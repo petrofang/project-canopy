@@ -169,7 +169,7 @@ const stilt_rooted_birch: Builder = (s) => {
     // Roots once hugged a stump or log; it rotted out and left them arched over empty space.
     s.tube([at(0.08, y0 + 0.75), at(0.19, y0 + 0.1), at(R * 0.62, y0 - 0.42), at(R * 0.92, y0 - 0.82), s.on(c * R * 1.25, n * R * 1.25, -0.06)], (t) => r0 * lerp(1.12, 0.6, t) * lerp(0.35, 1, smooth(0, 0.3, t)), {
       layer: 'yellow_birch', cols: 8, rows: 10, shape: (q, y) => 1 + 0.1 * Math.sin(q * 2 + y * 5),
-      paint: (_, y) => ({ color: tint('#8a7a60'), aux: [0.5 * smooth(0.5, 1.4, y) + 0.12, 0.5, 0, 0.5] }),
+      paint: (_, y) => ({ color: tint('#6f665a'), aux: [0.5 * smooth(0.5, 1.4, y) + 0.12, 0.5, 0, 0.5] }),
     });
     const surface = s.on(c * R * 1.2, n * R * 1.2, 0.02);
     s.tube([add(surface, [0, 0.03, 0]), s.on(c * (R + 0.75), n * (R + 0.75) + s.jit(0.12), 0.03), s.on(c * (R + 1.35), n * (R + 1.35) + s.jit(0.25), -0.05)], (t) => r0 * 0.58 * (1 - t * 0.6), { layer: 'yellow_birch', cols: 6, rows: 4, paint: () => ({ color: tint('#7c6d58'), aux: [0.55, 0.3, 0, 0.5] }) });

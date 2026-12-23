@@ -11,7 +11,7 @@ const SUN_GAIN = 1.7;
 /** Light under a canopy has already been filtered by other leaves, so it is never sky blue. */
 const CANOPY_AMBIENT = vec3(5.2, 4.7, 3.5);
 /** Bark has no such colour cast. */
-const BARK_AMBIENT = vec3(4.5, 4.05, 4.25);
+const BARK_AMBIENT = vec3(4.4, 3.85, 4.4);
 
 /** Diffuse lighting for thin leaves: wraps round the crown and shines through from behind. */
 class FoliageLightingModel extends THREE.PhongLightingModel {

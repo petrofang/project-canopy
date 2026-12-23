@@ -133,8 +133,8 @@ const talus_slope: Builder = (s) => {
   const [bx, bz] = up.slope ? [up.x, up.z] : [0, -1];
   const at = (side: number, back: number): [number, number] => [-bz * side + bx * back, bx * side + bz * back];
   const [W, D] = [4.8, 3.9];
-  // Apron of fallen blocks at the angle of repose, thickest at the back.
-  const pile = (side: number, back: number) => 2.7 * smooth(-1.05, 1.15, back / D) * (1 - smooth(0.6, 1.08, Math.abs(side) / W));
+  // Apron of fallen blocks at the angle of repose, thickest near the back, where it tails off against the slope.
+  const pile = (side: number, back: number) => 2.4 * smooth(-1.05, 0.75, back / D) * (1 - 0.85 * smooth(0.45, 1.1, back / D)) * (1 - smooth(0.6, 1.08, Math.abs(side) / W));
   s.patch(7, 12, (u, v) => {
     const side = (u * 2 - 1) * W;
     const back = (v * 2 - 1) * D;
@@ -150,9 +150,9 @@ const talus_slope: Builder = (s) => {
   };
   // Biggest blocks roll farthest, so they lie at the toe.
   for (let i = 0; i < 9; i++) place(lerp(-W, W, (i + 0.5) / 9) * 0.92 + s.jit(0.25), -D * s.range(0.62, 1.0), s.range(0.85, 1.6), 0.18);
-  for (let row = 0; row < 8; row++) {
+  for (let row = 0; row < 9; row++) {
     for (let k = 0; k < 10; k++) {
-      const back = lerp(-D * 0.72, D * 0.95, row / 7) + s.jit(0.22);
+      const back = lerp(-D * 0.72, D * 1.05, row / 8) + s.jit(0.22);
       const side = lerp(-W, W, (k + 0.5 * (row % 2) + 0.25) / 10) * (0.96 - 0.02 * row) + s.jit(0.2);
       place(side, back, s.range(0.62, 1.15) * (1.08 - row * 0.02), s.range(-0.24, 0.0));
     }

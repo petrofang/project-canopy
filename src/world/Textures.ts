@@ -153,6 +153,17 @@ export const BARK_MEAN: Record<BarkId, string> = {
   balsam_fir: '#86877f', white_pine: '#6d625a', tamarack: '#856a5b', speckled_alder: '#7c7062',
 };
 
+/** Corrections to painted bark under the forest's warm light: yellow birch is bronze and dull silver, not gold. */
+export const BARK_TINT: Partial<Record<BarkId, readonly [number, number, number]>> = {
+  yellow_birch: [0.68, 0.72, 0.8], paper_birch: [0.9, 0.87, 0.84], american_beech: [0.86, 0.79, 0.79], tamarack: [0.8, 0.86, 0.92], red_spruce: [0.84, 0.86, 0.9],
+};
+/** Average colour of a bark as drawn, linear. */
+export function barkColor(id: BarkId): THREE.Color {
+  const [r, g, b] = BARK_TINT[id] ?? [1, 1, 1];
+  const c = new THREE.Color(BARK_MEAN[id]);
+  return c.setRGB(c.r * r, c.g * g, c.b * b);
+}
+
 /** Distance (m) beyond which surfaces are drawn without their fine relief. */
 export const RELIEF_RANGE = 22;
 
@@ -251,7 +262,7 @@ export function reliefNormal(map: THREE.Texture, st: Vec2Node, relief = 1): Vec3
 
 function barkNodes(set: TextureSet, id: BarkId, { uv: st = uv(), relief = 1, mossHeight, mossAmount = 1 }: BarkOptions = {}): SurfaceNodes {
   const pair = set.bark[id];
-  const bare = texture(pair.albedo, st).rgb;
+  const bare = texture(pair.albedo, st).rgb.mul(vec3(...(BARK_TINT[id] ?? [1, 1, 1]))) as Vec3Node;
   const color = mossHeight
     ? Fn(() => {
       const out = bare.toVar();

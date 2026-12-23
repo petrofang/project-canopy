@@ -23,7 +23,7 @@ import {
 } from 'three/tsl';
 import { TREE_RECORDS, type TreeRecord } from '../../sim/TreeSpecies';
 import { windStrength } from '../FoliageRenderer';
-import { BARK_FOR_TREE, BARK_MEAN, textures, type BarkId } from '../Textures';
+import { BARK_FOR_TREE, barkColor, textures, type BarkId } from '../Textures';
 import { FoliageMaterial } from './FoliageMaterial';
 import { foliageSheet, LEAF_ALPHA_TEST, type LeafKind } from './LeafAtlas';
 import { rng, type TreeForm } from './TreeGrower';
@@ -323,7 +323,7 @@ function buildLook(r: RenderTree): SpeciesLook {
     farBare.colorNode = vec4(farRgb, mix(float(1), leafAmount.mul(1.1).add(conifer ? 0.16 : 0.2).add(rank.sub(0.5).mul(-0.7)).clamp(0, 1), leafyAttr));
   }
 
-  return { record: r, leafKind: L.leaf as LeafKind, barkId, bark, leaves, far, farBare, barkColor: new THREE.Color(BARK_MEAN[barkId]), leafA, leafB, leafC, leafMix, leafAmount, farColor, colors };
+  return { record: r, leafKind: L.leaf as LeafKind, barkId, bark, leaves, far, farBare, barkColor: barkColor(barkId), leafA, leafB, leafC, leafMix, leafAmount, farColor, colors };
 }
 
 let looks: Map<string, SpeciesLook> | null = null;

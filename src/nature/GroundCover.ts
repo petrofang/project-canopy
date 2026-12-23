@@ -25,9 +25,11 @@ export interface GroundPoint {
   /** Shade of evergreen crowns, and of crowns that are bare in winter, 0 – 1. */
   evergreen: number;
   deciduous: number;
+  /** Slow natural variation, 0 – 1. */
+  drift: number;
 }
 
-export const groundPoint = (): GroundPoint => ({ weights: new Float32Array(COVER_COUNT), tint: [1, 1, 1], wet: 0, evergreen: 0, deciduous: 0 });
+export const groundPoint = (): GroundPoint => ({ weights: new Float32Array(COVER_COUNT), tint: [1, 1, 1], wet: 0, evergreen: 0, deciduous: 0, drift: 0.5 });
 
 const EVERGREENS = new Set(['eastern_hemlock', 'red_spruce', 'black_spruce', 'balsam_fir', 'white_pine', 'eastern_white_pine']);
 const CELL = 4;
@@ -162,6 +164,7 @@ export class GroundCover {
     out.tint[0] = out.tint[1] = out.tint[2] = light;
     out.evergreen = ever;
     out.deciduous = decid;
+    out.drift = clamp01((n - 0.47) * 1.6 + 0.5);
     return out;
   }
 }
@@ -214,6 +217,7 @@ export function mixGround(a: GroundPoint, b: GroundPoint, t: number, out: Ground
   out.wet = lerp(a.wet, b.wet, t);
   out.evergreen = lerp(a.evergreen, b.evergreen, t);
   out.deciduous = lerp(a.deciduous, b.deciduous, t);
+  out.drift = lerp(a.drift, b.drift, t);
   return out;
 }
 

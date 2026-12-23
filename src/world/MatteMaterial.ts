@@ -3,20 +3,16 @@ import { diffuseColor, float, normalView, positionViewDirection, uniform, vec3 }
 
 type Adds = { addAssign(n: unknown): void };
 
-/** Plain matte lighting: sun, shade from the sky, and a wet sheen where asked for. */
+/** Plain matte lighting: sun, shade from the sky, and the sky's own sheen on wet ground where asked for. */
 class MatteLightingModel extends THREE.PhongLightingModel {
   constructor() {
     super(false);
   }
 
   override direct({ lightDirection, lightColor, reflectedLight }: THREE.LightingModelDirectInput, builder: THREE.NodeBuilder): void {
-    const { sunNode, glossNode } = builder.material as unknown as MatteMaterial;
+    const { sunNode } = builder.material as unknown as MatteMaterial;
     const light = normalView.dot(lightDirection as never).clamp().mul(lightColor as never);
-    let sum = diffuseColor.rgb.mul(light).mul(sunNode as never).mul(1 / Math.PI);
-    if (glossNode) {
-      const half = positionViewDirection.add(lightDirection as never).normalize();
-      sum = sum.add(light.mul(normalView.dot(half).clamp().pow(60)).mul(glossNode as never).mul(0.12));
-    }
+    const sum = diffuseColor.rgb.mul(light).mul(sunNode as never).mul(1 / Math.PI);
     (reflectedLight.directDiffuse as unknown as Adds).addAssign(sum);
   }
 
@@ -39,7 +35,7 @@ class MatteLightingModel extends THREE.PhongLightingModel {
  */
 export class MatteMaterial extends THREE.MeshStandardNodeMaterial {
   /** Multiplies light from the sky. */
-  skyNode: THREE.Node = uniform(1.4);
+  skyNode: THREE.Node = uniform(2);
   /** Multiplies light from the sun or moon. */
   sunNode: THREE.Node = float(1);
   /** 0 dry – 1 standing wet; null leaves the sheen out of the shader. */

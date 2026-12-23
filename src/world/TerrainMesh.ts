@@ -369,6 +369,7 @@ export class TerrainMesh {
         p.weights[COVERS.indexOf('fieldstone')] += steep;
       }
       const speckle = 0.9 + fbm(wx * 0.6, wz * 0.6) * 0.2;
+      p.drift = (speckle - 0.9) * 5;
       for (let k = 0; k < 3; k++) p.tint[k] *= speckle;
       // Beyond the restorable reach the ground belongs to its natural community.
       const wildMix = smoothstep(-6, 10, outsideReach(wx, wz));

@@ -205,7 +205,7 @@ export class Landscape {
         m.compose(new THREE.Vector3(l.x, l.y + r * (0.75 - 1.1 * l.decay), l.z), q.setFromEuler(e), new THREE.Vector3(l.length, r * (1 - 0.35 * l.decay), r));
         logs.setMatrixAt(i, m);
         const damp = MOSSY[land.habitatAt(l.x, l.z)] ?? 0.4;
-        span.setXYZW(i, bark ? barkUv(bark, r, 1, 1)[0] : 1, l.length, 2 * Math.PI * r, damp * (0.35 + 0.75 * l.decay));
+        span.setXYZW(i, bark ? barkUv(bark, r, 1, 1)[0] : 1, l.length, 2 * Math.PI * r, damp * (0.35 + 0.75 * l.decay) * (bark === 'paper_birch' ? 0.65 : 1));
         // Wood goes from silver to the red-brown of rot.
         if (bark) logs.setColorAt(i, c.setScalar(0.95 - l.decay * 0.35));
         else logs.setColorAt(i, c.setHSL(0.075, 0.1 + l.decay * 0.28, 0.56 - l.decay * 0.2));

@@ -1,8 +1,8 @@
 /** Stone and dead wood: boulders, logs and snags, wearing the same granite, bark and moss as everything around them. */
 import * as THREE from 'three/webgpu';
 import {
-  Fn, If, attribute, cameraViewMatrix, dFdx, dFdy, float, int, mix, normalGeometry, normalWorldGeometry, normalize, positionView, positionWorld, select,
-  smoothstep, texture, uniformArray, uv, vec2, vec3, vec4,
+  Fn, If, attribute, cameraViewMatrix, dFdx, dFdy, float, int, mat3, mix, normalGeometry, normalWorldGeometry, normalize, positionView, positionWorld, select,
+  smoothstep, texture, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { snowMask } from './GroundMaterial';
 import { MatteMaterial } from './MatteMaterial';
@@ -50,43 +50,44 @@ export function boulderMaterial(): MatteMaterial {
   stone = new MatteMaterial();
   const n = normalWorldGeometry;
   const p = positionWorld;
-  const layers = uniformArray([GROUND_IDS.indexOf('granite'), GROUND_IDS.indexOf('fieldstone')], 'int');
-  const scales = uniformArray([1 / GROUND_SIZE.granite, 1 / GROUND_SIZE.fieldstone], 'float');
-  const px = pixelSize().toVar();
-  // Each face takes the picture from the side it looks to most.
-  const a = n.abs().toVar();
-  const top = a.y.greaterThan(a.x.max(a.z).mul(0.8)).toVar();
-  const side = a.x.greaterThan(a.z).toVar();
-  const at = select(top, vec2(p.x, p.z.negate()), select(side, vec2(p.z, p.y), vec2(p.x, p.y))).toVar();
-  const cloud = texture(cloudTexture(), at.mul(1 / 5)).toVar();
-  const which = select(cloud.x.greaterThan(0.52), 1, 0).toVar();
-  const scale = float(scales.element(which) as never).toVar();
-  const lod = px.add(scale.log2()).add(10).toVar();
-  const skin = texture(textures().ground.albedo, at.mul(scale)).depth(layers.element(which) as never).level(lod).rgb;
-  const damp = smoothstep(-0.5, 0.35, n.y).mul(0.4).add(0.6);
+  const { albedo, detail } = textures().ground;
   const own = attribute('stone', 'vec2');
-  const mossy = own.y.mul(0.72).add(n.y.sub(0.5).mul(0.3)).add(cloud.y.sub(0.5).mul(0.5)).sub(0.04);
-  const bare = skin.mul(own.x).mul(damp) as Vec3Node;
-  stone.colorNode = mix(mossOver(bare, mossy as FloatNode, at as Vec2Node, px), SNOW, snowMask().mul(0.94));
-  const relief = Fn(() => {
-    const out = n.toVar();
+  // One function for colour and relief: they share their reading of the shape.
+  const packed = Fn(() => {
+    const px = pixelSize().toVar();
+    // Each face takes the picture from the side it looks to most.
+    const a = n.abs().toVar();
+    const top = a.y.greaterThan(a.x.max(a.z).mul(0.8)).toVar();
+    const side = a.x.greaterThan(a.z).toVar();
+    const at = select(top, vec2(p.x, p.z.negate()), select(side, vec2(p.z, p.y), vec2(p.x, p.y))).toVar();
+    const cloud = texture(cloudTexture(), p.xz.add(p.y.mul(0.7)).mul(1 / 5)).toVar();
+    // Lichen crusts one side of a stone and leaves the next bare.
+    const crusted = cloud.x.greaterThan(0.52).toVar();
+    const layer = select(crusted, float(GROUND_IDS.indexOf('fieldstone')), float(GROUND_IDS.indexOf('granite'))).toVar();
+    const scale = select(crusted, float(1 / GROUND_SIZE.fieldstone), float(1 / GROUND_SIZE.granite)).toVar();
+    const lod = px.add(scale.log2()).add(10).toVar();
+    const damp = smoothstep(-0.5, 0.35, n.y).mul(0.4).add(0.6);
+    const bare = texture(albedo, at.mul(scale)).depth(layer.toInt()).level(lod).rgb.mul(own.x).mul(damp) as Vec3Node;
+    const mossy = own.y.mul(0.72).add(n.y.sub(0.5).mul(0.3)).add(cloud.y.sub(0.5).mul(0.5)).sub(0.04);
+    const color = mossOver(bare, mossy as FloatNode, at as Vec2Node, px).toVar();
+    const normal = n.toVar();
     If(positionView.z.greaterThan(-RELIEF_RANGE), () => {
-      const xy = texture(textures().ground.detail, at.mul(scale)).depth(layers.element(which) as never).level(lod.sub(1)).rg;
-      const b = unpackNormal(xy as Vec2Node, 1.2).toVar();
+      const b = unpackNormal(texture(detail, at.mul(scale)).depth(layer.toInt()).level(lod.sub(1)).rg as Vec2Node, 1.2).toVar();
       const T = select(top, vec3(1, 0, 0), select(side, vec3(0, 0, 1), vec3(1, 0, 0)));
       const B = select(top, vec3(0, 0, -1), vec3(0, 1, 0));
-      out.assign(normalize(n.mul(b.z).add(T.mul(b.x)).add(B.mul(b.y))));
+      normal.assign(normalize(n.mul(b.z).add(T.mul(b.x)).add(B.mul(b.y))));
     });
-    return out;
-  })();
-  stone.normalNode = cameraViewMatrix.mul(vec4(relief, 0)).xyz.normalize();
-  stone.skyNode = float(2);
+    return mat3(color, normal, vec3(0));
+  })().toVar() as unknown as { element(column: number): Vec3Node };
+  stone.colorNode = mix(packed.element(0), SNOW, snowMask().mul(0.94));
+  stone.normalNode = cameraViewMatrix.mul(vec4(packed.element(1), 0)).xyz.normalize();
+  stone.skyNode = float(2.6);
   return stone;
 }
 
 /** Bare weathered wood, silvered and checked. `at` is in metres, u across the grain. */
 function wood(at: Vec2Node): Vec3Node {
-  const grain = texture(surfaceTexture('wood'), at.div(vec2(0.55, 1.5))).rgb;
+  const grain = texture(surfaceTexture('wood'), at.div(vec2(0.32, 2.1))).rgb;
   const stain = texture(cloudTexture(), at.mul(vec2(0.3, 0.11))).x;
   return grain.mul(2).mul(stain.mul(0.7).add(0.65)) as Vec3Node;
 }
@@ -101,7 +102,7 @@ export function logMaterial(bark: BarkId | null, tile: readonly [number, number]
   const metres = vec2(uv().x.mul(span.z), uv().y.mul(span.y)).toVar();
   const px = pixelSize().toVar();
   const cut = normalGeometry.x.abs().greaterThan(0.9);
-  const cloud = texture(cloudTexture(), positionWorld.xz.mul(1 / 3.7).add(positionWorld.y)).toVar();
+  const cloud = texture(cloudTexture(), positionWorld.xz.mul(1 / 3.7).add(positionWorld.y.mul(0.17))).toVar();
   let skin = wood(metres as Vec2Node);
   if (bark) {
     const st = vec2(uv().x.mul(span.x), uv().y.mul(span.y).div(tile[1])).toVar() as Vec2Node;

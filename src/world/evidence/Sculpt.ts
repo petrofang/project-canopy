@@ -78,7 +78,7 @@ function skin(id: SolidId): { color: THREE.Node<'vec3'>; normal: THREE.Node<'vec
     if (id === 'earth') return { color: layer('farm_soil') as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture('stone'), 0.03) };
     // Lichen crusts one stone and leaves the next bare.
     const crusted = smoothstep(0.42, 0.5, attribute('aux', 'vec4').y.mul(0.6).add(texture(cloudTexture(), uv().mul(0.37)).x.sub(0.5).mul(0.7)));
-    return { color: mix(layer('granite'), layer('fieldstone'), crusted) as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture('stone'), RELIEF.stone) };
+    return { color: mix(layer('granite'), layer('fieldstone'), crusted).mul(1.25) as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture('stone'), RELIEF.stone) };
   }
   return { color: texture(surfaceTexture(id), uv()).rgb.mul(2) as THREE.Node<'vec3'>, normal: heightNormal(surfaceTexture(id), RELIEF[id]) };
 }
@@ -665,7 +665,7 @@ export class Sculpt {
         for (let k = 0; k < p.weights.length; k++) p.weights[k] *= 1 - green * 0.75;
         p.weights[MOSS] += green;
         p.wet = Math.max(p.wet, wet * known);
-        const shade = lerp(1, Math.min(1.2, Math.max(0.35, luminance([l.col[i * 3], l.col[i * 3 + 1], l.col[i * 3 + 2]]) / plain)), known);
+        const shade = lerp(1, Math.min(1.2, Math.max(0.62, luminance([l.col[i * 3], l.col[i * 3 + 1], l.col[i * 3 + 2]]) / plain)), known);
         for (let k = 0; k < 3; k++) p.tint[k] *= shade;
         ground.write(i, p, there);
       }

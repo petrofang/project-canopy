@@ -161,7 +161,7 @@ export async function launch() {
   children.push(browserProc);
   const target = await waitFor(
     async () => (await (await fetch(`http://127.0.0.1:${CDP_PORT}/json/list`)).json()).find((t) => t.type === 'page'),
-    20000,
+    60000,
     'browser DevTools endpoint',
   );
 
@@ -182,4 +182,14 @@ export async function launch() {
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
   await cdp.send('Page.navigate', { url: APP_URL });
   return { cdp, errors };
+}
+
+/** Opens another page in the running browser. */
+export async function connect(url) {
+  const res = await fetch(`http://127.0.0.1:${CDP_PORT}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' });
+  const cdp = await Cdp.connect((await res.json()).webSocketDebuggerUrl);
+  await cdp.send('Runtime.enable');
+  await cdp.send('Page.enable');
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+  return cdp;
 }
