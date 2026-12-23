@@ -30,6 +30,9 @@ const SHOTS = {
   'blue-hour': { day: 30, hour: 19.0, look: 262, up: 16, clouds: 0.12 },
   'moon-full': { day: 41, hour: 20, look: 90, up: 28 },
   'moonlit-land': { day: 41, hour: 23.9, look: 0, up: 2 },
+  'moon-rising': { day: 41, hour: 17.6, moon: true, below: 6 },
+  'moon-half': { day: 37, hour: 19, moon: true, below: 12 },
+  'moon-thin': { day: 32, hour: 18.2, moon: true, below: 4 },
   'moon-crescent': { day: 30, hour: 18.9, look: 235, up: 10 },
   'milky-way': { day: 25, hour: 21.4, look: 200, up: 32, clouds: 0 },
   'milky-way-cygnus': { day: 25, hour: 21.4, look: 200, up: 72, clouds: 0 },
@@ -85,9 +88,11 @@ try {
         a.preset = 'noon'; a.yearDay = o.day; a.phase = o.hour / 24; a.clouds = o.weather ? null : (o.clouds ?? 0.12); s.weather?.force(o.weather ?? null); a.nightSky.aurora = o.aurora ?? null;
         const at = ${JSON.stringify(flags.place ?? '')} ? s.terrain.land.place(${JSON.stringify(flags.place ?? '')}) : { x: -20, z: -60 };
         p.teleport(at.x, at.z); p.update(0);
-        const up = (o.up ?? 20) * rad, az = o.look * rad, c = s.camera.position;
+        // Pointed at the moon, with the land left in the lower part of the picture.
+        const e = a.nightSky.ephemeris; e.update(o.day, o.hour / 24);
+        const m = o.moon && e.moon.dir, up = m ? Math.asin(m.y) - (o.below ?? 0) * rad : (o.up ?? 20) * rad, az = m ? Math.atan2(m.x, -m.z) : o.look * rad, c = s.camera.position;
         p.lookAt(c.x + Math.sin(az) * Math.cos(up) * 50, c.y + Math.sin(up) * 50, c.z - Math.cos(az) * Math.cos(up) * 50);
-        return 'sun ' + a.nightSky.ephemeris.sunAltitude.toFixed(1);
+        return 'sun ' + e.sunAltitude.toFixed(1) + ', moon ' + e.moonAltitude.toFixed(1) + ' up, ' + Math.round(e.moonLit * 100) + '% lit';
       })()`);
       await sleep(2800);
       console.log(name.padEnd(18), text, await cdp.eval('canopy.scene.fps'), 'fps');
