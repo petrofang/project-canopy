@@ -8,6 +8,7 @@ import { build } from 'vite';
 process.env.SMOKE_SCREENSHOTS ??= 'shots.local';
 mkdirSync(process.env.SMOKE_SCREENSHOTS, { recursive: true });
 const { cleanup, launch, sleep, waitFor } = await import('./browser.mjs');
+const { takeBearing } = await import('./ring-hand.mjs');
 
 const SHOTS = {
   'noon-north': { heading: 0, bezel: 0 },
@@ -32,7 +33,7 @@ const GAME = {
   'night-north': { place: 'farm', heading: 0, light: 'night', bezel: 0 },
   'night-north-close': { place: 'farm', heading: 0, light: 'night', bezel: 0, close: true },
   'woods-true': { place: 'sugarbush', heading: 118, light: 'noon', bezel: 118, adjustment: -14 },
-  'take-bearing': { place: 'erratic', heading: 300, light: 'noon', press: 'KeyE' },
+  'take-bearing': { place: 'erratic', heading: 300, light: 'noon', take: true },
   walking: { place: 'farm', heading: 40, light: 'noon', bezel: 54, walk: true },
   iron: { place: 'sugarbush', offset: [31.5, 26], heading: 0, light: 'noon', bezel: 14 },
   screw: { place: 'erratic', heading: 0, light: 'noon', bezel: 14, script: `w.book.learn('declination')`, hold: 'KeyX' },
@@ -76,7 +77,7 @@ async function inTheValley(cdp) {
       ${s.script ?? ''};
     })()`);
     await sleep(1500);
-    if (s.press) await cdp.press(s.press);
+    if (s.take) await takeBearing(cdp);
     if (s.walk) await cdp.keyDown('KeyW');
     if (s.hold) await cdp.keyDown(s.hold);
     // The needle settles in game time, which runs slow on a busy machine.

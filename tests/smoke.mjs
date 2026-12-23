@@ -1,6 +1,7 @@
 // Zero-dependency browser smoke test over the shared driver in browser.mjs. Fails on any console error.
 // Set SMOKE_SCREENSHOTS=<existing dir> to save PNGs of key views.
 import { cleanup, launch, sleep, standBeside, waitFor } from './browser.mjs';
+import { takeBearing, turnRingHome } from './ring-hand.mjs';
 
 const checks = [];
 function check(name, ok, detail = '') {
@@ -54,7 +55,7 @@ async function main() {
     await sleep(400);
     await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
     if (want === 'E') check('the ring stays where the hand left it', Math.abs((await ringOf()) - left) < 2);
-    await cdp.eval(`(() => { const w = canopy.hud.wayfinding, c = canopy.scene.compass; w.turnRing(Math.round(((c.reading - c.bezel + 540) % 360) - 180)); })()`);
+    await turnRingHome(cdp);
     await sleep(900);
     letters.push(await cdp.eval(`(() => { const c = canopy.scene.compass, deg = (r) => ((r * 180) / Math.PI + 720) % 360, ring = deg(c.parts.bezel.rotation.z), needle = deg(new c.parts.needle.rotation.constructor().setFromQuaternion(c.parts.needle.quaternion, 'ZYX').z); return { want: '${want}', at: 'NESW'[Math.round(ring / 90) % 4], apart: Math.abs(((ring - needle + 540) % 360) - 180) }; })()`));
   }
@@ -62,10 +63,9 @@ async function main() {
   await cdp.eval(`canopy.scene.player.yaw = -1.1`);
   await sleep(300);
   await waitFor(() => cdp.eval(`canopy.scene.compass.steady`), 60000, 'the needle').catch(() => undefined);
-  await cdp.press('KeyE');
-  await waitFor(() => cdp.eval(`canopy.hud.wayfinding.book.notes.length === 1`), 60000, 'the bearing');
+  await takeBearing(cdp);
   const taken = await cdp.eval(`({ set: canopy.hud.wayfinding.bearing, off: canopy.scene.compass.off })`);
-  check('E takes a magnetic bearing and turns the ring to it', taken.set.reference === 'magnetic' && Math.abs(taken.set.true - dial.heading) < 2 && Math.abs(taken.off) < 2, `${taken.set.dial} magnetic, ${taken.set.true} true`);
+  check('the ring lined up with Q and E, and held still, is noted as a magnetic bearing', (await cdp.eval(`canopy.hud.wayfinding.book.notes.at(-1)?.dial`)) === taken.set.dial && taken.set.reference === 'magnetic' && Math.abs(taken.set.true - dial.heading) < 2 && Math.abs(taken.off) < 2, `${taken.set.dial} magnetic, ${taken.set.true} true`);
   await cdp.press('KeyN');
   await waitFor(() => cdp.eval(`!canopy.scene.compass.up && !canopy.scene.compass.root.visible`), 30000, 'the compass to be lowered');
   check('N lowers it again', true);
@@ -81,7 +81,17 @@ async function main() {
   await cdp.eval(`canopy.hud.closeMicroscope(); canopy.hud.hidePause()`);
 
   await cdp.eval(standBeside(10, 1, 3.4));
+  await cdp.press('KeyB');
+  await sleep(300);
+  const packed = await cdp.eval(`canopy.hud.pack.state.open === 'pack' && document.querySelectorAll('.pk-roll [data-pick]').length === 9 && document.querySelectorAll('.pk-cell.empty').length === 6`);
+  await cdp.screenshot('fp-pack');
+  await cdp.press('KeyB');
+  check('B opens the pack on everything carried, and closes it', packed && !(await cdp.eval(`canopy.hud.pack.isOpen`)));
   await cdp.press('Digit4');
+  await sleep(300);
+  check('the planting kit lies open to choose from', await cdp.eval(`canopy.hud.pack.isTray && canopy.hud.pack.state.pointing === 'seed:speckled_alder'`));
+  await cdp.screenshot('fp-tray');
+  await cdp.press('KeyE');
   await sleep(300);
   const plantPrompt = await cdp.eval(`canopy.hud.action()`);
   const tileKey = await cdp.eval(`(() => { const t = canopy.scene.pickGround()?.tile; return t ? [t.x, t.z] : null; })()`);
@@ -187,9 +197,10 @@ async function main() {
   const torch = [];
   for (const mode of ['white', 'red', 'off']) {
     await cdp.press('KeyL');
-    const shown = await cdp.eval(`document.querySelector('.torch').dataset.mode`);
+    const shown = await cdp.eval(`canopy.scene.flashlight.mode`);
+    const corner = await waitFor(() => cdp.eval(`(document.querySelector('.pk-light')?.className ?? 'pk-light off') === 'pk-light ${mode}'`), 5000, 'the corner').catch(() => false);
     const lit = await waitFor(() => cdp.eval(mode === 'off' ? `${beam} === 0` : `${beam} > 0.5`), 15000, `the beam (${mode})`).catch(() => false);
-    torch.push(shown === mode && lit);
+    torch.push(shown === mode && corner && lit);
   }
   check('L cycles the flashlight: white, red, off', torch.every(Boolean) && errors.length === 0, torch.join(', '));
 
@@ -361,14 +372,30 @@ async function main() {
   await cdp.eval(`canopy.hud.hidePause()`);
 
   // Core a real tree in the sugarbush and mark the year the loggers came through.
-  await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);
+  await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; })()`);
+  await cdp.press(`Digit${await cdp.eval(`canopy.hud.toolbar.keyFor('borer')`)}`);
+  await sleep(500);
+  await cdp.press('KeyE');
   await sleep(900);
-  check('B draws a core with a ring for every year of the tree', await cdp.eval(`canopy.hud.core.isOpen && canopy.hud.core.view.core.rings.length === 2026 - bored.birthYear`), await cdp.eval(`document.querySelector('.core-card h2').textContent + ', born ' + bored.birthYear`));
+  check('E draws a core with a ring for every year of the tree', await cdp.eval(`canopy.hud.core.isOpen && canopy.hud.core.view.core.rings.length === 2026 - bored.birthYear`), await cdp.eval(`document.querySelector('.core-card h2').textContent + ', born ' + bored.birthYear`));
   await cdp.eval(`canopy.hud.core.view.mark(1948)`);
   await sleep(300);
   await cdp.screenshot('story-core');
   check('marking the release settles when the wood was cut', await cdp.eval(`canopy.hud.expedition.cases.progress('many_trunks').coreRead`));
   await cdp.press('Escape');
+  const rest = await cdp.eval(`(async () => {
+    const { hud, scene } = canopy, pause = document.querySelector('.pause'), was = pause.classList.contains('hidden');
+    pause.classList.remove('hidden');
+    scene.paused = true;
+    const drawn = scene.frameCount, phase = scene.atmosphere.phase;
+    await new Promise((r) => setTimeout(r, 2000));
+    const frames = scene.frameCount - drawn, moved = scene.atmosphere.phase - phase, still = scene.paused;
+    pause.classList.toggle('hidden', true);
+    await new Promise((r) => setTimeout(r, 700));
+    pause.classList.toggle('hidden', was);
+    return { frames, moved, still, awake: !scene.paused };
+  })()`);
+  check('paused, the valley waits and is hardly drawn', rest.still && rest.awake && rest.moved < 1e-5 && rest.frames > 2 && rest.frames < 13, JSON.stringify(rest));
 
   if (process.env.SMOKE_SCREENSHOTS) {
     const shot = async (name, preset, setup) => {

@@ -1,7 +1,7 @@
 import { readingTime } from './Notices';
 import { SaveStore } from './SaveStore';
 
-export type TutorialEvent = 'look' | 'ready' | 'place' | 'answer' | 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
+export type TutorialEvent = 'look' | 'pack' | 'ready' | 'place' | 'answer' | 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
 
 interface Step {
   title: string;
@@ -32,8 +32,14 @@ const STORY_STEPS: Step[] = [
     cue: 'Hold <b>V</b> on a tree or a flower',
   },
   {
+    title: 'Your pack',
+    body: 'Press <b>B</b> for your pack. Everything you carry is in it: point at a thing to see what it is for, and click to take it out. The letter or number on each is its own key, for when you know it. The empty loops will fill.',
+    until: 'pack',
+    cue: '<b>B</b> opens your pack',
+  },
+  {
     title: 'Ask the water',
-    body: 'You carry two tools to begin with. Take the <b>kick-net</b> (key 2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is, and the thermometer on the frame tells you how warm.',
+    body: 'Take the <b>kick-net</b> out of your pack, or press <b>2</b>. Aim at the brook and press <b>E</b>. What lives in the water tells you how the water is, and the thermometer on the frame tells you how warm.',
     until: 'kicknet',
     cue: 'Kick-net <b>2</b>, then <b>E</b> at the brook',
   },
@@ -52,7 +58,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'One place leads to the next',
-    body: 'What you find out at one place gives you what you need for another. There is a <b>soil corer</b> on key 3 now, and there is ground at the old farm worth using it on. You may come to a story you cannot read yet. Leave it. You will be back with the right tool.',
+    body: 'What you find out at one place gives you what you need for another. There is a <b>soil corer</b> in your pack now, on key 3, and there is ground at the old farm worth using it on. You may come to a story you cannot read yet. Leave it. You will be back with the right tool.',
   },
   {
     title: 'Let time pass',
@@ -60,7 +66,7 @@ const STORY_STEPS: Step[] = [
   },
   {
     title: 'The valley is open',
-    body: 'There is a compass in your pocket: press <b>N</b>. Turn its ring with the wheel until N sits on the red end, and the letter at the arrow is the way you face. The map is on <b>M</b>. It will not tell you where you are, but you can write on it, and your field book copies what you write. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
+    body: 'There is a compass in your pack: press <b>N</b>. <b>Q</b> and <b>E</b> turn its ring. Put the N on the red end, and the letter at the arrow is the way you face. The map is on <b>M</b>. It will not tell you where you are, but you can write on it, and your field book copies what you write. The rest is in the written directions, the sun and the shape of the land. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
   },
 ];
 
@@ -76,8 +82,14 @@ const STEPS: Step[] = [
     cue: '<b>WASD</b> to walk, down toward the water',
   },
   {
+    title: 'Your pack',
+    body: 'Press <b>B</b> for your pack. Everything you carry is in it: point at a thing to see what it is for, and click to take it out. The letter or number on each is its own key.',
+    until: 'pack',
+    cue: '<b>B</b> opens your pack',
+  },
+  {
     title: 'Read the soil',
-    body: 'Hold the <b>soil corer</b> (key 3), aim at the ground and press <b>E</b> or click.',
+    body: 'Take the <b>soil corer</b> (key 3), aim at the ground and press <b>E</b> or click.',
     until: 'soil',
     cue: 'Soil corer <b>3</b>, then <b>E</b> at the ground',
   },
@@ -89,13 +101,13 @@ const STEPS: Step[] = [
   },
   {
     title: 'Shade the channel',
-    body: 'Take the <b>planting kit</b> (4). The mouse wheel goes through the seedlings; choose <b>Speckled Alder</b> and plant it on the bank right beside the water.',
+    body: 'Take the <b>planting kit</b> (4). It lies open in front of you: choose <b>Speckled Alder</b>, then plant it with <b>E</b> on the bank right beside the water.',
     until: 'plant:speckled_alder',
     cue: 'Planting kit <b>4</b>: plant speckled alder on the bank',
   },
   {
     title: 'Give the water a voice',
-    body: 'In the same kit, press <b>Q</b> until you have <b>river cobbles</b>, and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
+    body: 'Press <b>Q</b> to lay the kit out again, choose the <b>river cobbles</b>, and stack them in the channel. Tumbling over stone, the water picks up oxygen.',
     until: 'riffle',
     cue: 'Planting kit <b>4</b>, <b>Q</b> for cobbles, stacked in the channel',
   },
@@ -148,7 +160,7 @@ export class Tutorial {
     return this.index > asks && !this.root.classList.contains('slim');
   }
 
-  /** Whether the current step is about a tool on the bar. */
+  /** Whether the current step is about a tool. */
   get needsTools(): boolean {
     const until = this.steps[this.index]?.until;
     return until === 'soil' || until === 'kicknet' || until === 'riffle' || until === 'plant:speckled_alder';

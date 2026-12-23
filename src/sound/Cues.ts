@@ -62,6 +62,18 @@ export const CUES = {
     s.add({ d: 0.09, f: 2380, a: 0.12, attack: 0.001, decay: 0.02 }, 0.085);
   },
 
+  /** One notch of the compass ring under the thumb. */
+  ringNotch(s: Take): void {
+    s.add({ d: 0.02, f: s.n(1750, 2050), a: 0.16, noise: 0.65, q: 4, attack: 0.001, decay: 0.0035 });
+    s.add({ d: 0.03, f: s.n(620, 700), a: 0.1, noise: 0.4, q: 2, attack: 0.001, decay: 0.006 });
+  },
+
+  /** The ring dropping into place with the needle in the shed. */
+  ringHome(s: Take): void {
+    s.add({ d: 0.03, f: 1420, a: 0.2, noise: 0.5, q: 4, attack: 0.001, decay: 0.005 });
+    s.add({ d: 0.07, f: [430, 380], a: 0.22, noise: 0.3, q: 2, attack: 0.002, decay: 0.016 }, 0.004);
+  },
+
   /** Field glasses lifted from the chest: the strap slides, then rubber cups settle against the brow. */
   glassesUp(s: Take): void {
     s.add({ d: 0.2, f: [900, 1700, 1200], a: 0.11, amp: [0.2, 1, 0.3], noise: 1, q: 0.8, am: [31, 0.3], attack: 0.05, release: 0.08 });

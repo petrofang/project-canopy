@@ -9,6 +9,12 @@ import type { GameMode } from '../sim/Types';
 export interface ToolRecord {
   id: FieldTool;
   name: string;
+  /** A name short enough for the label under it in the pack. */
+  short: string;
+  /** What it is for, in one plain line. */
+  what: string;
+  /** What E does with it in hand. */
+  use: string;
   /** What it is and how to use it. */
   gives: string;
   /** What it lets a person notice. */

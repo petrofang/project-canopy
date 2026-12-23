@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Contact sheet</title>
+<style>
+  body { margin: 0; font: 12px/1.2 'Segoe UI', sans-serif; width: 1960px; }
+  section { display: grid; grid-template-columns: repeat(7, 280px); }
+  section > div { height: 176px; display: flex; align-items: center; gap: 4px; padding: 0 0 0 4px; position: relative; }
+  .dark { background: #3b3a2c; color: #cbc4a6; }
+  .cream { background: #ece3cb; color: #4a412f; }
+  p { position: absolute; left: 6px; bottom: 0; margin: 0; opacity: 0.8; }
+  .bare p { display: none; }
+</style>
+<body></body>
+<script type="module">
+  import { picture } from '../../src/ui/pack/pictures.ts';
+  import { KIT_OPTIONS } from '../../src/ui/FieldTools.ts';
+  import tools from '../../src/data/tools.json';
+  const things = [
+    ['fieldbook'], ['map'], ['compass'], ['flashlight', 'off'], ['flashlight', 'white'], ['flashlight', 'red'], ['tent'],
+    ...tools.tools.map((t) => [t.id]), ...KIT_OPTIONS.map((o) => [o.id]), ['something else'],
+  ];
+  const names = !location.search.includes('bare');
+  for (const ground of ['dark', 'cream']) {
+    const s = document.createElement('section');
+    s.className = `${ground}${names ? '' : ' bare'}`;
+    s.innerHTML = things.map(([id, state]) => `<div>${[160, 64, 40].map((size) => picture(id, { size, state })).join('')}<p>${id}${state ? ` ${state}` : ''}</p></div>`).join('');
+    document.body.append(s);
+  }
+  await Promise.all([...document.images].map((i) => i.decode()));
+  window.ready = { w: 1960, h: document.body.scrollHeight };
+</script>

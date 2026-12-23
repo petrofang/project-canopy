@@ -16,6 +16,11 @@ const LOWERED: Pose = { x: 0.03, y: -0.3, z: -0.2, tip: 78 };
 const RAISED: Pose = { x: 0, y: -0.066, z: -0.2, tip: 34 };
 const CLOSE: Pose = { x: 0, y: -0.004, z: -0.114, tip: 14 };
 
+/** Degrees of the ring that the thumb takes at one push, before it lifts and reaches back for the next. */
+const PUSH = 13;
+/** Degrees the ring may trail behind the hand that is turning it. */
+const SLACK = 1.2;
+
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export interface CompassHolder {
@@ -43,6 +48,8 @@ export class Compass {
   close = false;
   /** Bearing the ring is set to, and is turning toward. */
   bezel = 0;
+  /** Whether a key is turning the ring, which then keeps right up with it. */
+  gripped = false;
   /** Where the declination screw stands. */
   adjustment = 0;
   /** Old iron lying about the valley. */
@@ -58,6 +65,8 @@ export class Compass {
   private near = 0;
   private shownBezel = 0;
   private shownScrew = 0;
+  /** The thumb on the ring: how far round it has gone with it (degrees), whether it is reaching back, how far it is off the ring and how hard on it. */
+  private readonly thumb = { at: 0, to: 0, back: false, lift: 0, lean: 0, idle: Infinity };
   private lastYaw = 0;
   private lag = 0;
   private stride = 0;
@@ -136,8 +145,10 @@ export class Compass {
   }
 
   private turnParts(dt: number, tilt: number): void {
-    const quick = 1 - Math.exp(-dt * 14);
-    this.shownBezel = wrap360(this.shownBezel + turn(this.shownBezel, this.bezel) * quick);
+    const trail = turn(this.shownBezel, this.bezel) * Math.exp(-dt * (this.gripped ? 30 : 14));
+    const shown = wrap360(this.bezel - (this.gripped ? THREE.MathUtils.clamp(trail, -SLACK, SLACK) : trail));
+    this.moveThumb(dt, turn(this.shownBezel, shown));
+    this.shownBezel = shown;
     this.shownScrew += (this.adjustment - this.shownScrew) * (1 - Math.exp(-dt * 20));
     const ring = this.shownBezel * RAD;
     this.parts.bezel.rotation.z = ring;
@@ -151,6 +162,26 @@ export class Compass {
     const c = Math.cos(ring);
     const s = Math.sin(ring);
     u.shadow.value.set(0.7 * c - 1.2 * s, -0.7 * s - 1.2 * c);
+  }
+
+  /** Pushes the ring round, lifts, reaches back for another push, and comes to rest where it began. */
+  private moveThumb(dt: number, moved: number): void {
+    const t = this.thumb;
+    const turning = Math.abs(moved) > 0.02;
+    t.idle = turning ? 0 : t.idle + dt;
+    if (t.back) {
+      t.at += (t.to - t.at) * (1 - Math.exp(-dt * 24));
+      if (Math.abs(t.to - t.at) < 1.5) t.back = false;
+    } else if (turning) {
+      t.at = THREE.MathUtils.clamp(t.at + moved, -PUSH, PUSH);
+      if (Math.abs(t.at) === PUSH) {
+        t.back = true;
+        t.to = -Math.sign(moved) * PUSH * 0.8;
+      }
+    } else if (t.idle > 0.3) t.at *= Math.exp(-dt * 6);
+    t.lift += ((t.back ? 1 : 0) - t.lift) * (1 - Math.exp(-dt * 30));
+    t.lean += ((t.idle < 0.3 && !t.back ? 1 : 0) - t.lean) * (1 - Math.exp(-dt * 18));
+    this.uniforms.thumb.value.set(t.at * RAD, t.lift, t.lean);
   }
 
   /** The bubble, and the light the glass reflects. */
