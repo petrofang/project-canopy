@@ -4,7 +4,7 @@ import { toolRecord } from '../nature/Toolkit';
 import { toolGlyph } from './Toolbar';
 import { whenFor } from '../nature/Suggest';
 import { quarter, words } from '../nature/Insight';
-import { windSuits } from '../nature/Survey';
+import { AGAIN, windSuits } from '../nature/Survey';
 import type { SceneManager } from '../world/SceneManager';
 import './progress.css';
 
@@ -80,7 +80,7 @@ export class ProgressNotes {
     const next = left.find((s) => s.task.act) ?? left[0];
     if (!next) return '';
     const key = next.task.tool ? this.keyFor(next.task.tool) : null;
-    const some = next.count && (next.task.n ?? 1) > 1 ? ` ${words(next.count).replace(/^./, (c) => c.toUpperCase())} done.` : '';
+    const some = next.stale ? ` ${AGAIN}` : next.count && (next.task.n ?? 1) > 1 ? ` ${words(next.count).replace(/^./, (c) => c.toUpperCase())} done.` : '';
     const { windFrom: from, windMs: ms } = this.scene.weatherNow;
     const calm = next.task.wind && this.scene.season === next.task.seasons?.[0] && !windSuits(next.task, { from, ms }) ? ` Not just now: the wind is ${ms < 2.5 ? 'too light' : `in the ${quarter(from)}`}.` : '';
     return `<p class="next-task">${key ? `<kbd>${key}</kbd> ` : ''}${next.task.text}${calm}${some}</p>`;

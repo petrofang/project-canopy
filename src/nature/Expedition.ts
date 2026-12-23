@@ -187,12 +187,15 @@ export class Expedition {
   }
 
   /** The survey of a case, with what has been done. */
-  survey(caseId: string): Array<{ task: SurveyTask; done: boolean; count: number; finding: string | null }> {
+  survey(caseId: string): Array<{ task: SurveyTask; done: boolean; count: number; finding: string | null; stale: boolean }> {
     const c = this.cases.get(caseId) as StoryCase | undefined;
     return (c?.survey ?? []).map((task) => {
       const id = findingId(caseId, task.id);
       const done = task.clue ? this.logbook.isFound(task.clue, c!.place) : task.act === 'core' ? this.cases.state(caseId).coreRead : this.surveys.has(id);
-      return { task, done, count: this.surveys.count(caseId, task.id), finding: done && task.finding ? this.surveys.name(id) : null };
+      const count = this.surveys.count(caseId, task.id);
+      // Both have been read, but not close enough together: it is the other one's turn again.
+      const stale = !done && !!task.with && count > 0 && this.surveys.count(caseId, task.with) > 0;
+      return { task, done, count, stale, finding: done && task.finding ? this.surveys.name(id) : null };
     });
   }
 

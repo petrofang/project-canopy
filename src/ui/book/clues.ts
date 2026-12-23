@@ -1,6 +1,6 @@
 /** What a question still wants, in words, with the key of the tool for it. Shared by Today and the evidence board. */
 import { CORE_CLUE, type CaseRecord } from '../../nature/CaseFile';
-import { findingId, isFinding } from '../../nature/Survey';
+import { AGAIN, findingId, isFinding } from '../../nature/Survey';
 import { toolRecord } from '../../nature/Toolkit';
 import { capital, words } from '../../nature/Insight';
 import { seedOf } from '../logbook/sketch/pen';
@@ -42,7 +42,7 @@ export function taskFor(desk: Desk, c: CaseRecord, clue: string): Wanted | null 
   const { tool } = s.task;
   const key = tool ? keyFor(tool) : null;
   const lacking = !!tool && !key;
-  const so = !s.done && s.count ? ` ${capital(words(s.count))} so far.` : '';
+  const so = s.stale ? ` ${AGAIN}` : !s.done && s.count ? ` ${capital(words(s.count))} so far.` : '';
   return { id: clue, text: `${s.task.text}${so}${lacking ? ` You have no ${plainTool(tool!)} yet.` : ''}`, tool: tool ? (toolRecord(tool)?.name ?? '') : '', key, lacking };
 }
 

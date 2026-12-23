@@ -717,7 +717,14 @@ async function main() {
         row.survey[task.id] = `no ${task.tool} yet`;
         continue;
       }
-      const done = await measure({ ...c, tag }, task, want.light);
+      let done = await measure({ ...c, tag }, task, want.light);
+      if (!done && (await js(`canopy.hud.expedition.survey('${c.id}').find((s) => s.task.id === '${task.id}').stale`))) {
+        // The first of the pair was read long ago, on the way to something else. The book says to take it again.
+        const said = await js(`canopy.hud.notes?.nextTask?.('${c.id}') ?? ''`);
+        const other = c.survey.find((t) => t.id === task.with);
+        done = await measure({ ...c, tag }, { ...task, at: other.at, text: other.text }, want.light);
+        row.survey.again = said;
+      }
       await glassesDown();
       const finding = await js(`canopy.hud.expedition.survey('${c.id}').find((s) => s.task.id === '${task.id}').finding`);
       row.survey[task.id] = done ? (finding ?? 'done') : 'NOT DONE';

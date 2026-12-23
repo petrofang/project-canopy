@@ -27,9 +27,11 @@ export class Reasoned {
     const s = this.expedition.reasoning.shape(c.id);
     if (!s) return null;
     const { said } = this.expedition.reasoning.thought(c.id);
-    const remark = said ? `<p class="rs-said" role="status">${esc(said)}</p>` : '';
-    const end = this.expedition.reasoning.conclusion(c.id) ? `<div class="rs-end"><button type="button" class="lb-primary" ${this.to(c, 'conclude')}>Write it down</button></div>` : '';
-    return { crumbs: [[c.title, null]], left: `${heading}${this.left(c)}`, right: `<div class="rs-work rs-${s.shape}"><p class="rs-lead">${esc(s.lead)}</p>${this.work(c, s)}${remark}${end}</div>` };
+    // What a mark was told is printed under it already.
+    const remark = said && !(s.shape === 'join' && s.marks.some((m) => m.why === said)) ? `<p class="rs-said" role="status">${esc(said)}</p>` : '';
+    const whole = this.expedition.reasoning.conclusion(c.id);
+    const end = whole ? `<div class="rs-end"><button type="button" class="lb-primary" ${this.to(c, 'conclude')}>Write it down</button></div>` : '';
+    return { crumbs: [[c.title, null]], left: `${heading}${this.left(c)}`, right: `<div class="rs-work rs-${s.shape}">${whole ? '' : `<p class="rs-lead">${esc(s.lead)}</p>`}${this.work(c, s)}${remark}${end}</div>` };
   }
 
   /** Handles a press. False when it was not for these pages. */
@@ -162,7 +164,8 @@ export class Reasoned {
     const head = `<p class="rs-claim">${esc(s.claim)}</p><h3>${esc(s.ask)}</h3>${signs}`;
     if (telling < s.need) return `${head}<p class="lb-quiet">${telling ? `${capital(words(telling))} that would do it, of ${words(s.need)}.` : `Choose ${words(s.need)} that would really do it.`}</p>`;
     if (!r.searched(s)) return `${head}<p class="lb-hint">Then go and look for them, in more places than one. Stand still in each and look all round you.</p>`;
-    return `${head}<h3>You looked in four places, and none of it was there. So what do you say?</h3><div class="rs-options tall">${s.sayings.map((x) => `<button type="button" class="${r.thought(c.id).picks.say === x.id ? (x.sound ? 'yes' : 'no') : ''}" ${this.to(c, 'say', x.id)}>${esc(x.text)}</button>`).join('')}</div>`;
+    const sought = s.signs.filter((x) => x.telling && line.includes(x.id)).map((x) => `<li>${esc(x.text)}</li>`).join('');
+    return `<p class="rs-claim">${esc(s.claim)}</p><h3>What would have made you give that up</h3><ul class="rs-sought">${sought}</ul><h3>You looked in four places, and none of it was there. So what do you say?</h3><div class="rs-options tall">${s.sayings.map((x) => `<button type="button" class="${r.thought(c.id).picks.say === x.id ? (x.sound ? 'yes' : 'no') : ''}" ${this.to(c, 'say', x.id)}>${esc(x.text)}</button>`).join('')}</div>`;
   }
 
   private wait(c: StoryCase, s: Wait): string {

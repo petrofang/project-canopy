@@ -270,7 +270,7 @@ describe('readings of water', () => {
     read('reach', 1, 6);
     read('falls', 18, 12.5);
     const task = () => e.survey('bare_banks').find((s) => s.task.id === 'shade')!;
-    expect(task().done).toBe(false);
+    expect([task().done, task().stale]).toEqual([false, true]);
     // The open water again, on the later day: now they stand side by side.
     expect(read('reach', 19, 24).map((x) => [x.task.id, x.done])).toEqual([['open', true], ['shade', true]]);
     expect(task().finding).toBe('Shaded water, 12.5 °C');

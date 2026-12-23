@@ -32,7 +32,7 @@
 .lb-book .rs-find { width: 6.5em; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0.25em 0.25em 0.312em; text-align: center; border-radius: 3px; }
 .rs-find canvas { width: 5.75em; height: 3.375em; }
 .rs-find b { font-weight: 400; font-size: 0.78em; line-height: 1.25; }
-.rs-find .lb-rings { width: 2.75em; height: 2.75em; }
+.rs-find .lb-rings { width: 3.375em; height: 3.375em; }
 .rs-find .bk-measure { width: 5.75em; height: 3.375em; }
 .rs-find .bk-measure svg { height: 2.375em; }
 .lb-book .rs-finds.pick .rs-find { border: 1px solid rgba(60, 50, 35, 0.24); background: var(--card); }
@@ -56,6 +56,8 @@
 .rs-marks li { padding: 2px 0 2px 0.75em; border-left: 3px solid var(--lb-line); }
 .rs-marks li.open { border-color: var(--lb-rust); background: rgba(138, 90, 50, 0.08); }
 .rs-marks li.done { border-color: var(--green); }
-.lb-book .rs-marks button { padding: 3px 0.25em; font-size: 1.03em; font-style: italic; text-align: left; }
-.lb-book .rs-marks button:disabled { opacity: 1; color: inherit; }
+.lb-book .rs-marks li > button { padding: 3px 0.25em; font-size: 1.03em; font-style: italic; text-align: left; }
+.lb-book .rs-marks li > button:disabled { opacity: 1; color: inherit; }
 .rs-marks p { margin: 2px 0.25em 0.25em; font-size: 0.91em; line-height: 1.45; }
+.rs-sought li { padding: 0.1em 0 0.1em 1.2em; position: relative; }
+.rs-sought li::before { content: '–'; position: absolute; left: 0.2em; color: var(--lb-rust); }

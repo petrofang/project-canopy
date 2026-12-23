@@ -83,6 +83,8 @@ interface Reading {
 
 /** Days within which two readings of water can fairly be set side by side. */
 export const PAIR_DAYS = 2;
+/** Said of a pair whose first reading was taken too long before the second. */
+export const AGAIN = 'The other reading is too old to set beside it now. Take that one again as well.';
 /** How much warmer (°C) open water must read than shaded before the two say anything about shade. */
 const TOLD_APART = 1.5;
 /** Least wind (m/s) worth the name. */
