@@ -1,0 +1,626 @@
+[
+{
+ "id": "And",
+ "name": "Andromeda",
+ "meaning": "The Chained Princess",
+ "season": "autumn",
+ "find": "Start at the top left corner of the Great Square of Pegasus. That star is Andromeda's head, and her body curves away from it toward Perseus.",
+ "fact": "The faint smudge above Nu Andromedae is another galaxy. Its light set out about 2.5 million years ago, and you can catch it with bare eyes on a moonless night.",
+ "people": "In the Greek story she was chained to a sea cliff to pay for her mother's boasting, and Perseus cut her free. Her family stands around her: Cassiopeia, Cepheus, Perseus and the winged horse.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Andromeda_(constellation)",
+  "https://en.wikipedia.org/wiki/Andromeda_Galaxy"
+ ],
+ "lines": [[39,183],[183,38],[38,46],[38,358],[358,750]]
+},
+{
+ "id": "Aqr",
+ "name": "Aquarius",
+ "meaning": "The Water Carrier",
+ "season": "autumn",
+ "find": "Look below the western side of the Great Square of Pegasus for a small three-pointed knot of stars, the water jar. The stream runs down from it toward Fomalhaut.",
+ "fact": "A dim red star here, TRAPPIST-1, has seven known planets. It is only about 41 light-years away and far too faint to see.",
+ "people": "Much of this part of the sky is watery: a carrier, a whale, a river and two sets of fish. In Mesopotamia the figure was tied to Ea, god of fresh waters.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Aquarius_(constellation)",
+  "https://en.wikipedia.org/wiki/TRAPPIST-1"
+ ],
+ "lines": [[317,122],[122,128],[128,342],[342,304],[304,425],[304,864],[128,488],[488,303],[303,412],[412,182],[182,275]]
+},
+{
+ "id": "Aql",
+ "name": "Aquila",
+ "meaning": "The Eagle",
+ "season": "summer",
+ "find": "Altair is the southern corner of the Summer Triangle. A fainter star sits close on either side of it.",
+ "fact": "Altair spins so fast, about 286 km a second at its equator, that it bulges: it is wider than it is tall.",
+ "people": "In China, Altair is the Cowherd, parted from the Weaver (Vega) by the river of the Milky Way. They may meet one night a year, when magpies make them a bridge.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cowherd_and_the_Weaver_Girl",
+  "https://en.wikipedia.org/wiki/Altair"
+ ],
+ "lines": [[291,7],[7,92],[132,196],[196,375],[375,175],[7,196],[196,213]]
+},
+{
+ "id": "Ari",
+ "name": "Aries",
+ "meaning": "The Ram",
+ "season": "autumn",
+ "find": "Look between the Pleiades and the Great Square of Pegasus for a short bent line of three stars.",
+ "fact": "The place where the sun crosses into the northern sky each March is still called the First Point of Aries, though the slow wobble of the earth has carried it into Pisces.",
+ "people": "To the Greeks this was the ram with the golden fleece that Jason sailed to find.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Aries_(constellation)",
+  "https://en.wikipedia.org/wiki/First_point_of_Aries"
+ ],
+ "lines": [[271,33],[33,80],[80,432]]
+},
+{
+ "id": "Aur",
+ "name": "Auriga",
+ "meaning": "The Charioteer",
+ "season": "winter",
+ "find": "Find brilliant yellow-white Capella, high overhead on winter evenings, then trace the lopsided ring of stars that hangs from it.",
+ "fact": "Capella looks like one star but is four: a close pair of yellow giants and a distant pair of red dwarfs.",
+ "people": "Capella means little goat. The small triangle beside it is the Kids, carried on the charioteer's arm.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Auriga_(constellation)",
+  "https://en.wikipedia.org/wiki/Capella"
+ ],
+ "lines": [[3,28],[28,79],[79,19],[19,87],[87,164],[164,305],[305,131],[131,3]]
+},
+{
+ "id": "Boo",
+ "name": "Bootes",
+ "meaning": "The Herdsman",
+ "season": "spring",
+ "find": "Follow the curve of the Big Dipper's handle: arc to Arcturus. The rest of the figure is a kite standing on that orange star.",
+ "fact": "Arcturus is the brightest star in the northern half of the sky. It is an old giant that has swollen to about 25 times the width of the sun.",
+ "people": "Arcturus means guardian of the bear, because it follows the Great Bear around the pole. Homer has Odysseus steer by this figure.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Bo%C3%B6tes",
+  "https://en.wikipedia.org/wiki/Arcturus"
+ ],
+ "lines": [[1,91],[91,220],[220,228],[228,143],[143,256],[256,1],[1,85],[1,352]]
+},
+{
+ "id": "Cnc",
+ "name": "Cancer",
+ "meaning": "The Crab",
+ "season": "spring",
+ "find": "Look halfway between the Twins' bright heads and Regulus in Leo. The stars are faint, but between Gamma and Delta there is a soft patch of light.",
+ "fact": "That patch is the Beehive, about 1,000 stars that travel together. Galileo turned one of the first telescopes on it.",
+ "people": "The Greek crab nipped at Hercules while he fought the Hydra. The cluster was once called the Manger, with a donkey star on either side.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cancer_(constellation)",
+  "https://en.wikipedia.org/wiki/Beehive_Cluster"
+ ],
+ "lines": [[527,386],[386,873],[873,420],[386,231]]
+},
+{
+ "id": "CVn",
+ "name": "Canes Venatici",
+ "meaning": "The Hunting Dogs",
+ "season": "spring",
+ "find": "Look beneath the handle of the Big Dipper. One modest star, Cor Caroli, stands by itself there.",
+ "fact": "Near the end of the Dipper's handle lies the Whirlpool, 31 million light-years off, the first galaxy anyone saw to be a spiral.",
+ "people": "Johannes Hevelius drew these two dogs in 1687 to fill a gap, held on a leash by the Herdsman and chasing the bear.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Canes_Venatici",
+  "https://en.wikipedia.org/wiki/Whirlpool_Galaxy"
+ ],
+ "lines": [[120,541]]
+},
+{
+ "id": "CMa",
+ "name": "Canis Major",
+ "meaning": "The Great Dog",
+ "season": "winter",
+ "find": "Follow Orion's belt down and to the left. It points straight at Sirius, the brightest star in the night sky.",
+ "fact": "Sirius has a companion the size of the earth and the weight of the sun: a white dwarf, the ember of a dead star.",
+ "people": "In ancient Egypt the return of Sirius to the dawn sky came close to the yearly flood of the Nile. The dog days of summer are named for it.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Sirius"
+ ],
+ "lines": [[31,0],[0,142],[142,24],[24,67],[24,15],[0,626],[626,470]]
+},
+{
+ "id": "CMi",
+ "name": "Canis Minor",
+ "meaning": "The Little Dog",
+ "season": "winter",
+ "find": "Draw a line through Orion's shoulders and carry it east to a bright star on its own. That is Procyon.",
+ "fact": "Procyon is a near neighbour, about 11.5 light-years away, and like Sirius it has a white dwarf for company.",
+ "people": "Procyon means before the dog, because from northern lands it rises a little ahead of Sirius.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Procyon"
+ ],
+ "lines": [[5,119]]
+},
+{
+ "id": "Cap",
+ "name": "Capricornus",
+ "meaning": "The Sea Goat",
+ "season": "autumn",
+ "find": "Follow a line from Vega through Altair and on toward the southern horizon to a wide, faint triangle like a paper boat.",
+ "fact": "Its brightest star, Deneb Algedi, is two stars that pass in front of each other, so it dims a little on a steady timetable.",
+ "people": "A creature half goat and half fish is one of the oldest figures in the sky, known in Mesopotamia long before the Greeks.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Capricornus",
+  "https://en.wikipedia.org/wiki/Delta_Capricorni"
+ ],
+ "lines": [[249,150],[150,479],[479,461],[461,301],[301,890],[890,113],[113,280],[280,559],[559,446],[446,249]]
+},
+{
+ "id": "Cas",
+ "name": "Cassiopeia",
+ "meaning": "The Queen",
+ "season": "autumn",
+ "find": "Go from the Big Dipper through the North Star and the same distance beyond, to five stars in a W or an M.",
+ "fact": "In November 1572 a new star blazed up here, bright enough to see by day. It was a star exploding, and it helped end the belief that the heavens never change.",
+ "people": "The vain queen of the Greek story was set circling the pole, where she spends part of every night upside down.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cassiopeia_(constellation)",
+  "https://en.wikipedia.org/wiki/SN_1572"
+ ],
+ "lines": [[201,84],[84,69],[69,52],[52,54]]
+},
+{
+ "id": "Cep",
+ "name": "Cepheus",
+ "meaning": "The King",
+ "season": "autumn",
+ "find": "Carry the line of the two western stars of Cassiopeia's W onward to a shape like a child's drawing of a house, its peak toward the North Star.",
+ "fact": "Delta Cephei swells and shrinks every five days or so. Stars of its kind reveal their true brightness by their rhythm, which is how we first measured the distance to other galaxies.",
+ "people": "Cepheus was the king of Aethiopia in the Greek tale, husband of Cassiopeia and father of Andromeda.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cepheus_(constellation)",
+  "https://en.wikipedia.org/wiki/Delta_Cephei"
+ ],
+ "lines": [[66,174],[174,171],[171,234],[234,194],[194,66],[174,234],[194,499],[499,308]]
+},
+{
+ "id": "Cet",
+ "name": "Cetus",
+ "meaning": "The Sea Monster",
+ "season": "winter",
+ "find": "Look below Aries and Pisces for a wide, dim sprawl. One lone bright star, Diphda, marks the tail.",
+ "fact": "Mira, in the neck, is a red giant that fades until the eye loses it, then returns about eleven months later. Its name means wonderful.",
+ "people": "This was the monster sent to devour Andromeda. On later maps it turns into a whale.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cetus",
+  "https://en.wikipedia.org/wiki/Mira"
+ ],
+ "lines": [[247,36],[36,227],[227,297],[297,263],[263,218],[218,247],[297,146],[146,447],[447,223],[223,72],[72,908],[908,548],[548,557],[557,223]]
+},
+{
+ "id": "Com",
+ "name": "Coma Berenices",
+ "meaning": "Berenice's Hair",
+ "season": "spring",
+ "find": "Look between Arcturus and the tail of Leo. On a dark night there is a gauzy spray of faint stars.",
+ "fact": "This is the only constellation named for a real person of history: Queen Berenice II of Egypt.",
+ "people": "Berenice cut off her hair and gave it to a temple as thanks for her husband's safe return from war. When it vanished, the court astronomer said it had gone to the sky.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Coma_Berenices"
+ ],
+ "lines": [[1438,537],[537,622]]
+},
+{
+ "id": "CrB",
+ "name": "Corona Borealis",
+ "meaning": "The Northern Crown",
+ "season": "summer",
+ "find": "Look just east of the kite of Bootes for a small, neat half circle of stars, open toward the north.",
+ "fact": "A star here that is normally far too faint to see, T Coronae Borealis, flares to the brightness of the North Star about every 80 years. It last did so in 1946.",
+ "people": "The Mi'kmaq, one of the Wabanaki nations, know this half circle as Mskegwom, the den of the celestial bear, who is the bowl of the Big Dipper. In Greece it was the crown of Ariadne.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Corona_Borealis",
+  "https://en.wikipedia.org/wiki/T_Coronae_Borealis"
+ ],
+ "lines": [[477,281],[281,50],[50,341],[341,835],[835,482],[482,1310]]
+},
+{
+ "id": "Crv",
+ "name": "Corvus",
+ "meaning": "The Crow",
+ "season": "spring",
+ "find": "Follow the Dipper's handle to Arcturus, on to Spica, and a little further to a small lopsided four-sided figure.",
+ "fact": "Two galaxies are colliding within its borders. They are called the Antennae for the long streamers of stars thrown out of the wreck.",
+ "people": "In the Greek tale Apollo's crow dawdled over a drink of water, lied about it, and was put in the sky just out of reach of the Cup.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Corvus_(constellation)",
+  "https://en.wikipedia.org/wiki/Antennae_Galaxies"
+ ],
+ "lines": [[76,134],[134,83],[83,126],[126,76],[134,424]]
+},
+{
+ "id": "Cyg",
+ "name": "Cygnus",
+ "meaning": "The Swan",
+ "season": "summer",
+ "find": "Find Deneb, the northeastern corner of the Summer Triangle. It is the tail of a great cross that flies south along the Milky Way.",
+ "fact": "Cygnus X-1, about 7,000 light-years away in the swan's neck, was the first object widely accepted to be a black hole.",
+ "people": "Many people see the Northern Cross here. In China the magpies' bridge that joins the Weaver and the Cowherd crosses the Milky Way at this place.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Cygnus_(constellation)",
+  "https://en.wikipedia.org/wiki/Cygnus_X-1"
+ ],
+ "lines": [[13,47],[47,372],[372,152],[170,68],[68,47],[47,112],[112,319],[319,318]]
+},
+{
+ "id": "Del",
+ "name": "Delphinus",
+ "meaning": "The Dolphin",
+ "season": "summer",
+ "find": "Look a little to the east of Altair for a tiny diamond with a tail, like a dolphin leaping.",
+ "fact": "Its two brightest stars are named Sualocin and Rotanev. Read them backwards: Nicolaus Venator, the Latin name of an astronomer's assistant who slipped himself into a star catalogue.",
+ "people": "The Greeks told of a dolphin that carried the singer Arion safely to shore after sailors threw him overboard.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Delphinus"
+ ],
+ "lines": [[430,270],[270,316],[316,543],[543,670],[670,270]]
+},
+{
+ "id": "Dra",
+ "name": "Draco",
+ "meaning": "The Dragon",
+ "season": "summer",
+ "find": "The dragon's head is a small four-sided shape near Vega. Its body winds back between the two Dippers.",
+ "fact": "About 4,700 years ago the North Star was not Polaris but Thuban, in this dragon's tail.",
+ "people": "The Greeks saw the dragon that guarded the golden apples of the Hesperides, never sleeping and never setting.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Draco_(constellation)",
+  "https://en.wikipedia.org/wiki/Thuban"
+ ],
+ "lines": [[102,49],[49,309],[309,1131],[1131,102],[309,149],[149,339],[339,251],[251,165],[165,94],[94,417],[417,186],[186,273],[273,360],[360,345]]
+},
+{
+ "id": "Eri",
+ "name": "Eridanus",
+ "meaning": "The River",
+ "season": "winter",
+ "find": "It rises beside Rigel, Orion's bright foot, and winds west and then south. From these hills its lower reaches never clear the horizon.",
+ "fact": "Epsilon Eridani, a sunlike star, is the third closest star system you can see without a telescope, 10.5 light-years away.",
+ "people": "Different peoples matched this river to the Po, the Nile and the Euphrates. In Greek myth it caught Phaethon when he fell from the sun's chariot.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Eridanus_(constellation)",
+  "https://en.wikipedia.org/wiki/Epsilon_Eridani"
+ ],
+ "lines": [[101,638],[638,426],[426,383],[383,435],[435,127],[127,657],[657,240],[240,300],[300,1024],[1024,373],[373,700],[700,460],[460,285],[285,547],[547,522],[522,854],[854,876],[876,733],[733,332],[332,398],[398,248],[248,492],[492,792],[792,544],[544,121]]
+},
+{
+ "id": "Gem",
+ "name": "Gemini",
+ "meaning": "The Twins",
+ "season": "winter",
+ "find": "Draw a line from Rigel through Betelgeuse and keep going to two bright stars side by side, Castor and Pollux.",
+ "fact": "Castor is six stars in one: three pairs, all bound together.",
+ "people": "Greek and Roman sailors prayed to the Twins in storms. The December Geminids, one of the best meteor showers of the year, stream from near Castor.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Gemini_(constellation)",
+  "https://en.wikipedia.org/wiki/Castor_(star)"
+ ],
+ "lines": [[16,652],[652,130],[130,114],[114,184],[130,485],[11,443],[443,239],[239,322],[322,30],[239,254],[254,198],[443,253],[443,321],[321,652]]
+},
+{
+ "id": "Her",
+ "name": "Hercules",
+ "meaning": "The Hero",
+ "season": "summer",
+ "find": "Go two thirds of the way from Arcturus to Vega. Four middling stars make a keystone, the hero's body.",
+ "fact": "In 1974 a radio message about humanity was sent toward M13, a ball of stars on the keystone's western edge. It will take about 25,000 years to arrive.",
+ "people": "Older Greek writers just called him the Kneeler and said nobody knew his name. He was matched to Heracles later.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Hercules_(constellation)",
+  "https://en.wikipedia.org/wiki/Arecibo_message"
+ ],
+ "lines": [[161,236],[236,105],[105,382],[382,161],[105,97],[97,306],[236,503],[503,371],[161,353],[353,325],[382,650],[650,211],[211,287],[287,338]]
+},
+{
+ "id": "Hya",
+ "name": "Hydra",
+ "meaning": "The Water Snake",
+ "season": "spring",
+ "find": "Its head is a small ring of stars below Cancer. The body trails away under Leo and Virgo, with one orange star, Alphard, for a heart.",
+ "fact": "Hydra is the largest of the 88 constellations. It takes most of a spring night for the whole snake to rise.",
+ "people": "This is the many-headed serpent that Heracles fought. Alphard means the solitary one, for the emptiness around it.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Hydra_(constellation)"
+ ],
+ "lines": [[203,490],[490,677],[677,576],[576,154],[154,203],[154,370],[370,378],[378,32],[32,469],[469,264],[264,329],[329,155],[155,241],[241,550],[550,137],[137,181]]
+},
+{
+ "id": "Leo",
+ "name": "Leo",
+ "meaning": "The Lion",
+ "season": "spring",
+ "find": "Let the bowl of the Big Dipper leak through its floor and the water falls on Leo. Look for a backwards question mark with Regulus as its point.",
+ "fact": "Regulus looks single, but it is four stars in two pairs, about 79 light-years away.",
+ "people": "A lion has been seen here since Mesopotamian times. The Greeks said it was the Nemean lion, whose hide no weapon could cut.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Leo_(constellation)",
+  "https://en.wikipedia.org/wiki/Regulus"
+ ],
+ "lines": [[14,232],[232,56],[56,214],[214,366],[366,129],[56,73],[73,45],[45,192],[192,14],[73,192]]
+},
+{
+ "id": "Lep",
+ "name": "Lepus",
+ "meaning": "The Hare",
+ "season": "winter",
+ "find": "Look straight under Orion's feet for a small crouching shape.",
+ "fact": "R Leporis, called Hind's Crimson Star, is one of the reddest stars known. Soot-like carbon in its air filters out the blue light.",
+ "people": "The hare crouches where the hunter's dogs are sure to find it, and is chased west every winter night.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Lepus_(constellation)",
+  "https://en.wikipedia.org/wiki/R_Leporis"
+ ],
+ "lines": [[187,75],[75,109],[109,167],[167,187],[75,244],[244,290],[109,261],[261,330],[187,567],[187,608]]
+},
+{
+ "id": "Lib",
+ "name": "Libra",
+ "meaning": "The Scales",
+ "season": "summer",
+ "find": "Look between Spica and the red heart of the Scorpion for a dim, wide triangle.",
+ "fact": "Its brightest star is called Zubeneschamali, the northern claw. These stars were once the pincers of the Scorpion.",
+ "people": "The Romans cut the claws off the Scorpion and made them a balance. About two thousand years ago the sun stood here when day and night were equal.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Libra_(constellation)",
+  "https://en.wikipedia.org/wiki/Beta_Librae"
+ ],
+ "lines": [[96,78],[78,380],[380,96],[96,185],[380,255],[255,276]]
+},
+{
+ "id": "Lyn",
+ "name": "Lynx",
+ "meaning": "The Lynx",
+ "season": "spring",
+ "find": "Look in the dim gap between the Big Dipper's bowl and Capella for a faint zigzag. It takes a dark night.",
+ "fact": "One of the most remote star clusters of our galaxy, NGC 2419, lies here, nearly 300,000 light-years out.",
+ "people": "Johannes Hevelius drew it in the 1600s and named it for the eyesight you would need to see it.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Lynx_(constellation)",
+  "https://en.wikipedia.org/wiki/NGC_2419"
+ ],
+ "lines": [[157,335],[335,399],[399,530],[530,852],[852,605],[605,709]]
+},
+{
+ "id": "Lyr",
+ "name": "Lyra",
+ "meaning": "The Lyre",
+ "season": "summer",
+ "find": "Vega is the brightest star of summer and passes almost overhead. A small slanted box of stars hangs beside it.",
+ "fact": "Vega was the pole star about 14,000 years ago and will be again around the year 13,700, as the earth's axis slowly swings.",
+ "people": "The Greeks heard the lyre of Orpheus here. In China and Japan, Vega is the Weaver, who meets the Cowherd once a year.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Lyra",
+  "https://en.wikipedia.org/wiki/Vega"
+ ],
+ "lines": [[2,610],[610,578],[578,177],[177,216],[216,610],[2,894]]
+},
+{
+ "id": "Mon",
+ "name": "Monoceros",
+ "meaning": "The Unicorn",
+ "season": "winter",
+ "find": "Look inside the big triangle made by Betelgeuse, Procyon and Sirius. The stars are faint, with the winter Milky Way running through them.",
+ "fact": "Beta Monocerotis is three blue-white stars in a curved line. William Herschel called it one of the most beautiful sights in the heavens.",
+ "people": "There is no old story here. Mapmakers added the unicorn in the early 1600s.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Monoceros",
+  "https://en.wikipedia.org/wiki/Beta_Monocerotis"
+ ],
+ "lines": [[385,602],[602,484],[484,809],[809,407],[484,699],[699,673],[673,722],[722,867]]
+},
+{
+ "id": "Oph",
+ "name": "Ophiuchus",
+ "meaning": "The Serpent Bearer",
+ "season": "summer",
+ "find": "Look above the Scorpion for a large bell shape. Its top star, Rasalhague, is about halfway from Altair to Arcturus.",
+ "fact": "Barnard's Star, the closest star in the northern sky at about 6 light-years, is here. It is too faint for the eye.",
+ "people": "The figure is Asclepius, the healer, who learned to raise the dead by watching a snake. The sun spends about eighteen days here, though he is left out of the zodiac.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ophiuchus",
+  "https://en.wikipedia.org/wiki/Barnard%27s_Star"
+ ],
+ "lines": [[43,169],[169,93],[93,176],[176,74],[74,64],[64,98],[98,43],[64,180]]
+},
+{
+ "id": "Ori",
+ "name": "Orion",
+ "meaning": "The Hunter",
+ "season": "winter",
+ "find": "Look south on a winter evening for three stars in a short straight row, the belt, with two bright stars above and two below.",
+ "fact": "The middle star of the sword is not a star. It is the Orion Nebula, about 1,270 light-years away, the nearest great nursery of massive stars.",
+ "people": "He is a giant hunter in Greek story. The ancient Egyptians joined these stars with the god Osiris.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Orion_(constellation)",
+  "https://en.wikipedia.org/wiki/Orion_Nebula"
+ ],
+ "lines": [[6,29],[29,37],[37,4],[4,51],[51,18],[18,242],[242,6],[29,20],[20,51],[18,168],[449,858],[858,609],[609,168],[168,284],[284,296],[296,702],[6,467],[467,663],[663,649],[467,710]]
+},
+{
+ "id": "Peg",
+ "name": "Pegasus",
+ "meaning": "The Winged Horse",
+ "season": "autumn",
+ "find": "Look high in the south on autumn evenings for a great, nearly empty square of four stars.",
+ "fact": "The first planet found circling a star like our sun was found here in 1995, around 51 Pegasi.",
+ "people": "The horse sprang from the blood of Medusa. In the sky he flies upside down, and only the front half is there.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pegasus_(constellation)",
+  "https://en.wikipedia.org/wiki/51_Pegasi_b"
+ ],
+ "lines": [[63,70],[70,108],[108,39],[39,63],[70,497],[497,206],[206,235],[235,61],[63,125],[125,573],[63,224],[224,393],[393,310],[310,472]]
+},
+{
+ "id": "Per",
+ "name": "Perseus",
+ "meaning": "The Hero with the Gorgon's Head",
+ "season": "winter",
+ "find": "Look between Cassiopeia's W and Capella for a curved line of stars.",
+ "fact": "Algol dims to a third of its light every 2.9 days, when a fainter star passes in front of it. The dimming lasts about ten hours.",
+ "people": "Algol comes from the Arabic for the ghoul's head. In mid-August the Perseid meteors stream from this part of the sky.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Perseus_(constellation)",
+  "https://en.wikipedia.org/wiki/Algol"
+ ],
+ "lines": [[312,124],[124,22],[22,138],[138,115],[115,436],[436,110],[110,336],[22,326],[326,44],[44,204]]
+},
+{
+ "id": "Psc",
+ "name": "Pisces",
+ "meaning": "The Fishes",
+ "season": "autumn",
+ "find": "Look for a small ring of faint stars just under the Great Square of Pegasus. That is one fish. A long V of stars ties it to the other.",
+ "fact": "A white dwarf here, van Maanen's Star, is the nearest one that lives alone. It has two thirds of the sun's mass in a ball about the size of the earth.",
+ "people": "In the Greek and Roman tale Aphrodite and Eros became fish to escape a monster, and tied themselves together with a cord so as not to be lost.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pisces_(constellation)",
+  "https://en.wikipedia.org/wiki/Van_Maanen_2"
+ ],
+ "lines": [[283,552],[552,474],[474,721],[721,1212],[1212,283],[474,418],[418,671],[671,555],[555,1097],[1097,672],[672,593],[593,535],[535,269],[269,868],[868,860],[860,981],[981,730]]
+},
+{
+ "id": "PsA",
+ "name": "Piscis Austrinus",
+ "meaning": "The Southern Fish",
+ "season": "autumn",
+ "find": "Follow the western side of the Great Square of Pegasus far down to one bright star low in the south, Fomalhaut.",
+ "fact": "Fomalhaut is ringed by a broad belt of dust and ice, the leftovers of planet making.",
+ "people": "Fomalhaut comes from the Arabic for mouth of the fish. The fish drinks the water that Aquarius pours.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Piscis_Austrinus",
+  "https://en.wikipedia.org/wiki/Fomalhaut"
+ ],
+ "lines": [[12,493],[493,724],[724,601],[601,564],[564,689],[689,506],[506,12]]
+},
+{
+ "id": "Sge",
+ "name": "Sagitta",
+ "meaning": "The Arrow",
+ "season": "summer",
+ "find": "Look inside the Summer Triangle, a little north of Altair, for a tiny arrow.",
+ "fact": "It is the third smallest constellation of all, yet it has been on star maps since antiquity.",
+ "people": "The Greeks said it was the arrow that killed the eagle, which is why it lies beside Aquila.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Sagitta"
+ ],
+ "lines": [[222,331],[331,632],[331,624]]
+},
+{
+ "id": "Sgr",
+ "name": "Sagittarius",
+ "meaning": "The Archer",
+ "season": "summer",
+ "find": "Look low in the south on summer evenings, east of the Scorpion, for a teapot. The Milky Way rises from its spout like steam.",
+ "fact": "The centre of our galaxy lies just off the spout, with a black hole there about four million times as heavy as the sun.",
+ "people": "The archer is usually drawn as a centaur aiming at the Scorpion's heart.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Sagittarius_(constellation)",
+  "https://en.wikipedia.org/wiki/Sagittarius_A*"
+ ],
+ "lines": [[133,89],[89,104],[104,163],[163,35],[35,189],[189,77],[77,163],[163,89],[89,25],[25,133],[25,77]]
+},
+{
+ "id": "Sco",
+ "name": "Scorpius",
+ "meaning": "The Scorpion",
+ "season": "summer",
+ "find": "Look low in the south in July for a red star, Antares, with a line of three stars to its right. The sting curls down to the horizon.",
+ "fact": "Antares is a red supergiant so wide that if it stood in the sun's place it would swallow Mars.",
+ "people": "Antares means rival of Mars, for its colour. In the Greek story the scorpion killed Orion, so they are never in the sky together.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Scorpius",
+  "https://en.wikipedia.org/wiki/Antares"
+ ],
+ "lines": [[71,58],[58,116],[116,369],[58,117],[117,9],[9,106],[106,55],[55,151],[151,267],[267,190],[190,27],[27,144],[144,62],[62,17],[17,88]]
+},
+{
+ "id": "Ser",
+ "name": "Serpens",
+ "meaning": "The Serpent",
+ "season": "summer",
+ "find": "The head is a small triangle under the Northern Crown. The tail comes out on the far side of the Serpent Bearer.",
+ "fact": "It is the only constellation in two separate pieces, with Ophiuchus standing between them.",
+ "people": "The snake belongs to the healer Asclepius. A snake around a staff is still a sign of medicine.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Serpens"
+ ],
+ "lines": [[738,458],[458,351],[351,278],[278,738],[278,324],[324,82],[82,289],[289,237],[592,243],[243,538],[538,829],[829,179],[179,431]]
+},
+{
+ "id": "Tau",
+ "name": "Taurus",
+ "meaning": "The Bull",
+ "season": "winter",
+ "find": "Follow Orion's belt up and to the right to orange Aldebaran and a V of stars, the bull's face. Further on is the tight little cluster of the Pleiades.",
+ "fact": "In the year 1054 a star blew up near the tip of one horn. Chinese astronomers wrote of it as a guest star. The wreck is the Crab Nebula.",
+ "people": "Hesiod told Greek farmers to begin the harvest when the Pleiades rose at dawn and to plough when they set. People all over the world have kept time by that cluster.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Pleiades",
+  "https://en.wikipedia.org/wiki/Crab_Nebula"
+ ],
+ "lines": [[8,205],[205,274],[274,311],[311,238],[8,136],[238,19],[274,221],[221,302],[302,260]]
+},
+{
+ "id": "Tri",
+ "name": "Triangulum",
+ "meaning": "The Triangle",
+ "season": "autumn",
+ "find": "Look between Andromeda's foot and Aries for a slim triangle of three stars.",
+ "fact": "It holds the third largest galaxy of our local group, nearly 3 million light-years away. A few people with very dark skies can just see it.",
+ "people": "The Greeks called it Deltoton for its likeness to the letter delta. Others thought of the island of Sicily.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Triangulum",
+  "https://en.wikipedia.org/wiki/Triangulum_Galaxy"
+ ],
+ "lines": [[207,135],[135,414],[414,207]]
+},
+{
+ "id": "UMa",
+ "name": "Ursa Major",
+ "meaning": "The Great Bear",
+ "season": "spring",
+ "find": "Face north. Seven bright stars make the Big Dipper, the bear's back and tail. From here it never sets. The two stars at the front of the bowl point to the North Star.",
+ "fact": "Look hard at the bend of the handle. Mizar has a faint neighbour, Alcor, that good eyes can split, and Mizar itself is four stars.",
+ "people": "In the Song of the Stars, set down from Passamaquoddy people of Maine in 1884, the stars sing: \"Among us are three hunters / Who chase a bear.\" The Passamaquoddy are one of the Wabanaki nations. The Haudenosaunee also tell of three hunters, the stars of the handle, and one carries the pot, Alcor.",
+ "sources": [
+  "https://www.gutenberg.org/ebooks/6803",
+  "https://en.wikipedia.org/wiki/Ursa_Major",
+  "https://en.wikipedia.org/wiki/Mizar"
+ ],
+ "lines": [[26,41],[41,21],[21,188],[188,65],[65,59],[59,23],[23,188],[23,279],[279,197],[197,323],[323,59],[323,162],[162,159],[162,259],[65,288],[288,139],[139,148],[139,217],[288,226],[226,356]]
+},
+{
+ "id": "UMi",
+ "name": "Ursa Minor",
+ "meaning": "The Little Bear",
+ "season": "summer",
+ "find": "Find the two stars at the front of the Big Dipper's bowl and follow them five times their own distance to Polaris, the end of the Little Dipper's handle.",
+ "fact": "Polaris is within a degree of the true pole, so everything else turns around it. Its height above the horizon is your latitude: here, 44 degrees.",
+ "people": "Sailors and travellers across the northern half of the world have steered by Polaris. The two stars at the bowl's end were called the Guards of the Pole and used to tell the hour.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Ursa_Minor",
+  "https://en.wikipedia.org/wiki/Polaris"
+ ],
+ "lines": [[34,621],[621,524],[524,585],[585,42],[42,147],[147,1241],[1241,585]]
+},
+{
+ "id": "Vir",
+ "name": "Virgo",
+ "meaning": "The Maiden",
+ "season": "spring",
+ "find": "Follow the arc of the Dipper's handle to Arcturus, then speed on to Spica, a lone blue-white star.",
+ "fact": "In the direction of Virgo's arms lies a huge swarm of galaxies. One of them, M87, holds the first black hole ever pictured.",
+ "people": "Spica means an ear of wheat. The maiden has been linked with harvest goddesses, from the Mesopotamian Shala to the Greek Demeter.",
+ "sources": [
+  "https://en.wikipedia.org/wiki/Virgo_(constellation)",
+  "https://en.wikipedia.org/wiki/Messier_87"
+ ],
+ "lines": [[10,635],[635,123],[123,202],[202,107],[123,374],[374,265],[202,199],[199,10],[199,540],[540,292]]
+}
+]
