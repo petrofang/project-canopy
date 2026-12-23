@@ -36,12 +36,13 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | `R` | Sleep until dawn (at the station or your tent) |
 | `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
-| `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
-| `F` | Journal straight to "Here" |
-| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are |
+| `Tab` | Logbook: everything you have recorded, the places, cases, crafts and Maren's pages |
+| `J` | Stream survey: objectives, readings, notes on where you stand, native tree guide, almanac, log, controls |
+| `F` | Stream survey straight to "Here" |
+| `M` | Unfold the map, from the land or from either book: mark, measure, plot bearings, pin where you think you are. Point at a place you have been to for its logbook page. At the reach, `O` lays the stream survey over it on tracing paper |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
-| `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen) |
+| `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen, and you and your tent on the map) |
 
 - **Expedition:** seasons, storms, invasive knotweed, beavers, and seven objectives with deadlines.
 - **Sandbox expedition:** seasons only. No deadlines or disturbances.

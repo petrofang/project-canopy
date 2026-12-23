@@ -14,13 +14,15 @@ import { drawSketch } from './Sketches';
 import { seedOf } from './sketch/pen';
 import { elevationBar, hourDial, seasonWheel } from './charts';
 import type { SightingsPage } from './SightingsPage';
+import type { SheetSpot, SheetView, SheetViewOptions } from '../map/SheetView';
+import type { Site } from '../../nature/Logbook';
 import './logbook.css';
 
 export type LogbookPage = 'contents' | 'specimens' | 'places' | 'cases' | 'progress' | 'letters' | 'glossary' | 'sightings';
 
 export interface LogbookViewOptions {
   /** Where and when the player is, for "worth looking for now". */
-  now?: () => { day: number; season: Season; hour: number; habitat?: HabitatId; x?: number; z?: number };
+  now?: () => { day: number; season: Season; hour: number; habitat?: HabitatId };
   /** The player's standing, shown under the title. */
   rank?: () => { title: string; next: string | null };
   /** Crafts, field trips, site surveys and the player's own book. Without it their tab is left out. */
@@ -40,10 +42,12 @@ export interface LogbookViewOptions {
   sightings?: SightingsPage;
   /** Places marked on the map though not yet visited. */
   revealedPlaces?: () => Iterable<string>;
-  /** Half the width of the mapped world (m). Default: fitted to places and sightings. */
-  mapHalfExtent?: number;
-  /** Paints terrain beneath the map, in map pixels. */
-  drawMap?: (ctx: CanvasRenderingContext2D, size: number, toMap: (x: number, z: number) => [number, number]) => void;
+  /** Puts a copy of the map into a page (see ui/map/SheetView). Without it the pages do without. */
+  sheet?: (host: HTMLElement, options: SheetViewOptions) => SheetView;
+  /** Where something was recorded, in words. */
+  whereWords?: (records: readonly Site[]) => string;
+  /** Unfolds the map itself: at a point, or as it was left. */
+  openMap?: (at?: SheetSpot) => void;
   /** Lowest and highest ground (m), for the elevation chart. */
   elevationRange?: [number, number];
   /** Prints glued in beside an entry, as HTML. */
@@ -120,6 +124,7 @@ export class LogbookView {
   private core: CoreView | null = null;
   private readonly sketches = new Map<string, HTMLCanvasElement>();
   private sketching = 0;
+  private copy: SheetView | null = null;
 
   constructor(host: HTMLElement, logbook: Logbook, cases: CaseBook, options: LogbookViewOptions = {}) {
     this.logbook = logbook;
@@ -220,8 +225,9 @@ export class LogbookView {
     this.body.innerHTML = this.detail ? this.entryPage(this.detail) : this.pageHtml();
     this.paintSketches();
     this.options.sightings?.paint(this.root);
-    const map = this.body.querySelector<HTMLCanvasElement>('canvas.lb-map');
-    if (map) this.paintMap(map, this.detail);
+    this.copy?.dispose();
+    const host = this.body.querySelector<HTMLElement>('.lb-sheet');
+    this.copy = (host && this.options.sheet?.(host, { records: this.detail ? this.logbook.dataFor(this.detail)?.sites : undefined, onOpen: (at) => this.options.openMap?.(at) })) || null;
     this.threadBoard();
     if (focus) {
       const again = [...this.body.querySelectorAll<HTMLElement>('[data-act]')].find((b) => b.dataset.act === focus[0] && (b.dataset.arg ?? '') === focus[1]);
@@ -388,11 +394,12 @@ export class LogbookView {
           <figure>${seasonWheel(d, seasons)}<figcaption>Seasons</figcaption></figure>
           <figure>${hourDial(d, e.active)}<figcaption>Hours</figcaption></figure>
           <figure>${elevationBar(d, this.options.elevationRange ?? [300, 1400])}<figcaption>Elevation</figcaption></figure>
-          <figure><canvas class="lb-map lb-chart" data-small="1"></canvas><figcaption>Where</figcaption></figure>
+          <figure><div class="lb-sheet"></div><figcaption>Where</figcaption></figure>
         </div>
         ${e.kind === 'place' || !e.habitats.length ? '' : this.habitatChips(e)}
         <dl class="lb-dates"><dt>First</dt><dd>${esc(when(d.first))}, ${esc(HABITAT_LABEL[d.first.habitat].toLowerCase())}</dd>
           <dt>Last</dt><dd>${esc(when(d.last))}, ${esc(HABITAT_LABEL[d.last.habitat].toLowerCase())}</dd>
+          ${e.kind !== 'place' && e.kind !== 'sky' && this.options.whereWords ? `<dt>Where</dt><dd>${esc(this.options.whereWords(d.sites))}</dd>` : ''}
           ${states ? `<dt>Noted</dt><dd>${states}</dd>` : ''}${this.options.sightings?.history(e) ?? ''}</dl>
         ${unlocks}
         ${req.next ? `<div class="lb-next"><i class="lb-meter"><i style="width:${Math.round(req.progress * 100)}%"></i></i><p><b>To know it better.</b> ${esc(req.advice.slice(0, 2).join(' '))}</p></div>` : ''}
@@ -419,112 +426,16 @@ export class LogbookView {
       const marked = revealed.has(e.id);
       const visited = level !== 'unknown';
       const detail = visited ? esc(e.habitats.map((h) => HABITAT_LABEL[h].toLowerCase()).join(', ')) : esc(this.logbook.hint(e));
-      return { order: visited ? 0 : marked ? 1 : 2, html: `<li><button type="button" class="${visited ? '' : 'unknown'}" data-act="entry" data-arg="${esc(e.key)}">
-        <b>${visited || marked ? esc(e.name) : 'Somewhere else'}</b><span>${detail}</span>${visited ? this.pips(level) : marked ? '<span class="lb-quiet">on your map</span>' : ''}</button></li>` };
+      return { order: visited ? 0 : marked ? 1 : 2, html: `<li><button type="button" class="${visited ? '' : 'unknown'}" data-act="${(visited || marked) && this.options.openMap ? 'map' : 'entry'}" data-arg="${esc(e.key)}">
+        <b>${visited || marked ? esc(e.name) : 'Somewhere else'}</b><span>${detail}</span>${marked && !visited ? '<span class="lb-quiet">on your map</span>' : ''}</button>${visited ? `<button type="button" class="lb-topage" data-act="entry" data-arg="${esc(e.key)}" aria-label="Your page on ${esc(e.name)}">${this.pips(level)} page ›</button>` : ''}</li>` };
     });
     rows.sort((a, b) => a.order - b.order);
     const pager = this.pager(Math.ceil(rows.length / 10));
     return `
       <section class="lb-page"><header class="lb-head"><h2>Places</h2>${pager}</header>
         <ul class="lb-places">${rows.slice(this.sheet * 10, this.sheet * 10 + 10).map((r) => r.html).join('') || '<li class="lb-quiet">No places are listed.</li>'}</ul></section>
-      <section class="lb-page"><canvas class="lb-map"></canvas>
-        <p class="lb-key"><span class="k-visited">visited</span> <span class="k-marked">to visit</span> <span class="k-seen">your records</span>${this.options.now?.().x === undefined ? '' : ' <span class="k-you">you</span>'}</p></section>`;
-  }
-
-  private paintMap(canvas: HTMLCanvasElement, only: CatalogueEntry | null): void {
-    const size = canvas.clientWidth;
-    if (!size) return;
-    const small = !!canvas.dataset.small;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = canvas.height = Math.round(size * dpr);
-    const g = canvas.getContext('2d')!;
-    g.scale(dpr, dpr);
-    const places = this.placeEntries().flatMap((e) => (e.subject.kind === 'place' && e.subject.record.x !== undefined && e.subject.record.z !== undefined ? [{ e, x: e.subject.record.x, z: e.subject.record.z }] : []));
-    const entries = only ? [only] : this.logbook.entries.filter((e) => e.kind !== 'place');
-    const sites = entries.flatMap((e) => this.logbook.dataFor(e)?.sites ?? []);
-    const half = this.options.mapHalfExtent ?? Math.max(120, ...[...places, ...sites].flatMap((p) => [Math.abs(p.x), Math.abs(p.z)])) * 1.1;
-    const toMap = (x: number, z: number): [number, number] => [((x + half) / (half * 2)) * size, ((z + half) / (half * 2)) * size];
-    g.fillStyle = 'rgba(214, 208, 166, 0.35)';
-    g.fillRect(0, 0, size, size);
-    if (this.options.drawMap) {
-      g.save();
-      this.options.drawMap(g, size, toMap);
-      g.restore();
-    }
-    g.strokeStyle = 'rgba(60, 50, 35, 0.13)';
-    g.lineWidth = 1;
-    const step = small ? 4 : 8;
-    for (let i = 1; i < step; i++) {
-      const v = Math.round((i / step) * size) + 0.5;
-      g.beginPath();
-      g.moveTo(v, 0);
-      g.lineTo(v, size);
-      g.moveTo(0, v);
-      g.lineTo(size, v);
-      g.stroke();
-    }
-    for (const s of sites) {
-      const [x, y] = toMap(s.x, s.z);
-      g.fillStyle = only ? 'rgba(138, 58, 42, 0.8)' : 'rgba(92, 112, 66, 0.55)';
-      g.beginPath();
-      g.arc(x, y, only ? 2.4 + Math.min(3, Math.sqrt(s.n)) : 2.2, 0, Math.PI * 2);
-      g.fill();
-    }
-    if (small) return;
-    const revealed = new Set(this.options.revealedPlaces?.() ?? []);
-    g.font = 'italic 13px Georgia, serif';
-    g.textBaseline = 'middle';
-    const shown = places.filter((p) => this.logbook.level(p.e) !== 'unknown' || revealed.has(p.e.id));
-    const boxes = shown.map((p): [number, number, number, number] => {
-      const [x, y] = toMap(p.x, p.z);
-      return [x - 7, y - 7, 14, 14];
-    });
-    for (const p of shown) {
-      const visited = this.logbook.level(p.e) !== 'unknown';
-      const [x, y] = toMap(p.x, p.z);
-      g.strokeStyle = visited ? '#5a3f24' : 'rgba(90, 63, 36, 0.65)';
-      g.lineWidth = 1.4;
-      g.setLineDash(visited ? [] : [3, 3]);
-      g.beginPath();
-      g.arc(x, y, 6, 0, Math.PI * 2);
-      g.stroke();
-      g.setLineDash([]);
-      if (visited) {
-        g.fillStyle = '#8a5a32';
-        g.beginPath();
-        g.arc(x, y, 2.6, 0, Math.PI * 2);
-        g.fill();
-      }
-      const w = g.measureText(p.e.name).width;
-      // First spot around the marker where the name covers no other.
-      const spots: Array<[number, number]> = [[x + 10, y], [x - 10 - w, y], [x - w / 2, y - 14], [x - w / 2, y + 14]];
-      const free = spots.find(([lx, ly]) => lx > 2 && lx + w < size - 2 && boxes.every(([bx, by, bw, bh]) => lx > bx + bw || lx + w < bx || ly - 8 > by + bh || ly + 8 < by)) ?? spots[x + 10 + w > size ? 1 : 0];
-      boxes.push([free[0], free[1] - 8, w, 16]);
-      g.lineWidth = 3;
-      g.strokeStyle = 'rgba(236, 227, 203, 0.85)';
-      g.strokeText(p.e.name, free[0], free[1]);
-      g.fillStyle = visited ? '#2c261c' : '#786c55';
-      g.fillText(p.e.name, free[0], free[1]);
-    }
-    const here = this.options.now?.();
-    if (here?.x !== undefined && here.z !== undefined) {
-      const [x, y] = toMap(here.x, here.z);
-      g.fillStyle = '#9a3b22';
-      g.beginPath();
-      g.moveTo(x, y - 8);
-      g.lineTo(x + 6, y + 6);
-      g.lineTo(x, y + 3);
-      g.lineTo(x - 6, y + 6);
-      g.fill();
-    }
-    g.fillStyle = '#5a4a32';
-    g.textAlign = 'center';
-    g.fillText('N', size - 16, 26);
-    g.beginPath();
-    g.moveTo(size - 16, 6);
-    g.lineTo(size - 12, 17);
-    g.lineTo(size - 20, 17);
-    g.fill();
+      <section class="lb-page"><div class="lb-sheet"></div>
+        <p class="lb-key"><b>✓ 5</b> you have been there, and recorded five things. Click the map to unfold it, or press <kbd>M</kbd>.</p></section>`;
   }
 
   /* ---------- cases ---------- */
@@ -813,6 +724,10 @@ export class LogbookView {
       case 'habitat': this.turnTo('specimens'); [this.group, this.habitat, this.show] = [null, arg as HabitatId, 'all']; break;
       case 'show': this.show = arg as Show; this.sheet = 0; break;
       case 'entry': this.detail = this.logbook.entry(arg) ?? null; break;
+      case 'map': {
+        const p = this.logbook.entry(arg)?.subject;
+        return void (p?.kind === 'place' && p.record.x !== undefined && p.record.z !== undefined && this.options.openMap?.({ x: p.record.x, z: p.record.z, scale: 1.5 }));
+      }
       case 'turn': return this.turn(Number(arg));
       case 'back': return void this.back();
       case 'core-back': break;
@@ -881,7 +796,8 @@ export class LogbookView {
     if (tab && this.tabs[Number(tab[1]) - 1]) {
       this.turnTo(this.tabs[Number(tab[1]) - 1][0]);
       this.render();
-    } else if (e.key === '/') this.search.focus();
+    } else if (e.code === 'KeyM' && this.options.openMap) this.options.openMap();
+    else if (e.key === '/') this.search.focus();
     else if (e.code === 'PageDown') this.turn(1);
     else if (e.code === 'PageUp') this.turn(-1);
     else if (arrows[e.code]) this.step(...arrows[e.code]);

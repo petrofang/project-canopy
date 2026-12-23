@@ -31,7 +31,7 @@ const GREEN = '#c9daa6';
 const PAPER = '#f0e7ce';
 const BARE = '#f3ecd6';
 const PENCIL = '#3f3d45';
-const SANS = "'Franklin Gothic Book', 'Franklin Gothic Medium', 'Gill Sans', 'Arial Narrow', Arial, sans-serif";
+export const SANS = "'Franklin Gothic Book', 'Franklin Gothic Medium', 'Gill Sans', 'Arial Narrow', Arial, sans-serif";
 const SERIF = "'Century Schoolbook', 'Palatino Linotype', Palatino, Georgia, serif";
 export const HAND = "'Segoe Print', 'Bradley Hand', 'Ink Free', 'Comic Sans MS', cursive";
 
@@ -147,14 +147,24 @@ const NAMES: Record<PlaceId, NameSpec> = {
 /** Something she meant to go back to. Near enough to make one look, too far off to give it away. */
 const QUERIES: Partial<Record<PlaceId, [number, number]>> = { blowdown: [52, 46], bog: [-104, -62], talus: [-66, 52], spruce: [-44, -58] };
 
-export type PencilColor = 'graphite' | 'red';
+/** Her pencil, the red one, or a coloured pencil as a hex colour. */
+export type PencilColor = 'graphite' | 'red' | `#${string}`;
+
+/** Where a name is lettered: from (x, z) along the tilt, `w` metres long. */
+export interface NameBox extends Pt {
+  w: number;
+  size: number;
+  tilt: number;
+  align: CanvasTextAlign;
+}
 
 export class SheetArt {
   readonly outline: Path2D;
   private readonly model: SheetModel;
   private readonly paper = paperTile();
-  private readonly graphite = graphiteTile(PENCIL);
-  private readonly red = graphiteTile('#9c3524');
+  private readonly pencils = new Map<PencilColor, HTMLCanvasElement>([['graphite', graphiteTile(PENCIL)], ['red', graphiteTile('#9c3524')]]);
+  /** Where her names stand on the full-sized sheet. */
+  readonly names = new Map<PlaceId, NameBox>();
   private readonly rub: HTMLCanvasElement;
   private readonly thin: Path2D;
   private readonly index = new Path2D();
@@ -656,7 +666,9 @@ export class SheetArt {
   // ---------------------------------------------------------------- pencil
 
   pencilStyle(g: CanvasRenderingContext2D, color: PencilColor = 'graphite'): CanvasPattern | string {
-    const p = g.createPattern(color === 'red' ? this.red : this.graphite, 'repeat');
+    let tile = this.pencils.get(color);
+    if (!tile) this.pencils.set(color, (tile = graphiteTile(color)));
+    const p = g.createPattern(tile, 'repeat');
     p?.setTransform(new DOMMatrix().scale(0.42));
     return p ?? PENCIL;
   }
@@ -711,28 +723,78 @@ export class SheetArt {
     g.restore();
   }
 
+  /** The pool the surveyors missed, because it is not always there. She did not. */
+  private paintPool(g: CanvasRenderingContext2D, revealed: ReadonlySet<PlaceId>): void {
+    const { land, topo } = this.model;
+    const pool = topo.ponds.find((p) => p.id === 'vernal_pool');
+    if (!pool || !revealed.has('vernal')) return;
+    const v = land.place('vernal');
+    this.scrawl(g, pool.points, 1.5, 5);
+    for (let k = -4; k <= 4; k += 2) this.scrawl(g, [{ x: v.x - 7 + Math.abs(k), z: v.z + k }, { x: v.x + 7 - Math.abs(k), z: v.z + k }], 0.9, k + 9);
+  }
+
+  private paintQuery(g: CanvasRenderingContext2D, id: PlaceId, size: number): void {
+    const q = QUERIES[id];
+    if (!q) return;
+    const p = this.model.land.place(id);
+    this.write(g, '?', p.x + q[0], p.z + q[1], size, rnd(q[0]) * 20 - 10, 'center');
+  }
+
+  /**
+   * Her names lettered large enough to read on a reduced copy of the sheet. Each goes as near to where she wrote it
+   * as the others leave room for. `words` is what to write; `within` is the part of the sheet on show.
+   * Without `revealed` the copy is a small one: no queries, and only the names that fit.
+   */
+  letterNames(g: CanvasRenderingContext2D, revealed: ReadonlySet<PlaceId> | null, words: ReadonlyMap<PlaceId, string>, taken: ReadonlyArray<[number, number, number, number]>, size: number, within: { left: number; right: number; top: number; bottom: number }): Map<PlaceId, NameBox> {
+    const { land } = this.model;
+    const boxes = [...taken];
+    const out = new Map<PlaceId, NameBox>();
+    if (revealed) {
+      this.paintPool(g, revealed);
+      for (const p of land.places) if (!revealed.has(p.id)) this.paintQuery(g, p.id, size * 1.3);
+    }
+    g.save();
+    g.font = `${size}px ${HAND}`;
+    const gap = size * 0.85;
+    for (const p of land.places) {
+      const text = words.get(p.id);
+      if (!text || p.x < within.left || p.x > within.right || p.z < within.top || p.z > within.bottom) continue;
+      const w = g.measureText(text).width;
+      const spots: Array<[number, number]> = [];
+      for (const k of [1, 1.8, 2.8]) {
+        const sides: Array<[number, number]> = [[p.x + gap * 1.5 * k, p.z], [p.x - gap * 1.1 * k - w, p.z], [p.x - w / 2, p.z - gap * 1.25 * k], [p.x - w / 2, p.z + gap * 1.25 * k], [p.x + gap * k, p.z - gap * k], [p.x + gap * k, p.z + gap * k], [p.x - gap * k - w, p.z - gap * k], [p.x - gap * k - w, p.z + gap * k]];
+        if (NAMES[p.id].align === 'right') sides.unshift(sides[1]);
+        spots.push(...sides);
+      }
+      const free = ([x, z]: [number, number]) => x > within.left && x + w < within.right && z - size * 0.7 > within.top && z + size * 0.7 < within.bottom && boxes.every(([l, t, rr, b]) => x > rr || x + w < l || z - size * 0.5 > b || z + size * 0.5 < t);
+      const spot = spots.find(free) ?? (revealed ? spots[0] : null);
+      if (!spot) continue;
+      const [x, z] = spot;
+      boxes.push([x, z - size * 0.5, x + w, z + size * 0.5]);
+      this.write(g, text, x, z, size, NAMES[p.id].tilt * 0.4);
+      out.set(p.id, { x, z, w, size, tilt: NAMES[p.id].tilt * 0.4, align: 'left' });
+    }
+    g.restore();
+    return out;
+  }
+
   /** What the last naturalist wrote: names only for places the player has learned of. */
   paintMaren(g: CanvasRenderingContext2D, revealed: ReadonlySet<PlaceId>, visited: ReadonlySet<PlaceId>): void {
     const { land, topo } = this.model;
-    // The surveyors missed the pool that is not always there. She did not.
-    const pool = topo.ponds.find((p) => p.id === 'vernal_pool');
-    if (pool && revealed.has('vernal')) {
-      const v = land.place('vernal');
-      this.scrawl(g, pool.points, 1.5, 5);
-      for (let k = -4; k <= 4; k += 2) this.scrawl(g, [{ x: v.x - 7 + Math.abs(k), z: v.z + k }, { x: v.x + 7 - Math.abs(k), z: v.z + k }], 0.9, k + 9);
-    }
+    this.paintPool(g, revealed);
+    this.names.clear();
     for (const p of land.places) {
       const n = NAMES[p.id];
       if (revealed.has(p.id)) {
         const x = p.x + n.dx;
         const z = p.z + n.dz;
         const inset = n.align === 'left' ? 4 : n.align === 'right' ? -4 : 0;
-        this.write(g, p.name.replace(/^The /, ''), x, z, 24, n.tilt, n.align);
+        const name = p.name.replace(/^The /, '');
+        this.write(g, name, x, z, 24, n.tilt, n.align);
+        g.font = `24px ${HAND}`;
+        this.names.set(p.id, { x, z, w: g.measureText(name).width, size: 24, tilt: n.tilt, align: n.align });
         if (visited.has(p.id)) this.write(g, n.note, x + inset, z + 25, 14.5, n.tilt, n.align);
-      } else if (QUERIES[p.id]) {
-        const [dx, dz] = QUERIES[p.id]!;
-        this.write(g, '?', p.x + dx, p.z + dz, 30, rnd(dx) * 20 - 10, 'center');
-      }
+      } else this.paintQuery(g, p.id, 30);
     }
     this.write(g, 'Lost? Walk till you strike the brook, then follow it.  M.T.', -topo.half + 4, topo.half + 276, 20, -1);
   }
@@ -825,8 +887,18 @@ function turned(g: CanvasRenderingContext2D, s: string, x: number, z: number, an
   g.restore();
 }
 
+/** Whether a point lies on a lettered name, or on the note under it. */
+export function onName(b: NameBox, p: Pt): boolean {
+  const a = (-b.tilt * Math.PI) / 180;
+  const dx = p.x - b.x;
+  const dz = p.z - b.z;
+  const x = dx * Math.cos(a) - dz * Math.sin(a) + (b.align === 'right' ? b.w : b.align === 'center' ? b.w / 2 : 0);
+  const z = dx * Math.sin(a) + dz * Math.cos(a);
+  return x > -4 && x < b.w + 4 && z > -b.size * 0.7 && z < b.size * 1.5;
+}
+
 /** Lettering with the other plates cut away behind it. */
-function halo(g: CanvasRenderingContext2D, s: string, x: number, z: number): void {
+export function halo(g: CanvasRenderingContext2D, s: string, x: number, z: number): void {
   g.save();
   g.lineJoin = 'round';
   g.strokeStyle = 'rgba(240, 232, 206, 0.8)';
