@@ -81,6 +81,8 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 ## Learning the valley
 
 - **Tools** (`src/data/tools.json`, `src/nature/Toolkit.ts`, `src/ui/Toolbar.ts`): ten, one slot each, earned from one site and needed at the next. A system brings its own behaviour with `toolbar.register({ id, select, deselect, use, release, prompt, options })`.
+- **Questions with a shape of their own** (`src/data/reasoning.json`, `src/nature/Reasoning.ts`, `src/ui/logbook/ReasoningPages.ts`): six cases are argued rather than answered from four choices. *Predict* says what each idea expects before looking, *order* lays finds on a timeline, *revise* breaks a tempting first idea, *doubt* says what would change your mind and goes to look for it, *wait* keeps two ideas until winter, *join* links earlier cases.
+- **Which tree to core** (`src/nature/Coring.ts`, `TreeSigns.ts`): scars, lean, broken tops, stout old trunks and doubled stems are drawn from the stand's real history, and every core says something, if only that the tree is too young.
 - **Site surveys** (`survey` and `key` in `src/data/cases.json`, `src/nature/Survey.ts`): three to five things to do at each place. Measurements become evidence that can be pinned. A case's `requires.tools` says what it cannot be read without, and `tease` what somebody without them makes of it. Tools report through `expedition.measure(...)`.
 - **Field crafts** (`src/data/crafts.json`, `src/nature/Crafts.ts`): seven crafts whose steps are earned by meeting different things under different circumstances, never by repetition. Each gives an ability: `expedition.crafts.has('bird_by_voice')`. `src/nature/Insight.ts` turns facts into what a practised eye would think; `src/ui/Insights.ts` shows it.
 - **Field trips** (`src/data/trips.json`, `src/nature/Trips.ts`): Maren's assignments, most of them small versions of real citizen-science protocols, each cited. No timers, no failure.
@@ -89,6 +91,7 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 
 ## Ecology model
 
+- **Water through the year** (`WATER_YEAR` in `src/sim/Seasons.ts`): open water runs from about 1 °C in winter through 5 °C at the thaw to the mid twenties in summer; shaded water stays far below it in summer and only a little below in spring. `tempC` is today's reading, `summerC` what the same reach comes to in summer. Larvae, fish and health are judged by the summer.
 - **Hydrology:** the stream flows from the spring to the mouth. Riffles add flow and aeration. Mature trees on adjacent banks shade and cool a reach: an alder by 2.5 °C, an eastern hemlock by 3.2 °C, up to 10 °C in total. Deciduous shade fades with leaf fall, but evergreens keep shading through winter. Bare ground sheds silt, while Blue Flag Iris and ground cover filter it. Dissolved oxygen comes from temperature saturation, scaled by aeration and reduced by turbidity.
 - **Indicators:**
   - Midge larvae signal degraded water. Caddisflies need moderate oxygen.
