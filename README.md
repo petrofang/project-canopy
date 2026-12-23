@@ -32,7 +32,8 @@ You start at the field station at the head of the valley at dawn. Days pass in r
 | `R` | Sleep until dawn (at the station or your tent) |
 | `K` | Preview the tent, then pitch it (hold `K` or press `Esc` to cancel); beside the tent, pack it up |
 | `Tab` | Field journal: objectives, survey, notes on where you stand, native tree guide, map, log, controls |
-| `F` / `M` | Journal straight to "Here" / "Map" |
+| `F` | Journal straight to "Here" |
+| `M` | Unfold the paper map: mark, measure, plot bearings, pin where you think you are |
 | `O` | Cycle the survey lens (temperature, O₂, turbidity, pH or moisture painted on the land) |
 | `Ctrl+Z` | Undo your last action |
 | `Esc` | Pause and settings: mouse sensitivity, volume, quality (Low/Medium/High), hold a time of day, wayfinding (Orienteering, or Guided with directions on screen) |

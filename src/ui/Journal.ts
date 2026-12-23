@@ -363,7 +363,7 @@ export class Journal {
       ['Tab', 'Logbook'],
       ['J', 'Stream survey (this book)'],
       ['F', 'Journal: here'],
-      ['M', 'Journal: map'],
+      ['M', 'Unfold the paper map'],
       ['O', 'Cycle survey lens'],
       ['Ctrl+Z', 'Undo last action'],
       ['Esc', 'Pause'],
