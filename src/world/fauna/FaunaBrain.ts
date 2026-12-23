@@ -2,7 +2,9 @@
  * Who lives where, and what each animal is doing. Pure TypeScript: no rendering, no global randomness, so
  * the same seed and the same player always meet the same animals.
  */
+import { Hush, coverOf, flightDistance, footingAt, noiseOf, notice, openness, perceive, sightline, windVector, type Perception, type Situation } from '../../nature/Senses';
 import type { DayPart, FaunaRecord, HabitatId, WorldQuery } from '../../nature/types';
+import { warinessOf, type AlarmSound, type LessonId, type Wariness } from '../../nature/Wariness';
 import { Rng } from '../../sim/Rng';
 import type { Season } from '../../sim/Types';
 import { traitsOf, type Traits } from './FaunaTraits';
@@ -23,9 +25,19 @@ export interface FaunaContext {
   storm: number | boolean;
   /** 0 – 1 condition of the brook. */
   health: number;
+  /** The air, for scent and hearing. Without it: a light westerly, and rain when it storms. */
+  weather?: { windFrom: number; windMs: number; rain: number; fog: number };
+  /** Snow on the ground, 0 – 1. */
+  snow?: number;
+  /** Canopy over the player, 0 – 1. */
+  shade?: number;
+  /** Light thrown on a point that would trouble an animal there, 0 – 1. */
+  glare?: (x: number, y: number, z: number) => number;
 }
 
-export type Activity = 'perched' | 'singing' | 'foraging' | 'in flight' | 'swimming' | 'resting' | 'alert' | 'walking' | 'fleeing' | 'climbing' | 'basking';
+export type Activity =
+  | 'perched' | 'singing' | 'foraging' | 'in flight' | 'swimming' | 'resting' | 'alert' | 'walking' | 'fleeing' | 'climbing' | 'basking'
+  | 'frozen' | 'scolding' | 'hunting' | 'grooming' | 'courting' | 'gathering food' | 'feeding young';
 
 /** What a perched animal is sitting on, so it can be drawn. */
 export interface Support {
@@ -53,7 +65,9 @@ type Task =
   | { kind: 'stay'; pose: Pose; state: Activity }
   | { kind: 'go'; x: number; z: number; speed: number; state: Activity; stuck: number }
   | { kind: 'fly'; from: Spot; to: Spot; f: number; dist: number; arc: number; speed: number; pose: Pose; state: Activity }
-  | { kind: 'soar'; x: number; z: number; r: number; h: number; angle: number; dir: number }
+  | { kind: 'soar'; x: number; z: number; r: number; h: number; angle: number; dir: number; state?: Activity }
+  /** Down a burrow or under a log. */
+  | { kind: 'hide' }
   | { kind: 'flutter'; x: number; y: number; z: number }
   | { kind: 'climb'; y: number; speed: number }
   | { kind: 'dive' };
@@ -84,6 +98,48 @@ export interface Individual {
   homeZ: number;
   /** 0 wary – 1 used to a quiet observer. */
   calm: number;
+  readonly wariness: Wariness;
+  /** This one's own boldness or nerves: multiplies its flight distance. */
+  nerve: number;
+  /** Which animal it is, kept when it leaves and comes back. */
+  who: number;
+  /** 0 unaware – 0.5 knows and watches – 1 leaving. */
+  awareness: number;
+  sense: Perception;
+  /** Seconds until it next takes stock of the person. */
+  lookIn: number;
+  /** Seconds it has been staring, and until it may look up or raise the alarm again. */
+  stare: number;
+  glanceIn: number;
+  signalIn: number;
+  /** Seconds of nerves left after a fright. */
+  shaken: number;
+  /** Seconds it stands transfixed by a light. */
+  dazzled: number;
+  /** On its way out of sight: how far it means to get, and how many legs it has run. */
+  leaving: { goal: number; legs: number } | null;
+  /** Gone for now; drops out of the cast. */
+  left: boolean;
+  /** Never minds people: placed for a portrait. */
+  tame: boolean;
+  /** Its own alarm call is due. */
+  cry: boolean;
+  /** What it does when the current task is done. */
+  then: (() => void) | null;
+  /** Young to feed, up a tree. */
+  nest: Spot | null;
+  /** Habitat it stands in, looked up now and then. */
+  habitat: HabitatId;
+  /** What was last found underfoot, and where. */
+  readonly ground: { x: number; z: number; heading: number; y: number; slope: number; swims: boolean };
+  /** Turning aside for a trunk (radians), and when to look for the next one. */
+  veer: number;
+  veerUntil: number;
+  /** Whether the ground hides the player from it, and when to check again. */
+  screened: boolean;
+  screenedUntil: number;
+  /** Time not yet simulated, for animals nobody can see. */
+  lag: number;
   /** Seconds until it reacts to a companion's alarm; Infinity when none. */
   alarm: number;
   callIn: number;
@@ -110,32 +166,39 @@ export function abundance(record: FaunaRecord, habitat: HabitatId, c: Pick<Fauna
   return hour * weather * (1 - t.waterNeed + t.waterNeed * brook) * (RARITY_WEIGHT[Math.round(record.rarity)] ?? 0.2);
 }
 
-/** Distance (m) at which an animal gives way to the player. Slow, low and quiet gets much closer. */
-export function flightDistance(t: Traits, speed: number, crouching: boolean, calm: number): number {
-  const haste = 0.32 + 0.68 * Math.min(1, speed / 3) + (speed > 4.5 ? 0.5 : 0);
-  return t.wary * haste * (crouching ? 0.45 : 1) * (1 - 0.45 * calm);
-}
-
 /* ---------------------------------------------------------------- behaviour */
 
 const TAU = Math.PI * 2;
+/** Half-width (m) of the ground animals keep to. */
+const EDGE = 785;
+/** Nearest and usual farthest (m) for creatures that only count when walked up to. */
 const MIN_SPAWN = 12;
-const DESPAWN = 130;
-/** Large animals and birds of open ground may also be about well beyond that, for those who look with glasses. */
-const FAR_OFF = 260;
-const FAR_CAST = 4;
-const TARGET = 18;
-const CEILING = 22;
-const VIEW_RANGE = 45;
+const TARGET = 21;
+const CEILING = 27;
+/** Families or loners among the cast that are large or range far, and are met at natural distances. */
+const FAR_PLACES = 4;
+/** A body smaller than this share of its distance is a speck nobody would see arrive. */
+const SPECK = 1 / 260;
 /** Share of the living cast each broad kind may fill, so no walk is all sparrows. */
-const KIND_LIMIT = { bird: 9, mammal: 6, cold: 6, small: 7 } as const;
+const KIND_LIMIT = { bird: 12, mammal: 9, cold: 8, small: 7 } as const;
+/** Farther than this in one step (m) and the player has been set down somewhere new. */
+const JUMP = 60;
+const STREAMSIDE: ReadonlySet<HabitatId> = new Set(['stream', 'beaver_pond', 'vernal_pool']);
+/** Animals whose recorded call is an alarm, never given at ease. */
+const ONLY_ALARM: ReadonlySet<string> = new Set(['white_tailed_deer', 'american_beaver', 'great_blue_heron']);
+/** Animals that vanish down a hole or under a log. */
+const BURROWS = /chipmunk|snake|shrew|vole|mole|mouse|weasel|ermine|skink|woodchuck/;
+/** Animals with something to watch beyond feeding and resting. */
+const HABITS: Record<string, 'stand_and_strike' | 'pounce' | 'plunge' | 'swoop' | 'sky_dance' | 'haul_out'> = {
+  great_blue_heron: 'stand_and_strike', red_fox: 'pounce', bobcat: 'pounce', belted_kingfisher: 'plunge', barred_owl: 'swoop', american_woodcock: 'sky_dance', american_beaver: 'haul_out',
+};
+
+/** How far off (m) a species is met. */
+const rangeOf = (t: Traits): number => (t.near >= 80 ? 235 : t.near >= 70 ? 120 : t.near);
+const isFar = (t: Traits): boolean => rangeOf(t) > 100;
 
 type Kind = keyof typeof KIND_LIMIT;
 const kindOf = (r: FaunaRecord): Kind => (r.group === 'bird' ? 'bird' : r.group === 'mammal' ? 'mammal' : r.group === 'insect' || r.group === 'other_invertebrate' ? 'small' : 'cold');
-
-const OPEN_GROUND: ReadonlySet<HabitatId> = new Set(['meadow', 'old_field', 'alder_bank', 'bog', 'beaver_pond', 'alpine', 'krummholz', 'stream']);
-/** Kinds that can be watched from right across the valley. */
-const seenFar = (a: Individual): boolean => a.pinned || a.traits.near >= 90;
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -151,27 +214,110 @@ export class FaunaBrain {
   private readonly byId: Map<string, FaunaRecord>;
   private readonly world: WorldQuery;
   private readonly rng: Rng;
-  private readonly farRng: Rng;
   private readonly recent: string[] = [];
   private nextKey = 1;
   private nextFlock = 1;
   private spawnIn = 0;
+  /** Seconds until another large animal may wander into range. */
+  private farIn = 0;
   private censusIn = 0;
-  private farIn = 6;
   private started = false;
+  /** How disturbed the woods around the player are. */
+  readonly hush = new Hush();
+  /** An alarm that is a noise rather than a call. */
+  onAlarm: ((sound: AlarmSound, record: FaunaRecord, position: { x: number; y: number; z: number }, volume: number) => void) | null = null;
+  /** Something worth explaining has just happened, for the first time. */
+  onLesson: ((id: LessonId) => void) | null = null;
+  /** How loudly the player moves, 0 – 1.6. */
+  noise = 0;
+  /** Above 1 while the player looks through glasses. */
+  zoom = 1;
+  private clock = 0;
+  private stillFor = 0;
+  private lastX = Infinity;
+  private lastZ = Infinity;
+  private here: HabitatId = 'meadow';
+  private surveyIn = 0;
+  private lessonIn = 6;
+  private wasHushed = false;
+  /** Has sat still long enough for the woods to carry on around them. */
+  private get waited(): boolean {
+    return this.stillFor > 60 && this.hush.level < 0.4;
+  }
+  private readonly taught = new Set<LessonId>();
+  /** Animals frightened off, waiting to come back. */
+  private readonly away: Array<{ record: FaunaRecord; count: number; x: number; z: number; since: number; who: number; calm: number }> = [];
+  private readonly at: Situation = { dx: 0, dz: 0, distance: 1, speed: 0, crouching: false, noise: 0, blocked: false, open: 1, dark: 0, shade: 0, outlined: 0, windFrom: 270, windMs: 2.5, rain: 0, fog: 0, rush: 0, ahead: 1, busy: false, glare: 0 };
 
   constructor(records: readonly FaunaRecord[], world: WorldQuery, seed = 20_240_501) {
     this.records = records;
     this.byId = new Map(records.map((r) => [r.id, r]));
     this.world = world;
     this.rng = new Rng(seed);
-    this.farRng = new Rng(seed + 77);
   }
 
   update(dt: number, ctx: FaunaContext): void {
     const step = Math.min(dt, 0.1);
+    this.clock += step;
+    if (Math.hypot(ctx.x - this.lastX, ctx.z - this.lastZ) > JUMP) {
+      this.started = false;
+      this.surveyIn = 0;
+      this.hush.level = 0;
+    }
+    this.lastX = ctx.x;
+    this.lastZ = ctx.z;
+    this.survey(step, ctx);
     this.populate(step, ctx);
-    for (const a of this.animals) this.step(a, step, ctx);
+    for (const a of this.animals) {
+      a.lag += step;
+      // Nobody can see it move, so it may move in longer strides.
+      if (a.lag < 0.2 && !this.inCone(ctx, a.x, a.z) && Math.hypot(a.x - ctx.x, a.z - ctx.z) > 60) continue;
+      const elapsed = a.lag;
+      a.lag = 0;
+      this.step(a, elapsed, ctx);
+    }
+    for (let i = this.animals.length - 1; i >= 0; i--) if (this.animals[i].left) this.animals.splice(i, 1);
+  }
+
+  /** Takes in the air, the ground underfoot and how much the player is disturbing the place. */
+  private survey(dt: number, ctx: FaunaContext): void {
+    const { at } = this;
+    this.surveyIn -= dt;
+    if (this.surveyIn <= 0) {
+      this.surveyIn = 0.4;
+      this.here = this.world.habitatAt(ctx.x, ctx.z);
+      const w = ctx.weather;
+      const storm = wet(ctx.storm);
+      at.windFrom = w?.windFrom ?? 270;
+      at.windMs = w?.windMs ?? 2.5 + storm * 6;
+      at.rain = w?.rain ?? storm;
+      at.fog = w?.fog ?? 0;
+      at.dark = ctx.dayPart === 'night' ? 1 : ctx.dayPart === 'day' ? 0 : 0.35;
+      at.shade = ctx.shade ?? Math.max(0, 1 - openness(this.here, ctx.season));
+    }
+    this.noise = noiseOf(ctx.speed, ctx.crouching, footingAt(this.here, ctx.season, ctx.snow ?? 0, at.rain, this.world.waterAt(ctx.x, ctx.z) !== null));
+    at.speed = ctx.speed;
+    at.crouching = ctx.crouching;
+    at.noise = this.noise;
+    this.stillFor = ctx.speed < 0.1 ? this.stillFor + dt : 0;
+    this.hush.update(dt, ctx.speed, ctx.crouching, this.noise);
+
+    this.lessonIn -= dt;
+    if (this.hush.level > 0.55) {
+      this.wasHushed = true;
+      if (this.stillFor > 4) this.teach('hush');
+    } else if (this.wasHushed && this.hush.level < 0.33 && this.stillFor > 20) {
+      this.wasHushed = false;
+      this.teach('waking');
+    }
+  }
+
+  /** Each lesson once, and never two in a rush. */
+  private teach(id: LessonId): void {
+    if (this.taught.has(id) || this.lessonIn > 0) return;
+    this.taught.add(id);
+    this.lessonIn = 25;
+    this.onLesson?.(id);
   }
 
   /** Places a species near a point regardless of season or habitat; null when the id is unknown or no footing exists. */
@@ -195,6 +341,7 @@ export class FaunaBrain {
 
   /** Whether a species may stand or swim at a point: this is what keeps deer dry and fish wet. */
   allowed(t: Traits, x: number, z: number): boolean {
+    if (Math.abs(x) > EDGE || Math.abs(z) > EDGE) return false;
     const w = this.world.waterAt(x, z);
     const swims = t.niche === 'surface' || t.niche === 'underwater';
     if (swims && !t.amphibious) return this.floats(t, x, z);
@@ -322,12 +469,39 @@ export class FaunaBrain {
 
   /* ---- population ---- */
 
-  private inView(ctx: FaunaContext, x: number, z: number): boolean {
+  private inCone(ctx: FaunaContext, x: number, z: number): boolean {
     const dx = x - ctx.x;
     const dz = z - ctx.z;
     const d = Math.hypot(dx, dz);
-    const f = Math.hypot(ctx.forwardX, ctx.forwardZ) || 1;
-    return d < VIEW_RANGE && (d < 1 || (dx * ctx.forwardX + dz * ctx.forwardZ) / (d * f) > 0.3);
+    return d < 1 || (dx * ctx.forwardX + dz * ctx.forwardZ) / (d * (Math.hypot(ctx.forwardX, ctx.forwardZ) || 1)) > 0.3;
+  }
+
+  /** Whether the ground rises between the player's eye and a point. */
+  private blocked(ctx: FaunaContext, x: number, y: number, z: number): boolean {
+    const d = Math.hypot(x - ctx.x, z - ctx.z);
+    if (d < 14) return false;
+    const eye = ctx.y + (ctx.crouching ? 0.95 : 1.65);
+    const n = Math.min(12, Math.ceil(d / 9));
+    for (let i = 1; i < n; i++) {
+      const f = i / n;
+      if (this.world.heightAt(ctx.x + (x - ctx.x) * f, ctx.z + (z - ctx.z) * f) > eye + (y - eye) * f + 0.15) return true;
+    }
+    return false;
+  }
+
+  /** Whether the player could notice a body of this size appear or vanish at a point. */
+  private couldSee(ctx: FaunaContext, x: number, z: number, size: number): boolean {
+    const d = Math.hypot(x - ctx.x, z - ctx.z);
+    if (d < 1) return true;
+    if (!this.inCone(ctx, x, z)) return false;
+    if (d * SPECK > size) {
+      // Too small for the eye alone, but not for glasses pointed straight at it.
+      const on = ((x - ctx.x) * ctx.forwardX + (z - ctx.z) * ctx.forwardZ) / (d * (Math.hypot(ctx.forwardX, ctx.forwardZ) || 1));
+      if (this.zoom <= 1 || on < 0.985 || d * SPECK > size * this.zoom) return false;
+    }
+    const between = Math.max(openness(this.here, ctx.season), openness(this.world.habitatAt(x, z), ctx.season));
+    if (between <= 1 && d > 1.9 * Math.max(sightline(this.here, ctx.season), sightline(this.world.habitatAt(x, z), ctx.season))) return false;
+    return !this.blocked(ctx, x, this.airBase(x, z) + size * 0.6, z);
   }
 
   private populate(dt: number, ctx: FaunaContext): void {
@@ -335,94 +509,112 @@ export class FaunaBrain {
     if (this.censusIn <= 0) {
       this.censusIn = 0.5;
       this.census(ctx);
-    }
-    this.farIn -= dt;
-    if (this.farIn <= 0) {
-      this.farIn = 5 + this.farRng.next() * 9;
-      this.distantArrival(ctx);
+      this.comeBack(ctx);
     }
     this.spawnIn -= dt;
-    if (this.started && (this.spawnIn > 0 || this.closeBy(ctx) >= TARGET)) return;
-    let tries = this.started ? 5 : 220;
-    const goal = this.started ? this.animals.length + 1 : TARGET - 2;
-    const about = this.started ? this.closeBy(ctx) : 0;
+    this.farIn -= dt;
+    if (this.started && (this.spawnIn > 0 || this.animals.length >= TARGET)) return;
+    // Whatever is here when the player first arrives was here already, in plain view or not.
+    const fresh = !this.started;
+    let tries = fresh ? 260 : 4;
+    const goal = fresh ? TARGET - 2 : this.animals.length + 1;
     this.started = true;
-    this.spawnIn = about < 14 ? 0.15 : 1.5 + this.rng.next() * 3;
-    while (tries-- > 0 && this.animals.length < goal) this.tryArrival(ctx);
+    const { length } = this.animals;
+    while (tries-- > 0 && this.animals.length < goal) this.tryArrival(ctx, fresh);
+    // A valley refills slowly behind a hurrying walker.
+    this.spawnIn = this.animals.length === length ? 0.4 : (this.animals.length < 9 ? 2 : 5) + this.rng.next() * 6;
+    if (fresh) this.farIn = 15 + this.rng.next() * 25;
   }
 
   private census(ctx: FaunaContext): void {
     for (let i = this.animals.length - 1; i >= 0; i--) {
       const a = this.animals[i];
       const d = Math.hypot(a.x - ctx.x, a.z - ctx.z);
-      const seen = !a.hidden && this.inView(ctx, a.x, a.z);
       const inSeason = a.record.seasons.includes(ctx.season);
       const rightHour = a.record.active.includes(ctx.dayPart) || a.traits.roosts > 0.25;
-      const stale = !a.pinned && !seen && d > 20 && (!inSeason || (!rightHour && a.age > 8) || a.age > a.life);
-      if (d > (seenFar(a) ? FAR_OFF : DESPAWN) || stale) this.animals.splice(i, 1);
+      const due = !a.pinned && d > 20 && (!inSeason || (!rightHour && a.age > 8) || a.age > a.life);
+      if (d > rangeOf(a.traits) + 100 || (due && (a.hidden || !this.couldSee(ctx, a.x, a.z, a.size)))) this.animals.splice(i, 1);
     }
   }
 
-  /** Animals within ordinary range: those far off do not take the place of any near by. */
-  private closeBy(ctx: FaunaContext): number {
-    let n = 0;
-    for (const a of this.animals) if (Math.hypot(a.x - ctx.x, a.z - ctx.z) < DESPAWN) n++;
-    return n;
-  }
-
-  /**
-   * Now and then something large steps out on open ground far across the valley. It keeps its own dice, so the
-   * animals near the player are the same with or without it.
-   */
-  private distantArrival(ctx: FaunaContext): void {
-    if (this.animals.length - this.closeBy(ctx) >= FAR_CAST || this.animals.length >= CEILING + FAR_CAST) return;
-    const rng = this.farRng;
-    for (let i = 0; i < 12; i++) {
-      const angle = rng.next() * TAU;
-      const d = 135 + 95 * rng.next();
-      const x = ctx.x + Math.cos(angle) * d;
-      const z = ctx.z + Math.sin(angle) * d;
-      const habitat = this.world.habitatAt(x, z);
-      if (!OPEN_GROUND.has(habitat)) continue;
-      const able = this.records.filter((r) => traitsOf(r).near >= 90 && !this.animals.some((a) => a.record.id === r.id));
-      const weights = able.map((r) => abundance(r, habitat, ctx));
-      let pick = rng.next() * weights.reduce((s, w) => s + w, 0);
-      const record = able.find((_, k) => (pick -= weights[k]) < 0 && weights[k] > 0);
-      if (!record) continue;
-      const [lo, hi] = traitsOf(record).group;
-      const flock = this.nextFlock++;
-      for (let k = lo + Math.floor(rng.next() * (Math.min(3, hi) - lo + 1)); k > 0; k--) this.place(record, x + rng.next() * 7, z + rng.next() * 7, flock, undefined, rng);
-      return;
+  /** Brings back what was frightened off, once the woods have settled enough for its kind. */
+  private comeBack(ctx: FaunaContext): void {
+    for (let i = this.away.length - 1; i >= 0; i--) {
+      const g = this.away[i];
+      const d = Math.hypot(g.x - ctx.x, g.z - ctx.z);
+      const gone = this.clock - g.since;
+      const t = traitsOf(g.record);
+      if (d > 320 || gone > 1500 || abundance(g.record, this.world.habitatAt(g.x, g.z), ctx) <= 0) {
+        this.away.splice(i, 1);
+        continue;
+      }
+      const w = warinessOf(g.record, t.wary);
+      if (gone < 40 || this.animals.length > CEILING - g.count || this.hush.ease(w.settles) < 0.5 || this.rng.next() > 0.12) continue;
+      // It turns up some way off and works its way back to where it was.
+      const turn = this.rng.next() * TAU;
+      const r = 25 + this.rng.next() * 40;
+      if (!this.settleGroup(ctx, g.record, g.x + Math.cos(turn) * r, g.z + Math.sin(turn) * r, g.count, Math.max(20, w.flight * 0.8), false, g)) continue;
+      this.away.splice(i, 1);
     }
   }
 
-  private tryArrival(ctx: FaunaContext): void {
+  /** How inviting a spot is for a large animal at this hour: edges and openings in poor light, cover by day. */
+  private appeal(record: FaunaRecord, x: number, z: number, ctx: FaunaContext): number {
+    const h = this.world.habitatAt(x, z);
+    if (!record.habitats.includes(h)) return -1;
+    const o = openness(h, ctx.season);
+    let edge = 0;
+    for (let i = 0; i < 4 && !edge; i++) {
+      const n = this.world.habitatAt(x + Math.cos(i * 1.571) * 16, z + Math.sin(i * 1.571) * 16);
+      if (Math.abs(openness(n, ctx.season) - o) > 0.28) edge = 1;
+      if (STREAMSIDE.has(n)) edge = 0.8;
+    }
+    return edge * 0.6 + (ctx.dayPart === 'day' ? 0.4 * (1 - o * 0.5) : 0.4 * Math.min(1, o)) + this.rng.next() * 0.4 + (this.waited && Math.abs(Math.hypot(x - ctx.x, z - ctx.z) - 38) < 16 ? 0.3 : 0);
+  }
+
+  private tryArrival(ctx: FaunaContext, fresh: boolean): void {
     const { rng } = this;
-    const angle = rng.next() * TAU;
-    // Denser close by: small creatures only count if the player can walk up to them.
-    const d = MIN_SPAWN + 2 + (95 - MIN_SPAWN - 4) * rng.next() ** 1.7;
-    let x = ctx.x + Math.cos(angle) * d;
-    let z = ctx.z + Math.sin(angle) * d;
-    // Brooks and pools are narrow, so look for them on purpose.
-    if (rng.next() < 0.35) {
-      const w = this.search(rng, x, z, 16, (px, pz) => this.world.waterAt(px, pz) !== null);
-      if (w) [x, z] = w;
-    }
-    const habitat = this.world.habitatAt(x, z);
-    const dist = Math.hypot(x - ctx.x, z - ctx.z);
+    const far = new Set<number>();
     const present = new Map<string, number>();
     const kinds: Record<Kind, number> = { bird: 0, mammal: 0, cold: 0, small: 0 };
     for (const a of this.animals) {
       present.set(a.record.id, (present.get(a.record.id) ?? 0) + 1);
       kinds[kindOf(a.record)]++;
+      if (isFar(a.traits)) far.add(a.flock);
     }
+    for (const g of this.away) present.set(g.record.id, (present.get(g.record.id) ?? 0) + g.count);
+    const distant = far.size < FAR_PLACES && (fresh || this.farIn <= 0) && rng.next() < 0.45;
+
+    let x = 0;
+    let z = 0;
+    const cast = (): void => {
+      const angle = rng.next() * TAU;
+      // Small creatures are denser close by: they only count if the player can walk up to them.
+      // Large ones may be right across the valley, for whoever looks with glasses.
+      const d = distant ? 38 + 190 * rng.next() ** 1.15 : MIN_SPAWN + 2 + 46 * rng.next() ** 1.5;
+      x = ctx.x + Math.cos(angle) * d;
+      z = ctx.z + Math.sin(angle) * d;
+    };
+    cast();
+    // Brooks and pools are narrow, so look for them on purpose.
+    const bank = STREAMSIDE.has(this.here);
+    if (rng.next() < (bank && !distant ? 0.6 : 0.35)) {
+      const w = this.search(rng, x, z, distant ? 40 : 16, (px, pz) => this.world.waterAt(px, pz) !== null);
+      if (w) [x, z] = w;
+    }
+    const habitat = this.world.habitatAt(x, z);
+    const dist = Math.hypot(x - ctx.x, z - ctx.z);
+    // Spring brings every frog for a mile to the pools at once.
+    const chorus = ctx.season === 'spring' && STREAMSIDE.has(habitat);
     let total = 0;
     const weights = this.records.map((r) => {
       const t = traitsOf(r);
-      if (dist > t.near || kinds[kindOf(r)] >= KIND_LIMIT[kindOf(r)]) return 0;
-      if (present.has(r.id)) return 0;
+      if (isFar(t) !== distant || dist > rangeOf(t) || kinds[kindOf(r)] >= KIND_LIMIT[kindOf(r)] || present.has(r.id)) return 0;
       const again = this.recent.includes(r.id) ? 0.25 : 1;
-      const w = abundance(r, habitat, ctx) * again;
+      // Nothing shy walks in on a commotion.
+      const ease = fresh || dist > 110 ? 1 : 0.1 + 0.9 * this.hush.ease(warinessOf(r, t.wary).settles);
+      // A creature of one habitat only is thick on the ground where that habitat is.
+      const w = abundance(r, habitat, ctx) * again * ease * warinessOf(r, t.wary).shows * (r.habitats.length === 1 ? 3 : 1) * (bank && kindOf(r) === 'cold' ? 2 : 1) * (chorus && r.group === 'amphibian' && r.call ? 3 : 1);
       total += w;
       return w;
     });
@@ -436,35 +628,64 @@ export class FaunaBrain {
       const able = this.records.filter((r) => {
         const t = traitsOf(r);
         const social = t.group[1] > 1 && r.lengthCm < 60;
-        return (present.get(r.id) ?? 0) < (social ? 6 : r.lengthCm < 35 ? 2 : 0) && dist <= t.near && abundance(r, habitat, ctx) > 0;
+        return (present.get(r.id) ?? 0) < (social ? 6 : r.lengthCm < 35 ? 2 : 0) && dist <= rangeOf(t) && abundance(r, habitat, ctx) > 0;
       });
       record = rng.pick(able);
     }
     if (!record) return;
     const t = traitsOf(record);
+    // Large animals choose their ground.
+    if (distant && t.waterNeed < 0.5 && t.niche === 'ground') {
+      let best = this.appeal(record, x, z, ctx);
+      for (let i = 0; i < 3; i++) {
+        const [ox, oz] = [x, z];
+        cast();
+        const a = this.appeal(record, x, z, ctx);
+        if (a > best) best = a;
+        else [x, z] = [ox, oz];
+      }
+    }
     const [lo, hi] = t.group;
     const size = Math.min(CEILING - this.animals.length, lo + Math.floor(rng.next() * (hi - lo + 1)));
-    const flock = this.nextFlock++;
-    let first: Individual | null = null;
-    for (let i = 0; i < size; i++) {
-      const spread = i ? 1.5 + (t.near / 60) * 4 * rng.next() : 0;
-      const a = rng.next() * TAU;
-      const px: number = (first?.x ?? x) + Math.cos(a) * spread;
-      const pz: number = (first?.z ?? z) + Math.sin(a) * spread;
-      const made = this.place(record, px, pz, flock, (sx, sz) => {
-        const far = Math.hypot(sx - ctx.x, sz - ctx.z);
-        return far >= MIN_SPAWN && far <= 95 && !this.inView(ctx, sx, sz);
-      });
-      if (!made && !first) return;
-      first ??= made;
-    }
+    const w = warinessOf(record, t.wary);
+    if (!this.settleGroup(ctx, record, x, z, size, Math.max(MIN_SPAWN, Math.min(45, w.flight * 0.8)), fresh, null)) return;
+    // More comes by for someone who sits quietly than for someone who goes looking.
+    if (distant) this.farIn = (this.waited ? 18 : 40) + rng.next() * (this.waited ? 25 : 60);
     this.recent.push(record.id);
     if (this.recent.length > 8) this.recent.shift();
   }
 
-  private place(record: FaunaRecord, x: number, z: number, flock: number, fits: (x: number, z: number) => boolean = () => true, dice = this.rng): Individual | null {
+  /** Puts a family or flock down out of sight; false if there is no good place. */
+  private settleGroup(ctx: FaunaContext, record: FaunaRecord, x: number, z: number, count: number, nearest: number, fresh: boolean, back: { x: number; z: number; who: number; calm: number } | null): boolean {
+    const { rng } = this;
+    const t = traitsOf(record);
+    const flock = this.nextFlock++;
+    const farthest = Math.max(60, rangeOf(t) + 20);
+    let first: Individual | null = null;
+    for (let i = 0; i < count; i++) {
+      const spread = i ? 1.5 + (Math.min(95, t.near) / 60) * 4 * rng.next() : 0;
+      const a = rng.next() * TAU;
+      const px: number = (first?.x ?? x) + Math.cos(a) * spread;
+      const pz: number = (first?.z ?? z) + Math.sin(a) * spread;
+      const made = this.place(record, px, pz, flock, (sx, sz) => {
+        const d = Math.hypot(sx - ctx.x, sz - ctx.z);
+        return d >= nearest && d <= farthest && (fresh || !this.couldSee(ctx, sx, sz, record.lengthCm / 100));
+      });
+      if (!made && !first) return false;
+      if (made && back) {
+        made.homeX = back.x;
+        made.homeZ = back.z;
+        made.calm = back.calm;
+        if (!first) made.who = back.who;
+      }
+      first ??= made;
+    }
+    return true;
+  }
+
+  private place(record: FaunaRecord, x: number, z: number, flock: number, fits: (x: number, z: number) => boolean = () => true): Individual | null {
     const traits = traitsOf(record);
-    const rng = new Rng(Math.floor(dice.next() * 4294967296));
+    const rng = new Rng(Math.floor(this.rng.next() * 4294967296));
     const size = record.lengthCm / 100;
     const s = this.site({ traits, rng, record, size }, x, z);
     if (!s || !fits(s.x, s.z)) return null;
@@ -490,13 +711,40 @@ export class FaunaBrain {
       homeX: s.x,
       homeZ: s.z,
       calm: 0,
+      wariness: warinessOf(record, traits.wary),
+      // Some are bold and some are nervous: roughly a factor of two either way.
+      nerve: 1,
+      who: Math.floor(rng.next() * 1e9),
+      awareness: 0,
+      sense: { sight: 0, hearing: 0, scent: 0 },
+      lookIn: rng.next() * 0.4,
+      stare: 0,
+      glanceIn: 0,
+      signalIn: 0,
+      shaken: 0,
+      dazzled: 0,
+      leaving: null,
+      left: false,
+      tame: false,
+      cry: false,
+      then: null,
+      nest: null,
+      habitat: this.world.habitatAt(s.x, s.z),
+      ground: { x: Infinity, z: Infinity, heading: 0, y: 0, slope: 0, swims: false },
+      veer: 0,
+      veerUntil: 0,
+      screened: false,
+      screenedUntil: 0,
+      lag: 0,
       alarm: Infinity,
       callIn: 1 + rng.next() * 5,
       age: 0,
-      life: 110 + rng.next() * 200,
+      life: isFar(traits) ? 280 + rng.next() * 400 : 160 + rng.next() * 260,
       size,
       pinned: false,
     };
+    const spread = Math.sqrt(-2 * Math.log(Math.max(1e-6, rng.next()))) * Math.cos(TAU * rng.next());
+    a.nerve = Math.min(2.2, Math.max(0.45, Math.exp(spread * a.wariness.spread)));
     if (traits.niche === 'web') this.stay(a, 'idle', 'resting', 1e6);
     this.animals.push(a);
     return a;
@@ -522,7 +770,7 @@ export class FaunaBrain {
   private fly(a: Individual, to: Spot, state: Activity = 'in flight', pose: Pose = 'fly', speed = a.traits.fly): void {
     const dist = Math.hypot(to.x - a.x, to.y - a.y, to.z - a.z);
     const from: Spot = { x: a.x, y: a.y, z: a.z, heading: a.heading, tilt: a.tilt, support: null };
-    a.task = { kind: 'fly', from, to, f: 0, dist: Math.max(0.05, dist), arc: Math.min(5, dist * 0.12), speed: Math.max(0.5, speed), pose, state };
+    a.task = { kind: 'fly', from, to, f: 0, dist: Math.max(0.05, dist), arc: Math.min(a.size > 0.35 ? 15 : 5, dist * 0.12), speed: Math.max(0.5, speed), pose, state };
     a.timer = Infinity;
     a.support = null;
   }
@@ -531,58 +779,350 @@ export class FaunaBrain {
     a.age += dt;
     a.timer -= dt;
     this.react(a, dt, ctx);
-    if (a.timer <= 0) this.decide(a, ctx);
+    if (a.timer <= 0) {
+      const next = a.then;
+      a.then = null;
+      if (a.leaving && this.keepLeaving(a, ctx)) a.then = null;
+      else if (next && a.awareness < 0.5) next();
+      else this.decide(a, ctx);
+    }
     this.act(a, dt);
     this.speak(a, dt, ctx);
   }
 
-  /** Watches the player: settle, look up, or leave. */
+  /** 0 – 1 readiness of an animal to go about its business, given how disturbed the woods are near the player. */
+  private easeOf(a: Individual, ctx: FaunaContext): number {
+    if (a.tame) return 1;
+    const far = Math.min(1, Math.max(0, (Math.hypot(a.x - ctx.x, a.z - ctx.z) - 60) / 80));
+    return Math.max(far, this.hush.ease(a.wariness.settles)) * (a.shaken > 0 ? 0.3 : 1);
+  }
+
+  /** What eyes, ears and nose tell it about the player just now. */
+  private takeStock(a: Individual, ctx: FaunaContext, d: number): void {
+    const { at, world } = this;
+    const near = d < 60;
+    a.lookIn = d < 12 ? 0.12 : near ? 0.25 : 0.6;
+    if (!near || a.rng.next() < 0.1) a.habitat = world.habitatAt(a.x, a.z);
+    at.dx = a.x - ctx.x;
+    at.dz = a.z - ctx.z;
+    at.distance = d;
+    at.open = (openness(this.here, ctx.season) + openness(a.habitat, ctx.season)) / 2;
+    // The lie of the land between them changes slowly; it is by far the dearest thing to look up.
+    if (this.clock >= a.screenedUntil) {
+      a.screened = this.blocked(ctx, a.x, a.y + a.size * 0.6, a.z);
+      a.screenedUntil = this.clock + (ctx.speed > 0.1 || a.speed > 0.1 ? 0.9 : 4) * (0.8 + a.rng.next() * 0.4);
+    }
+    at.blocked = a.screened;
+    at.rush = STREAMSIDE.has(a.habitat) && a.habitat === 'stream' ? 1 : a.habitat === 'alder_bank' ? 0.35 : 0;
+    at.ahead = -(at.dx * Math.sin(a.heading) + at.dz * Math.cos(a.heading)) / Math.max(0.5, d);
+    at.busy = a.pose === 'forage';
+    at.glare = at.dark > 0.2 && ctx.glare && d < 40 ? ctx.glare(a.x, a.y + a.size * 0.4, a.z) : 0;
+    at.outlined = 0;
+    if (at.open > 0.85 && !at.blocked && d > 12) {
+      // Is there sky, or snow, behind the player's head as seen from here?
+      const eye = a.y + a.size * 0.6;
+      const slope = (ctx.y + (ctx.crouching ? 1 : 1.7) - eye) / d;
+      const behind = (r: number): boolean => world.heightAt(ctx.x - (at.dx / d) * r, ctx.z - (at.dz / d) * r) < eye + slope * (d + r);
+      at.outlined = behind(25) && behind(70) ? 1 : (ctx.snow ?? 0) * 0.6;
+    }
+    const { sense } = a;
+    perceive(a.wariness, at, sense);
+    // Someone who has sat there quietly long enough becomes part of the scenery.
+    if (ctx.speed < 0.15) sense.sight /= 1 + 1.6 * a.calm;
+    // Nobody fails to notice being nearly trodden on.
+    if (d < Math.min(2.5, a.wariness.flight * 0.5) && ctx.speed > 0.3) sense.sight = 2;
+
+    if (at.glare > 0.3 && a.dazzled <= 0 && a.awareness < 0.5 && a.record.group === 'mammal') {
+      a.dazzled = 2 + a.rng.next() * 3.5;
+      this.teach('dazzled');
+    }
+    if (a.wariness.scent > 80 && d < 190 && at.windMs > 1 && ctx.speed > 0.3) {
+      const w = windVector(at.windFrom);
+      if ((w.x * at.dx + w.z * at.dz) / d > 0.75 && w.x * ctx.forwardX + w.z * ctx.forwardZ > 0.6) this.teach('wind');
+    }
+  }
+
+  /** Watches the player: carry on, look up, raise the alarm, or leave. */
   private react(a: Individual, dt: number, ctx: FaunaContext): void {
-    const t = a.traits;
+    if (a.tame) return;
+    const { traits: t, wariness: w, rng } = a;
     const dx = a.x - ctx.x;
     const dz = a.z - ctx.z;
     const d = Math.hypot(dx, a.y - ctx.y > 3 ? a.y - ctx.y : 0, dz);
-    const quiet = ctx.speed < (ctx.crouching ? 1.7 : 0.8);
-    a.calm = Math.min(1, Math.max(0, a.calm + (d < t.wary * 2.5 ? (quiet ? dt / 25 : -dt / 6) : -dt / 60)));
+    a.lookIn -= dt;
+    if (a.lookIn <= 0) this.takeStock(a, ctx, Math.max(0.3, d));
+    a.shaken = Math.max(0, a.shaken - dt);
+    a.glanceIn -= dt;
+    a.signalIn -= dt;
+    if (a.leaving) a.awareness = 1;
+    else a.awareness = notice(a.awareness, a.sense, dt);
+
+    const quiet = ctx.speed < 0.15 || (ctx.crouching && ctx.speed < 1);
+    if (a.awareness > 0.25 && d < Math.max(w.sight * 0.7, 6)) {
+      a.calm = quiet ? Math.min(Math.max(w.tames, a.calm), a.calm + dt / (ctx.speed < 0.15 ? 90 : 220)) : Math.max(0, a.calm - (dt * ctx.speed) / 40);
+    } else a.calm = Math.max(0, a.calm - dt / 900);
+
     if (a.alarm < Infinity) {
       a.alarm -= dt;
       if (a.alarm <= 0) {
         a.alarm = Infinity;
-        this.flee(a, ctx);
+        this.leave(a, ctx);
       }
       return;
     }
-    const busy = a.state === 'fleeing' || a.task.kind === 'dive' || a.task.kind === 'soar' || a.task.kind === 'climb' || (a.task.kind === 'fly' && a.task.f < 0.9);
+    const busy = a.state === 'fleeing' || a.leaving !== null || a.task.kind === 'dive' || a.task.kind === 'hide' || a.task.kind === 'climb' || (a.task.kind === 'fly' && a.task.f < 0.9);
     if (busy) return;
-    const near = flightDistance(t, ctx.speed, ctx.crouching, a.calm);
-    if (d < near) {
-      if (t.escape === 'freeze') {
-        if (a.state !== 'alert') this.stay(a, 'alert', 'alert', 4 + a.rng.next() * 4);
+
+    if (a.dazzled > 0) {
+      a.dazzled -= dt;
+      a.awareness = Math.max(a.awareness, 0.55);
+      if (a.state !== 'alert') this.stay(a, 'alert', 'alert', a.dazzled + 0.5);
+      this.face(a, dx, dz, dt);
+      if (a.dazzled <= 0 && d < w.flight * 1.2) this.leave(a, ctx);
+      return;
+    }
+    const usual = w.flight * a.nerve * (w.seasons[ctx.season] ?? 1) * (a.shaken > 0 ? 1.3 : 1);
+    const gives = flightDistance(usual, {
+      speed: ctx.speed,
+      crouching: ctx.crouching,
+      direct: ctx.speed > 0.1 ? (dx * ctx.forwardX + dz * ctx.forwardZ) / Math.max(0.5, d) : 1,
+      calm: a.calm,
+      cover: t.niche === 'ground' ? coverOf(a.habitat, ctx.season) : 0.55,
+      company: this.company(a),
+      resting: a.state === 'resting' && !a.record.active.includes(ctx.dayPart),
+      scented: a.sense.scent >= 1,
+    });
+    if (t.niche === 'sky' && a.task.kind === 'soar') {
+      a.awareness = Math.min(a.awareness, 0.4);
+      return;
+    }
+    if (a.awareness >= 0.5) {
+      if (d < gives) {
+        if (t.escape === 'freeze') {
+          if (a.state !== 'alert') this.stay(a, 'alert', 'alert', 4 + rng.next() * 4);
+          return;
+        }
+        this.leave(a, ctx);
+        for (const o of this.animals) if (o !== a && o.flock === a.flock && o.alarm === Infinity && !o.leaving && !o.tame) o.alarm = 0.08 + rng.next() * 0.55;
         return;
       }
-      this.flee(a, ctx);
-      for (const o of this.animals) if (o !== a && o.flock === a.flock && o.alarm === Infinity) o.alarm = 0.08 + a.rng.next() * 0.55;
-    } else if (d < near * 1.8 && ctx.speed > 0.4 && t.niche !== 'air' && t.niche !== 'underwater' && a.task.kind !== 'fly') {
-      if (a.state !== 'alert') this.stay(a, 'alert', 'alert', 2.5 + a.rng.next() * 3);
-      // Quadrupeds and ground birds turn to face what worries them.
-      if (!a.support) a.heading += wrap(Math.atan2(-dx, -dz) - a.heading) * Math.min(1, dt * 2.5);
+      this.watch(a, dt, ctx, d, gives);
+      return;
     }
+    a.stare = Math.max(0, a.stare - dt * 0.5);
+    if (a.awareness >= 0.22 && a.glanceIn <= 0 && a.task.kind !== 'fly' && t.niche !== 'air' && t.niche !== 'underwater') {
+      if (w.holds && d < w.flight * 7) {
+        a.glanceIn = 5;
+        this.stay(a, 'idle', 'frozen', 6 + rng.next() * 6);
+        return;
+      }
+      if (a.state !== 'alert') this.stay(a, 'alert', 'alert', 2 + rng.next() * 3.5);
+      this.face(a, dx, dz, dt);
+      if (a.timer <= dt) a.glanceIn = 3 + rng.next() * 8;
+      if (w.flight > 30 && d < 110 && ctx.speed > 0.2 && this.inCone(ctx, a.x, a.z)) this.teach('noticed');
+    }
+  }
+
+  /** Quadrupeds and ground birds turn to what worries them. */
+  private face(a: Individual, dx: number, dz: number, dt: number): void {
+    if (!a.support) a.heading += wrap(Math.atan2(-dx, -dz) - a.heading) * Math.min(1, dt * 2.5);
+  }
+
+  private company(a: Individual): number {
+    let n = 0;
+    for (const o of this.animals) if (o !== a && o.flock === a.flock) n++;
+    return n;
+  }
+
+  /** It knows about the player, who is not yet too close: stare, warn, edge away, or get on with things. */
+  private watch(a: Individual, dt: number, ctx: FaunaContext, d: number, gives: number): void {
+    const { traits: t, wariness: w, rng } = a;
+    const dx = a.x - ctx.x;
+    const dz = a.z - ctx.z;
+    a.stare += dt;
+    if (t.niche === 'air' || t.niche === 'underwater' || a.task.kind === 'fly') return;
+    if (w.holds) {
+      if (a.state !== 'frozen') this.stay(a, 'idle', 'frozen', 5 + rng.next() * 6);
+      return;
+    }
+    if (w.sentinel && a.signalIn <= 0 && d < 28 && (ctx.speed > 0.4 || this.stillFor < 12)) {
+      a.signalIn = 35 + rng.next() * 50;
+      this.stay(a, 'alert', 'scolding', 6 + rng.next() * 8);
+      a.callIn = 0.1;
+      this.warn(a, 42, 0.3);
+      this.disturb(0.12);
+      this.teach('scolded');
+      return;
+    }
+    if (a.state === 'scolding') {
+      if (a.timer < 0.1 && a.support && /chickadee|canada_jay/.test(a.record.id) && rng.next() < 0.5) {
+        // Bold ones come closer for a better look.
+        this.toTree(a, ctx.x + dx * 0.5, ctx.z + dz * 0.5, 7);
+      }
+      return;
+    }
+    // Nothing can stare for ever; a person who does not move is let be for a while.
+    const patience = (ctx.speed < 0.15 ? 9 : 20) * (1 - 0.6 * a.calm);
+    if (a.stare > patience) {
+      if (d < gives * 1.7 && ctx.speed > 0.3 && t.niche === 'ground') {
+        // Too close for comfort without being worth a dash: it simply walks off.
+        a.stare = 0;
+        const [x, z] = this.openTarget(a, Math.atan2(dz, dx) + (rng.next() - 0.5) * 1.2, 14 + w.flight * 0.4);
+        a.homeX = x;
+        a.homeZ = z;
+        this.go(a, x, z, t.walk * 1.3, 'walking');
+      } else if (a.stare > patience + 14) a.stare = 0;
+      return;
+    }
+    if (a.task.kind === 'go' && a.state === 'walking' && a.stare > 1) return;
+    if (a.state !== 'alert') this.stay(a, 'alert', 'alert', 2.5 + rng.next() * 3);
+    this.face(a, dx, dz, dt);
+    if (a.signalIn > 0) return;
+    if (/deer/.test(a.record.id) && d < gives * 1.7) {
+      // The stamp of a forefoot, and now and then a snort at something it cannot quite make out.
+      a.signalIn = 2.2 + rng.next() * 4;
+      this.noiseFrom(a, 'bound', ctx, 0.5, 60);
+      if (rng.next() < 0.25) {
+        a.cry = true;
+        this.warn(a, 70, 0.25);
+      }
+    } else if (a.record.id === 'american_beaver' && d < gives * 1.6 && this.floats(t, a.x, a.z)) {
+      a.signalIn = 12 + rng.next() * 10;
+      a.cry = true;
+      this.warn(a, 60, 0.3);
+      a.task = { kind: 'dive' };
+      a.timer = 8 + rng.next() * 10;
+    }
+  }
+
+  private noiseFrom(a: Individual, sound: AlarmSound, ctx: FaunaContext, loud: number, reach: number): void {
+    const volume = this.loudness(a, ctx, reach) * loud;
+    if (volume > 0.02) this.onAlarm?.(sound, a.record, { x: a.x, y: a.y, z: a.z }, volume);
+  }
+
+  /** One alarm more or less hardly matters once the cause of it has long sat still. */
+  private disturb(amount: number): void {
+    this.hush.startle(amount * (this.stillFor < 20 ? 1 : 0.15));
+  }
+
+  /** Everything within earshot of an alarm looks up. */
+  private warn(a: Individual, reach: number, amount: number): void {
+    for (const o of this.animals) {
+      if (o === a || o.tame || o.wariness.settles >= 1 || o.record.group === 'fish') continue;
+      const d = Math.hypot(o.x - a.x, o.z - a.z);
+      if (d > reach) continue;
+      o.awareness = Math.min(0.49, Math.max(o.awareness, o.awareness + amount * (1 - (0.5 * d) / reach)));
+      o.shaken = Math.max(o.shaken, 18);
+      if (o.state === 'singing') o.timer = Math.min(o.timer, 0.5);
+    }
+  }
+
+  /** It has had enough: out of sight, with whatever noise its kind makes about it. */
+  private leave(a: Individual, ctx: FaunaContext): void {
+    const { wariness: w, rng, sense } = a;
+    const d = Math.hypot(a.x - ctx.x, a.z - ctx.z);
+    a.leaving = { goal: w.flight >= 30 ? Math.max(95, w.flight * 1.9) : w.flight >= 5 ? 26 + rng.next() * 22 : w.flight * 4, legs: 0 };
+    a.awareness = 1;
+    a.shaken = 60;
+    a.stare = 0;
+    a.then = null;
+    a.nest = null;
+    if (w.alarm === 'call') a.cry = rng.next() < 0.75;
+    else if (w.alarm !== 'none') this.noiseFrom(a, w.alarm, ctx, 1, 45);
+    if (/deer/.test(a.record.id)) this.noiseFrom(a, 'bound', ctx, 0.9, 80);
+    if (w.sentinel || a.cry || w.alarm === 'wings') this.warn(a, 45, 0.25);
+    if (w.flight > 5) this.disturb(0.08);
+    if (w.flight >= 30 && d < 130) {
+      const top = Math.max(sense.sight, sense.hearing, sense.scent);
+      if (sense.scent === top && sense.sight < 0.9) this.teach('scented');
+      else if (ctx.speed > 2) this.teach('haste');
+      else if (sense.hearing === top) this.teach('heard');
+      if (a.record.id === 'white_tailed_deer' && this.inCone(ctx, a.x, a.z)) this.teach('flag');
+    }
+    this.flee(a, ctx);
+  }
+
+  /** Between legs of its escape: far enough and hidden, or on again. Returns whether that settled what it does next. */
+  private keepLeaving(a: Individual, ctx: FaunaContext): boolean {
+    const { leaving: l, wariness: w } = a;
+    if (!l || this.pendingClimb.has(a.key) || a.support?.kind === 'trunk') {
+      a.leaving = null;
+      a.awareness = 0.6;
+      return false;
+    }
+    if (a.task.kind === 'dive') this.surface(a);
+    const d = Math.hypot(a.x - ctx.x, a.z - ctx.z);
+    const unseen = a.hidden || !this.couldSee(ctx, a.x, a.z, a.size);
+    if ((d >= l.goal && (unseen || d > l.goal * 1.7)) || l.legs >= 7) {
+      a.leaving = null;
+      a.awareness = 0.45;
+      if (w.flight >= 16 && unseen && d > 45 && !a.pinned) {
+        const group = this.away.find((g) => g.record === a.record && this.clock - g.since < 25);
+        if (group) group.count++;
+        else this.away.push({ record: a.record, count: 1, x: a.homeX, z: a.homeZ, since: this.clock, who: a.who, calm: a.calm * 0.7 });
+        a.left = true;
+      }
+      a.homeX = a.x;
+      a.homeZ = a.z;
+      this.stay(a, a.support ? 'perch' : a.traits.niche === 'surface' ? 'swim' : 'alert', 'alert', 3 + a.rng.next() * 6);
+      return true;
+    }
+    l.legs++;
+    this.flee(a, ctx);
+    return true;
+  }
+
+  /** Somewhere to run: away from the player, and into cover or behind the lie of the land. */
+  private refuge(a: Individual, ctx: FaunaContext, away: number, reach: number): number {
+    let best = away;
+    let most = -Infinity;
+    for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+      const x = a.x + Math.cos(away + turn) * reach;
+      const z = a.z + Math.sin(away + turn) * reach;
+      if (!this.allowed(a.traits, x, z)) continue;
+      const s = Math.cos(turn) + coverOf(this.world.habitatAt(x, z), ctx.season) * 0.7 + (this.blocked(ctx, x, this.world.heightAt(x, z) + a.size * 0.6, z) ? 0.45 : 0) + a.rng.next() * 0.2;
+      if (s > most) {
+        most = s;
+        best = away + turn;
+      }
+    }
+    return best;
   }
 
   private flee(a: Individual, ctx: FaunaContext): void {
     const { traits: t, rng } = a;
-    const away = Math.atan2(a.z - ctx.z, a.x - ctx.x) + (rng.next() - 0.5) * 1.1;
-    const reach = Math.min(70, Math.max(3, t.wary * 2.2) * (0.8 + rng.next() * 0.6));
-    const x = a.x + Math.cos(away) * reach;
-    const z = a.z + Math.sin(away) * reach;
-    a.calm = 0;
-    if (a.record.call && rng.next() < 0.4) a.callIn = Math.min(a.callIn, 0.2);
+    const big = isFar(t);
+    const d = Math.hypot(a.x - ctx.x, a.z - ctx.z);
+    const left = (a.leaving?.goal ?? t.wary * 2.2) - d;
+    const legs = a.leaving?.legs ?? 0;
+    let away = Math.atan2(a.z - ctx.z, a.x - ctx.x);
+    const reach = Math.min(t.fly > 0 ? 130 : 60, Math.max(t.wary > 5 ? 9 : 3, left + 8) * (0.9 + rng.next() * 0.4));
+    if (big && t.niche === 'ground') away = this.refuge(a, ctx, away, Math.min(reach, 45));
+    else away += (rng.next() - 0.5) * 1.1;
+    let x = a.x + Math.cos(away) * reach;
+    let z = a.z + Math.sin(away) * reach;
     switch (t.escape) {
       case 'fly': {
+        if (big && t.waterNeed >= 0.5) {
+          // Follow the water rather than vanish into the trees.
+          for (let i = 0; i < 8; i++) {
+            const ang = away + ((i % 2 ? -1 : 1) * Math.ceil(i / 2)) * 0.35;
+            const px = a.x + Math.cos(ang) * reach;
+            const pz = a.z + Math.sin(ang) * reach;
+            const w = this.search(rng, px, pz, 14, (qx, qz) => this.world.waterAt(qx, qz) !== null);
+            if (!w || Math.hypot(w[0] - ctx.x, w[1] - ctx.z) < d + 12) continue;
+            [x, z] = w;
+            break;
+          }
+        }
         const down = t.niche === 'ground' || t.niche === 'shore' || t.niche === 'surface' || t.niche === 'stem';
         const to = t.niche === 'air' ? this.airSpot(a, x, z) : down ? this.site(a, x, z) : (this.treeSpot(a, x, z, 14) ?? this.site(a, x, z));
         if (to) this.fly(a, to, 'fleeing');
-        else this.go(a, x, z, t.run, 'fleeing');
+        else {
+          // No good landing in reach: any clear ground that way will do.
+          const [gx, gz] = this.openTarget(a, away, reach);
+          this.go(a, gx, gz, t.run, 'fleeing');
+        }
         a.homeX = x;
         a.homeZ = z;
         return;
@@ -605,14 +1145,14 @@ export class FaunaBrain {
           }
         }
         if (a.support) {
-          a.task = { kind: 'climb', y: a.y + 2 + rng.next() * 2, speed: t.run * 0.4 };
+          a.task = { kind: 'climb', y: Math.min(a.y + 2 + rng.next() * 2, a.support.y + (a.support.tipY - a.support.y) * 0.7), speed: t.run * 0.4 };
           a.timer = 8;
           return;
         }
         break;
       }
       case 'dive':
-        if (t.niche === 'surface' && this.floats(t, a.x, a.z)) {
+        if (t.niche === 'surface' && this.floats(t, a.x, a.z) && legs % 2 === 0) {
           a.task = { kind: 'dive' };
           a.timer = 7 + rng.next() * 9;
           return;
@@ -622,11 +1162,13 @@ export class FaunaBrain {
         const w = this.search(rng, a.x, a.z, 3.2, (px, pz) => this.floats(t, px, pz));
         if (w && !this.floats(t, a.x, a.z)) {
           this.fly(a, { x: w[0], y: this.surfaceY(t, w[0], w[1]), z: w[1], heading: a.heading, tilt: 0, support: null }, 'fleeing', 'run', 2.6);
+          a.leaving = null;
           return;
         }
         if (w) {
           a.task = { kind: 'dive' };
           a.timer = 6 + rng.next() * 8;
+          a.leaving = null;
           return;
         }
         break;
@@ -634,9 +1176,128 @@ export class FaunaBrain {
     }
     const swims = t.niche === 'underwater' || t.niche === 'surface';
     const [gx, gz] = this.openTarget(a, away, reach);
-    this.go(a, gx, gz, swims ? Math.max(t.run * 0.6, t.swim * 3.5) : t.run, 'fleeing');
+    // A dash first, then an easier pace once there is some distance in hand.
+    this.go(a, gx, gz, swims ? Math.max(t.run * 0.6, t.swim * 3.5) : t.run * (legs > 1 ? 0.55 : 1), 'fleeing');
     a.homeX = gx;
     a.homeZ = gz;
+  }
+
+  /** Whatever its kind does that is worth watching. Returns whether it is now doing it. */
+  private habit(a: Individual, ctx: FaunaContext): boolean {
+    const { traits: t, rng, record } = a;
+    const kind = HABITS[record.id];
+    if (!kind) return this.feedYoung(a, ctx);
+    if (rng.next() > 0.45) return false;
+    switch (kind) {
+      case 'stand_and_strike':
+        this.stay(a, 'alert', 'hunting', 6 + rng.next() * 12);
+        a.then = () => {
+          this.stay(a, 'forage', 'hunting', 0.9);
+          a.then = () => this.stay(a, 'idle', 'hunting', 2 + rng.next() * 2);
+        };
+        return true;
+
+      case 'pounce': {
+        // Creep, listen, and go in from above, nose first.
+        const [x, z] = this.openTarget(a, a.heading + (rng.next() - 0.5) * 1.6, 3 + rng.next() * 5);
+        this.go(a, x, z, t.walk * 0.45, 'hunting');
+        a.then = () => {
+          this.stay(a, 'alert', 'hunting', 2.5 + rng.next() * 3);
+          a.then = () => {
+            const [px, pz] = this.openTarget(a, Math.atan2(Math.cos(a.heading), Math.sin(a.heading)), 2.6);
+            this.fly(a, { x: px, y: this.surfaceY(t, px, pz), z: pz, heading: a.heading, tilt: 0, support: null }, 'hunting', 'run', 3.4);
+            if (a.task.kind === 'fly') a.task.arc = 0.85;
+            a.then = () => this.stay(a, 'forage', 'hunting', 3 + rng.next() * 3);
+          };
+        };
+        return true;
+      }
+
+      case 'plunge': {
+        if (!a.support) return false;
+        const w = this.search(rng, a.x, a.z, 14, (px, pz) => this.world.waterAt(px, pz) !== null);
+        if (!w) return false;
+        const back: Spot = { x: a.x, y: a.y, z: a.z, heading: a.heading, tilt: a.tilt, support: a.support };
+        this.stay(a, 'perch', 'hunting', 6 + rng.next() * 14);
+        a.then = () => {
+          this.fly(a, { x: w[0], y: (this.world.waterAt(w[0], w[1]) ?? 0) + 0.05, z: w[1], heading: a.heading, tilt: 0.6, support: null }, 'hunting', 'fly', 10);
+          a.then = () => {
+            this.noiseFrom(a, 'splash', ctx, 0.7, 45);
+            this.fly(a, back, 'in flight');
+          };
+        };
+        return true;
+      }
+
+      case 'swoop': {
+        if (!a.support || ctx.dayPart === 'day') return false;
+        const p = this.search(rng, a.x + (rng.next() - 0.5) * 24, a.z + (rng.next() - 0.5) * 24, 8, (px, pz) => this.world.waterAt(px, pz) === null);
+        if (!p) return false;
+        this.stay(a, 'perch', 'hunting', 12 + rng.next() * 20);
+        a.then = () => {
+          this.fly(a, { x: p[0], y: this.world.heightAt(p[0], p[1]), z: p[1], heading: a.heading, tilt: 0, support: null }, 'hunting');
+          a.then = () => {
+            this.stay(a, 'forage', 'hunting', 2 + rng.next() * 4);
+            a.then = () => void this.toTree(a, a.homeX, a.homeZ, 16);
+          };
+        };
+        return true;
+      }
+
+      case 'sky_dance': {
+        if (ctx.season !== 'spring' || (ctx.dayPart !== 'dusk' && ctx.dayPart !== 'dawn')) return false;
+        // Buzzes on the ground, spirals up out of sight, and drops back to the same spot.
+        const ground: Spot = { x: a.homeX, y: this.world.heightAt(a.homeX, a.homeZ), z: a.homeZ, heading: a.heading, tilt: 0, support: null };
+        this.stay(a, 'sing', 'singing', 14 + rng.next() * 12);
+        a.then = () => {
+          a.task = { kind: 'soar', x: a.x + 8, z: a.z, r: 13, h: 45, angle: Math.PI, dir: 1, state: 'courting' };
+          a.timer = 22;
+          a.then = () => this.fly(a, ground, 'courting', 'fly', 11);
+        };
+        return true;
+      }
+
+      case 'haul_out': {
+        if (!this.floats(t, a.x, a.z)) {
+          this.stay(a, 'forage', rng.next() < 0.6 ? 'foraging' : 'grooming', 12 + rng.next() * 22);
+          return true;
+        }
+        const p = this.search(rng, a.x, a.z, 13, (px, pz) => this.world.waterAt(px, pz) === null && this.shoreWithin(px, pz, 2));
+        if (!p || rng.next() < 0.5) return false;
+        this.go(a, p[0], p[1], t.swim * 0.8, 'swimming');
+        a.then = () => this.stay(a, 'forage', 'foraging', 16 + rng.next() * 22);
+        return true;
+      }
+    }
+  }
+
+  /** Songbirds with a nest go back and forth with food, over and over from the same few places. */
+  private feedYoung(a: Individual, ctx: FaunaContext): boolean {
+    const { traits: t, rng } = a;
+    if (t.niche !== 'tree' || t.fly <= 0 || a.size > 0.25 || ctx.season !== 'summer' || ctx.dayPart === 'night') return false;
+    // About a third of them have young at any time.
+    if (!a.nest) {
+      if (a.who % 3 !== 0 || !a.support) return false;
+      a.nest = { x: a.x, y: a.y, z: a.z, heading: a.heading, tilt: a.tilt, support: a.support };
+    }
+    const { nest } = a;
+    if (rng.next() < 0.3) return false;
+    const turn = rng.next() * TAU;
+    const r = 5 + rng.next() * 9;
+    const x = nest.x + Math.cos(turn) * r;
+    const z = nest.z + Math.sin(turn) * r;
+    const p = t.groundFeeder ? this.search(rng, x, z, 8, (px, pz) => this.world.waterAt(px, pz) === null) : null;
+    const to = p ? { x: p[0], y: this.world.heightAt(p[0], p[1]), z: p[1], heading: turn, tilt: 0, support: null } : this.treeSpot(a, x, z, 8);
+    if (!to) return false;
+    this.fly(a, to);
+    a.then = () => {
+      this.stay(a, 'forage', 'gathering food', 5 + rng.next() * 9);
+      a.then = () => {
+        this.fly(a, nest);
+        a.then = () => this.stay(a, 'forage', 'feeding young', 3 + rng.next() * 3);
+      };
+    };
+    return true;
   }
 
   private readonly pendingClimb = new Map<number, { x: number; y: number; z: number; height: number }>();
@@ -685,6 +1346,12 @@ export class FaunaBrain {
       return [a.homeX + Math.cos(ang) * d, a.homeZ + Math.sin(ang) * d];
     };
     if (a.task.kind === 'dive') this.surface(a);
+    const ease = this.easeOf(a, ctx);
+    if (a.task.kind === 'hide' && ease < 0.4) {
+      a.timer = 8 + roll * 12;
+      return;
+    }
+    if (awake && !climb && ease > 0.3 && this.habit(a, ctx)) return;
 
     switch (t.niche) {
       case 'web':
@@ -760,7 +1427,7 @@ export class FaunaBrain {
           this.stay(a, 'idle', 'resting', 15);
           return;
         }
-        if (t.sings && record.call && roll < 0.42 && ctx.season !== 'autumn') {
+        if (t.sings && record.call && !ONLY_ALARM.has(record.id) && roll < 0.42 * ease && ctx.season !== 'autumn') {
           this.stay(a, 'sing', 'singing', 8 + rng.next() * 14);
           return;
         }
@@ -779,7 +1446,8 @@ export class FaunaBrain {
         if (climb) break;
         const flies = t.fly > 0;
         const move = (): boolean => {
-          const [x, z] = near(16);
+          // Small birds work their way right up to someone who has become part of the place.
+          const [x, z] = this.waited && !a.nest && rng.next() < 0.2 ? [ctx.x + (rng.next() - 0.5) * 14, ctx.z + (rng.next() - 0.5) * 14] : near(16);
           const s = t.niche === 'stem' ? this.stemSpot(a, x, z) : t.waterNeed > 0.4 && t.niche === 'tree' ? this.waterTreeSpot(a, x, z) : this.treeSpot(a, x, z, 9);
           if (!s) return false;
           if (flies) this.fly(a, s);
@@ -792,7 +1460,12 @@ export class FaunaBrain {
           return;
         }
         const breeding = ctx.season === 'spring' || ctx.season === 'summer';
-        const voice = t.sings && record.call ? (breeding ? 0.36 : 0.1) + (ctx.dayPart === 'dawn' ? 0.2 : 0) : 0;
+        const voice = t.sings && record.call ? ((breeding ? 0.36 : 0.1) + (ctx.dayPart === 'dawn' ? 0.2 : 0)) * ease : 0;
+        // While the woods are uneasy, small birds sit tight and say nothing.
+        if (a.support && ease < 0.5 && rng.next() > ease + 0.25) {
+          this.stay(a, 'perch', 'perched', 5 + rng.next() * 9);
+          return;
+        }
         if (a.support && roll < voice) {
           this.stay(a, 'sing', 'singing', 10 + rng.next() * 16);
           return;
@@ -801,7 +1474,7 @@ export class FaunaBrain {
           this.stay(a, t.escape === 'freeze' ? 'idle' : 'forage', t.escape === 'freeze' ? 'resting' : 'foraging', 6 + rng.next() * 10);
           return;
         }
-        if (t.groundFeeder && roll < voice + 0.32) {
+        if (t.groundFeeder && ease > 0.4 && roll < voice + 0.32) {
           // Down to the leaf litter, then a few short hops while feeding.
           if (a.support) {
             const [x, z] = near(9);
@@ -842,8 +1515,8 @@ export class FaunaBrain {
     }
     if (a.support?.kind === 'trunk') {
       // Wait up the tree, scolding, until the way down is clear.
-      const clear = Math.hypot(a.x - ctx.x, a.z - ctx.z) > t.wary * 1.6;
-      if (!clear || roll < 0.5) this.stay(a, 'idle', record.call && roll < 0.5 ? 'singing' : 'perched', 5 + rng.next() * 8);
+      const clear = a.tame || (a.awareness < 0.5 && ease > 0.35) || Math.hypot(a.x - ctx.x, a.z - ctx.z) > a.wariness.flight * 4;
+      if (!clear || roll < 0.4) this.stay(a, 'idle', a.awareness > 0.5 && a.wariness.sentinel && roll < 0.6 ? 'scolding' : 'perched', 5 + rng.next() * 8);
       else {
         a.task = { kind: 'climb', y: a.support.y, speed: Math.min(1.2, t.walk) };
         a.timer = 20;
@@ -854,9 +1527,31 @@ export class FaunaBrain {
       this.stay(a, 'idle', 'resting', 15 + rng.next() * 15);
       return;
     }
-    if (t.sings && record.call && t.fly > 0 && ctx.season === 'spring' && roll < 0.2) {
+    if (t.sings && record.call && t.fly > 0 && ctx.season === 'spring' && roll < 0.2 * ease) {
       this.stay(a, 'sing', 'singing', 6 + rng.next() * 8);
       return;
+    }
+    if (lead === a && isFar(t) && !a.tame && roll > 0.86) {
+      // Moves on to better ground, which is how it comes past someone sitting still.
+      let best: [number, number] | null = null;
+      let most = this.appeal(record, a.x, a.z, ctx) * 0.6;
+      for (let i = 0; i < 4; i++) {
+        const ang = rng.next() * TAU;
+        const r = 22 + rng.next() * 40;
+        const p: [number, number] = [a.x + Math.cos(ang) * r, a.z + Math.sin(ang) * r];
+        const score = this.appeal(record, p[0], p[1], ctx);
+        if (score > most) {
+          most = score;
+          best = p;
+        }
+      }
+      if (best) {
+        const [x, z] = this.openTarget(a, Math.atan2(best[1] - a.z, best[0] - a.x), Math.hypot(best[0] - a.x, best[1] - a.z));
+        a.homeX = x;
+        a.homeZ = z;
+        this.go(a, x, z, t.walk * 0.9, 'walking');
+        return;
+      }
     }
     // In herds and flocks one animal usually has its head up.
     const guard = lead !== a || roll > 0.2 ? roll : 0.7;
@@ -927,11 +1622,32 @@ export class FaunaBrain {
     return Math.abs(wrap(heading - a.heading));
   }
 
+  /** Radians to turn aside so that a large animal goes round trunks instead of through them. */
+  private veer(a: Individual, left: number): number {
+    if (a.size < 0.35 || a.traits.niche !== 'ground' || this.pendingClimb.has(a.key)) return 0;
+    if (this.clock < a.veerUntil) return a.veer;
+    a.veerUntil = this.clock + 0.2;
+    a.veer = 0;
+    const s = Math.sin(a.heading);
+    const c = Math.cos(a.heading);
+    const look = Math.min(left, 1.5 + a.speed * 0.7);
+    let nearest = Infinity;
+    for (const t of this.world.treesNear(a.x + (s * look) / 2, a.z + (c * look) / 2, look / 2 + 1)) {
+      const along = (t.x - a.x) * s + (t.z - a.z) * c;
+      const across = (t.x - a.x) * c - (t.z - a.z) * s;
+      const room = trunkRadius(t.height, 1) + 0.15 + a.size * 0.14;
+      if (along < 0.1 || along > look || along > nearest || Math.abs(across) > room) continue;
+      nearest = along;
+      a.veer = -Math.sign(across || 1) * Math.min(0.9, Math.atan2(room - Math.abs(across) + 0.25, along) + 0.1);
+    }
+    return a.veer;
+  }
+
   /** Carries out the current task for one time step. */
   private act(a: Individual, dt: number): void {
     const { task, traits: t } = a;
-    const swims = this.world.waterAt(a.x, a.z) !== null && (t.niche === 'surface' || t.niche === 'underwater' || t.amphibious) && this.floats(t, a.x, a.z);
-    a.hidden = task.kind === 'dive';
+    const { swims } = this.underfoot(a);
+    a.hidden = task.kind === 'dive' || task.kind === 'hide';
     if (task.kind !== 'soar') a.bank *= Math.exp(-dt * 3);
     switch (task.kind) {
       case 'stay':
@@ -949,9 +1665,14 @@ export class FaunaBrain {
           a.speed = 0;
           a.timer = 0;
           if (a.state === 'fleeing') a.state = 'alert';
+          if (a.leaving && BURROWS.test(a.record.id)) {
+            a.leaving = null;
+            a.task = { kind: 'hide' };
+            a.timer = 15 + a.rng.next() * 30;
+          }
           return;
         }
-        const off = this.turnTo(a, Math.atan2(dx, dz), dt * (task.state === 'fleeing' ? 9 : 3.2));
+        const off = this.turnTo(a, Math.atan2(dx, dz) + this.veer(a, d), dt * (task.state === 'fleeing' ? 9 : 3.2));
         const v = task.speed * (off > 0.9 ? 0.25 : 1) * Math.min(1, 0.35 + d / (task.speed * 0.6 + 0.05));
         const step = Math.min(d, v * dt);
         const nx = a.x + Math.sin(a.heading) * step;
@@ -994,8 +1715,10 @@ export class FaunaBrain {
         if (f >= 1) {
           Object.assign(a, { x: to.x, y: to.y, z: to.z, tilt: to.tilt, support: to.support, speed: 0 });
           if (to.support) a.heading = to.heading;
-          const frog = task.pose !== 'fly';
-          if (frog) {
+          const frog = task.pose !== 'fly' && t.escape === 'leap';
+          if (a.then || a.leaving) {
+            this.stay(a, to.support ? 'perch' : t.niche === 'surface' ? 'swim' : 'alert', a.leaving ? 'alert' : task.state, 0.2);
+          } else if (frog) {
             a.task = { kind: 'dive' };
             a.timer = 5 + a.rng.next() * 8;
           } else this.stay(a, t.niche === 'surface' ? 'swim' : to.support ? 'perch' : 'idle', t.niche === 'surface' ? 'swimming' : 'perched', 1.5 + a.rng.next() * 3);
@@ -1025,7 +1748,7 @@ export class FaunaBrain {
         a.tilt *= Math.exp(-dt * 2);
         a.speed = v;
         a.pose = 'fly';
-        a.state = 'in flight';
+        a.state = task.state ?? 'in flight';
         return;
       }
 
@@ -1076,6 +1799,11 @@ export class FaunaBrain {
         return;
       }
 
+      case 'hide':
+        a.speed = 0;
+        a.state = 'resting';
+        return;
+
       case 'dive':
         a.speed = 0;
         a.pose = 'swim';
@@ -1085,34 +1813,53 @@ export class FaunaBrain {
     }
   }
 
-  /** Keeps feet on the ground (or belly at the waterline) and larger bodies level with the slope. */
-  private settle(a: Individual, dt: number): void {
-    const y = this.surfaceY(a.traits, a.x, a.z);
-    a.y += (y - a.y) * (Math.abs(y - a.y) > 0.6 ? 1 : Math.min(1, dt * 12));
-    let slope = 0;
-    if (this.world.waterAt(a.x, a.z) === null) {
+  /** The surface it stands or floats on, looked up again only once it has moved or turned. */
+  private underfoot(a: Individual): Individual['ground'] {
+    const { ground: g, traits: t } = a;
+    const slack = Math.min(0.08, a.size * 0.08);
+    if (Math.abs(g.x - a.x) + Math.abs(g.z - a.z) <= slack && Math.abs(wrap(g.heading - a.heading)) < 0.15) return g;
+    g.x = a.x;
+    g.z = a.z;
+    g.heading = a.heading;
+    const wet = this.world.waterAt(a.x, a.z) !== null;
+    g.swims = wet && (t.niche === 'surface' || t.niche === 'underwater' || t.amphibious) && this.floats(t, a.x, a.z);
+    g.y = this.surfaceY(t, a.x, a.z);
+    g.slope = 0;
+    if (!wet && !a.support && t.niche !== 'air' && t.niche !== 'sky') {
       const r = Math.max(0.12, a.size * 0.5);
       const s = Math.sin(a.heading) * r;
       const c = Math.cos(a.heading) * r;
-      slope = Math.atan2(this.world.heightAt(a.x + s, a.z + c) - this.world.heightAt(a.x - s, a.z - c), 2 * r);
+      g.slope = Math.atan2(this.world.heightAt(a.x + s, a.z + c) - this.world.heightAt(a.x - s, a.z - c), 2 * r);
     }
+    return g;
+  }
+
+  /** Keeps feet on the ground (or belly at the waterline) and larger bodies level with the slope. */
+  private settle(a: Individual, dt: number): void {
+    const { y, slope } = this.underfoot(a);
+    a.y += (y - a.y) * (Math.abs(y - a.y) > 0.6 ? 1 : Math.min(1, dt * 12));
     a.tilt += (-Math.max(-0.7, Math.min(0.7, slope)) - a.tilt) * Math.min(1, dt * 6);
   }
 
   private speak(a: Individual, dt: number, ctx: FaunaContext): void {
     const call = a.record.call;
-    if (!call || a.hidden) return;
+    if (!call || (a.hidden && !a.cry)) return;
     a.callIn -= dt;
-    if (a.callIn > 0) return;
+    if (a.callIn > 0 && !a.cry) return;
     const phrase = (call.notes * (call.noteMs + call.gapMs)) / 1000;
     const singing = a.state === 'singing';
-    a.callIn = singing ? phrase + 2.5 + a.rng.next() * 6 : 25 + a.rng.next() * 60;
-    // Outside song bouts most animals keep quiet; those on the wing give an occasional call.
-    if (!singing && a.state !== 'in flight' && a.state !== 'fleeing') return;
-    if (!singing && a.record.group !== 'bird' && a.state !== 'fleeing') return;
-    const d = Math.hypot(a.x - ctx.x, a.y - ctx.y, a.z - ctx.z);
-    const reach = 45 + Math.min(70, a.size * 160);
-    const volume = Math.max(0, 1 - d / reach) ** 1.4;
+    const scolding = a.state === 'scolding';
+    const cry = a.cry;
+    a.cry = false;
+    a.callIn = singing ? phrase + 2.5 + a.rng.next() * 6 : scolding ? phrase + 0.8 + a.rng.next() * 2 : 25 + a.rng.next() * 60;
+    // Outside song bouts animals keep quiet, but for birds on the wing giving an occasional call.
+    const passing = a.state === 'in flight' && a.record.group === 'bird' && call.pattern !== 'drum' && !ONLY_ALARM.has(a.record.id);
+    if (!singing && !scolding && !cry && !passing) return;
+    const volume = this.loudness(a, ctx, 45 + Math.min(70, a.size * 160));
     if (volume > 0.01) this.onCall?.(a.record, { x: a.x, y: a.y, z: a.z }, volume);
+  }
+
+  private loudness(a: Individual, ctx: FaunaContext, reach: number): number {
+    return Math.max(0, 1 - Math.hypot(a.x - ctx.x, a.y - ctx.y, a.z - ctx.z) / reach) ** 1.4;
   }
 }

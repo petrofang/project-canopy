@@ -251,6 +251,9 @@ export class HudController {
     this.wonderNote = new WonderNote(root, scene.wonders);
     this.wonderNote.onShow = () => this.scene.cues?.pencil();
     scene.wonders.almanac.load(options.field ? SaveStore.read()?.wonders : null);
+    scene.fauna.onHint = (id, text) => {
+      if (SaveStore.firstTime(`fauna-${id}`)) this.toast(text, 'info');
+    };
     this.almanac = new AlmanacPages(root, scene, (m, k) => this.toast(m, k));
     this.almanac.load(options.field ? SaveStore.read()?.signs : null);
     this.journal.almanac = () => this.almanac.page();

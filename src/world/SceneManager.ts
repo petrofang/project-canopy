@@ -42,6 +42,7 @@ import type { PlacedEvidence } from '../nature/EvidencePlan';
 import type { TrailEnd } from '../nature/TrackPlan';
 import { snowUnder } from '../nature/TrackGround';
 import { Ambience } from '../sound/Ambience';
+import { AlarmSounds } from '../sound/AlarmSounds';
 import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
 import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
@@ -157,6 +158,8 @@ export class SceneManager {
   private healthCache = 0;
   private healthTimer = 0;
   private voices: CallSynth | null = null;
+  private alarms: AlarmSounds | null = null;
+  private readonly glare = (x: number, y: number, z: number): number => this.flashlight.alarms(x, y, z);
   private ambience: Ambience | null = null;
   /** Interface sounds; null until audio has started. */
   cues: Cues | null = null;
@@ -244,10 +247,13 @@ export class SceneManager {
     this.player = new Player(this.camera, this.trails.footing(), this.renderer.domElement);
     this.sound.onStart = (ctx, output) => {
       this.voices = new CallSynth(ctx, output);
+      this.alarms = new AlarmSounds(ctx, output);
       this.ambience = new Ambience(ctx, output);
       this.cues = new Cues(ctx, output);
       this.wonders.sound = new WonderSound(ctx, output);
     };
+    this.fauna.beam = (x, y, z) => this.flashlight.beamHits(x, y, z);
+    this.fauna.onAlarm = (sound, record, at, volume) => this.alarms?.play(sound, record, at, volume, this.player.position, this.player.forward());
     this.fauna.onCall = this.passage.onCall = (record, at, volume) => this.voices?.play(record, { ...at, volume, seed: this.callSeed++ });
     this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z), ...this.camp.obstacles(x, z), ...this.trails.obstacles(x, z), ...this.weather.station.obstacles];
     this.player.onStep = (surface, intensity) => {
@@ -551,7 +557,7 @@ export class SceneManager {
     const e = this.camera.position;
     const inView = (mx - e.x) * ahead.x + (y - e.y) * ahead.y + (mz - e.z) * ahead.z > away * 0.45;
     if (!this.maker || (inView && !this.sight.blocked(e, { x: mx, y, z: mz, radius: 0.4 }))) return;
-    this.fauna.force(id, mx, mz);
+    this.fauna.force(id, mx, mz, true);
     this.maker = null;
   }
 
@@ -773,6 +779,10 @@ export class SceneManager {
       storm: this.weather.shelter,
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
+      weather: this.weatherNow,
+      snow: this.sim.flags.seasons ? this.weather.snowCover(this.player.position.y, this.yearPhase) : 0,
+      shade: this.atmosphere.canopy,
+      glare: this.glare,
     };
     this.fauna.update(dt, around);
     this.passage.update(dt, around, this.weatherNow);
