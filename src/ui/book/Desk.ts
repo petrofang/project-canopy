@@ -8,7 +8,7 @@ import type { Tile } from '../../sim/Types';
 import type { WatershedSim } from '../../sim/WatershedSim';
 import type { Album } from './Album';
 import type { LessonPage } from './lessons';
-import type { Newness } from './Newness';
+import { Depth, type Newness } from './Newness';
 import type { Ground } from '../../nature/RecordPlaces';
 import type { SheetSpot, SheetView, SheetViewOptions } from '../map/SheetView';
 import { newDot } from './html';
@@ -94,8 +94,19 @@ export class Desk {
     return `data-item="${key}"`;
   }
 
+  /** Marks a title in a list until it has been read. Seeing it there is enough for whatever leads to the list. */
   dot(key: string): string {
-    return this.newness.isNew(key) ? newDot : '';
+    return `${this.told(key)}${this.newness.isNew(key) ? newDot : ''}`;
+  }
+
+  /** For something the page names in passing: its section need not announce it again. */
+  told(key: string): string {
+    return `<template data-told="${key}"></template>`;
+  }
+
+  /** Marks what leads to a list while something in it has not been shown there. */
+  dotFor(keys: readonly string[]): string {
+    return keys.some((k) => this.newness.isNew(k, Depth.List)) ? newDot : '';
   }
 
   /** Whether the player may be told what something is called: they have recorded it, or carry its seedlings by name. */
@@ -140,7 +151,10 @@ export interface Section {
   title(route: Route): string;
   spread(route: Route, sheet: number): Spread;
   act?(name: string, arg: string, route: Route): Outcome;
-  /** Everything in the section that can be new. */
+  /**
+   * Everything in the section that can be new: what has come from Maren, from being told or from having learned something.
+   * What the player wrote down is not news to them.
+   */
   items(): BookItem[];
   findables(): Findable[];
   /** Called when the page is in place, for whatever has to be drawn or measured. */

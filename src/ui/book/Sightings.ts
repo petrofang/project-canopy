@@ -74,7 +74,7 @@ export class Sightings {
     const last = s.seen[s.seen.length - 1];
     const doubt = this.expedition.sightings.question(s.id);
     const n = s.marks.length;
-    return `<button type="button" class="ids-card" ${this.desk.item(`n:${s.id}`)} data-go="naming:${esc(s.id)}"><canvas data-partial="${esc(s.id)}" aria-hidden="true"></canvas>
+    return `<button type="button" class="ids-card" data-go="naming:${esc(s.id)}"><canvas data-partial="${esc(s.id)}" aria-hidden="true"></canvas>
       <b class="${s.guess ? 'ids-pencil' : ''}">${esc(this.title(s))}</b><span>${esc(HABITAT_LABEL[last.habitat])}, day ${last.day} · ${n} ${n === 1 ? 'mark' : 'marks'}</span>${doubt ? '<em>Look again</em>' : ''}</button>`;
   }
 
@@ -111,7 +111,7 @@ export class Sightings {
     const advice = guide.settled(s.id, s.marks, choices)
       ? choices.length > 1 ? 'Your notes are enough to tell these apart.' : ''
       : rest.length ? `Your notes fit more than one of these. Next time, look at ${partWords(rest)}.` : 'Your notes fit more than one of these.';
-    const wide = `<div class="ids-compare" ${this.desk.item(`n:${s.id}`)}>
+    const wide = `<div class="ids-compare">
         <header class="ids-title"><h2 tabindex="-1" class="${s.guess ? 'ids-pencil' : ''}">${esc(this.title(s))}</h2><span class="lb-quiet">${this.circumstances(s)}</span></header>
         ${doubt ? `<p class="ids-doubt">${esc(doubt.text)}</p>` : ''}
         <table class="ids-table n${choices.length}"><thead><tr><td></td>

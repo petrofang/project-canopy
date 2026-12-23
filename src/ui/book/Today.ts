@@ -7,6 +7,7 @@ import { objectivesHtml } from './Brook';
 import type { BookItem, Desk, Section, Spread } from './Desk';
 import { blank, capital, esc, go, nth, plural } from './html';
 import type { Route } from './route';
+import { Depth } from './Newness';
 import type { Findable } from './search';
 import type { Sightings } from './Sightings';
 import { missingFrom } from './clues';
@@ -117,9 +118,9 @@ export class Today implements Section {
       ? `<h2>${go('naming', 'Waiting for a name', 'bk-link')}${waiting.length > 4 ? ` <small>${waiting.length}</small>` : ''}</h2><div class="bk-strip">${waiting.slice(0, 4).map((s) => this.naming.thumb(s)).join('')}</div>` : '';
     const recent = expedition.logbook.recent(24).filter((r) => r.entry.kind !== 'place').slice(0, naming ? 4 : 8);
     const last = recent.length
-      ? `<h2>Last written down</h2><div class="bk-strip">${recent.map(({ entry, data }) => go(`entry:${entry.key}`, `<canvas data-sketch="${esc(entry.key)}" aria-hidden="true"></canvas><b>${esc(entry.name)}${this.desk.dot(`e:${entry.key}:${data.level}`)}</b><span>day ${data.last.day}</span>`, 'bk-thumb')).join('')}</div>`
+      ? `<h2>Last written down</h2><div class="bk-strip">${recent.map(({ entry, data }) => go(`entry:${entry.key}`, `<canvas data-sketch="${esc(entry.key)}" aria-hidden="true"></canvas><b>${esc(entry.name)}</b><span>day ${data.last.day}</span>`, 'bk-thumb')).join('')}</div>`
       : blank('maple', 'Nothing written down yet', 'Walk up to a tree, a flower or anything odd, and hold <kbd>V</kbd> on it. What you recognise is drawn and kept in here, with the day and the place.');
-    const fresh = this.elsewhere().filter((i) => !i.key.startsWith('e:') && this.desk.newness.isNew(i.key));
+    const fresh = this.elsewhere().filter((i) => this.desk.newness.isNew(i.key, Depth.List));
     const also = fresh.length ? `<p class="bk-also"><i class="bk-new"></i>New in the book: ${fresh.slice(0, 5).map((i) => go(i.route, esc(i.label), 'bk-link')).join(', ')}${fresh.length > 5 ? `, and ${fresh.length - 5} more` : ''}.</p>` : '';
     return `${next}${naming}${last}${also}`;
   }

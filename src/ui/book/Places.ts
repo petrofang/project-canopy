@@ -54,11 +54,11 @@ export class Places implements Section {
   }
 
   items(): BookItem[] {
-    return this.all.filter((e) => this.desk.named(e)).map((e) => ({ key: this.itemKey(e), label: e.name, route: `place:${e.id}` }));
+    return this.all.filter((e) => this.revealed(e.id) && !this.visited(e.id)).map((e) => ({ key: this.itemKey(e), label: e.name, route: `place:${e.id}` }));
   }
 
   private itemKey(e: CatalogueEntry): string {
-    return `p:${e.id}:${this.visited(e.id) ? 'visited' : 'told'}`;
+    return `p:${e.id}`;
   }
 
   findables(): Findable[] {
@@ -97,7 +97,7 @@ export class Places implements Section {
     const row = (e: CatalogueEntry) => {
       const n = found.get(e.id as PlaceId)?.length ?? 0;
       const note = !this.visited(e.id) ? esc(logbook.hint(e)) : n ? `${plural(n, 'thing')} found` : 'nothing written down yet';
-      return `<li ${this.desk.item(this.itemKey(e))}>${go(`place:${e.id}`, `<b>${esc(e.name)}${this.desk.dot(this.itemKey(e))}</b><span>${note}</span>`, this.visited(e.id) ? 'been' : 'told')}</li>`;
+      return `<li>${go(`place:${e.id}`, `<b>${esc(e.name)}${this.visited(e.id) ? '' : this.desk.dot(this.itemKey(e))}</b><span>${note}</span>`, this.visited(e.id) ? 'been' : 'told')}</li>`;
     };
     const pages: string[][] = [[]];
     let left = ROOM;
