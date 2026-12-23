@@ -1,0 +1,48 @@
+{
+  "practice": [
+    {
+      "title": "Ask first, and put your name on it",
+      "text": "In New Hampshire a camera may not be left on private land without the owner's consent, and there it must carry its owner's name and how to reach them. That is what Maren's tape is for.",
+      "verified": true,
+      "sources": ["https://www.gencourt.state.nh.us/rsa/html/XVIII/207/207-63.htm"]
+    },
+    {
+      "title": "Let them come for their own reasons",
+      "text": "No food, no scent. Biologists do sometimes use lures to find rare animals, but bait can change what an animal does, and then you are photographing the bait. A camera on a path they already use tells you something true.",
+      "verified": true,
+      "sources": ["https://doi.org/10.1002/ece3.11290"]
+    },
+    {
+      "title": "Keep back from a den",
+      "text": "Hang it well off from any hole in use, visit seldom, and don't linger. If an animal changes its habits because of you, you are too close.",
+      "verified": false,
+      "sources": []
+    },
+    {
+      "title": "Face it north, clear of grass",
+      "text": "The sensor wakes when something warmer or cooler than its surroundings moves. Sun-warmed grass in a breeze will do it all day long. Low sun does it too, and bleaches the picture.",
+      "verified": false,
+      "sources": []
+    }
+  ],
+  "learn": [
+    {
+      "title": "When they are about",
+      "text": "Every picture carries its hour. Put enough together and the shape of an animal's day appears. Fishers and martens photographed in Michigan's woods over two winters turned out to keep much the same hours, busiest around dawn and dusk.",
+      "verified": true,
+      "sources": ["https://doi.org/10.1002/ece3.5097"]
+    },
+    {
+      "title": "Where they are",
+      "text": "Spread your cameras about, and count the places where a kind of animal turned up at all. That share is its occupancy, and it is easier to count places than to count fishers. Seeing none is not proof of none, so biologists also work out how often an animal that is there goes unseen.",
+      "verified": true,
+      "sources": ["https://doi.org/10.1002/ece3.5097", "https://doi.org/10.1002/ece3.74936"]
+    },
+    {
+      "title": "One visit, however many pictures",
+      "text": "A deer that browses in front of the lens for ten minutes is one visit, not ten deer. A common rule counts pictures of the same kind of animal within half an hour as one event. The chart here follows it.",
+      "verified": true,
+      "sources": ["https://doi.org/10.3390/ani16233831"]
+    }
+  ]
+}

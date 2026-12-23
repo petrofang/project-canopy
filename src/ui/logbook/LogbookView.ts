@@ -40,6 +40,8 @@ export interface LogbookViewOptions {
   drawMap?: (ctx: CanvasRenderingContext2D, size: number, toMap: (x: number, z: number) => [number, number]) => void;
   /** Lowest and highest ground (m), for the elevation chart. */
   elevationRange?: [number, number];
+  /** Prints glued in beside an entry, as HTML. */
+  prints?: (id: string) => string;
   /** Keys that close the book, as KeyboardEvent.code. Default: Tab. */
   closeKeys?: readonly string[];
 }
@@ -364,6 +366,7 @@ export class LogbookView {
         <p class="lb-marks">${esc(e.fieldMarks)}</p>
         ${caution}
         ${e.indicates ? `<h3>${found}</h3><p>${esc(e.indicates)}</p>` : ''}
+        ${e.kind === 'fauna' ? (this.options.prints?.(e.id) ?? '') : ''}
       </section>
       <section class="lb-page lb-own">
         <header class="lb-head"><ol class="lb-ladder">${ladder}</ol><span class="lb-quiet">${plural(d.count, 'record')} · ${plural(d.days, 'day')}</span></header>

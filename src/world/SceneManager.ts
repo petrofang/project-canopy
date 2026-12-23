@@ -22,6 +22,7 @@ import { Landscape } from './Landscape';
 import { Player } from './Player';
 import { Sight } from './Sight';
 import { Soundscape } from './Soundscape';
+import { TrailCams } from './TrailCams';
 import { HALF_EXTENT, TerrainMesh, tileAt, tileCenterXZ } from './TerrainMesh';
 import { WaterSystem } from './WaterSystem';
 import { Waterfall } from './Waterfall';
@@ -113,6 +114,7 @@ export class SceneManager {
   /** What stands between the eye and a thing. */
   readonly sight: Sight;
   readonly flashlight: Flashlight;
+  readonly trailcams: TrailCams;
   readonly sound = new Soundscape();
   readonly highlight: THREE.Group;
   backend: 'WebGPU' | 'WebGL2' = 'WebGL2';
@@ -187,8 +189,7 @@ export class SceneManager {
     this.camp = new Camp(this.terrain, this.landscape.camp);
     this.camp.onChange = () => {
       this.camp.setConditions(this.siteConditions());
-      this.foliage.setBareGround(this.camp.bareGround);
-      this.understory.setBareGround(this.camp.bareGround);
+      this.clearGround();
     };
     this.foliage.setBareGround(this.camp.bareGround);
     this.scene.add(this.camp.group);
@@ -233,6 +234,7 @@ export class SceneManager {
     this.binoculars.onSound = (kind, volume) => this.cues?.play(kind === 'up' ? 'glassesUp' : kind === 'down' ? 'glassesDown' : 'focusWheel', volume);
     this.compass.irons = evidence.flatMap((e) => (e.id in IRON_STRENGTH ? [{ x: e.x, z: e.z, strength: IRON_STRENGTH[e.id as keyof typeof IRON_STRENGTH] }] : []));
     this.flashlight = new Flashlight(this.scene, this.camera, [this.terrain.mesh], [this.foliage['grass']]);
+    this.trailcams = new TrailCams(this);
     this.falls = this.waterfall.base;
 
     window.addEventListener('resize', () => this.resize());
@@ -256,6 +258,7 @@ export class SceneManager {
     sm.fauna.prewarm(sm.season);
     sm.passage.prewarm(sm.season);
     const conceal = sm.camp.reveal();
+    const putAway = sm.trailcams.reveal();
     sm.compass.root.visible = sm.binoculars.root.visible = true;
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
@@ -264,11 +267,19 @@ export class SceneManager {
     sm.landscape.forest.applySeason();
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     conceal();
+    putAway();
     sm.compass.root.visible = sm.binoculars.root.visible = false;
     // One frame through the glasses, unseen, so that raising them later costs nothing.
     sm.binoculars.lens.render(sm.scene, sm.camera, 0.2);
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
+  }
+
+  /** Keeps plants out of the camps and from in front of the trail cameras. */
+  clearGround(): void {
+    const bare = [...this.camp.bareGround, ...this.trailcams.cleared];
+    this.foliage.setBareGround(bare);
+    this.understory.setBareGround(bare);
   }
 
   /** Narrows the view to look closely (vertical degrees), or null to return to the naked eye. */
@@ -639,6 +650,12 @@ export class SceneManager {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
+    if (this.trailcams.expose()) {
+      // Pictures from the trail cameras are made in place of the view, which says nothing about its speed.
+      this.frames = 0;
+      this.fpsSince = now;
+      return;
+    }
     this.elapsed += dt;
     this.frames++;
     // Wall-clock time: `dt` is capped, which would hide any frame rate below 20.
