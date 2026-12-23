@@ -5,8 +5,9 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const APP_PORT = 4174;
-const CDP_PORT = 9333;
+// Override the ports to run several copies side by side.
+const APP_PORT = Number(process.env.SMOKE_APP_PORT ?? 4174);
+const CDP_PORT = Number(process.env.SMOKE_CDP_PORT ?? 9333);
 const APP_URL = `http://127.0.0.1:${APP_PORT}/`;
 
 const BROWSERS = [
