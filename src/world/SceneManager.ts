@@ -2,6 +2,9 @@ import * as THREE from 'three/webgpu';
 import type { WatershedSim } from '../sim/WatershedSim';
 import type { Season, Tile } from '../sim/Types';
 import { Atmosphere, type TimePreset } from './Atmosphere';
+import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
+import { EvidenceField } from './evidence/EvidenceField';
+import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
 import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
@@ -59,6 +62,7 @@ export class SceneManager {
   readonly wildlife: WildlifeRenderer;
   readonly landscape: Landscape;
   readonly waterfall: Waterfall;
+  readonly evidence: EvidenceField;
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
@@ -114,9 +118,11 @@ export class SceneManager {
     this.foliage = new FoliageRenderer(sim, this.terrain);
     this.trees = new TreeRenderer(sim, this.terrain);
     this.wildlife = new WildlifeRenderer(sim, this.terrain, this.water);
-    this.landscape = new Landscape(this.terrain);
+    const evidence = planEvidence(this.terrain.land, (z) => this.terrain.axisX(z));
+    this.evidence = new EvidenceField(this.terrain.land, evidence);
+    this.landscape = new Landscape(this.terrain, evidenceClearings(evidence));
     this.waterfall = new Waterfall(this.terrain);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -132,7 +138,7 @@ export class SceneManager {
     this.scene.add(this.highlight);
 
     this.player = new Player(this.camera, this.terrain, this.renderer.domElement);
-    this.player.obstacles = (x, z) => this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale }));
+    this.player.obstacles = (x, z) => [...this.landscape.trees.near(x, z, 3).map((t) => ({ x: t.x, z: t.z, radius: 0.34 * t.scale })), ...this.evidence.obstacles(x, z)];
     this.player.onStep = (surface, intensity) => this.sound.footstep(surface, intensity);
     const camp = this.landscape.camp;
     this.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
@@ -152,6 +158,7 @@ export class SceneManager {
     // seconds of play don't hitch while shaders compile.
     sm.applyYear(0);
     sm.landscape.wild.update(sm.camera.position, Infinity);
+    while (sm.evidence.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
     // Winter's see-through crowns too, or the first leaf fall would hitch.
@@ -317,7 +324,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z)];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -352,6 +359,7 @@ export class SceneManager {
   private applyYear(dt: number): void {
     const phase = this.yearPhase;
     applySeason(phase);
+    applyEvidenceSeason(phase);
     this.landscape.forest.applySeason();
     const [r, g, b] = COVER_TINT[this.sim.seasonInfo().season];
     const k = dt > 0 ? 1 - Math.exp(-dt * 0.8) : 1;
@@ -438,6 +446,7 @@ export class SceneManager {
     this.applyYear(dt);
     if (viewChanged) this.landscape.updateLod(this.view);
     this.landscape.wild.update(this.camera.position);
+    if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
     this.landscape.tick(this.elapsed, this.atmosphere.night);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);

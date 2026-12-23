@@ -26,6 +26,16 @@ async function main() {
     writeFileSync(join(out, `${p.id}.jpg`), Buffer.from(data, 'base64'));
     console.log(p.id, await cdp.eval(`canopy.scene.terrain.land.elevationM(${p.x}, ${p.z}) + ' m, ' + canopy.scene.fps + ' fps'`));
   }
+  // --evidence=cut_stump,wolf_tree photographs one of each from a few metres away.
+  for (const id of flag('evidence', '').split(',').filter(Boolean)) {
+    await cdp.eval(`(() => { const s = canopy.scene, e = s.evidence.pieces.find((p) => p.plan.id === '${id}'); s.player.teleport(e.plan.x + 5, e.plan.z + 6); })()`);
+    await waitFor(() => cdp.eval(`!!canopy.scene.evidence.pieces.find((p) => p.plan.id === '${id}').focus`), 60000, id);
+    await cdp.eval(`(() => { const s = canopy.scene, f = s.evidence.pieces.find((p) => p.plan.id === '${id}').focus; const a = Math.atan2(f.z - s.player.position.z, f.x - s.player.position.x); s.player.lookAt(f.x, f.y, f.z); })()`);
+    await sleep(2200);
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
+    writeFileSync(join(out, `e-${id}.jpg`), Buffer.from(data, 'base64'));
+    console.log(id, await cdp.eval(`canopy.scene.fps + ' fps, aiming at ' + (canopy.hud.subject()?.id ?? 'nothing')`));
+  }
   if (process.argv.includes('--study')) {
     // Look closely at the nearest tree, and photograph the field card.
     await cdp.eval(`(() => { const s = canopy.scene, p = s.terrain.land.place('cove'); s.player.teleport(p.x, p.z); const t = s.landscape.trees.near(p.x, p.z, 25).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[1]; s.player.teleport(t.x + 5, t.z + 3); s.player.lookAt(t.x, t.y + 1.7, t.z); canopy.hud.look(true); })()`);

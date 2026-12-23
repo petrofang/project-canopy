@@ -92,6 +92,18 @@ describe('the cases', () => {
     expect(casesData.cases.filter((c) => !solved.has(c.id)).map((c) => c.id)).toEqual([]);
   });
 
+  it('point the way the event really left them', () => {
+    // A piece's long axis is its local +x.
+    const axis = (yaw: number) => ({ east: Math.cos(yaw), south: -Math.sin(yaw) });
+    const fell = plan.filter((e) => e.place === 'blowdown' && ['pillow_and_cradle', 'aligned_deadfalls', 'snapped_trunk'].includes(e.id));
+    expect(fell.length).toBeGreaterThan(6);
+    for (const e of fell) expect(axis(e.yaw).east < -0.6 && axis(e.yaw).south < -0.6, `${e.id} should fall northwest`).toBe(true);
+    for (const e of plan.filter((p) => p.id === 'flag_trees')) expect(axis(e.yaw).east > 0.6 && axis(e.yaw).south > 0.6).toBe(true);
+    // The haul road descends all the way.
+    const road = plan.filter((e) => e.place === 'sugarbush' && ['logging_road', 'skid_scars'].includes(e.id)).map((e) => land.height(e.x, e.z));
+    for (let i = 1; i < road.length; i++) expect(road[i]).toBeLessThan(road[i - 1]);
+  });
+
   it('keep evidence on dry, walkable ground', () => {
     for (const e of plan) {
       const wet = land.waterAt(e.x, e.z) !== null;
