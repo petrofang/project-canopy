@@ -23,7 +23,9 @@ const BROWSERS = [
 const KEYS = {
   KeyW: ['w', 87], KeyE: ['e', 69], KeyO: ['o', 79], KeyR: ['r', 82], KeyK: ['k', 75], KeyZ: ['z', 90],
   KeyJ: ['j', 74], KeyV: ['v', 86], KeyN: ['n', 78], KeyX: ['x', 88], BracketRight: [']', 221],
-  Digit2: ['2', 50], Digit4: ['4', 52], Tab: ['Tab', 9], Escape: ['Escape', 27],
+  Digit2: ['2', 50], Digit4: ['4', 52], Tab: ['Tab', 9], Escape: ['Escape', 27], Enter: ['Enter', 13],
+  KeyA: ['a', 65], KeyD: ['d', 68], KeyS: ['s', 83], KeyC: ['c', 67], KeyB: ['b', 66], KeyY: ['y', 89], KeyT: ['t', 84], KeyL: ['l', 76],
+  ShiftLeft: ['Shift', 16],
 };
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -191,7 +191,7 @@ export class CampSetup {
     const m = morningAt(terrain.land, spot.x, spot.z, season);
     const slept = at === 'station' ? '' : quality >= 0.7 ? ' You slept well, and the morning feels long.' : '';
     const out = [`<b>${HABITAT_LABEL[m.habitat]}, first light.</b> ${m.line}${slept}`];
-    if (m.nearby) out.unshift(`<b>A short walk away: ${HABITAT_LABEL[m.nearby.habitat].toLowerCase()}.</b> ${m.nearby.line}`);
+    if (m.nearby) out.push(`<b>A short walk away: ${HABITAT_LABEL[m.nearby.habitat].toLowerCase()}.</b> ${m.nearby.line}`);
     return out;
   }
 }

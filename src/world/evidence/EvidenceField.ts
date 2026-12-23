@@ -51,7 +51,7 @@ export class EvidenceField {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     const world = (lx: number, lz: number): [number, number] => [x + lx * c + lz * s, z - lx * s + lz * c];
-    const { object, focus } = buildEvidence(id, seed, (lx, lz) => {
+    const { object, focus, viewFrom } = buildEvidence(id, seed, (lx, lz) => {
       const [wx, wz] = world(lx, lz);
       return this.land.height(wx, wz) - p.y;
     });
@@ -60,6 +60,10 @@ export class EvidenceField {
     p.object = object;
     const [fx, fz] = world(focus.x, focus.z);
     p.focus = { kind: 'evidence', id, x: fx, y: p.y + focus.y, z: fz, radius: Math.max(0.25, focus.radius) };
+    if (object.userData.oneSided) {
+      const [vx, vz] = world(viewFrom.x, viewFrom.z);
+      p.focus.facing = { x: vx - x, z: vz - z };
+    }
     this.group.add(object);
   }
 

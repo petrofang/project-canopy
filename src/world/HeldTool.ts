@@ -68,6 +68,9 @@ export class HeldTool {
   private use = 0;
   /** 0 (in hand) – 1 (put away while the hands are busy with something else). */
   stowed = 0;
+  /** Not wanted for the moment, so it hangs out of the way. */
+  resting = false;
+  private rest = 0;
   private swap = 0;
 
   constructor(camera: THREE.Camera) {
@@ -104,8 +107,10 @@ export class HeldTool {
     const bob = Math.sin(time * 9) * 0.012 * walk;
     this.root.position.set(0.32 + Math.cos(time * 4.5) * 0.008 * walk, -0.3 + bob - this.swap * 0.25 - u * 0.12, -0.62 - u * 0.12);
     const tool = this.tools.get(this.current)!;
-    tool.position.y = -0.5 * this.stowed;
-    tool.visible = this.stowed < 0.99;
+    this.rest = Math.min(1, Math.max(0, this.rest + (this.resting && !this.use ? dt * 0.7 : -dt * 4)));
+    const away = Math.max(this.stowed, this.rest * this.rest * (3 - 2 * this.rest));
+    tool.position.y = -0.8 * away;
+    tool.visible = away < 0.99;
     this.root.rotation.set(-0.15 - u * 0.9, -0.25, 0.08 + Math.sin(time * 4.5) * 0.02 * walk);
   }
 }

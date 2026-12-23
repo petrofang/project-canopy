@@ -57,7 +57,7 @@
       "title": "The stone that travelled",
       "question": "How did a boulder the size of a cottage come to sit alone on this slope?",
       "intro": "It does not match the ledge beneath it. No cliff stands above it. Forty horses could not have moved it.",
-      "clues": ["glacial_erratic", "glacial_striations", "rock_tripe"],
+      "clues": ["glacial_erratic", "glacial_striations"],
       "enough": 2,
       "hypotheses": [
         { "id": "ice", "text": "A glacier carried it here and melted out from under it.", "correct": true, "process": "glaciation", "supportedBy": ["glacial_erratic", "glacial_striations"], "contradictedBy": [], "feedback": "Ice about a mile thick can carry almost anything. The parallel scratches on the ledge were cut by stones dragged along in its base, and they run along the line it travelled." },
@@ -195,7 +195,7 @@
       "place": "cove",
       "title": "The garden nobody planted",
       "question": "Why do so many wildflowers crowd into this one hollow?",
-      "intro": "A few hundred steps from here the forest floor is bare brown leaves. In this fold of the hill it is a garden. Take a soil core and compare.",
+      "intro": "A few hundred steps from here the forest floor is bare brown leaves. In this fold of the hill it is a garden, once the first week of spring is out. By autumn most of it has gone back underground. Take a soil core and compare.",
       "clues": ["maidenhair_fern", "blue_cohosh", "wild_ginger", "bloodroot", "dutchmans_breeches"],
       "enough": 3,
       "hypotheses": [

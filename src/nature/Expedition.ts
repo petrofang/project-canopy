@@ -109,11 +109,13 @@ export class Expedition {
     return this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: c.reward.page }] : []));
   }
 
-  /** The question most worth pursuing: something ready to answer, else the nearest open one. */
+  /** The question most worth pursuing: one asked by the place the player is in, else something ready to answer, else the nearest. */
   leadCase(x: number, z: number): StoryCase | null {
     const open = this.openCases.filter((c) => !this.cases.state(c.id).solved);
     const ready = open.filter((c) => this.cases.progress(c.id).status === 'ready');
-    const pool = ready.length ? ready : open;
+    const here = this.land.placeAt(x, z)?.id;
+    const local = (list: StoryCase[]) => list.filter((c) => c.place === here);
+    const pool = [local(ready), local(open), ready].find((list) => list.length) ?? open;
     const distance = (c: StoryCase) => {
       const p = this.land.places.find((q) => q.id === c.place);
       return p ? Math.hypot(p.x - x, p.z - z) : 0;

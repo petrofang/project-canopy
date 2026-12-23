@@ -1,0 +1,206 @@
+import { joinWords } from '../nature/Catalogue';
+import './notices.css';
+
+/**
+ * How much a notice matters:
+ * - `whisper`: nice to know. Waits for a calm moment and is dropped if none comes.
+ * - `note`: ordinary news of the valley.
+ * - `news`: something the player should not miss, such as a new tool. Never dropped.
+ * - `answer`: a reply to what the player did this instant. Shown at once.
+ */
+export type Priority = 'whisper' | 'note' | 'news' | 'answer';
+
+/** What the player is doing: free to read, attending to something else, or behind a full page such as the logbook. */
+export type Attention = 'free' | 'busy' | 'covered';
+
+export interface NoticeOptions {
+  /** Style of the line, as the class `t-<kind>`. */
+  kind?: string;
+  /** Notices of one group that meet in the queue are shown together, a line each. */
+  group?: string;
+  /** Fills the `{}` in the text. Notices that differ only in this are merged into one list. */
+  join?: string;
+  /** Seconds after which it is no longer worth saying, if sooner than usual. */
+  fresh?: number;
+}
+
+export interface NoticeLine {
+  text: string;
+  kind: string;
+  items: string[];
+}
+
+export interface Notice {
+  priority: Priority;
+  group: string | null;
+  fresh: number;
+  lines: NoticeLine[];
+  /** Seconds spent in the queue, and on screen. */
+  waited: number;
+  shown: number;
+}
+
+const RANK: Record<Priority, number> = { whisper: 0, note: 1, news: 2, answer: 3 };
+/** Seconds after which a waiting notice is no longer worth showing. */
+const STALE: Record<Priority, number> = { whisper: 25, note: 90, news: Infinity, answer: 4 };
+/** Seconds after which important news stops waiting for the player to be free. */
+const PATIENCE = 30;
+/** Quiet between one notice and the next. */
+const GAP = 0.6;
+const MAX_LINES = 4;
+const MAX_WAITING = 10;
+
+const lineText = (l: NoticeLine) => l.text.replace('{}', joinWords(l.items));
+
+/** Seconds needed to read some marked-up text at an easy pace. */
+export function readingTime(html: string): number {
+  const words = html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+  return Math.min(16, Math.max(3, 1.8 + words * 0.32));
+}
+
+/** One message at a time, the most important first. Pure logic; {@link Notices} draws it. */
+export class NoticeQueue {
+  current: Notice | null = null;
+  private waiting: Notice[] = [];
+  private gap = 0;
+
+  get pending(): number {
+    return this.waiting.length;
+  }
+
+  say(text: string, priority: Priority = 'note', o: NoticeOptions = {}): void {
+    const line: NoticeLine = { text, kind: o.kind ?? priority, items: o.join === undefined ? [] : [o.join] };
+    const all = this.current ? [this.current, ...this.waiting] : this.waiting;
+    for (const n of all) {
+      const same = n.lines.find((l) => l.text === text);
+      if (same) {
+        if (o.join !== undefined && !same.items.includes(o.join)) same.items.push(o.join);
+        n.shown = Math.min(n.shown, 1);
+        return this.raise(n, priority);
+      }
+      if (o.group && n.group === o.group && n.lines.length < MAX_LINES) {
+        n.lines.push(line);
+        n.shown = Math.min(n.shown, 1);
+        return this.raise(n, priority);
+      }
+    }
+    const made: Notice = { priority, group: o.group ?? null, fresh: o.fresh ?? STALE[priority], lines: [line], waited: 0, shown: 0 };
+    if (priority !== 'answer') {
+      this.waiting.push(made);
+      if (this.waiting.length > MAX_WAITING) this.waiting.splice(this.waiting.indexOf(this.least()), 1);
+      return;
+    }
+    // A reply cannot wait. What it interrupts comes back, unless it had been up long enough to read.
+    const was = this.current;
+    if (was && was.priority !== 'answer' && was.priority !== 'whisper' && was.shown < this.stay(was) * 0.5) this.waiting.unshift({ ...was, shown: 0 });
+    this.current = made;
+  }
+
+  private raise(n: Notice, priority: Priority): void {
+    if (RANK[priority] > RANK[n.priority] && priority !== 'answer') n.priority = priority;
+  }
+
+  private least(): Notice {
+    return this.waiting.reduce((a, b) => (RANK[b.priority] < RANK[a.priority] ? b : a));
+  }
+
+  private stay(n: Notice): number {
+    return readingTime(this.textOf(n));
+  }
+
+  textOf(n: Notice): string {
+    return n.lines.map(lineText).join(' ');
+  }
+
+  update(dt: number, attention: Attention = 'free'): void {
+    const now = this.current;
+    if (now && (attention !== 'covered' || now.priority === 'answer')) {
+      now.shown += dt;
+      if (now.shown >= this.stay(now)) this.dismiss();
+    }
+    // Nothing goes stale behind a page the player is reading.
+    if (attention !== 'covered') {
+      for (const n of this.waiting) n.waited += dt;
+      this.waiting = this.waiting.filter((n) => n.waited < n.fresh);
+    }
+    this.gap -= dt;
+    if (this.current || this.gap > 0 || attention === 'covered') return;
+    const able = this.waiting.filter((n) => attention === 'free' || (n.priority === 'news' && n.waited > PATIENCE));
+    if (!able.length) return;
+    const next = able.reduce((a, b) => (RANK[b.priority] > RANK[a.priority] ? b : a));
+    this.waiting.splice(this.waiting.indexOf(next), 1);
+    this.current = next;
+  }
+
+  /** Puts the current notice away. Returns whether there was one. */
+  dismiss(): boolean {
+    if (!this.current) return false;
+    this.current = null;
+    this.gap = GAP;
+    return true;
+  }
+
+  /** Forgets all but the news, as after a night's sleep. */
+  settle(): void {
+    this.waiting = this.waiting.filter((n) => n.priority === 'news');
+    if (this.current?.priority === 'news' && this.current.shown < 2) this.waiting.unshift({ ...this.current, shown: 0 });
+    this.current = null;
+    this.gap = 0;
+  }
+
+  clear(): void {
+    this.waiting = [];
+    this.current = null;
+    this.gap = 0;
+  }
+}
+
+/** The one line of writing low in the view where the valley, and every system in it, speaks to the player. */
+export class Notices {
+  readonly queue = new NoticeQueue();
+  private readonly el: HTMLElement;
+  private shown: Notice | null = null;
+  private html = '';
+  private last = performance.now();
+
+  constructor(host: HTMLElement) {
+    this.el = document.createElement('div');
+    this.el.className = 'notice';
+    this.el.setAttribute('role', 'status');
+    this.el.setAttribute('aria-live', 'polite');
+    host.prepend(this.el);
+  }
+
+  /** Tells the player something. `text` may carry simple markup, so never pass it anything the player typed. */
+  say(text: string, priority: Priority = 'note', options: NoticeOptions = {}): void {
+    this.queue.say(text, priority, options);
+    if (priority === 'answer') this.draw();
+  }
+
+  dismiss(): boolean {
+    const had = this.queue.dismiss();
+    this.draw();
+    return had;
+  }
+
+  /** Runs on the wall clock, so slow frames do not stretch the time given for reading. */
+  update(attention: Attention): void {
+    const now = performance.now();
+    this.queue.update(Math.min(1, (now - this.last) / 1000), attention);
+    this.last = now;
+    this.draw();
+  }
+
+  private draw(): void {
+    const n = this.queue.current;
+    this.el.classList.toggle('on', !!n);
+    if (!n) {
+      this.shown = null;
+      return;
+    }
+    const html = n.lines.map((l) => `<p class="t-${l.kind}">${lineText(l)}</p>`).join('');
+    if (this.shown === n && html === this.html) return;
+    this.shown = n;
+    this.html = this.el.innerHTML = html;
+  }
+}

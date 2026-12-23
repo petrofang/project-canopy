@@ -6,11 +6,11 @@ import {
   type Feat, type Lesson, type SetBearing, type SkyView,
 } from '../nature/Wayfinding';
 import type { SceneManager } from '../world/SceneManager';
+import { readingTime } from './Notices';
 
 /** How long (s) N must be held before the compass comes close. */
 const HOLD = 0.3;
 const TICK = 0.2;
-const LESSON_SECONDS = 24;
 /** Degrees per second at which the declination screw turns, and degrees between its clicks. */
 const SCREW_SPEED = 8;
 const SCREW_CLICK = 2;
@@ -30,6 +30,8 @@ export interface OrienteeringHooks {
   ahead(): string | null;
   /** Whether cloud hides the sun and stars. */
   overcast(): boolean;
+  /** Whether the player has eyes to spare for a lesson. */
+  free(): boolean;
 }
 
 /** Everything the player does with the compass, and the quiet lessons that come of it. */
@@ -83,6 +85,11 @@ export class Orienteering {
 
   get up(): boolean {
     return this.scene.compass.up;
+  }
+
+  /** A lesson is up. */
+  get reading(): boolean {
+    return this.cardTimer > 0;
   }
 
   /** The bearing on the ring and where it was set, or null if none has been. For the map. */
@@ -297,6 +304,12 @@ export class Orienteering {
     return !!e && this.expedition.logbook.level(e) !== 'unknown';
   }
 
+  /** A trace of wind says where north is only once the player has worked out what made it; sooner would give the answer away. */
+  private settled(id: string): boolean {
+    const e = this.expedition.logbook.entry(id, 'evidence');
+    return !!e && !!this.expedition.logbook.dataFor(e)?.cases.length;
+  }
+
   private observe(dt: number): void {
     const { player, compass, terrain, atmosphere } = this.scene;
     const { x, z } = player.position;
@@ -324,7 +337,7 @@ export class Orienteering {
       sky,
       open,
       iron: compass.pull,
-      found: (id) => (id === 'moss' ? this.mosses.some((m) => this.known(m)) : this.known(id)),
+      found: (id) => (id === 'moss' ? this.mosses.some((m) => this.known(m)) : this.settled(id)),
     });
     for (const id of earned) this.learn(id);
   }
@@ -343,11 +356,11 @@ export class Orienteering {
       if (this.cardTimer > 0) return;
       this.card.classList.add('hidden');
     }
-    const next = this.queue.shift();
-    if (!next) return;
+    if (!this.queue.length || !this.hooks.free()) return;
+    const next = this.queue.shift()!;
     this.card.innerHTML = `<small>Finding your way</small><h3>${next.title}</h3><p>${next.body}</p>`;
     this.card.classList.remove('hidden', 'leaving');
-    this.cardTimer = LESSON_SECONDS;
+    this.cardTimer = readingTime(`${next.title} ${next.body}`) + 4;
   }
 
   private renderNote(): void {

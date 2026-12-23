@@ -30,6 +30,12 @@ describe('looking closely', () => {
     expect(heard).toMatchObject({ obstacle: null, byEar: true });
   });
 
+  it('cannot read marks on a trunk from behind it', () => {
+    const claws: Observable = { kind: 'evidence', id: 'bear_claw_marks', x: 0, y: 1.8, z: -4, radius: 1.3, facing: { x: 0, z: 1 } };
+    expect(pickSubject(eye, [claws], none)?.obstacle).toBeNull();
+    expect(pickSubject(eye, [{ ...claws, facing: { x: 0, z: -1 } }], none)?.obstacle).toBe('wrong_side');
+  });
+
   it('asks for the lens on small things and prefers what is centred', () => {
     const moss: Observable = { kind: 'flora', id: 'haircap_moss', x: 0, y: 1.6, z: -1.2, radius: 0.03 };
     expect(pickSubject(eye, [moss], none)?.obstacle).toBe('needs_loupe');
@@ -49,7 +55,6 @@ describe('the cases', () => {
   it('can each be solved with clues that exist where the case happens', () => {
     for (const c of casesData.cases) {
       const place = land.places.find((p) => p.id === c.place);
-      let reachable = 0;
       for (const id of c.clues) {
         expect(evidence.has(id) || flora.has(id) || fauna.has(id) || elsewhere.has(id), `${c.id}: ${id} is not a known subject`).toBe(true);
         if (!place) continue;
@@ -58,9 +63,10 @@ describe('the cases', () => {
         // Living clues must belong to a habitat found within the place.
         const wild = flora.get(id) ?? fauna.get(id);
         const habitats = new Set(Array.from({ length: 60 }, (_, i) => land.habitatAt(place.x + Math.cos(i) * place.radius * ((i % 6) / 6), place.z + Math.sin(i) * place.radius * ((i % 6) / 6))));
-        if (near.length || elsewhere.has(id) || wild?.habitats.some((h) => habitats.has(h))) reachable++;
+        // The board shows every clue as still to find, so none may be impossible.
+        expect(near.length > 0 || elsewhere.has(id) || wild?.habitats.some((h) => habitats.has(h)), `${c.id}: ${id} cannot be found at ${place.name}`).toBe(true);
       }
-      if (place) expect(reachable, `${c.id} cannot gather enough clues`).toBeGreaterThanOrEqual(c.enough);
+      expect(c.clues.length, c.id).toBeGreaterThanOrEqual(c.enough);
     }
   });
 

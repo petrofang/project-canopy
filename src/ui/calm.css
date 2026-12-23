@@ -1,0 +1,46 @@
+/* The left margin of the page: the date, the question in hand and, at first, how to begin. One column, so nothing can overlap. */
+.hud-margin { position: absolute; left: 22px; top: 16px; width: 290px; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+#hud .hud-margin > * { position: static; width: auto; }
+/* A breath of shade behind the writing, so it reads against bright cloud as well as under trees. */
+.hud-margin::before { content: ''; position: absolute; z-index: -1; inset: -16px -170px -130px -22px; background: radial-gradient(farthest-side at 0 0, rgba(8, 11, 8, 0.56), rgba(8, 11, 8, 0.44) 32%, rgba(8, 11, 8, 0.2) 64%, rgba(8, 11, 8, 0.05) 87%, transparent); opacity: 0.45; transition: opacity 1.4s; }
+.hud-margin:has(.tutorial:not(.hidden, .slim, .aside), .lead-question:not(.slim))::before { opacity: 1; }
+.gazing .hud-margin::before { opacity: 0; }
+.hud-margin .status { font: italic 14px Georgia, 'Times New Roman', serif; letter-spacing: 0; color: rgba(243, 236, 219, 0.88); transition: opacity 1.4s; }
+.hud-margin .status b { font-weight: 400; }
+
+.hud-margin .lead-question { font-size: 15px; line-height: 1.4; transition: opacity 1.4s; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.6); }
+.hud-margin .lead-question b { font-size: 17px; }
+.hud-margin .lead-question p { margin: 3px 0; line-height: 1.4; }
+.hud-margin .lead-question span { font: italic 13.5px Georgia, 'Times New Roman', serif; color: rgba(243, 236, 219, 0.82); }
+.lead-question.slim p { display: none; }
+.lead-question.slim b { display: block; font-size: 15px; opacity: 0.86; }
+.lead-question.slim span { opacity: 0.8; }
+
+.hud-margin .tutorial { margin-top: 5px; padding: 2px 0 2px 13px; background: none; border-left: 2px solid rgba(214, 178, 110, 0.75); border-radius: 0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 9px rgba(0, 0, 0, 0.7); }
+.tutorial h3 { margin: 0 0 3px; font: italic 18px Georgia, 'Times New Roman', serif; color: #f3ecdb; }
+.tutorial p { margin: 0; font: 15px/1.45 Georgia, 'Times New Roman', serif; color: #f0e9d8; }
+.tutorial p b { font-weight: 400; color: #ecd09a; }
+.tutorial .cue { display: none; }
+.tutorial .turn { margin-top: 5px; font-size: 13px; font-style: italic; color: rgba(243, 236, 219, 0.8); }
+.tutorial.slim h3 { display: none; }
+.tutorial.slim p:not(.cue) { display: none; }
+.tutorial.slim .cue { display: block; }
+.tutorial.aside { opacity: 0; }
+
+.hotbar-wrap, .hud-foot .camp-hint, .prompt { transition: opacity 0.7s; }
+.tools-idle .hotbar-wrap { opacity: 0; }
+.gazing .status, .gazing .lead-question.slim { opacity: 0; }
+.hud-foot .camp-hint { position: static; transform: none; font: 15px/1.9 Georgia, 'Times New Roman', serif; color: #f3ecdb; white-space: nowrap; }
+.camp-hint kbd + kbd { margin-left: 8px; }
+.prompt, .look-label span { font: 15px Georgia, 'Times New Roman', serif; }
+.look-label { font-size: 17px; }
+.look-label span { font-size: 14px; color: rgba(243, 236, 219, 0.88); }
+
+/* Which graphics interface is in use is of interest only while paused. */
+.backend { display: none; }
+.pause:not(.hidden) ~ .backend { display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-margin *, .hotbar-wrap, .hud-foot *, .find-card, .way-lesson, .prompt { transition-duration: 0.01s !important; animation: none !important; }
+  .find-card.leaving { transform: none; }
+}

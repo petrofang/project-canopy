@@ -1,5 +1,6 @@
 const SAVE_KEY = 'canopy.save.v3';
 const TUTORIAL_KEY = 'canopy.tutorialDone.fp';
+const TUTORIAL_STEP_KEY = 'canopy.tutorialStep';
 const SETTINGS_KEY = 'canopy.settings';
 
 export interface ExpeditionSave {
@@ -58,6 +59,15 @@ export const SaveStore = {
   set tutorialDone(done: boolean) {
     if (done) storage()?.setItem(TUTORIAL_KEY, '1');
     else storage()?.removeItem(TUTORIAL_KEY);
+  },
+  /** Step the opening lessons had reached, or null if none are under way. */
+  get tutorialStep(): number | null {
+    const at = Number.parseInt(storage()?.getItem(TUTORIAL_STEP_KEY) ?? '', 10);
+    return at >= 0 ? at : null;
+  },
+  set tutorialStep(at: number | null) {
+    if (at === null) storage()?.removeItem(TUTORIAL_STEP_KEY);
+    else storage()?.setItem(TUTORIAL_STEP_KEY, String(at));
   },
   get settings(): Settings {
     try {

@@ -50,6 +50,15 @@ describe('expedition', () => {
     expect(seen).toEqual(['case_open:bare_banks', 'case_ready:bare_banks']);
   });
 
+  it('puts the question of the place the player is in first, even when another can be answered', () => {
+    const e = new Expedition(land);
+    play(e, 'bare_banks');
+    for (const k of ['stone_wall_small', 'cellar_hole', 'old_apple']) see(e, k, 'farm');
+    const pool = land.place('vernal');
+    expect(e.leadCase(0, 0)?.id).toBe('house_field');
+    expect(e.leadCase(pool.x, pool.z)?.id).toBe('vanishing_pool');
+  });
+
   it('refuses a guess that the evidence contradicts, and gives nothing for it', () => {
     const e = new Expedition(land);
     see(e, 'cut_stump', 'reach');

@@ -92,7 +92,7 @@
       "id": "ridge",
       "habitats": ["oak_ridge"],
       "description": "Dry, bright and open. Oaks and pines on thin soil, with acorns crunching underfoot and a wide view west.",
-      "hint": "Climb northeast, up out of the maples, until the ground turns dry and stony.",
+      "hint": "Climb northeast, up out of the maples, until the ground turns dry and stony. If you meet a cliff, go round it.",
       "fact": "White oak acorns sprout within weeks of falling. Red oak acorns wait for spring, which is why squirrels bury the red ones and eat the white.",
       "history": "Burned in the dry summer of 1912. The oaks sprouted again from the root, and the pines seeded in behind them."
     },
@@ -100,7 +100,7 @@
       "id": "talus",
       "habitats": ["oak_ridge", "hardwood"],
       "description": "Below a grey cliff lies a slope of broken blocks, with cold air breathing out from between them.",
-      "hint": "Look beneath the cliffs on the west face of the oak ridge.",
+      "hint": "Go northeast, past the maples. Look beneath the cliffs on the west face of the oak ridge.",
       "fact": "Ice can linger deep between the blocks of a talus slope well into summer, and the air that seeps out is cold enough to suit plants from much further north.",
       "history": "The glacier plucked this face steep. Every winter since, frost has taken a little more of it down."
     },

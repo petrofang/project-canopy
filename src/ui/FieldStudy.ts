@@ -4,10 +4,14 @@ import type { PlaceId } from '../nature/Land';
 import type { CatalogueEntry, RecordResult } from '../nature/Logbook';
 import type { Observable, Observation } from '../nature/types';
 import type { SceneManager } from '../world/SceneManager';
+import { readingTime, type NoticeOptions } from './Notices';
 import placesData from '../data/places.json';
 
 const PICK_INTERVAL = 0.12;
-const CARD_SECONDS = 11;
+/** Seconds the question stands in full before it folds to its title. */
+const LEAD_SECONDS = 9;
+/** Finds after which the player no longer needs telling how to look closely. */
+const PRACTISED = 8;
 /** Vertical field of view while looking closely, by eye and through each tool. */
 const FOV = { stars: 56, eye: 40, loupe: 26, binoculars: 13 };
 
@@ -23,9 +27,9 @@ export interface FieldStudyHooks {
   subjects(): Observable[];
   /** What the eye rests on in the sky, in the given direction. */
   sky?(dx: number, dy: number, dz: number): Observable | null;
-  toast(message: string, kind: string): void;
+  toast(message: string, kind: string, options?: NoticeOptions): void;
   /** Something worth telling the tutorial. */
-  progress(event: 'look' | 'answer'): void;
+  progress(event: 'look' | 'ready' | 'answer'): void;
   cue(kind: 'write' | 'discover' | 'solved' | 'page' | 'tool'): void;
   sketch?(entry: CatalogueEntry): HTMLCanvasElement | null;
 }
@@ -39,6 +43,8 @@ export class FieldStudy {
   looking = false;
   /** Give the distance and direction of the next question, instead of directions in words. */
   guided = false;
+  /** Keep the question to its title for now. */
+  hushed = false;
   private readonly scene: SceneManager;
   private readonly expedition: Expedition;
   private readonly hooks: FieldStudyHooks;
@@ -54,6 +60,8 @@ export class FieldStudy {
   private slowTimer = 0;
   private cardTimer = 0;
   private doneId: string | null = null;
+  private leadTimer = 0;
+  private leadKey = '';
 
   constructor(root: HTMLElement, scene: SceneManager, expedition: Expedition, hooks: FieldStudyHooks) {
     this.scene = scene;
@@ -80,6 +88,23 @@ export class FieldStudy {
   /** What the player is aiming at right now, for tools that act on it. */
   get subject(): Observable | null {
     return this.target?.subject ?? null;
+  }
+
+  /** The player is watching something alive, looking closely, or reading the card of a find. */
+  get watching(): boolean {
+    return this.looking || this.reading || this.target?.subject.kind === 'fauna';
+  }
+
+  /** A find card is up. */
+  get reading(): boolean {
+    return this.cardTimer > 0;
+  }
+
+  /** Opens the question in full, for a while. */
+  showLead(): void {
+    this.hushed = false;
+    this.leadTimer = readingTime(this.lead.textContent ?? '') + LEAD_SECONDS;
+    this.lead.classList.remove('slim');
   }
 
   private moment(x: number, z: number): Omit<Observation, 'kind' | 'id'> {
@@ -116,6 +141,8 @@ export class FieldStudy {
       if (place) this.expedition.arrive(place.id as PlaceId, this.moment(p.x, p.z));
       this.renderLead();
     }
+    this.leadTimer -= dt;
+    this.lead.classList.toggle('slim', this.hushed || this.leadTimer <= 0);
     if (this.cardTimer > 0 && (this.cardTimer -= dt) <= 0) this.card.classList.add('leaving');
 
     const t = this.target;
@@ -197,7 +224,7 @@ export class FieldStudy {
       ? OBSTACLE_TEXT[t.obstacle]
       : t.byEar && !this.looking
         ? 'You can hear it. Hold <kbd>V</kbd> to listen.'
-        : level === 'unknown' && !this.looking
+        : level === 'unknown' && !this.looking && this.expedition.logbook.progress().found < PRACTISED
           ? 'Hold <kbd>V</kbd> or right mouse to look closely.'
           : '';
     const text = `<b class="${level}">${name}</b>${state}${help ? `<span>${help}</span>` : ''}`;
@@ -224,10 +251,11 @@ export class FieldStudy {
         cue(e.result.isNew ? 'discover' : 'write');
         break;
       case 'case_open':
-        toast(`A new question: ${e.case.title}`, 'event');
+        toast('Something to puzzle out: {}.', 'event', { group: 'arrival', join: e.case.title, fresh: 25 });
         break;
       case 'case_ready':
-        toast(`You have enough to argue <b>${e.case.title}</b>. Open the logbook (<kbd>Tab</kbd>) and make your case.`, 'goal');
+        toast('You have enough to argue {}. Open the logbook with <kbd>Tab</kbd> and make your case.', 'goal', { join: `<b>${e.case.title}</b>` });
+        this.hooks.progress('ready');
         break;
       case 'case_solved':
         cue('solved');
@@ -235,7 +263,7 @@ export class FieldStudy {
         break;
       case 'tool': {
         const tool = FIELD_TOOLS.find((t) => t.id === e.tool)!;
-        toast(`You now carry Maren's <b>${tool.name.toLowerCase()}</b>. ${tool.gives}`, 'goal');
+        toast(`You now carry Maren's <b>${tool.name.toLowerCase()}</b>. ${tool.gives}`, 'goal', { group: 'reward' });
         cue('tool');
         break;
       }
@@ -243,13 +271,13 @@ export class FieldStudy {
         cue('page');
         break;
       case 'place_revealed':
-        toast(`Marked on your map: ${e.name}.`, 'info');
+        toast('Marked on your map: {}.', 'goal', { group: 'reward', join: e.name });
         break;
       case 'place_reached':
-        toast(e.name, 'day');
+        toast(e.name, 'place', { group: 'arrival', fresh: 25 });
         break;
       case 'rank':
-        toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'goal');
+        toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'event');
         break;
     }
   }
@@ -276,7 +304,7 @@ export class FieldStudy {
     if (r.isNew && e.caution && e.kind !== 'evidence') add('p', e.caution, 'caution');
     this.card.appendChild(body);
     this.card.classList.remove('hidden', 'leaving');
-    this.cardTimer = r.isNew ? CARD_SECONDS : CARD_SECONDS * 0.5;
+    this.cardTimer = Math.min(12, readingTime(this.card.textContent ?? ''));
   }
 
   /** The question being pursued, with how far along it is and which way to walk. */
@@ -293,13 +321,20 @@ export class FieldStudy {
     let directions = '';
     if (place) {
       const d = Math.hypot(place.x - p.x, place.z - p.z);
-      if (d > place.radius && !this.guided) directions = placesData.places.find((q) => q.id === place.id)?.hint ?? '';
+      if (progress.status === 'ready') where = '';
+      else if (d > place.radius && !this.guided) directions = placesData.places.find((q) => q.id === place.id)?.hint ?? '';
       else if (d > place.radius) {
         const bearing = ((Math.atan2(place.x - p.x, -(place.z - p.z)) * 180) / Math.PI + 360) % 360;
         where = ` · ${place.name}, ${Math.round(d / 10) * 10} m ${['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(bearing / 45) % 8]}`;
       }
     }
     const state = progress.status === 'ready' ? 'Ready to answer in your logbook' : `${progress.found.length} of ${progress.needed} clues`;
+    // A new question, a new clue or a new place: worth reading again.
+    const key = [c.id, state, directions ? '' : place?.id].join();
+    if (key !== this.leadKey) {
+      this.leadKey = key;
+      this.leadTimer = readingTime(`${c.question} ${directions}`) + LEAD_SECONDS;
+    }
     this.lead.innerHTML = `<b>${c.title}</b><p>${c.question}</p><span>${state}${where}</span>${directions ? `<p class="directions">${directions}</p>` : ''}`;
     this.lead.classList.toggle('ready', progress.status === 'ready');
   }

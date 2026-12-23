@@ -20,9 +20,11 @@ import { FieldStudy } from './FieldStudy';
 import { LogbookView, type LogbookPage } from './logbook/LogbookView';
 import { drawSketch } from './logbook/Sketches';
 import { valleyChart } from './valleyChart';
+import { Calm } from './Calm';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
+import { Notices, type Attention, type NoticeOptions, type Priority } from './Notices';
 import { Orienteering } from './Orienteering';
 import { SaveStore } from './SaveStore';
 import { Tutorial } from './Tutorial';
@@ -55,6 +57,9 @@ interface Action {
   tutorial?: string;
 }
 
+/** How much each kind of notice matters. Anything not listed is an ordinary note. */
+const PRIORITY: Record<string, Priority> = { action: 'answer', warning: 'answer', info: 'answer', spawn: 'whisper', despawn: 'whisper', goal: 'news' };
+
 /** How far (m) forest trees are offered for a closer look. */
 const TREE_RANGE = 34;
 
@@ -72,6 +77,9 @@ export class HudController {
   private readonly microscope: MicroscopeModal;
   private readonly journal: Journal;
   private readonly tutorial: Tutorial;
+  /** The one way for any system to tell the player something: `notices.say(text, priority)`. */
+  readonly notices: Notices;
+  private readonly calm: Calm;
   readonly expedition: Expedition;
   private readonly study: FieldStudy;
   private readonly logbook: LogbookView;
@@ -107,7 +115,6 @@ export class HudController {
       reticle: q('.reticle'),
       hotbar: q('.hotbar'),
       option: q('.option-name'),
-      toasts: q('.toasts'),
       lens: q('.lens-legend'),
       soil: q('.soil-card'),
       soilBody: q('.soil-card .body'),
@@ -122,10 +129,12 @@ export class HudController {
     this.journal = new Journal(root, sim, scene);
     this.journal.onClose = () => this.scene.lockPointer();
     this.tutorial = new Tutorial(root);
+    this.notices = new Notices(q('.hud-foot'));
+    this.calm = new Calm(root, scene);
     this.expedition = new Expedition(scene.terrain.land);
     this.study = new FieldStudy(root, scene, this.expedition, {
       subjects: () => this.subjects(),
-      toast: (m, k) => this.toast(m, k),
+      toast: (m, k, o) => this.toast(m, k, o),
       cue: (kind) => {
         const c = this.scene.cues;
         if (kind === 'write') c?.pencil();
@@ -146,6 +155,7 @@ export class HudController {
         return canvas;
       },
     });
+    q('.hud-margin').append(q('.status'), q('.lead-question'), q('.tutorial'));
     const land = scene.terrain.land;
     const chart = valleyChart(land);
     const summit = land.place('summit');
@@ -179,6 +189,7 @@ export class HudController {
       cue: (kind) => (kind === 'write' ? this.scene.cues?.pencil() : this.scene.cues?.discovery()),
       ahead: () => this.knownSubject(),
       overcast: () => this.sim.weather.stormDays > 0,
+      free: () => this.attention === 'free' && !this.notices.queue.current,
     });
     this.wayfinding.sky = () => this.skyView();
     this.journal.wayfinding = () => this.wayfinding.journalPage();
@@ -197,17 +208,17 @@ export class HudController {
     };
     this.el.backend.textContent = scene.backend;
     if (options.startTutorial) this.tutorial.start(sim.mode === 'naturalist');
+    else if (options.field) this.tutorial.resume(sim.mode === 'naturalist');
     this.showPause(true);
   }
 
   private template(): string {
     return `
-      <div class="status"></div>
+      <div class="hud-margin"><div class="status"></div></div>
       <div class="compass hidden"><div class="compass-strip"></div><i class="compass-tick"></i></div>
       <div class="reticle"></div>
       <div class="prompt hidden"></div>
-      <div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days<span class="pack"> <kbd>K</kbd> Pack up</span></div>
-      <div class="toasts"></div>
+      <div class="hud-foot"><div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days<span class="pack"> <kbd>K</kbd> Pack up</span></div></div>
       <div class="lens-legend hidden"></div>
       <aside class="soil-card hidden"><button class="close" title="Close">✕</button><div class="body"></div></aside>
       <div class="hotbar-wrap">
@@ -224,6 +235,7 @@ export class HudController {
             <button data-act="journal">Stream survey</button>
             <button data-act="save">Save</button>
             <button data-act="load">Load last save</button>
+            <button data-act="skip" class="hidden">Skip the opening lessons</button>
             <button data-act="naturalist">Begin a new logbook</button>
             <button data-act="expedition">New restoration challenge</button>
             <button data-act="sandbox">New sandbox</button>
@@ -303,7 +315,7 @@ export class HudController {
       if (this.microscope.isOpen) return;
       if (!this.sleeping && this.tent.keyDown(e)) return;
       if (!this.sleeping && this.wayfinding.keyDown(e)) return;
-      if (e.code === 'Enter') this.tutorial.next();
+      if (e.code === 'Enter' && !this.tutorial.next() && !this.notices.dismiss()) this.study.showLead();
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
         e.preventDefault();
         this.toast(this.sim.undo() ? 'Undid your last action.' : 'Nothing to undo.', 'info');
@@ -364,6 +376,7 @@ export class HudController {
 
   private showPause(show: boolean): void {
     this.el.pause.classList.toggle('hidden', !show);
+    this.el.pause.querySelector('[data-act="skip"]')!.classList.toggle('hidden', !this.tutorial.active);
     if (show) this.scene.sound.suspend();
   }
 
@@ -371,6 +384,10 @@ export class HudController {
     if (act === 'resume') this.scene.lockPointer();
     else if (act === 'logbook') this.openLogbook();
     else if (act === 'journal') this.openJournal();
+    else if (act === 'skip') {
+      this.tutorial.finish();
+      this.scene.lockPointer();
+    }
     else if (act === 'save') this.toast(this.save() ? 'Expedition saved.' : 'Saving failed — storage unavailable.', 'info');
     else if (act === 'load') {
       const save = SaveStore.read();
@@ -399,6 +416,7 @@ export class HudController {
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
     this.closeSoil();
+    this.notices.queue.clear();
     this.el.modal.classList.add('hidden');
     this.toast(mode === 'naturalist' ? 'A clean page. The first line is yours.' : mode === 'expedition' ? 'A new expedition begins at dawn.' : 'Sandbox: no deadlines, no disturbances.', 'info');
   }
@@ -443,6 +461,7 @@ export class HudController {
     this.scene.held.set(SLOTS[i].kind);
     this.el.hotbar.querySelectorAll<HTMLElement>('.slot').forEach((s) => s.classList.toggle('active', Number(s.dataset.slot) === i));
     this.updateOptionName();
+    this.calm.reach();
     this.pickTimer = 0;
   }
 
@@ -544,6 +563,7 @@ export class HudController {
     if (this.sleeping) return;
     if (this.tent.previewing) return this.tent.confirm();
     if (this.wayfinding.use()) return;
+    this.calm.reach();
     this.target = this.scene.pickGround();
     const action = this.resolveAction(this.target);
     if (!action) return;
@@ -681,7 +701,7 @@ export class HudController {
     if (this.sim.status !== 'playing') return;
     this.pass(() => {
       const quality = this.scene.sleep(nights);
-      for (const line of this.tent.morning(quality)) this.toast(line, 'morning');
+      for (const line of this.tent.morning(quality)) this.toast(line, 'morning', { group: 'morning' });
       this.tutorial.notify('sleep');
     });
   }
@@ -693,6 +713,7 @@ export class HudController {
     this.el.fade.classList.toggle('brief', brief);
     this.el.fade.classList.add('on');
     setTimeout(() => {
+      if (!brief) this.notices.queue.settle();
       change();
       setTimeout(() => {
         this.el.fade.classList.remove('on');
@@ -703,7 +724,7 @@ export class HudController {
 
   private dawn(): void {
     const s = this.sim.seasonInfo();
-    this.toast(`Day ${this.sim.day} — ${SEASON[s.season]}. ${this.sim.health().grade === 'A' ? 'The valley is thriving.' : ''}`, 'day');
+    this.toast(`Day ${this.sim.day}, ${s.season}.${this.sim.health().grade === 'A' ? ' The valley is thriving.' : ''}`, 'day', { group: 'morning' });
     this.save();
   }
 
@@ -724,7 +745,7 @@ export class HudController {
       this.action = this.resolveAction(this.target);
       const a = this.tent.previewing ? null : this.action;
       const bore = this.expedition.tools.has('borer') && this.boreable();
-      this.el.prompt.classList.toggle('hidden', !a && !bore);
+      this.el.prompt.classList.toggle('hidden', !bore && !(a && this.worthPrompting(a)));
       if (bore) {
         this.el.prompt.innerHTML = '<kbd>B</kbd> Take a core from this tree';
         this.el.prompt.classList.remove('dim');
@@ -737,12 +758,19 @@ export class HudController {
       this.el.reticle.classList.toggle('sky', this.scene.player.pitch > 0.12 && this.scene.atmosphere.night > 0.7);
       const showTile = !!a && SLOTS[this.slot].kind !== 'corer' && SLOTS[this.slot].kind !== 'net';
       this.scene.showTile(showTile && !this.target?.wild ? (a.tile ?? this.target?.tile ?? null) : null);
-      this.el.camp.classList.toggle('hidden', this.scene.campDistance > CAMP_RANGE || this.tent.previewing);
+      this.el.camp.classList.toggle('hidden', !this.calm.campKeys || this.tent.previewing || this.wayfinding.up);
       this.el.camp.classList.toggle('at-tent', this.scene.camp.nearest(p.x, p.z).at === 'tent');
       this.renderStatus();
     }
     if (this.wayfinding.guided) this.renderCompass();
+    this.study.hushed = this.tutorial.hushes || this.calm.stargazing;
     this.study.update(dt);
+    this.calm.update(dt, CAMP_RANGE);
+    if (this.tutorial.needsTools) this.calm.reach(1);
+    const attention = this.attention;
+    const speaking = this.notices.queue.current;
+    this.tutorial.update(dt, attention !== 'free' || (!!speaking && speaking.priority !== 'answer'));
+    this.notices.update(attention);
     this.tent.update(dt);
     this.wayfinding.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
@@ -758,7 +786,7 @@ export class HudController {
     const s = this.sim.seasonInfo();
     const w = this.sim.weather;
     const weather = w.stormDays ? 'thunderstorm' : w.heatDays ? 'heat wave' : '';
-    this.el.status.innerHTML = `<b>Day ${this.sim.day}</b> · ${SEASON[s.season]} ${dayOfSeason(this.sim.day)}/${SEASON_LENGTH} · ${this.scene.clock}${weather ? ` · <span class="weather">${weather}</span>` : ''}`;
+    this.el.status.innerHTML = `<b>Day ${this.sim.day}</b> · ${SEASON[s.season]}, ${dayOfSeason(this.sim.day)} of ${SEASON_LENGTH} · ${this.scene.clock}${weather ? ` · <span class="weather">${weather}</span>` : ''}`;
   }
 
   private renderCompass(): void {
@@ -802,15 +830,20 @@ export class HudController {
     }
   }
 
-  private toast(message: string, kind: string): void {
-    const el = document.createElement('div');
-    el.className = `toast-line t-${kind}`;
-    el.innerHTML = message;
-    const stay = kind === 'action' || kind === 'warning' ? 3500 : kind === 'morning' ? 16000 : 7000;
-    this.el.toasts.prepend(el);
-    while (this.el.toasts.children.length > 4) this.el.toasts.lastElementChild!.remove();
-    setTimeout(() => el.classList.add('out'), stay);
-    setTimeout(() => el.remove(), stay + 1000);
+  private toast(message: string, kind: string, options: NoticeOptions = {}): void {
+    this.notices.say(message, PRIORITY[kind] ?? 'note', { kind, ...options });
+  }
+
+  /** Whether the player has eyes to spare for a notice. */
+  private get attention(): Attention {
+    if (this.modalOpen || !this.el.pause.classList.contains('hidden')) return 'covered';
+    return this.study.watching || this.calm.stargazing || this.wayfinding.reading ? 'busy' : 'free';
+  }
+
+  /** A tool that works anywhere, or not here, need only say so while it is in use. */
+  private worthPrompting(a: Action): boolean {
+    const kind = SLOTS[this.slot].kind;
+    return this.calm.toolsOut || (a.valid && (kind === 'net' || kind === 'cobble' || kind === 'clear'));
   }
 
   private showEndModal(): void {
@@ -860,6 +893,8 @@ export class HudController {
       wayfinding: this.wayfinding,
       look: (on: boolean) => (this.study.looking = on),
       subject: () => this.study.subject,
+      notices: this.notices,
+      calm: this.calm,
     };
   }
 }
