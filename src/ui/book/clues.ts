@@ -4,7 +4,7 @@ import { AGAIN, findingId, isFinding } from '../../nature/Survey';
 import { toolRecord } from '../../nature/Toolkit';
 import { capital, words } from '../../nature/Insight';
 import { seedOf } from '../logbook/sketch/pen';
-import { toolGlyph } from '../Toolbar';
+import { picture } from '../pack/pictures';
 import type { Desk } from './Desk';
 import { esc } from './html';
 
@@ -29,7 +29,7 @@ export function cluePicture(desk: Desk, c: CaseRecord, id: string): string {
   const e = isFinding(id) ? null : logbook.entry(id);
   if (e) return `<canvas data-sketch="${esc(e.key)}" aria-hidden="true"></canvas>`;
   const task = desk.ctx.expedition.survey(c.id).find((s) => findingId(c.id, s.task.id) === id)?.task;
-  return `<span class="bk-measure">${task?.tool ? toolGlyph(task.tool) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/></svg>'}</span>`;
+  return `<span class="bk-measure">${task?.tool ? picture(task.tool, { size: 72 }) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/></svg>'}</span>`;
 }
 
 const plainTool = (id: string) => toolRecord(id)?.name.toLowerCase() ?? id;

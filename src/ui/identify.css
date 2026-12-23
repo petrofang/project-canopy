@@ -48,7 +48,7 @@
 .idn button.unsure b { font-style: italic; color: #6b5f49; font-size: 13.5px; }
 
 /* One thing at a time: the tools and prompts step aside while a page is open. */
-.hotbar-wrap, .lead-question { transition: opacity 0.3s; }
+.lead-question { transition: opacity 0.3s; }
 .identifying .hotbar-wrap, .identifying .lead-question, .identifying .prompt, .identifying .find-card, .identifying .camp-hint { opacity: 0; pointer-events: none; }
 .identifying .look-label span { display: none; }
 /* Through the glasses the page keeps to the dark beside the round field, and says itself what the label would. */

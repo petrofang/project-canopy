@@ -9,7 +9,7 @@ const [width, height] = (process.argv.find((a) => a.startsWith('--size='))?.slic
 
 /** Every piece of text or furniture that may be on screen, with its box. */
 const BOXES = `(() => {
-  const parts = ['.status', '.tutorial', '.lead-question', '.notice', '.notice-page', '.idn', '.trip-slip', '.hotbar-wrap', '.camp-hint', '.prompt', '.look-label', '.site-card', '.lens-legend', '.soil-card', '.compass-note'];
+  const parts = ['.status', '.tutorial', '.lead-question', '.notice', '.notice-page', '.idn', '.trip-slip', '.hotbar-wrap', '.camp-hint', '.prompt', '.look-label', '.site-card', '.lens-legend', '.soil-card', '.compass-note', '.pk-corner', '.pk-offer', '.pk-roll.open'];
   const seen = (el) => { let o = 1; for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden') return 0; o *= Number(s.opacity); } return o; };
   return parts.flatMap((sel) => [...document.querySelectorAll('#hud ' + sel)].flatMap((el) => {
     const r = el.getBoundingClientRect();
@@ -83,6 +83,9 @@ async function main() {
   await sleep(700);
   await shot('first-clue');
   await cdp.eval(standBeside(10, 1, 0.3));
+  await cdp.press('KeyB');
+  await sleep(500);
+  await shot('the-pack');
   await cdp.press('Digit2');
   await sleep(400);
   await shot('kick-net-in-hand');

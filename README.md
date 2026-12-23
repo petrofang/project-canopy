@@ -26,13 +26,15 @@ Animals see, hear and smell you, each in its own way (`src/nature/Senses.ts`, wi
 | --- | --- |
 | Click | Capture the mouse / resume |
 | `W A S D`, `Shift`, `C` | Walk, stride, crouch (you wade slowly through the stream) |
+| `B` | Your pack: everything you carry, laid out on a roll of canvas with its picture, its name, its key and what it is for. Point with the mouse or trackpad and click, or use the arrow keys and `Enter`. For a quick pick, hold `B`, point, and let go. You can go on walking with `W A S D` while it is open |
 | `1`–`9`, `0` | The tools you carry, in the order you earned them. You begin with empty hands, field glasses and a kick-net; each place you work out gives you what the next one needs |
-| Scroll or `[` `]` / `Q` | In the planting kit: the next seedling, stone or amendment / the next kind of work |
+| `Q` | With the planting kit in hand: lay out the seedlings, stones, soil and spade and choose, by pointing, arrows or number. Taking up the kit does the same. A mark on each shows whether it suits the ground you are looking at |
+| `[` `]` | With the planting kit in hand: the thing on either side. One swipe of a trackpad or one click of a wheel does the same |
 | `E` / left click | Use the tool in your hands |
 | `V` / right mouse | Look closely. On nothing in particular: take in where you are, once your field crafts have something to say about it |
 | `Enter` | Put a message away, or open the question in hand again |
 | `N` | Raise or lower the compass; hold it (or the right mouse button) to look closer |
-| Compass up: wheel or `[` `]`, `E`, `X` | Turn the ring, take a bearing on what is ahead, hold to turn the declination screw |
+| Compass up: `Q` `E`, `X` | Turn the ring anticlockwise and clockwise (tap for one degree; the wheel and `[` `]` turn it too), hold to turn the declination screw. Point the arrow at something, bring the ring's N to the red end and hold still a moment: the bearing is noted |
 | `G` | Raise or lower the 8×42 field glasses; hold it for a quick look. The wheel focuses by hand, and holding `V` or the right mouse button studies what they show |
 | `R` | Sleep until dawn (at the station or your tent) |
 | `H` | Strap the trail camera to the trunk in front of you, or take it down (once you have earned it); anywhere else, open its album. `E` on a hanging camera looks through its card |
@@ -65,6 +67,8 @@ Progress autosaves each dawn and every 45 seconds, including where you're standi
 
 - **Trail camera:** solve the wood by the wolf tree and Maren's old camera is yours. It faces back past you at the height you look at, and goes on taking pictures while you are elsewhere or asleep. What it catches depends on the season, the hour, the animal's habits and above all where you aimed it. Each picture is a real rendering of that spot at that hour with that animal in it, by infrared after dark. Name what you see and it goes into the logbook; enough of them and the field book draws the hours each animal keeps. `node tests/trailcam-shots.mjs <dir>` makes sample pictures and `node tests/trailcam-play.mjs <dir>` plays it through (both need a build).
 - **Tracks and sign:** animals write each day's errands on the ground: a deer from bed to food to water, a fox that crossed a hare, an owl that heard a vole. Trails lie in snow, mud and bare soil, with each animal's own feet and gait, and soften until new snow wipes them out. Crouch over a print and hold `V` to measure it and work out who made it. Sizes, gaits and sources are in `src/data/tracks.json`, which says which numbers still need checking. `node tests/tracks-tour.mjs <dir> fox_round:day=52,hour=9` photographs any story; `node art/generate.mjs tracks` then `python art/encode.py tracks tracks_slope` repaints the prints.
+
+- **What you carry:** every object in the pack is modelled in `src/world/held/`, once for both the hand and its picture. `src/world/HeldModels.ts` poses it in a gloved hand; `node art/pack/bake.mjs` traces the pictures in `src/ui/pack/art/` (`--draft`, `--sheet` and `--hands` make quick looks), and `picture(id, { size, state })` in `src/ui/pack/pictures.ts` shows one.
 
 ### Performance
 
@@ -102,7 +106,8 @@ One leather notebook (`src/ui/book/`) holds everything the player knows. It has 
 ## Learning the valley
 
 - **Tools** (`src/data/tools.json`, `src/nature/Toolkit.ts`, `src/ui/Toolbar.ts`): ten, one slot each, earned from one site and needed at the next. A system brings its own behaviour with `toolbar.register({ id, select, deselect, use, release, prompt, options })`.
-- **Questions with a shape of their own** (`src/data/reasoning.json`, `src/nature/Reasoning.ts`, `src/ui/logbook/ReasoningPages.ts`): six cases are argued rather than answered from four choices. *Predict* says what each idea expects before looking, *order* lays finds on a timeline, *revise* breaks a tempting first idea, *doubt* says what would change your mind and goes to look for it, *wait* keeps two ideas until winter, *join* links earlier cases.
+- **The pack** (`src/ui/pack/`): `Roll.ts` is the canvas and the pointing (it keeps the mouse captured and moves a pencil of its own), `Pack.ts` fills it with what is carried or with the seedling tray, and draws the corner that always says what is in hand. `offers.ts` decides when the right tool offers itself: by the kind of thing in view and what the question in hand has already asked for, never by which thing is the clue, and only for a few seconds. `tray.ts` puts the simulation's own rules of planting into words. `picture(id)` in `pictures.ts` draws anything carried. A tool with choices of its own registers `taken` and `again` to open them. `node tests/pack-tour.mjs <dir>` plays it all with real keys and mouse (needs a build).
+- **Questions with a shape of their own** (`src/data/reasoning.json`, `src/nature/Reasoning.ts`, `src/ui/book/Reasoned.ts`): six cases are argued rather than answered from four choices. *Predict* says what each idea expects before looking, *order* lays finds on a timeline, *revise* breaks a tempting first idea, *doubt* says what would change your mind and goes to look for it, *wait* keeps two ideas until winter, *join* links earlier cases.
 - **Which tree to core** (`src/nature/Coring.ts`, `TreeSigns.ts`): scars, lean, broken tops, stout old trunks and doubled stems are drawn from the stand's real history, and every core says something, if only that the tree is too young.
 - **Site surveys** (`survey` and `key` in `src/data/cases.json`, `src/nature/Survey.ts`): three to five things to do at each place. Measurements become evidence that can be pinned. A case's `requires.tools` says what it cannot be read without, and `tease` what somebody without them makes of it. Tools report through `expedition.measure(...)`.
 - **Field crafts** (`src/data/crafts.json`, `src/nature/Crafts.ts`): seven crafts whose steps are earned by meeting different things under different circumstances, never by repetition. Each gives an ability: `expedition.crafts.has('bird_by_voice')`. `src/nature/Insight.ts` turns facts into what a practised eye would think; `src/ui/Insights.ts` shows it.
@@ -141,11 +146,12 @@ src/
            and frost), Precipitation, Airborne (mist, smoke, midges, lightning), WeatherStation
     trees/ TreeGrower (growth model), TreeMesher, LeafAtlas (painted foliage and specimens),
            TreeMaterials (bark, seasonal leaves), TreeRenderer (planted), ForestRenderer (zoned forest, LOD)
-  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), TitleScreen, Tutorial, SaveStore, MicroscopeModal,
+  ui/      HudController (in-world HUD), Notices (the one queue for messages), Calm (when the furniture hides), pack/ (what is carried, and what is in hand), TitleScreen, Tutorial, SaveStore, MicroscopeModal,
            LitmusOverlay, controls (every key, for the pause screen and the book's search), style.css
     book/  the field book: Book (cover, tabs, getting about, search), one file for each section, lessons (all of them gathered)
     logbook/ Sketches and sketch/ (every specimen, drawn), CoreView, charts, PartialSketch
 tests/     ecology.test.ts, trees.test.ts (vitest), smoke.mjs (browser smoke test),
+           ring-tour.mjs (turns the compass ring with real keys and photographs it),
            playthrough.mjs (every case, played on screen), newcomer.mjs (trying to break it), opening.mjs (the first minutes),
            weather-tour.mjs (photographs any weather, place and hour, or a whole day of the calendar's own)
 ```

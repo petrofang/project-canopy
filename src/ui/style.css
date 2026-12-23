@@ -74,24 +74,6 @@ kbd {
 
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
-.hotbar-wrap { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.option-name { font-size: 13px; }
-.hotbar { display: flex; gap: 6px; }
-.slot { position: relative; width: 58px; height: 58px; border-radius: 8px; background: rgba(10, 12, 11, 0.42); border: 1px solid rgba(255, 255, 255, 0.12);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; transition: border-color 0.2s, background 0.2s; }
-.slot .key { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--muted); }
-.slot .glyph { font-size: 20px; opacity: 0.85; }
-.slot .name { font-size: 8.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
-.slot.active { border-color: rgba(232, 214, 168, 0.8); background: rgba(214, 178, 110, 0.18); }
-.slot.active .name { color: var(--ink); }
-
-.slot.torch { margin-left: 10px; }
-.torch .bulb { width: 13px; height: 13px; margin: 5px 0 7px; border-radius: 50%; border: 1px solid rgba(232, 228, 216, 0.55); transition: background 0.15s, box-shadow 0.15s; }
-.torch[data-mode='white'] { border-color: rgba(255, 240, 205, 0.6); }
-.torch[data-mode='white'] .bulb { background: #fff3d8; box-shadow: 0 0 12px 3px rgba(255, 236, 196, 0.6); }
-.torch[data-mode='red'] { border-color: rgba(226, 84, 60, 0.6); }
-.torch[data-mode='red'] .bulb { background: #e2432c; box-shadow: 0 0 12px 3px rgba(226, 67, 44, 0.5); }
-
 .lens-legend { position: absolute; right: 20px; bottom: 22px; font-size: 11px; color: var(--ink); background: var(--glass); padding: 8px 10px; border-radius: 6px; }
 .lens-legend div { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .lens-legend i { display: block; width: 160px; height: 6px; border-radius: 3px; }
@@ -240,7 +222,6 @@ kbd {
 .core-card kbd { border-color: rgba(60, 50, 35, 0.4); }
 
 /* ---------- compass and finding the way ---------- */
-.hotbar-wrap { transition: opacity 0.3s; }
 .compass-up .hotbar-wrap { opacity: 0; }
 .compass-up .find-card { bottom: 24px; }
 .compass-up .look-label span, .compass-close .look-label, .compass-close .reticle { display: none; }

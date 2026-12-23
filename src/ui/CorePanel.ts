@@ -23,7 +23,7 @@ export class CorePanel {
       (e) => {
         if (!this.isOpen) return;
         e.stopImmediatePropagation();
-        if (['Escape', 'KeyB', 'Tab'].includes(e.code)) {
+        if (['Escape', 'KeyE', 'Tab'].includes(e.code) && !e.repeat) {
           e.preventDefault();
           this.close();
         } else if (this.view?.key(e)) e.preventDefault();
@@ -35,7 +35,7 @@ export class CorePanel {
   /** @param said what the core has to say to the questions open here, before anything is marked */
   open(tree: GrownTree, name: string, said: readonly string[], onMark: (score: MarkScore, year: number) => string | null): void {
     this.view?.dispose();
-    this.root.innerHTML = '<div class="core-card"><h2></h2><div class="core-life"></div><div class="core-host"></div><p class="core-help">Drag to move along the wood. Wide rings mean light, narrow ones mean waiting. If something ever happened to this tree, mark the ring where it shows: a sudden jump in growth, a sudden pinch, wood that turns dark and stays so, or a black seam where a wound has healed. <kbd>B</kbd> puts the core back.</p></div>';
+    this.root.innerHTML = '<div class="core-card"><h2></h2><div class="core-life"></div><div class="core-host"></div><p class="core-help">Drag to move along the wood. Wide rings mean light, narrow ones mean waiting. If something ever happened to this tree, mark the ring where it shows: a sudden jump in growth, a sudden pinch, wood that turns dark and stays so, or a black seam where a wound has healed. <kbd>E</kbd> puts the core back.</p></div>';
     this.root.querySelector('h2')!.textContent = `${name}, ${Math.round(tree.dbhCm)} cm through`;
     const life = this.root.querySelector('.core-life')!;
     for (const line of lifeOf(tree)) {

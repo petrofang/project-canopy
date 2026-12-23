@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, launch, sleep, standBeside, waitFor } from './browser.mjs';
+import { takeBearing } from './ring-hand.mjs';
 
 const out = process.argv[2];
 const flag = (name, fallback = '') => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
@@ -337,9 +338,7 @@ async function main() {
     } else if (task.act === 'bearing') {
       await js(`(() => { const s = canopy.scene, q = s.evidence.pieces.find((q) => q.plan.place === '${task.at ?? c.place}' && ['aligned_deadfalls', 'flag_trees'].includes(q.plan.id)).plan; play.aim = null; s.player.teleport(q.x + 3, q.z + 3, (-${task.aim} * Math.PI) / 180, -0.1); })()`);
       await cdp.press('KeyN');
-      await waitFor(() => js(`canopy.scene.compass.raised === 1 && canopy.scene.compass.steady`), 60000, 'the needle').catch(() => false);
-      await cdp.press('KeyE');
-      await waitFor(async () => (await state()).done, 40000, 'the bearing').catch(() => false);
+      await takeBearing(cdp, async () => (await state()).done).catch(() => false);
       await shoot(`${c.tag}-bearing`);
       await cdp.press('KeyN');
     } else if (task.act === 'listen' && task.apart) {

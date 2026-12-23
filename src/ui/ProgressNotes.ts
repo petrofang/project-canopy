@@ -1,7 +1,7 @@
 import type { Expedition, ExpeditionEvent } from '../nature/Expedition';
 import type { FieldStudyHooks } from './FieldStudy';
 import { toolRecord } from '../nature/Toolkit';
-import { toolGlyph } from './Toolbar';
+import { picture } from './pack/pictures';
 import { whenFor } from '../nature/Suggest';
 import { quarter, words } from '../nature/Insight';
 import { AGAIN, windSuits } from '../nature/Survey';
@@ -68,7 +68,7 @@ export class ProgressNotes {
     const next = uses.find((c) => known.has(c.id)) ?? uses[0];
     const helps = !next ? '' : known.has(next.id) ? `It may be what you need for “${next.title}”.` : 'You have not come to the place it is for. You will know it when you do.';
     const key = this.keyFor(id);
-    this.toast(`${toolGlyph(id)}<div><small>Now in your pack${key ? `, on key ${key}` : ''}</small><h3>${t.name}</h3><p>${t.gives}</p><p>${t.notice}</p>${helps ? `<p class="helps">${helps}</p>` : ''}</div>`, 'tool', { page: 'tool-card' });
+    this.toast(`${picture(id, { size: 84 })}<div><small>Now in your pack${key ? `, on key ${key}` : ''}</small><h3>${t.name}</h3><p>${t.gives}</p><p>${t.notice}</p>${helps ? `<p class="helps">${helps}</p>` : ''}</div>`, 'tool', { page: 'tool-card' });
   }
 
   /** What is still to be done on the survey of a case, in one line for the corner of the screen. */

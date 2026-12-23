@@ -22,6 +22,7 @@ const BROWSERS = [
 
 const KEYS = {
   KeyW: ['w', 87], KeyE: ['e', 69], KeyM: ['m', 77], KeyO: ['o', 79], KeyL: ['l', 76], KeyR: ['r', 82], KeyK: ['k', 75], KeyZ: ['z', 90],
+  KeyQ: ['q', 81], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40], BracketLeft: ['[', 219],
   KeyG: ['g', 71], KeyH: ['h', 72], KeyJ: ['j', 74], KeyV: ['v', 86], KeyN: ['n', 78], KeyX: ['x', 88], BracketRight: [']', 221],
   Digit0: ['0', 48], Digit1: ['1', 49], Digit2: ['2', 50], Digit3: ['3', 51], Digit4: ['4', 52], Digit5: ['5', 53], Digit6: ['6', 54], Digit7: ['7', 55], Digit8: ['8', 56], Digit9: ['9', 57], Tab: ['Tab', 9], Escape: ['Escape', 27], Enter: ['Enter', 13], Backspace: ['Backspace', 8], KeyF: ['f', 70],
   KeyA: ['a', 65], KeyD: ['d', 68], KeyS: ['s', 83], KeyC: ['c', 67], KeyB: ['b', 66], KeyY: ['y', 89], KeyT: ['t', 84], ShiftLeft: ['Shift', 16],

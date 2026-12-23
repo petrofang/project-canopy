@@ -26,6 +26,7 @@ const FLOOR = 3;
 /** Which way parts of a mesh move on their own. */
 const FIXED = 0;
 const SHED = 1;
+const THUMB = 2;
 
 export type V2 = [number, number];
 export type V3 = [number, number, number];
@@ -529,7 +530,7 @@ function hand(m: Mould): void {
   /** Rounds off the last part of a finger. */
   const round = (t: number) => Math.sqrt(1 - 0.8 * Math.max(0, (t - 0.76) / 0.24) ** 2);
   m.limb([[2, 6, -15], [1, -26, -17], [-3, -58, -21], [-7, -92, -33], [-10, -132, -54]], (t) => [36 - 9 * smooth(0.3, 0.65, t) + 7 * smooth(0.72, 0.8, t), 11 + 9 * smooth(0.2, 0.7, t)], 7, 9, leather, false, true);
-  m.limb([[-14, -84, -26], [-32, -64, -19], [-39.5, -47, -7], [-35.5, -32, 5], [-26.5, -21, 9.4]], (t) => [(11.5 - 2.6 * t) * round(t), (11 - 4.2 * t) * round(t)], 9, 8, leather, true, true);
+  m.limb([[-14, -84, -26], [-32, -64, -19], [-39.5, -47, -7], [-35.5, -32, 5], [-26.5, -21, 9.4]], (t) => [(11.5 - 2.6 * t) * round(t), (11 - 4.2 * t) * round(t)], 9, 8, () => ({ ...leather(), part: THUMB }), true, true);
   for (const [y, reach] of [[-1, 0], [-19, 1.5], [-36.5, -1]]) {
     m.limb([[20, y - 6, -15], [35, y - 3, -14.5], [43, y - 1, -6], [42, y, 3.6], [33 - reach, y + 0.5, 7.8]], (t) => [(9 - 0.8 * t) * round(t), (8.2 - 2.4 * t) * round(t)], 7, 9, leather, true, true);
   }
@@ -568,6 +569,8 @@ export const createCompassUniforms = () => ({
   /** Angles of the needle and shed as seen on the bezel (radians, counterclockwise). */
   needleOnDial: uniform(0),
   shed: uniform(0),
+  /** The thumb: how far round the ring it has gone (radians, counterclockwise), how far it is lifted, and how hard it leans on the rim, 0 – 1. */
+  thumb: uniform(new THREE.Vector3(0, 0, 0)),
   /** Shift of the needle's shadow on the floor, turned with the bezel (mm). */
   shadow: uniform(new THREE.Vector2(0.8, -1.1)),
   bubble: uniform(new THREE.Vector2(0, 14)),
@@ -617,6 +620,10 @@ function solidMaterial(u: CompassUniforms, atlas: THREE.Texture): THREE.MeshStan
     // The orienting arrow turns with the declination screw.
     const shed = step(part.sub(SHED).abs(), 0.5);
     p.xy.assign(mix(p.xy, spin(p.xy, u.shed), shed));
+    // The thumb goes round with the ring from its root in the palm.
+    const reach = step(part.sub(THUMB).abs(), 0.5).mul(smoothstep(-74, -26, positionLocal.y));
+    p.xy.assign(spin(p.xy, u.thumb.x.mul(reach)).mul(float(1).sub(u.thumb.z.mul(reach).mul(0.14))));
+    p.z.addAssign(u.thumb.y.mul(reach).mul(3.5));
     return p;
   })();
   mat.vertexNode = nearClip();
