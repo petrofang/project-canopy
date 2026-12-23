@@ -127,7 +127,24 @@ export interface ProcessRecord {
 }
 
 /** What can be written into the logbook. */
-export type SubjectKind = 'flora' | 'fauna' | 'evidence' | 'place';
+export type SubjectKind = 'flora' | 'fauna' | 'evidence' | 'place' | 'sky';
+
+/** A constellation (data/constellations.json), or the Moon, which has no lines. */
+export interface SkyRecord {
+  id: string;
+  name: string;
+  meaning: string;
+  /** When it stands highest in the evening. */
+  season: Season | null;
+  /** How to find it from something better known. */
+  find: string;
+  fact: string;
+  /** What it has meant to people. */
+  people: string;
+  sources: string[];
+  /** Pairs of indices into data/stars.json. */
+  lines: Array<[number, number]>;
+}
 
 /** Something in the world the player can look at and record. */
 export interface Observable {
@@ -141,7 +158,16 @@ export interface Observable {
   radius: number;
   /** What it is doing or showing right now, e.g. "in bloom", "singing", "tracks". */
   state?: string;
+  /** Tells one animal from another of its kind. */
+  individual?: number;
+  /** How much an animal minds the observer: 0 has not noticed, about 0.5 is watching, 1 is leaving. */
+  awareness?: number;
+  /** Unit direction it faces, so the marks on view can be worked out. */
+  facing?: { x: number; z: number };
 }
+
+/** How an observation was made. */
+export type Means = 'eye' | 'glasses' | 'lens' | 'ear' | 'camera' | 'sign';
 
 /** One dated field record. */
 export interface Observation {
@@ -156,6 +182,29 @@ export interface Observation {
   x: number;
   z: number;
   state?: string;
+  means?: Means;
+  /** Metres between observer and subject. */
+  distanceM?: number;
+  /** The animal never knew it was watched. */
+  unaware?: boolean;
+  individual?: number;
+}
+
+/** The weather at this moment, valley-wide. Systems read it; only the weather system decides it. */
+export interface WeatherNow {
+  sky: 'clear' | 'fair' | 'overcast' | 'fog' | 'rain' | 'thunderstorm' | 'snow' | 'freezing_rain';
+  /** Air temperature (C) at the valley floor. */
+  tempC: number;
+  /** Mean wind (m/s) and the bearing it blows from (degrees true). */
+  windMs: number;
+  windFrom: number;
+  /** 0 - 1 */
+  rain: number;
+  snowfall: number;
+  fog: number;
+  /** Barometer (hPa, reduced to sea level) and its change over the last three hours. */
+  pressure: number;
+  pressureTrend: number;
 }
 
 /** Everything placement and animal behaviour need to know about the world around a point. */

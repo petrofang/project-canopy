@@ -341,7 +341,7 @@ export class LogbookView {
     }
     const d = this.logbook.dataFor(e)!;
     const req = this.logbook.requirement(e);
-    const found = e.kind === 'evidence' ? 'What it means' : 'What it tells you';
+    const found = e.kind === 'evidence' ? 'What it means' : e.kind === 'sky' ? 'When to look' : 'What it tells you';
     const states = Object.entries(d.states).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([s, n]) => `${esc(s)}${n > 1 ? ` ×${n}` : ''}`).join(', ');
     const unlocks = e.unlocks.map((u) => {
       const open = u.level === 'studied' ? level === 'studied' || level === 'known' : level === 'known';

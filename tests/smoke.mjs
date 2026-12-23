@@ -194,6 +194,20 @@ async function main() {
   await sleep(300);
   check('Tab closes the logbook', await cdp.eval(`!canopy.hud.logbook.isOpen`));
 
+  // Find the Great Bear in the northern sky and write it down.
+  await cdp.eval(`canopy.scene.setTimeOfDay('night'); canopy.scene.player.teleport(-30, 10)`);
+  await waitFor(() => cdp.eval(`canopy.scene.atmosphere.nightSky.isVisible('Polaris')`), 30000, 'the stars to come out');
+  const polaris = await cdp.eval(`canopy.hud.wayfinding.sky().polaris`);
+  check('Polaris stands over true north at the height of our latitude', Math.abs(((polaris.azimuth + 180) % 360) - 180) < 1.5 && Math.abs(polaris.altitude - 44.2) < 1.5, `bearing ${polaris.azimuth.toFixed(1)}, ${polaris.altitude.toFixed(1)} degrees up`);
+  const bear = await cdp.eval(`(() => { const s = canopy.scene, V = s.camera.position.constructor; let best = null; for (let a = -180; a < 180; a += 3) for (let h = 15; h < 88; h += 3) { const c = Math.cos(h * Math.PI / 180), d = new V(Math.sin(a * Math.PI / 180) * c, Math.sin(h * Math.PI / 180), -Math.cos(a * Math.PI / 180) * c); const f = s.atmosphere.nightSky.constellationAt(d); if (f?.id === 'UMa' && (!best || f.separation < best.s)) best = { s: f.separation, x: d.x, y: d.y, z: d.z }; } if (best) { const e = s.camera.position; s.player.lookAt(e.x + best.x * 50, e.y + best.y * 50, e.z + best.z * 50); } return best; })()`);
+  await cdp.keyDown('KeyV');
+  const learned = bear && (await waitFor(() => cdp.eval(`canopy.hud.expedition.logbook.level(canopy.hud.expedition.logbook.entry('UMa', 'sky')) !== 'unknown'`), 60000, 'the Bear to be recorded').catch(() => false));
+  await sleep(600);
+  await cdp.screenshot('story-stars');
+  await cdp.keyUp('KeyV');
+  check('a constellation can be studied into the logbook', !!learned);
+  await cdp.eval(`canopy.scene.setTimeOfDay('noon')`);
+
   // Core a real tree in the sugarbush and mark the year the loggers came through.
   await cdp.eval(`(() => { const { scene, hud } = canopy; hud.expedition.tools.add('borer'); hud.expedition.revealed.add('sugarbush'); const p = scene.terrain.land.place('sugarbush'); const t = scene.landscape.trees.near(p.x, p.z, 50).filter((t) => t.dbhCm > 25 && t.releases.includes(1948)).sort((a, b) => b.dbhCm - a.dbhCm)[0]; scene.player.teleport(t.x + 1.4, t.z); scene.player.lookAt(t.x, t.y + 1.6, t.z); window.bored = t; hud.takeCore(); })()`);
   await sleep(900);

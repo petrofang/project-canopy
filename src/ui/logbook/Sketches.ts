@@ -3,7 +3,7 @@
  * record's own colours and form, the same way every time, and scales to any box.
  */
 import type { PlaceRecord, SketchSubject } from '../../nature/Logbook';
-import type { EvidenceRecord, FaunaRecord, FloraRecord } from '../../nature/types';
+import type { EvidenceRecord, FaunaRecord, FloraRecord, SkyRecord } from '../../nature/types';
 import { birdPlan, drawBird, type BirdPlan } from './sketch/birds';
 import { drawEvidence } from './sketch/evidence';
 import { drawLowly } from './sketch/lowly';
@@ -11,10 +11,11 @@ import { drawMammal, mammalPlan, type MammalPlan } from './sketch/mammals';
 import { Pen, SHEET_H, SHEET_W, seedOf } from './sketch/pen';
 import { drawPlace } from './sketch/places';
 import { drawPlant } from './sketch/plants';
+import { drawSky } from './sketch/sky';
 import { drawSmall, smallPlan, type SmallPlan } from './sketch/small';
 import { drawTree } from './sketch/trees';
 
-export type SketchRecord = FloraRecord | FaunaRecord | EvidenceRecord | PlaceRecord;
+export type SketchRecord = FloraRecord | FaunaRecord | EvidenceRecord | PlaceRecord | SkyRecord;
 export type BodyPlan = BirdPlan | MammalPlan | SmallPlan;
 
 export interface SketchOptions {
@@ -28,6 +29,7 @@ export function bodyPlanOf(r: FaunaRecord): BodyPlan {
 }
 
 export function subjectOf(r: SketchRecord): SketchSubject {
+  if ('lines' in r) return { kind: 'sky', record: r };
   if ('form' in r) return { kind: 'flora', record: r };
   if ('lengthCm' in r) return { kind: 'fauna', record: r };
   if ('see' in r) return { kind: 'evidence', record: r };
@@ -38,6 +40,7 @@ function draw(pen: Pen, r: SketchRecord): void {
   const s = subjectOf(r);
   if (s.kind === 'evidence') return drawEvidence(pen, s.record.id);
   if (s.kind === 'place') return drawPlace(pen, s.record);
+  if (s.kind === 'sky') return;
   if (s.kind === 'fauna') return s.record.group === 'bird' ? drawBird(pen, s.record) : s.record.group === 'mammal' ? drawMammal(pen, s.record) : drawSmall(pen, s.record);
   const f = s.record;
   if (f.form === 'tree') return drawTree(pen, f);
@@ -56,6 +59,7 @@ let scratch: HTMLCanvasElement | null = null;
 
 /** Fits the sketch into a `width` × `height` box at the context's current origin. */
 export function drawSketch(ctx: CanvasRenderingContext2D, record: SketchRecord, width: number, height: number, options: SketchOptions = {}): void {
+  if ('lines' in record) return drawSky(ctx, record, width, height, !!options.silhouette);
   const scale = Math.min(width / (SHEET_W + MARGIN * 2), height / (SHEET_H + MARGIN * 2));
   const seed = seedOf(record.id);
   const place = (g: CanvasRenderingContext2D) => {

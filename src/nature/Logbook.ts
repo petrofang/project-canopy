@@ -146,6 +146,7 @@ const RULES: Record<SubjectKind, DepthRule> = {
   flora: { season: 2, dayPart: 0, habitat: 1, state: 2, site: 0, solvedCase: 1, studied: 2, known: 6 },
   fauna: { season: 1, dayPart: 1, habitat: 1, state: 2, site: 0, solvedCase: 1, studied: 3, known: 6 },
   evidence: { season: 0, dayPart: 0, habitat: 0, state: 0, site: 0.5, solvedCase: 3, studied: 3, known: 5 },
+  sky: { season: 2, dayPart: 0, habitat: 0, state: 2, site: 0, solvedCase: 0, studied: 2, known: 5 },
   place: { season: 2, dayPart: 1, habitat: 0, state: 0, site: 0, solvedCase: 3, studied: 2, known: 5 },
 };
 
@@ -292,7 +293,7 @@ export class Logbook {
     } else {
       if (entry.kind !== 'evidence' && !d.seasons[o.season]) newFacts.push(`First seen in ${o.season}.`);
       if (entry.kind === 'fauna' && !dayPartsSeen(d).has(dayPartOf(o.hour))) newFacts.push(`Also about ${PART_LABEL[dayPartOf(o.hour)]}.`);
-      if (entry.kind !== 'place' && !d.habitats[o.habitat]) newFacts.push(`Also found in this habitat: ${habitatName(o.habitat)}.`);
+      if (entry.kind !== 'place' && entry.kind !== 'sky' && !d.habitats[o.habitat]) newFacts.push(`Also found in this habitat: ${habitatName(o.habitat)}.`);
       if (o.state && !d.states[o.state] && distinct(d.states) < MAX_STATES) newFacts.push(`Not noted before: ${o.state}.`);
       if (o.elevationM > d.maxElevationM + 50) newFacts.push(`Your highest record yet, at ${Math.round(o.elevationM)} m.`);
       else if (o.elevationM < d.minElevationM - 50) newFacts.push(`Your lowest record yet, at ${Math.round(o.elevationM)} m.`);

@@ -66,7 +66,7 @@ describe('the cases', () => {
 
   it('have one right answer, refutable wrong ones, and rewards that open the whole map', () => {
     const revealed = new Set(['reach']);
-    const tools = new Set<string>();
+    const tools = new Set<string>(['binoculars']);
     for (const c of casesData.cases) {
       expect(c.hypotheses.filter((h) => h.correct)).toHaveLength(1);
       for (const h of c.hypotheses.filter((x) => !x.correct)) expect(h.contradictedBy.length, `${c.id}/${h.id}`).toBeGreaterThan(0);

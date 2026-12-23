@@ -186,6 +186,12 @@ export function hintFor(e: CatalogueEntry, now: HintContext = {}): string {
     case 'evidence':
       text = safe(EVIDENCE_PHRASES[e.subject.record.category]);
       break;
+    case 'sky': {
+      const { season, find } = e.subject.record;
+      text = season ? `On a clear ${season} evening, there is a figure among the stars that you have not learned.` : 'Look up. Something bright up there is worth writing down.';
+      tip = leaksName(find, names) ? '' : find;
+      break;
+    }
     case 'place': {
       const own = e.subject.record.hint;
       text = own && !leaksName(own, names) ? own : phrase('There is a spot you have not reached yet', where);

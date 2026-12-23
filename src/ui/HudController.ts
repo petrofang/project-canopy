@@ -11,6 +11,9 @@ import { HABITAT_LABEL } from '../nature/Logbook';
 import type { Observable } from '../nature/types';
 import { MIN_CORE_CM } from '../nature/FieldCore';
 import type { GrownTree } from '../nature/Forest';
+import { Vector3 } from 'three/webgpu';
+import type { SkyView } from '../nature/Wayfinding';
+import { moonDirection, moonPhase, polarisDirection, starDirection, sunDirection } from '../sky/Astronomy';
 import { CampSetup } from './CampSetup';
 import { CorePanel } from './CorePanel';
 import { FieldStudy } from './FieldStudy';
@@ -79,6 +82,7 @@ export class HudController {
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
+  private readonly gaze = new Vector3();
   private renderedLog = 0;
   private shownStatus = 'playing';
   private target: GroundTarget | null = null;
@@ -131,6 +135,7 @@ export class HudController {
         else c?.loupe();
       },
       progress: (e) => this.tutorial.notify(e),
+      sky: (dx, dy, dz) => this.skySubject(dx, dy, dz),
       sketch: (entry) => {
         const canvas = document.createElement('canvas');
         canvas.width = 276;
@@ -175,6 +180,7 @@ export class HudController {
       ahead: () => this.knownSubject(),
       overcast: () => this.sim.weather.stormDays > 0,
     });
+    this.wayfinding.sky = () => this.skyView();
     this.journal.wayfinding = () => this.wayfinding.journalPage();
     this.expedition.load(options.field);
     this.wayfinding.load(options.field ? SaveStore.read()?.wayfinding : null);
@@ -585,6 +591,41 @@ export class HudController {
     this.tutorial.notify('journal');
   }
 
+  /** The Moon or the constellation in a direction, if it can be seen. */
+  private skySubject(dx: number, dy: number, dz: number): Observable | null {
+    const { atmosphere, camera } = this.scene;
+    const at = (id: string, x: number, y: number, z: number, state?: string): Observable => ({
+      kind: 'sky', id, x: camera.position.x + x * 100, y: camera.position.y + y * 100, z: camera.position.z + z * 100, radius: 4, state,
+    });
+    if (this.sim.weather.stormDays > 0) return null;
+    const m = moonDirection(this.scene.yearDay);
+    const flat = Math.cos((m.altitude * Math.PI) / 180);
+    const moon = [Math.sin((m.azimuth * Math.PI) / 180) * flat, Math.sin((m.altitude * Math.PI) / 180), -Math.cos((m.azimuth * Math.PI) / 180) * flat];
+    const phase = moonPhase(this.scene.yearDay);
+    if (m.altitude > 1 && phase.fraction > 0.04 && dx * moon[0] + dy * moon[1] + dz * moon[2] > 0.9985) return at('moon', moon[0], moon[1], moon[2], phase.name);
+    const c = atmosphere.nightSky.constellationAt(this.gaze.set(dx, dy, dz));
+    return c && c.separation < 5 ? at(c.id, dx, dy, dz) : null;
+  }
+
+  /** What the wayfinding lessons can see of the sky. */
+  private skyView(): SkyView {
+    const { atmosphere, yearDay, hour } = this.scene;
+    if (this.sim.weather.stormDays > 0) return { hour };
+    const up = (d: { azimuth: number; altitude: number }) => (d.altitude > 0 ? d : null);
+    const stars = atmosphere.nightSky;
+    const phase = moonPhase(yearDay);
+    const moon = up(moonDirection(yearDay));
+    // The horns lie across the line that points at the sun.
+    const tilt = ((((phase.limb - 90) % 180) + 270) % 180) - 90;
+    return {
+      hour,
+      sun: up(sunDirection(yearDay)),
+      polaris: stars.isVisible('Polaris') ? polarisDirection(yearDay) : null,
+      orion: stars.isVisible('Alnilam') ? starDirection('Alnilam', yearDay) : null,
+      moon: moon && phase.fraction > 0.04 ? { ...moon, lit: phase.fraction, tilt } : null,
+    };
+  }
+
   /** The trunk in front of the player, if it is close and stout enough to bore. */
   private boreable(): GrownTree | null {
     const p = this.scene.player.position;
@@ -632,7 +673,7 @@ export class HudController {
 
   private waitForEvening(): void {
     if (this.scene.campDistance > CAMP_RANGE) return this.toast('Sit down at camp to let time pass. Press K to pitch your tent.', 'warning');
-    this.pass(() => this.toast(this.scene.waitForEvening() < 20 ? 'The light goes long and gold.' : 'Dark now. The woods sound different.', 'event'));
+    this.pass(() => this.toast(this.scene.waitForEvening() === 'evening' ? 'The light goes long and gold.' : 'Dark now. The woods sound different.', 'event'));
   }
 
   private trySleep(nights = 1): void {
@@ -692,6 +733,8 @@ export class HudController {
         this.el.prompt.classList.toggle('dim', !a.valid);
       }
       this.el.reticle.classList.toggle('active', !!a?.valid);
+      // Against the stars, a solid dot would pass for one of them.
+      this.el.reticle.classList.toggle('sky', this.scene.player.pitch > 0.12 && this.scene.atmosphere.night > 0.7);
       const showTile = !!a && SLOTS[this.slot].kind !== 'corer' && SLOTS[this.slot].kind !== 'net';
       this.scene.showTile(showTile && !this.target?.wild ? (a.tile ?? this.target?.tile ?? null) : null);
       this.el.camp.classList.toggle('hidden', this.scene.campDistance > CAMP_RANGE || this.tent.previewing);

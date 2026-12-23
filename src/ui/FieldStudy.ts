@@ -9,18 +9,20 @@ import placesData from '../data/places.json';
 const PICK_INTERVAL = 0.12;
 const CARD_SECONDS = 11;
 /** Vertical field of view while looking closely, by eye and through each tool. */
-const FOV = { eye: 40, loupe: 26, binoculars: 13 };
+const FOV = { stars: 56, eye: 40, loupe: 26, binoculars: 13 };
 
 const UNKNOWN_LABEL: Record<string, string> = {
   tree: 'A tree you have not recorded', shrub: 'An unfamiliar shrub', wildflower: 'An unfamiliar wildflower', fern: 'An unfamiliar fern',
   moss: 'A moss you do not know', lichen: 'A lichen you do not know', fungus: 'An unfamiliar fungus', graminoid: 'A grass or sedge you do not know',
   bird: 'An unfamiliar bird', mammal: 'An animal you have not recorded', amphibian: 'Something small and damp', reptile: 'A reptile you do not know',
-  fish: 'A fish', insect: 'An unfamiliar insect', other_invertebrate: 'A small creature you do not know', evidence: 'Something odd about this',
+  sky: 'A figure among the stars', fish: 'A fish', insect: 'An unfamiliar insect', other_invertebrate: 'A small creature you do not know', evidence: 'Something odd about this',
 };
 
 export interface FieldStudyHooks {
   /** Everything near the player that can be looked at. */
   subjects(): Observable[];
+  /** What the eye rests on in the sky, in the given direction. */
+  sky?(dx: number, dy: number, dz: number): Observable | null;
   toast(message: string, kind: string): void;
   /** Something worth telling the tutorial. */
   progress(event: 'look' | 'answer'): void;
@@ -95,7 +97,9 @@ export class FieldStudy {
 
   /** Records something noticed by other means, such as larvae in the kick-net. */
   note(subject: Observable): RecordResult | null {
-    return this.expedition.observe({ ...this.moment(subject.x, subject.z), kind: subject.kind, id: subject.id, state: subject.state });
+    const p = this.scene.player.position;
+    const at = subject.kind === 'sky' ? this.moment(p.x, p.z) : this.moment(subject.x, subject.z);
+    return this.expedition.observe({ ...at, kind: subject.kind, id: subject.id, state: subject.state });
   }
 
   update(dt: number): void {
@@ -116,9 +120,12 @@ export class FieldStudy {
 
     const t = this.target;
     const tiny = t?.obstacle !== 'too_far' && !!t && t.distance < 2.2 && t.subject.radius < 0.12;
-    const zoom = !this.looking ? null : tiny && this.expedition.tools.has('loupe') ? FOV.loupe : this.expedition.tools.has('binoculars') && (t?.distance ?? 99) > 6 ? FOV.binoculars : FOV.eye;
+    const stars = t?.subject.kind === 'sky' && t.subject.id !== 'moon';
+    const zoom = !this.looking ? null : stars ? FOV.stars : tiny && this.expedition.tools.has('loupe') ? FOV.loupe : this.expedition.tools.has('binoculars') && (t?.distance ?? 99) > 6 ? FOV.binoculars : FOV.eye;
     this.scene.setZoom(zoom);
-    this.vignette.classList.toggle('on', this.looking && zoom !== FOV.eye);
+    this.vignette.classList.toggle('on', this.looking && zoom !== FOV.eye && zoom !== FOV.stars);
+    // Known figures show their lines at a glance; new ones are traced as you study them.
+    this.scene.atmosphere.nightSky.showFigure(stars ? t.subject.id : null, this.isNewSky(t) ? this.progress : 0.5);
 
     if (!this.looking || !t || t.obstacle || t.subject.id === this.doneId) {
       this.progress = Math.max(0, this.progress - dt * 3);
@@ -131,6 +138,10 @@ export class FieldStudy {
     }
     this.ring.style.setProperty('--p', String(Math.min(1, this.progress)));
     this.ring.classList.toggle('on', this.looking || this.progress > 0.02);
+  }
+
+  private isNewSky(t: FocusTarget | null): boolean {
+    return !!t && this.isNew(t.subject);
   }
 
   private isNew(s: Observable): boolean {
@@ -153,6 +164,10 @@ export class FieldStudy {
       },
       (s) => this.blocked(eye, s),
     );
+    if ((!this.target || this.target.obstacle) && eye.dy > 0.06) {
+      const s = this.hooks.sky?.(eye.dx, eye.dy, eye.dz);
+      if (s && !this.blocked(eye, s)) this.target = { subject: s, distance: 100, obstacle: null, byEar: false };
+    }
     this.renderLabel();
   }
 

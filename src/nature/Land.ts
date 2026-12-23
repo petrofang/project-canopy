@@ -349,10 +349,11 @@ export function vernalFillAt(yearPhase: number): number {
   return p < 0.22 ? 1 : p < 0.45 ? 1 - (p - 0.22) / 0.23 : p < 0.7 ? 0 : (p - 0.7) / 0.3;
 }
 
-export function dayPart(hour: number): 'dawn' | 'day' | 'dusk' | 'night' {
-  if (hour < 4.5 || hour >= 20.5) return 'night';
-  if (hour < 7.5) return 'dawn';
-  if (hour < 17.5) return 'day';
+/** Part of the day, from the hours of sunrise and sunset. */
+export function dayPart(hour: number, sunrise = 6, sunset = 18.5): 'dawn' | 'day' | 'dusk' | 'night' {
+  if (hour < sunrise - 1.5 || hour >= sunset + 2) return 'night';
+  if (hour < sunrise + 1.5) return 'dawn';
+  if (hour < sunset - 1) return 'day';
   return 'dusk';
 }
 

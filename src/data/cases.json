@@ -49,7 +49,7 @@
         { "id": "old", "text": "Ancient forest that was never cut.", "correct": false, "process": "old_growth", "contradictedBy": ["stone_wall_large", "wolf_tree", "pasture_juniper", "weeviled_pine", "barbed_wire_tree"], "feedback": "In old forest there are trees of every age and fallen giants at every stage of rot. Here there is one old tree and a crowd of the same generation." }
       ],
       "explanation": "By the 1830s these hills were cleared and crowded with sheep, more than a million of them in Vermont alone. In the 1840s wool prices collapsed, better land was opening out west, and over the next decades farms emptied. The forest walked back in, often juniper and pine first, with hardwoods beneath them. A great many of the woods you walk through here were once a view.",
-      "reward": { "tool": "binoculars", "reveals": ["blowdown", "beaver"], "page": "I used to eat lunch under the big one. The old word for it is a wolf tree, because foresters thought it took more than its share. I think it is the only one who remembers the sheep. My field glasses are in the crotch of the lowest limb. Stand still, let the birds forget you, and they will come back in about ten minutes. - M.T." }
+      "reward": { "reveals": ["blowdown", "beaver"], "page": "I used to eat lunch under the big one. The old word for it is a wolf tree, because foresters thought it took more than its share. I think it is the only one who remembers the sheep. Bring your field glasses and sit with your back to the trunk. Stay still, let the birds forget you, and they will come back in about ten minutes. - M.T." }
     },
     {
       "id": "travelling_stone",

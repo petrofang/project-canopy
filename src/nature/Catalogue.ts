@@ -3,7 +3,7 @@
  * wild species, landscape evidence, places, trees and stream life into it.
  */
 import type { Season } from '../sim/Types';
-import type { DayPart, EvidenceRecord, FaunaRecord, FloraRecord, HabitatId, ProcessId, SubjectKind } from './types';
+import type { DayPart, EvidenceRecord, FaunaRecord, FloraRecord, HabitatId, ProcessId, SkyRecord, SubjectKind } from './types';
 
 /** A named place the player can discover, e.g. the clearing where a case unfolds. */
 export interface PlaceRecord {
@@ -28,6 +28,7 @@ export type EntryGroup =
   | FaunaRecord['group']
   | 'stream_life'
   | 'evidence'
+  | 'sky'
   | 'place';
 
 export const GROUPS: ReadonlyArray<{ id: EntryGroup; label: string }> = [
@@ -48,6 +49,7 @@ export const GROUPS: ReadonlyArray<{ id: EntryGroup; label: string }> = [
   { id: 'other_invertebrate', label: 'Other small animals' },
   { id: 'stream_life', label: 'Life under the stones' },
   { id: 'evidence', label: 'Landscape evidence' },
+  { id: 'sky', label: 'The night sky' },
   { id: 'place', label: 'Places' },
 ];
 
@@ -89,6 +91,7 @@ export type SketchSubject =
   | { kind: 'flora'; record: FloraRecord }
   | { kind: 'fauna'; record: FaunaRecord }
   | { kind: 'evidence'; record: EvidenceRecord }
+  | { kind: 'sky'; record: SkyRecord }
   | { kind: 'place'; record: PlaceRecord };
 
 /** A passage that opens as the player gets to know the subject. */
@@ -241,6 +244,34 @@ export function evidenceEntry(r: EvidenceRecord): CatalogueEntry {
     sources: r.sources,
     aliases: [],
     subject: { kind: 'evidence', record: r },
+  };
+}
+
+export function skyEntry(r: SkyRecord): CatalogueEntry {
+  return {
+    key: `sky:${r.id}`,
+    kind: 'sky',
+    id: r.id,
+    name: r.name,
+    latin: r.meaning,
+    group: 'sky',
+    subgroup: null,
+    habitats: [],
+    seasons: [],
+    active: ['night'],
+    fieldMarks: r.find,
+    indicates: r.season ? `Stands highest on ${r.season} evenings.` : '',
+    caution: null,
+    unlocks: [
+      { level: 'studied', title: 'Worth knowing', text: r.fact },
+      { level: 'known', title: 'What people have seen in it', text: r.people },
+    ],
+    rarity: 1,
+    // The science was checked; some of the lore was not.
+    verified: false,
+    sources: r.sources,
+    aliases: [],
+    subject: { kind: 'sky', record: r },
   };
 }
 
@@ -474,6 +505,7 @@ export interface CatalogueSources {
   fauna?: readonly FaunaRecord[];
   evidence?: readonly EvidenceRecord[];
   places?: readonly PlaceRecord[];
+  sky?: readonly SkyRecord[];
   /** trees.json */
   trees?: readonly TreeLike[];
   /** species.json flora */
@@ -494,14 +526,15 @@ export function buildCatalogue(s: CatalogueSources): CatalogueEntry[] {
   const byLatin = new Map<string, CatalogueEntry>();
   const add = (e: CatalogueEntry) => {
     const latin = binomial(e.latin);
-    const twin = byKey.get(e.key) ?? (latin.includes(' ') ? byLatin.get(`${e.kind}:${latin}`) : undefined);
+    const living = e.kind === 'flora' || e.kind === 'fauna';
+    const twin = byKey.get(e.key) ?? (living && latin.includes(' ') ? byLatin.get(`${e.kind}:${latin}`) : undefined);
     if (twin) {
       if (twin.id !== e.id) twin.aliases.push(e.id);
       return;
     }
     out.push(e);
     byKey.set(e.key, e);
-    if (latin.includes(' ')) byLatin.set(`${e.kind}:${latin}`, e);
+    if (living && latin.includes(' ')) byLatin.set(`${e.kind}:${latin}`, e);
   };
   s.trees?.forEach((t) => add(treeEntry(t)));
   s.flora?.forEach((r) => add(floraEntry(r)));
@@ -509,6 +542,7 @@ export function buildCatalogue(s: CatalogueSources): CatalogueEntry[] {
   s.fauna?.forEach((r) => add(faunaEntry(r)));
   s.gameFauna?.forEach((r) => add(gameFaunaEntry(r)));
   s.evidence?.forEach((r) => add(evidenceEntry(r)));
+  s.sky?.forEach((r) => add(skyEntry(r)));
   s.places?.forEach((r) => add(placeEntry(r)));
   return out;
 }

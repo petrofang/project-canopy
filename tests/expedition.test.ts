@@ -57,7 +57,7 @@ describe('expedition', () => {
     const v = e.solve('bare_banks', 'beaver', ['cut_stump', 'logging_road']);
     expect(v.outcome).toBe('wrong');
     expect(v.clues.every((c) => c.bearing === 'contradicts')).toBe(true);
-    expect(e.tools.size).toBe(0);
+    expect([...e.tools]).toEqual(['binoculars']);
   });
 
   it('keeps the last question back until most of the valley has been read', () => {

@@ -7,18 +7,32 @@ import evidenceData from '../data/evidence.json';
 import faunaData from '../data/fauna.json';
 import floraData from '../data/flora.json';
 import placesData from '../data/places.json';
+import skyData from '../data/constellations.json';
 import speciesData from '../data/species.json';
 import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
 import { FIELD_TOOLS, type FieldTool } from './Field';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
-import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation } from './types';
+import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord } from './types';
 
 export const FAUNA_RECORDS = faunaData.fauna as unknown as FaunaRecord[];
 export const FLORA_RECORDS = floraData.flora as unknown as FloraRecord[];
 export const EVIDENCE_RECORDS = evidenceData.evidence as unknown as EvidenceRecord[];
 export const GLOSSARY = evidenceData.glossary as Array<{ term: string; meaning: string }>;
+
+const MOON: SkyRecord = {
+  id: 'moon',
+  name: 'The Moon',
+  meaning: 'Our nearest neighbour',
+  season: null,
+  find: 'Its bright side always faces the sun, even when the sun has set. A half moon high at dusk is growing; one high at dawn is shrinking.',
+  fact: 'It rises about 50 minutes later each day, on average. A full moon always comes up as the sun goes down.',
+  people: 'Almanacs name the full moon of each month. The names in common use here are a mixture of Native, colonial and later ones, and different nations have their own.',
+  sources: ['https://en.wikipedia.org/wiki/Lunar_phase', 'https://en.wikipedia.org/wiki/Full_moon'],
+  lines: [],
+};
+export const SKY_RECORDS: SkyRecord[] = [MOON, ...((Array.isArray(skyData) ? skyData : (skyData as { constellations: unknown }).constellations) as SkyRecord[])];
 
 /** A case, plus how many others must be solved before it is offered. */
 export type StoryCase = CaseRecord & { requires?: number };
@@ -41,11 +55,13 @@ export interface Rank {
 
 const SAVE_VERSION = 1;
 const FIRST_PLACES: PlaceId[] = ['reach'];
+/** Nobody goes birding without field glasses. */
+const FIRST_TOOLS: FieldTool[] = ['binoculars'];
 
 export class Expedition {
   readonly logbook: Logbook;
   readonly cases: CaseBook;
-  readonly tools = new Set<FieldTool>();
+  readonly tools = new Set<FieldTool>(FIRST_TOOLS);
   /** Places marked on the compass and map. */
   readonly revealed = new Set<PlaceId>(FIRST_PLACES);
   readonly visited = new Set<PlaceId>();
@@ -67,6 +83,7 @@ export class Expedition {
         fauna: FAUNA_RECORDS,
         evidence: EVIDENCE_RECORDS,
         places,
+        sky: SKY_RECORDS,
         gameFlora: speciesData.flora as unknown as GameFloraLike[],
         gameFauna: speciesData.fauna as unknown as GameFaunaLike[],
       }),
@@ -201,7 +218,7 @@ export class Expedition {
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
     const known = (id: string): id is PlaceId => this.land.places.some((p) => p.id === id);
     this.tools.clear();
-    for (const t of ids(raw.tools)) if (FIELD_TOOLS.some((f) => f.id === t)) this.tools.add(t as FieldTool);
+    for (const t of [...FIRST_TOOLS, ...ids(raw.tools)]) if (FIELD_TOOLS.some((f) => f.id === t)) this.tools.add(t as FieldTool);
     this.revealed.clear();
     for (const p of [...FIRST_PLACES, ...ids(raw.revealed)]) if (known(p)) this.revealed.add(p);
     this.visited.clear();

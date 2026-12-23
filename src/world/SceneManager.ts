@@ -32,15 +32,15 @@ import type { PlacedEvidence } from '../nature/EvidencePlan';
 import { Ambience } from '../sound/Ambience';
 import { CallSynth } from '../sound/CallSynth';
 import { Cues } from '../sound/Cues';
-import type { HabitatId, Observable } from '../nature/types';
+import type { DayPart, HabitatId, Observable, WeatherNow } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
 const DAWN = 0.25;
-/** After a good night the morning lingers until about eight o'clock. */
-const MORNING_ENDS = 0.33;
+/** After a good night the morning lingers for about an hour and a half after waking. */
+const MORNING_LASTS = 0.068;
 const BASE_FOV = 68;
 
 export type Quality = 'low' | 'medium' | 'high';
@@ -305,6 +305,38 @@ export class SceneManager {
     return ((this.sim.day + sinceDawn) % YEAR_LENGTH) / YEAR_LENGTH;
   }
 
+  /** Date for the sky, in game days since the first of spring. It runs on past a year, as the moon does. */
+  get yearDay(): number {
+    const sinceDawn = (this.atmosphere.phase - DAWN + 1) % 1;
+    return (this.sim.flags.seasons ? this.sim.day : 24) + sinceDawn;
+  }
+
+  /** The weather right now. */
+  get weatherNow(): WeatherNow {
+    const { heatDays, stormDays } = this.sim.weather;
+    const storm = stormDays > 0;
+    const season = this.sim.flags.seasons ? this.season : 'summer';
+    const usual = { spring: 9, summer: 21, autumn: 10, winter: -7 }[season];
+    const daily = 5 * Math.sin(((this.hour - 9) / 24) * Math.PI * 2);
+    return {
+      sky: storm ? 'thunderstorm' : 'fair',
+      tempC: usual + daily + (heatDays > 0 ? 8 : 0),
+      windMs: storm ? 9 : 2.5,
+      windFrom: 270,
+      rain: storm ? 1 : 0,
+      snowfall: 0,
+      fog: 0,
+      pressure: storm ? 1002 : 1017,
+      pressureTrend: 0,
+    };
+  }
+
+  /** Part of the day by the real sunrise and sunset. */
+  get dayPart(): DayPart {
+    const { sunrise, sunset } = this.atmosphere.sunTimes;
+    return dayPart(this.hour, sunrise * 24, sunset * 24);
+  }
+
   /** 24h clock string for the current phase, in 10-minute steps. */
   get clock(): string {
     const minutes = Math.floor(this.atmosphere.phase * 144) * 10;
@@ -338,19 +370,22 @@ export class SceneManager {
     const quality = spot && this.camp.nearest(x, z).at === 'tent' ? this.siteReport(spot.x, spot.z).quality : 0.6;
     this.sim.advanceDay(nights);
     this.atmosphere.preset = 'cycle';
-    this.atmosphere.phase = DAWN + 0.012;
+    this.atmosphere.phase = DAWN;
+    this.atmosphere.yearDay = this.yearDay;
+    this.atmosphere.phase = this.atmosphere.phaseAt('wake');
     this.linger = lingering(quality);
     this.onDawn?.();
     return quality;
   }
 
-  /** Lets the day run on to evening, or from evening into full night. Returns the hour reached. */
-  waitForEvening(): number {
-    const dusk = 0.765;
-    const night = 0.91;
+  /** Lets the day run on to evening, or from evening into full night. */
+  waitForEvening(): 'evening' | 'dark' {
+    const { phase } = this.atmosphere;
+    const moment = phase >= DAWN && phase < this.atmosphere.phaseAt('evening') - 0.01 ? 'evening' : 'dark';
     this.atmosphere.preset = 'cycle';
-    this.atmosphere.phase = this.atmosphere.phase >= DAWN && this.atmosphere.phase < dusk - 0.01 ? dusk : night;
-    return this.hour;
+    // Never back in time: late at night, or in the small hours, it is already dark.
+    if (phase >= DAWN) this.atmosphere.phase = Math.max(phase, this.atmosphere.phaseAt(moment));
+    return moment;
   }
 
   /** Marches a ray from the eye to find the ground or water surface the player is looking at. */
@@ -457,7 +492,7 @@ export class SceneManager {
       habitat: this.here,
       canopy: this.atmosphere.canopy,
       season: this.season,
-      dayPart: dayPart(this.hour),
+      dayPart: this.dayPart,
       wind: windStrength.value,
       storm: storm ? 1 : 0,
       waterDistance,
@@ -549,8 +584,9 @@ export class SceneManager {
       this.canopyTarget = Math.min(1, near.filter((t) => t.scale > 0.35).length / 4);
     }
     this.atmosphere.canopy += (this.canopyTarget - this.atmosphere.canopy) * (1 - Math.exp(-dt * 0.9));
-    if (this.atmosphere.phase < DAWN || this.atmosphere.phase > MORNING_ENDS) this.linger = 1;
+    if (this.atmosphere.phase < DAWN || this.atmosphere.phase > this.atmosphere.phaseAt('wake') + MORNING_LASTS) this.linger = 1;
     this.atmosphere.cycleSeconds = DAY_SECONDS * this.linger;
+    this.atmosphere.yearDay = this.yearDay;
     this.atmosphere.update(dt, this.camera.position);
     // Real-time days: each dawn the watershed advances one simulated day.
     if (this.atmosphere.preset === 'cycle' && before < DAWN && this.atmosphere.phase >= DAWN && this.sim.status === 'playing') {
@@ -590,7 +626,7 @@ export class SceneManager {
       speed: this.player.speed,
       crouching: this.player.crouching,
       season: this.season,
-      dayPart: dayPart(this.hour),
+      dayPart: this.dayPart,
       storm: storm ? 1 : 0,
       // Only the brook from the reach down is ailing; the ponds and the ravine are as they should be.
       health: Math.abs(this.player.position.x) < 110 && Math.abs(this.player.position.z) < 110 ? this.healthCache : 1,
