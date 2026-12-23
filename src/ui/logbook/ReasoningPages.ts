@@ -10,6 +10,7 @@ import type { Doubt, Join, Order, Predict, Revise, Shape, Wait } from '../../nat
 import { isFinding } from '../../nature/Survey';
 import { toolRecord } from '../../nature/Toolkit';
 import { toolGlyph } from '../Toolbar';
+import { seedOf } from './sketch/pen';
 import './reasoning.css';
 
 export interface ReasoningSpread {
@@ -18,6 +19,9 @@ export interface ReasoningSpread {
 }
 
 const esc = (s: unknown): string => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Ideas in an order fixed for each case but unrelated to how they were written, so position gives nothing away. */
+const shuffled = (c: StoryCase) => [...c.hypotheses].sort((a, b) => seedOf(`${c.id}/${a.id}`) - seedOf(`${c.id}/${b.id}`));
 
 export class ReasoningPages {
   private readonly expedition: Expedition;
@@ -109,7 +113,7 @@ export class ReasoningPages {
   private predict(c: StoryCase, s: Predict): string {
     const r = this.expedition.reasoning;
     const open = r.thought(c.id).picks.idea ?? null;
-    const ideas = Object.keys(s.expects).map((id) => {
+    const ideas = shuffled(c).map(({ id }) => {
       const how = r.standing(s, id);
       const mark = how === 'fallen' ? '<em>its own prediction sank it</em>' : how === 'stands' ? '<em class="good">it has stood every test</em>' : '';
       return `<li><button type="button" class="lb-idea ${how === 'fallen' ? 'refuted' : ''} ${open === id ? 'active' : ''}" aria-pressed="${open === id}" ${this.to(c, 'idea', id)}><span>${how === 'fallen' ? '✕' : how === 'stands' ? '✓' : '?'}</span><b>${this.text(c, id)}</b>${mark}</button></li>`;
@@ -151,7 +155,7 @@ export class ReasoningPages {
     const r = this.expedition.reasoning;
     const { picks, line } = r.thought(c.id);
     const found = r.found(c.id);
-    const choose = (name: string, except: string | null) => `<div class="rs-options tall">${c.hypotheses.filter((h) => h.id !== except).map((h) => `<button type="button" ${this.to(c, name, h.id)}>${esc(h.text)}</button>`).join('')}</div>`;
+    const choose = (name: string, except: string | null) => `<div class="rs-options tall">${shuffled(c).filter((h) => h.id !== except).map((h) => `<button type="button" ${this.to(c, name, h.id)}>${esc(h.text)}</button>`).join('')}</div>`;
     if (!picks.first) return found.length ? `<h3>What is your first thought?</h3>${choose('first', null)}` : '<p class="lb-hint">Go and look at one of these trees first. Then come back and say what you think, before you have had time to be careful.</p>';
     const right = c.hypotheses.find((h) => h.id === picks.first)!.correct;
     const put = right ? s.objection : picks.first === s.tempting ? s.pressed : s.pressedOther;
@@ -184,7 +188,7 @@ export class ReasoningPages {
     const { line, picks } = r.thought(c.id);
     const left = r.left(s);
     const open = this.striking.get(c.id) ?? null;
-    const ideas = c.hypotheses.map((h) => {
+    const ideas = shuffled(c).map((h) => {
       const gone = line.includes(h.id);
       return `<li><button type="button" class="lb-idea ${gone ? 'refuted' : ''} ${open === h.id && !gone ? 'active' : ''}" ${gone || left.length <= 2 ? 'disabled' : ''} data-act="rs-hold" data-arg="${esc(`${c.id}|${h.id}`)}"><span>${gone ? '✕' : '?'}</span><b>${esc(h.text)}</b></button></li>`;
     }).join('');

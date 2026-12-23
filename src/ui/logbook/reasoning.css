@@ -2,11 +2,11 @@
 .rs-work > * { margin: 0; }
 .rs-work h3 { margin-top: 6px; }
 .rs-work h4 { margin: 0; font: italic 400 16px Georgia, serif; color: var(--lb-rust); }
-.rs-lead { font-size: 15.5px; line-height: 1.5; padding-bottom: 8px; border-bottom: 1px solid var(--lb-line); }
-.rs-said { padding: 10px 14px; border-left: 3px solid var(--lb-rust); background: rgba(138, 90, 50, 0.1); font-size: 16px; line-height: 1.5; }
-.rs-put { font-size: 16px; line-height: 1.5; }
-.rs-claim { padding: 10px 14px; text-align: center; font: italic 400 20px Georgia, serif; border: 1px solid var(--lb-line); background: rgba(255, 251, 238, 0.5); }
-.rs-expected { padding-left: 12px; border-left: 2px solid var(--lb-line); font-size: 16px; line-height: 1.45; }
+.lb-page .rs-work .rs-lead { font-size: 15.5px; line-height: 1.5; padding-bottom: 8px; border-bottom: 1px solid var(--lb-line); }
+.lb-page .rs-work .rs-said { padding: 10px 14px; border-left: 3px solid var(--lb-rust); background: rgba(138, 90, 50, 0.1); font-size: 16px; line-height: 1.5; }
+.lb-page .rs-work .rs-put { font-size: 16px; line-height: 1.5; }
+.lb-page .rs-work .rs-claim { padding: 10px 14px; text-align: center; font: italic 400 20px Georgia, serif; border: 1px solid var(--lb-line); background: rgba(255, 251, 238, 0.5); }
+.lb-page .rs-work .rs-expected { padding-left: 12px; border-left: 2px solid var(--lb-line); font-size: 16px; line-height: 1.45; }
 .rs-expected.gone { color: rgba(60, 50, 35, 0.55); text-decoration: line-through; text-decoration-color: rgba(160, 74, 50, 0.6); }
 .rs-end { display: flex; justify-content: flex-end; }
 
@@ -33,6 +33,8 @@
 .rs-find canvas { width: 92px; height: 54px; }
 .rs-find b { font-weight: 400; font-size: 12.5px; line-height: 1.25; }
 .rs-find .lb-rings { width: 44px; height: 44px; }
+.rs-find .pp-measure { width: 92px; height: 54px; }
+.rs-find .pp-measure svg { height: 38px; }
 .lb-book .rs-finds.pick .rs-find { border: 1px solid rgba(60, 50, 35, 0.24); background: rgba(255, 251, 238, 0.55); }
 .lb-book .rs-finds.pick .rs-find:not(:disabled):hover { border-color: var(--lb-rust); background: rgba(255, 252, 243, 0.95); }
 .lb-book .rs-finds.pick .rs-find.used { border-color: #6f8a5a; background: rgba(111, 138, 90, 0.16); }

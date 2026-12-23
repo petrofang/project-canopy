@@ -31,7 +31,7 @@
       "place": "blowdown",
       "title": "Which way did they fall?",
       "question": "What threw this whole slope into pits and mounds?",
-      "intro": "The ground here is like a frozen sea. Beside every hollow lies a hump, always on the same side. Stand on a hump, look across its hollow, and check your compass.",
+      "intro": "The ground here is like a frozen sea. Beside every hollow lies a hump, and trunks lie about among them, furred with moss. Something did this to the whole slope. Before you take out your compass, make up your mind what you expect it to say.",
       "clues": ["pillow_and_cradle", "aligned_deadfalls", "snapped_trunk", "even_aged_canopy"],
       "enough": 3,
       "core": { "species": "eastern_hemlock", "rings": 156, "releaseYears": [1939], "coreYear": 2025 },
@@ -39,7 +39,7 @@
         { "id": "hurricane", "text": "One hurricane, with wind from the southeast.", "correct": true, "process": "blowdown", "supportedBy": ["pillow_and_cradle", "aligned_deadfalls", "snapped_trunk", "even_aged_canopy", "core"], "contradictedBy": [], "feedback": "The roots tore out of the hollow and dropped their soil on the hump, so each tree fell from hollow toward hump: northwest. Everyday storms here blow mostly from the west. It usually takes a hurricane to hit New England this hard from the southeast." },
         { "id": "ordinary", "text": "Ordinary winter gales, one tree at a time.", "correct": false, "contradictedBy": ["aligned_deadfalls", "even_aged_canopy", "core"], "feedback": "One tree at a time would leave hollows of every age, lying mostly toward the east. These all went together, and the wrong way." },
         { "id": "plough", "text": "Old plough ridges.", "correct": false, "process": "cultivation", "contradictedBy": ["pillow_and_cradle", "aligned_deadfalls"], "feedback": "Ploughing does the opposite. It wipes ground like this smooth." },
-        { "id": "loggers", "text": "Loggers felled them uphill.", "correct": false, "process": "logging", "contradictedBy": ["pillow_and_cradle", "snapped_trunk", "aligned_deadfalls"], "feedback": "A sawn tree leaves its roots in the ground. These took their roots with them." }
+        { "id": "loggers", "text": "Loggers felled them.", "correct": false, "process": "logging", "contradictedBy": ["pillow_and_cradle", "snapped_trunk", "aligned_deadfalls"], "feedback": "A sawn tree leaves its roots in the ground. These took their roots with them." }
       ],
       "explanation": "On 21 September 1938 a hurricane raced up through New England in one afternoon and evening. Here its southeast wind laid whole stands down with their tops to the northwest. The next year the survivors, suddenly in full light, grew as they never had before. It is written in their rings, for anybody who can get at them.",
       "reward": { "tool": "borer", "reveals": ["erratic", "sugarbush"], "page": "My mother remembered the sound. She said it was like a train that never arrived. I could tell you which side of the house she hid on by looking at the woods. That is half an answer: which way is written on the ground, but when is written in the trees. The borer is in the flat tin. Twist it into a trunk and it draws out a pencil of wood, one ring for every year, and the tree seals the hole. A tree hardly ever forgets a year. When one suddenly leaps, ask who died beside it. - M.T." },

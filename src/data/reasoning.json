@@ -8,24 +8,24 @@
         {
           "id": "direction", "ask": "Which way will they lie, from hollow to hump?", "go": "Go and take a bearing along one.", "clue": "survey:tumbled_slope.bearing", "seen": "northwest", "said": "Your bearing says northwest, every one of them.",
           "options": [
-            { "id": "northwest", "text": "All toward the northwest" },
             { "id": "east", "text": "Mostly toward the east and southeast" },
             { "id": "any", "text": "Every way, with no rule to it" },
+            { "id": "northwest", "text": "All toward the northwest" },
             { "id": "rows", "text": "In long straight rows" }
           ]
         },
         {
           "id": "ages", "ask": "Will they all be of an age?", "go": "Compare the trees that have come up since.", "clue": "even_aged_canopy", "seen": "one", "said": "Everything that has grown up since is much of an age.",
           "options": [
-            { "id": "one", "text": "One age. It happened all at once" },
-            { "id": "every", "text": "Every age, fresh ones beside ancient ones" }
+            { "id": "every", "text": "Every age, fresh ones beside ancient ones" },
+            { "id": "one", "text": "One age. It happened all at once" }
           ]
         },
         {
           "id": "foot", "ask": "What will you see at the foot of a fallen trunk?", "go": "Find trunks lying where they fell.", "clue": "aligned_deadfalls", "seen": "plate", "said": "At the foot of each stands a plate of roots and earth.",
           "options": [
-            { "id": "plate", "text": "A plate of roots and earth, torn out of the ground" },
             { "id": "cut", "text": "A level cut, and its stump still in the ground" },
+            { "id": "plate", "text": "A plate of roots and earth, torn out of the ground" },
             { "id": "nothing", "text": "Nothing. There will be no trunks" }
           ]
         }
@@ -90,10 +90,10 @@
       "pressed": "It was a sensible thing to think. In a woodlot, wounds low on the trunk and sprouted stumps do mean loggers. But hold it up against everything here. Which of your finds will it not explain?",
       "pressedOther": "Hold it up against everything here, and be hard on it. Which of your finds will it not explain?",
       "answers": {
-        "skid.fire_scar": "Every one of these wounds looks up the hill. Logs hauled down a road scar the trees on both sides of it, toward each other, and there is no road. He has no answer to that.",
+        "skid.fire_scar": "Every one of these wounds looks up the hill. Logs hauled down a road scar the trees on both sides of it, toward each other, and there is no road. Logs will not explain it.",
         "skid.charcoal_soil": "Charcoal, in a thin scatter from one end of the ridge to the other. No chain ever left that.",
         "skid.survey:ridge_fire.char": "Black grains under the leaves, wherever you push the corer in. No chain ever left that.",
-        "skid.coppiced_trunks": "He would only nod. A stump sprouts when the tree above it is killed, by a saw or by a fire, and it does not say which.",
+        "skid.coppiced_trunks": "That is no trouble to a logger. A stump sprouts when the tree above it is killed, by a saw or by a fire, and it does not say which.",
         "lightning.fire_scar": "A bolt runs down one tree from high up. These are low, on tree after tree, and all on the same side.",
         "lightning.coppiced_trunks": "So many trees killed to the ground at once, all across the ridge. One bolt does not do that. It may have lit the match.",
         "porcupine.fire_scar": "Teeth leave tooth marks. And why would any animal only ever stand uphill of its dinner?",
