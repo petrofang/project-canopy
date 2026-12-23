@@ -166,5 +166,5 @@ export interface WorldQuery {
   waterAt(x: number, z: number): number | null;
   habitatAt(x: number, z: number): HabitatId;
   /** Trunks near a point, for perching, climbing and hiding. */
-  treesNear(x: number, z: number, radius: number): Array<{ x: number; y: number; z: number; height: number; id: string }>;
+  treesNear(x: number, z: number, radius: number): Array<{ x: number; y: number; z: number; height: number; id: string; radius?: number }>;
 }

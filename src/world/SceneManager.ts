@@ -5,9 +5,10 @@ import { Atmosphere, type TimePreset } from './Atmosphere';
 import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
-import { FAUNA_RECORDS } from '../nature/Expedition';
+import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
 import { dayPart } from '../nature/Land';
 import { FaunaDirector } from './fauna/FaunaDirector';
+import { UnderstoryRenderer } from './understory/UnderstoryRenderer';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
 import { HeldTool } from './HeldTool';
 import { Landscape } from './Landscape';
@@ -20,7 +21,7 @@ import { SHADOW_LAYER, ViewDetail } from './ViewDetail';
 import { WildlifeRenderer } from './WildlifeRenderer';
 import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
-import { YEAR_LENGTH } from '../sim/Seasons';
+import { YEAR_LENGTH, dayOfSeason } from '../sim/Seasons';
 import { snowLine, vernalFillAt } from '../nature/Land';
 import type { Observable } from '../nature/types';
 import { wildTile } from '../nature/WildTile';
@@ -67,6 +68,8 @@ export class SceneManager {
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
   readonly fauna: FaunaDirector;
+  /** Wildflowers, ferns, shrubs, mosses, lichens and fungi. */
+  readonly understory: UnderstoryRenderer;
   readonly atmosphere: Atmosphere;
   readonly player: Player;
   readonly held: HeldTool;
@@ -127,7 +130,8 @@ export class SceneManager {
     this.landscape = new Landscape(this.terrain, evidenceClearings(evidence));
     this.waterfall = new Waterfall(this.terrain);
     this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
-    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group);
+    this.understory = new UnderstoryRenderer(FLORA_RECORDS, this.landscape.query);
+    this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.understory.group);
     this.scene.add(this.terrain.createOverlay());
 
     const mistAnchors = this.terrain.centerline
@@ -166,6 +170,7 @@ export class SceneManager {
     while (sm.evidence.update(sm.player.position.x, sm.player.position.z)) await new Promise((r) => setTimeout(r));
     sm.view.update(sm.camera, sm.atmosphere.lightDir);
     sm.landscape.updateLod(sm.view);
+    sm.understory.update(sm.view, true, sm.season, dayOfSeason(sim.day));
     // Winter's see-through crowns too, or the first leaf fall would hitch.
     sm.landscape.forest.applySeason('bare');
     await sm.renderer.compileAsync(sm.scene, sm.camera);
@@ -228,6 +233,8 @@ export class SceneManager {
     }
     this.foliage.setGrassRadius(q.grass);
     this.foliage.nearDistance = q.herbs;
+    this.understory.radius = q.grass;
+    this.understory.detail = q.herbs / 20;
     this.landscape.forest.nearDistance = q.trees;
     this.landscape.forest.lodDistance = q.lod;
     this.landscape.forest.farDistance = q.lod * 2.5;
@@ -329,7 +336,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables()];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.understory.observables()];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -450,6 +457,7 @@ export class SceneManager {
     this.trees.tick();
     this.applyYear(dt);
     if (viewChanged) this.landscape.updateLod(this.view);
+    this.understory.update(this.view, viewChanged, this.season, dayOfSeason(this.sim.day));
     this.landscape.wild.update(this.camera.position);
     if (this.frameCount % 3 === 0) this.evidence.update(this.player.position.x, this.player.position.z);
     this.wildlife.tick(dt, this.elapsed, this.atmosphere.night);
