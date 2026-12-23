@@ -544,6 +544,16 @@ function develop(order: PhotoOrder, exposure: Exposure, night: boolean): HTMLCan
   return c;
 }
 
+/** Height above the bare ground of whatever lies there to stand on, such as the sticks of a dam. */
+function footing({ terrain, evidence }: SceneManager, x: number, z: number): number {
+  const REACH = 1.3;
+  const ground = terrain.heightAt(x, z);
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, ground + REACH, z), new THREE.Vector3(0, -1, 0), 0, REACH);
+  const near = evidence.group.children.filter((o) => Math.hypot(o.position.x - x, o.position.z - z) < 12);
+  const hit = ray.intersectObjects(near, true)[0];
+  return hit ? REACH - hit.distance : 0;
+}
+
 /** One picture in the making. */
 class Stage {
   readonly order: PhotoOrder;
@@ -557,6 +567,8 @@ class Stage {
   animal: Animal | null = null;
   private eyes: Eye[] = [];
   private readonly from = new THREE.Vector3();
+  /** Height (m) of a dam, mound or log underfoot. */
+  private lift = 0;
 
   constructor(order: PhotoOrder) {
     this.order = order;
@@ -585,6 +597,7 @@ class Stage {
     const travel = ((speed * this.shutter) / Math.max(1, f.distance ?? 4)) * focal;
     this.steps = Math.max(1, Math.min(MAX_STEPS, Math.ceil(travel / 3)));
     this.eyes = findEyes(animal);
+    if (pose !== 'swim') this.lift = footing(scene, x, z);
     this.ground(scene.terrain);
   }
 
@@ -605,7 +618,7 @@ class Stage {
       const reach = size * 0.28;
       const fore = terrain.heightAt(x + Math.sin(theta) * reach, z + Math.cos(theta) * reach);
       const hind = terrain.heightAt(x - Math.sin(theta) * reach, z - Math.cos(theta) * reach);
-      object.position.set(x, (fore + hind) / 2 - 0.012, z);
+      object.position.set(x, (fore + hind) / 2 - 0.012 + this.lift, z);
       object.rotation.x = -Math.atan2(fore - hind, reach * 2);
     }
     object.rotation.y = theta;

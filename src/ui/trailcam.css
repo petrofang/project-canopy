@@ -7,7 +7,7 @@
 .tc-lessons { margin-bottom: 10px; }
 .lb-book .tc-lesson { position: relative; padding: 3px 0 3px 20px; font-size: 14.5px; line-height: 1.42; }
 .tc-lesson::before { content: '✎'; position: absolute; left: 0; color: var(--lb-rust); }
-.tc-prints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 10px; }
+.tc-prints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 10px; }
 .lb-book .tc-print { display: block; padding: 4px 4px 2px; background: #f7f2e4; border: 1px solid rgba(60, 50, 35, 0.16); border-radius: 1px; box-shadow: 1px 2px 3px rgba(60, 50, 35, 0.16); text-align: center; }
 .lb-book .tc-print:hover { background: #fffdf5; }
 .lb-book .tc-print.active { outline: 2px solid var(--lb-rust); outline-offset: 1px; }
