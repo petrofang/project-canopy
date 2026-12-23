@@ -1,0 +1,250 @@
+{
+  "trips": [
+    {
+      "id": "dawn_count",
+      "title": "The dawn count",
+      "opens": { "cases": 1 },
+      "maren": "Three stops, sixty paces apart or more, starting in the half dark. Stand at each one until it stops noticing you, and write down every voice. You will want to count while you walk between them. Everyone does. Don't. A count only means something if the next person can do it the same way. - M.T.",
+      "programme": {
+        "name": "North American Breeding Bird Survey",
+        "by": "U.S. Geological Survey, with observers across the United States and Canada",
+        "how": "A route is about 24.5 miles of road with a stop every half mile. Counting begins half an hour before sunrise and takes about five hours. At each stop the observer stands for three minutes and writes down every bird heard, and every bird seen within a quarter of a mile.",
+        "here": "Yours is three stops, on foot, before ten in the morning. They need not all be on the same day.",
+        "verified": true,
+        "sources": ["https://www.pwrc.usgs.gov/bbs/about/"]
+      },
+      "steps": [
+        { "id": "stops", "text": "Stand still and listen at three places well apart, early on a spring or summer morning.", "short": "Stand still and listen, somewhere new", "kind": "listen", "seconds": 15, "apart": 60, "distinct": "spot", "n": 3, "seasons": ["spring", "summer"], "hours": [4.5, 10] },
+        { "id": "voices", "text": "Put a name to four kinds of bird on those mornings.", "short": "Name four kinds of bird before ten", "kind": "record", "groups": ["bird"], "distinct": "subject", "n": 4, "seasons": ["spring", "summer"], "hours": [4.5, 10] }
+      ],
+      "after": "I did this count for the first time in 1981 and could put a name to nine of them. By the end I could name thirty, and there were not thirty there to name. Some of that is the fields growing up and some of it is not. It takes about forty years to tell which. I have given you the first forty. - M.T."
+    },
+    {
+      "id": "be_forgotten",
+      "title": "To be forgotten",
+      "opens": { "visited": "erratic" },
+      "maren": "Sit under the wolf tree and do nothing. It is harder than it sounds and there is no trick to it. You walked in, so for a while the wood is a wood with you in it. Wait for the other one. - M.T.",
+      "programme": null,
+      "steps": [
+        { "id": "sit", "text": "Keep still near the Traveller's Stone until the wood goes back to its business. Do it at two different times of day.", "short": "Keep still by the Traveller's Stone", "kind": "listen", "seconds": 25, "distinct": "part", "n": 2, "places": ["erratic"] },
+        { "id": "company", "text": "Write down three animals there, and what they were doing when they thought they were alone.", "short": "Write down three animals at the Traveller's Stone", "kind": "record", "kinds": ["fauna"], "places": ["erratic"], "distinct": "subject", "n": 3 }
+      ],
+      "after": "I was brought up this hill at seven years old with my father's dinner pail, and told to wait, and I waited here because it was the only tree with room under it. A fox came and looked at the pail and then at me and went away. I have been sitting still on and off ever since. It is the only thing I was ever naturally good at. - M.T."
+    },
+    {
+      "id": "sky_dance",
+      "title": "The singing ground",
+      "opens": { "visited": "farm" },
+      "maren": "A still spring evening, when you can no longer tell the colour of your own coat. Stand at the edge of open ground with something scrubby behind you. If he is there he will tell you. If he is not, write that down too. I have eleven blank evenings in the book and they are as true as the others. - M.T.",
+      "programme": {
+        "name": "American Woodcock Singing-ground Survey",
+        "by": "U.S. Fish and Wildlife Service, Canadian Wildlife Service, states, provinces and volunteers",
+        "how": "Each spring since 1968, observers have travelled set routes through the eastern half of the United States and Canada and counted displaying male woodcock. The bird makes it possible: he calls from the ground, then spirals up on whistling wings and comes down again in the same clearing.",
+        "here": "Two spring evenings, on foot, at the edge of open ground.",
+        "verified": true,
+        "sources": ["https://www.fws.gov/project/american-woodcock-singing-ground-survey", "https://en.wikipedia.org/wiki/American_woodcock"]
+      },
+      "steps": [
+        { "id": "evenings", "text": "On two spring evenings, stand still at dusk in the meadow, the old field or the alders.", "short": "Stand still at the edge of open ground", "kind": "listen", "seconds": 15, "distinct": "day", "n": 2, "seasons": ["spring"], "hours": [18, 21.5], "habitats": ["meadow", "old_field", "alder_bank"] },
+        { "id": "closing", "text": "By daylight, write down three woody plants that are closing an old field in.", "short": "Write down the trees and shrubs moving into the old field", "kind": "record", "groups": ["tree", "shrub"], "habitats": ["old_field"], "distinct": "subject", "n": 3 }
+      ],
+      "after": "He wants bare ground to stand on, sky to fall out of, and a thicket to hide in the rest of the day. A field is all three for about fifteen years. I cut the farm field back twice, and then I was busy, and then I was old. Nobody drove him out. We only stopped making fields. - M.T."
+    },
+    {
+      "id": "big_night",
+      "title": "Big Night",
+      "opens": { "visited": "vernal" },
+      "maren": "You cannot plan for it. You can only be ready: the snow mostly gone, the ground thawed, rain after supper, and no wind. If you find yourself thinking that nobody in their right mind would go out, that is the night. - M.T.",
+      "programme": {
+        "name": "Amphibian Road Crossing Program",
+        "by": "North Branch Nature Center, Montpelier, Vermont",
+        "how": "On the first warm, wet nights after snowmelt, usually in April, volunteers walk short stretches of quiet road between the woods and the breeding pools. They carry frogs and salamanders over in the direction they were heading, and write down the kinds, the numbers and the weather. Their rule of thumb is that amphibians move when it is dark, raining and above 40 degrees Fahrenheit. The program has run since 2005.",
+        "here": "There is no road here, so there is nothing to do but watch where you put your feet. Rain helps, but any spring night will do.",
+        "verified": true,
+        "sources": ["https://northbranchnaturecenter.org/science-stewardship/amphibian-conservation"]
+      },
+      "steps": [
+        { "id": "crossing", "text": "Be at the Vanishing Pool after dark in spring, in the rain if you can get it, and write down two kinds of amphibian.", "short": "Find two kinds of amphibian at the Vanishing Pool", "kind": "record", "groups": ["amphibian"], "places": ["vernal"], "distinct": "subject", "n": 2, "seasons": ["spring"], "parts": ["dusk", "night"] },
+        { "id": "morning_after", "text": "Go back in daylight while it is still spring, and stand a while at the edge.", "short": "Stand at the pool in spring daylight", "kind": "listen", "seconds": 10, "distinct": "day", "n": 1, "places": ["vernal"], "seasons": ["spring"], "parts": ["dawn", "day"], "after": "crossing" }
+      ],
+      "after": "April 19, 1986. A hundred and forty salamanders in two hours where the farm lane comes down, and a state trooper who wanted to know what I was doing on my knees with a lamp. I told him. He held the lamp. - M.T."
+    },
+    {
+      "id": "frog_night",
+      "title": "The listening post",
+      "opens": { "cases": 2 },
+      "maren": "Peepers will stop when you walk up, and then you are a person standing in the dark beside a pond. Stay there. They start again from the far side, and it works its way round to you. - M.T.",
+      "programme": {
+        "name": "FrogWatch USA",
+        "by": "Akron Zoo; begun by the U.S. Geological Survey in 1998",
+        "how": "Trained volunteers go to a wetland they know on evenings from February through August. They begin half an hour or more after sunset, listen for about three and a half minutes, and send in which frogs and toads were calling, and the temperature.",
+        "here": "Two different waters, after dark, in spring or summer. A quiet night is a result; write it down and go home.",
+        "verified": true,
+        "sources": ["https://www.akronzoo.org/frogwatch", "https://en.wikipedia.org/wiki/FrogWatch_USA"]
+      },
+      "steps": [
+        { "id": "waters", "text": "Stand still and listen after dark at two of these: the Vanishing Pool, Beaver Meadow, Kettle Bog.", "short": "Stand still and listen at a pond after dark", "kind": "listen", "seconds": 15, "distinct": "place", "n": 2, "places": ["vernal", "beaver", "bog"], "seasons": ["spring", "summer"], "hours": [19.5, 4] },
+        { "id": "callers", "text": "Name two kinds of frog on spring or summer evenings.", "short": "Name two kinds of frog after dark", "kind": "record", "ids": ["wood_frog", "spring_peeper", "gray_treefrog", "green_frog", "american_toad", "american_bullfrog", "pickerel_frog", "northern_leopard_frog", "mink_frog"], "distinct": "subject", "n": 2, "seasons": ["spring", "summer"], "hours": [18, 4.5] }
+      ],
+      "after": "Wood frogs first, with ice still on the edge, then peepers, then the treefrogs when it is warm enough to leave your coat open, then green frogs all summer like someone plucking a loose string. If you know the order you can lie in bed with the window up and know the week. I mention it because there will come a year when the bed is as far as you get. - M.T."
+    },
+    {
+      "id": "stone_by_stone",
+      "title": "Stone by stone",
+      "opens": { "cases": 2 },
+      "maren": "Two places, the same net, the same hands. One of them is the patient and the other is what well looks like. Do it again in another season, because an animal that is missing in August may only be grown up and gone. - M.T.",
+      "programme": {
+        "name": "Volunteer Stream Monitoring",
+        "by": "U.S. Environmental Protection Agency (methods manual, 1997)",
+        "how": "In a rocky stream, one person holds a kick net while another stirs a three-foot square of riffle just upstream of it with their feet. What drifts into the net is sorted into groups by how much pollution it can stand: sensitive, somewhat sensitive, tolerant. Three samples from different parts of the riffle are put together, because animals on a streambed live in patches.",
+        "here": "Sweep the net in the open reach, then in the shade above, and compare what you catch.",
+        "verified": true,
+        "sources": ["https://www.epa.gov/sites/default/files/2015-06/documents/stream.pdf"]
+      },
+      "steps": [
+        { "id": "open", "text": "Sweep the kick-net in the Cut-Over Reach.", "short": "Sweep the net in the open reach", "kind": "record", "groups": ["stream_life"], "places": ["reach"], "distinct": "subject", "n": 1 },
+        { "id": "shade", "text": "Sweep it at the falls or in the ravine, and find two kinds of larva there.", "short": "Sweep the net in the shade, at the falls or above", "kind": "record", "groups": ["stream_life"], "places": ["falls", "ravine"], "distinct": "subject", "n": 2 },
+        { "id": "again", "text": "Sweep the brook again in another season.", "short": "Sweep the brook in another season", "kind": "record", "groups": ["stream_life"], "places": ["reach", "falls", "ravine"], "distinct": "season", "n": 2 }
+      ],
+      "after": "Reach, May 1983: stoneflies under one stone in three. Reach, May 2019: one, and I looked all afternoon. Ravine, both years: no change. I kept those two columns side by side for thirty-six years and went on looking for a single culprit. - M.T."
+    },
+    {
+      "id": "one_tree",
+      "title": "One tree",
+      "opens": { "cases": 2 },
+      "maren": "Pick one. Not the biggest. Pick one you will pass anyway, or you won't go. Then look at the same tree four times in a year and write down what it is doing. You will be sure you know what it looks like in March, and you will be wrong. - M.T.",
+      "programme": {
+        "name": "Nature's Notebook",
+        "by": "USA National Phenology Network",
+        "how": "Observers choose a place they can visit regularly and particular plants or animals to follow there. They go back to the same ones about once a week, more often when spring and autumn are moving fast, and record what each is doing: buds breaking, leaves turning, seeds dropping. The value is in the same individual, again and again.",
+        "here": "Take this with you, and the next tree you look at closely is yours. Come back to it in every season.",
+        "verified": true,
+        "sources": ["https://www.usanpn.org/nn/become-observer", "https://www.usanpn.org/nn/faq"]
+      },
+      "steps": [
+        { "id": "seasons", "text": "Choose a tree by looking closely at it, and look closely at that same tree in spring, summer, autumn and winter.", "short": "Look closely at your tree", "kind": "record", "groups": ["tree"], "distinct": "season", "n": 4, "follow": true }
+      ],
+      "after": "Mine was a yellow birch at the bend below the falls. For six years nothing happened to it. Then I learned to look, and something happened to it every week. It came down in 2011, on a night with no wind at all, and I found I knew how old it was without counting, which is not a thing you would wish to be good at. - M.T."
+    },
+    {
+      "id": "the_climb",
+      "title": "Up through the zones",
+      "opens": { "revealed": "spruce" },
+      "maren": "Go up the west mountain and pay attention to who drops out. Every hundred steps is a few miles north. Write down one plant from each country you pass through, and do not hurry the last part, where they come up to your knee. - M.T.",
+      "programme": {
+        "name": "The Green Mountain forest plots",
+        "by": "University of Vermont and others",
+        "how": "In 1964 botanists laid out plots up the sides of Vermont mountains. In 2004 others went back and measured the same ones. In the lower half of the band where maple and birch give way to spruce and fir, the hardwoods had gone from 70 to 89 percent of the forest. Air photographs showed the upper edge of that band had moved about 100 metres uphill in forty years.",
+        "here": "Four belts, one plant from each, and the top in two different seasons.",
+        "verified": true,
+        "sources": ["https://pubmed.ncbi.nlm.nih.gov/18334647/", "https://doi.org/10.1073/pnas.0708921105"]
+      },
+      "steps": [
+        { "id": "belts", "text": "Write down a plant in each belt: the hardwoods, the spruce and fir, the stunted trees at timberline, and the open top.", "short": "Write down a plant in the next belt up", "kind": "record", "kinds": ["flora"], "habitats": ["hardwood", "spruce_fir", "krummholz", "alpine"], "distinct": "habitat", "n": 4 },
+        { "id": "top", "text": "Stand on Bald Summit in two different seasons.", "short": "Stand on Bald Summit in another season", "kind": "listen", "seconds": 4, "distinct": "season", "n": 2, "places": ["summit"] }
+      ],
+      "after": "In 1984 I tied a red thread round the last sugar maple on the way up. It is not the last one now. The last one is eleven trees higher. Nobody made an announcement. - M.T."
+    },
+    {
+      "id": "star_walk",
+      "title": "With the needle in your pocket",
+      "opens": { "places": 5 },
+      "maren": "Turn the lamp off and leave it off. For ten minutes you will be sure you have gone blind. Then find the Dipper, let the two stars at the end of the cup point you to the one that stays, and go somewhere you know. Do not take the compass out to check. That is the whole of it. - M.T.",
+      "programme": {
+        "name": "Globe at Night",
+        "by": "NSF NOIRLab",
+        "how": "People around the world go out more than an hour after sunset, when the moon is down, and give their eyes ten minutes in the dark. Then they look at one constellation, compare it with a set of charts, and report the faintest star they can see. It is a measure of how dark the night still is.",
+        "here": "Learn the northern stars, and then trust them.",
+        "verified": true,
+        "sources": ["https://globeatnight.org/6-steps/", "https://en.wikipedia.org/wiki/Globe_at_Night"]
+      },
+      "steps": [
+        { "id": "bears", "text": "Find the Great Bear, and by her pointers the Little Bear with Polaris at the end of its tail.", "short": "Find the Great Bear and the Little Bear", "kind": "record", "kinds": ["sky"], "ids": ["UMa", "UMi"], "distinct": "subject", "n": 2 },
+        { "id": "figures", "text": "Learn three more figures among the stars.", "short": "Learn another figure among the stars", "kind": "record", "kinds": ["sky"], "not": ["UMa", "UMi", "moon"], "distinct": "subject", "n": 3 },
+        { "id": "walk", "text": "On one night, walk from one place you know to another without raising the compass.", "short": "Walk from one place to another in the dark, compass away", "kind": "nightwalk", "distinct": "place", "n": 2, "after": "bears" }
+      ],
+      "after": "The first time I walked a very good circle and came back to my own back door, and was pleased with myself until I recognised the woodpile. The second time I looked up more. It is not much of a skill in a valley with a brook down the middle of it. But I have never since been frightened in the dark, and I had been, rather a lot. - M.T."
+    },
+    {
+      "id": "pool_year",
+      "title": "The same pool",
+      "opens": { "solved": "vanishing_pool" },
+      "maren": "Anyone can find a pool in April. I want it found in September. Go when it is full, go when it is going, go when it is gone, and stand in the same place each time. - M.T.",
+      "programme": {
+        "name": "Vermont Vernal Pool Monitoring and Atlas",
+        "by": "Vermont Center for Ecostudies, with Arrowwood Environmental",
+        "how": "Volunteers have helped to map nearly 5,000 known and potential vernal pools across Vermont. Monitors adopt one and collect data at it a few times each year, so that there is a baseline to measure later changes against.",
+        "here": "One pool, three seasons.",
+        "verified": true,
+        "sources": ["https://vtecostudies.org/projects/forests/vernal-pool-conservation/"]
+      },
+      "steps": [
+        { "id": "stand", "text": "Stand at the Vanishing Pool in three different seasons.", "short": "Stand at the Vanishing Pool in another season", "kind": "listen", "seconds": 5, "distinct": "season", "n": 3, "places": ["vernal"] },
+        { "id": "rim", "text": "When it is dry, or nearly, write down two plants that grow round its edge. They will mark it for you.", "short": "Write down the plants round the dry pool", "kind": "record", "kinds": ["flora"], "habitats": ["vernal_pool"], "distinct": "subject", "n": 2, "seasons": ["summer", "autumn"] }
+      ],
+      "after": "A man came to see me in 1994 with a plan for a road, and there was nothing where the pool is on his plan, because he had walked it in August. I took him out and stood him in it and showed him the high-water stain on the maples, level with his belt. He moved the road. It is the most useful thing I ever did and it took twenty minutes. - M.T."
+    },
+    {
+      "id": "hawk_watch",
+      "title": "Hawk watch",
+      "opens": { "visited": "ridge" },
+      "maren": "After the first cold front in September, with the wind round to the north. Take lunch and a coat you think is too warm. Look at the tops of the clouds, not the blue. They are up there anyway. It is only against the white that you find out. - M.T.",
+      "programme": {
+        "name": "HawkCount",
+        "by": "Hawk Migration Association",
+        "how": "From September to mid-November watchers sit on open ridges and count every hawk that goes south. The best days are the day a cold front passes and the day after, with wind from the north. Broad-winged hawks go in flocks called kettles, circling up on warm air and gliding on, and prefer a light tailwind.",
+        "here": "Two autumn days on open high ground. Some days nothing comes. The counts are full of them.",
+        "verified": true,
+        "sources": ["https://www.hawkmigration.org/new-to-hawkwatching/", "https://hawkcount.org/", "https://en.wikipedia.org/wiki/Broad-winged_hawk"]
+      },
+      "steps": [
+        { "id": "watch", "text": "Keep watch on Oak Ridge or Bald Summit on two autumn days.", "short": "Keep still on high ground and watch the sky", "kind": "listen", "seconds": 25, "distinct": "day", "n": 2, "places": ["ridge", "talus", "summit"], "seasons": ["autumn"], "hours": [8, 17.5] },
+        { "id": "birds", "text": "Write down two kinds of bird from up there in autumn.", "short": "Write down two kinds of bird from the ridge or the summit", "kind": "record", "groups": ["bird"], "places": ["ridge", "talus", "summit"], "distinct": "subject", "n": 2, "seasons": ["autumn"] }
+      ],
+      "after": "September 14, 1989. Eleven hundred and four broad-wings between ten and three, and I had told myself I would only stay for lunch. Most days it was a raven and a stiff neck. I'd not have missed those either. If you have only been up there on the good day, you don't know that it was good. - M.T."
+    },
+    {
+      "id": "winter_count",
+      "title": "The winter count",
+      "opens": { "cases": 5 },
+      "maren": "It will take you ten minutes to decide there is nothing out there. Then a chickadee, and if there is a chickadee there are usually other things going round with it. Stand and let them come through. - M.T.",
+      "programme": {
+        "name": "Christmas Bird Count",
+        "by": "National Audubon Society",
+        "how": "It began on Christmas Day in 1900, when the ornithologist Frank Chapman asked people to count birds. Each count is made on a single day between December 14 and January 5, inside a circle 15 miles across, by volunteers who come back to the same circle year after year.",
+        "here": "Any winter day, in three kinds of country.",
+        "verified": true,
+        "sources": ["https://www.audubon.org/community-science/christmas-bird-count", "https://www.audubon.org/community-science/christmas-bird-count/history-of-christmas-bird-count", "https://en.wikipedia.org/wiki/Christmas_Bird_Count"]
+      },
+      "steps": [
+        { "id": "kinds", "text": "Write down four kinds of bird in winter.", "short": "Write down a bird that has stayed", "kind": "record", "groups": ["bird"], "distinct": "subject", "n": 4, "seasons": ["winter"] },
+        { "id": "country", "text": "Find birds in three different habitats while the snow is down.", "short": "Look for birds in a different habitat", "kind": "record", "groups": ["bird"], "distinct": "habitat", "n": 3, "seasons": ["winter"] }
+      ],
+      "after": "I kept a card for every winter and laid them out one New Year's Eve on the kitchen floor. You could see the turkeys arrive. You could see another bird go, one card at a time, and there was no card you could have picked up and said, here. - M.T."
+    },
+    {
+      "id": "snow_line",
+      "title": "What the snow kept",
+      "opens": { "cases": 6 },
+      "maren": "Walk the same line every winter: the pond, the brook, the ridge, the dark woods. You are not looking for animals. You are looking for where they would rather be. - M.T.",
+      "programme": {
+        "name": "Keeping Track",
+        "by": "Keeping Track, Vermont",
+        "how": "Since 1994 Keeping Track has trained volunteers to find, identify and record the tracks and other sign of animals along study routes near home. Repeated over years, the records show which ground an animal uses again and again, and what would be lost if it were cut in two.",
+        "here": "Four places in the snow, and three animals, by sight or by what they left.",
+        "verified": true,
+        "sources": ["https://keepingtrack.org/", "https://keepingtrack.org/wildlife-monitoring-programs"]
+      },
+      "steps": [
+        { "id": "line", "text": "Stop a while in four different places in winter.", "short": "Stop and look at the snow, somewhere new", "kind": "listen", "seconds": 6, "distinct": "place", "n": 4, "seasons": ["winter"] },
+        { "id": "who", "text": "Write down three mammals in winter, or three kinds of sign they have left: cut stumps, torn twigs, clawed bark, tracks.", "short": "Write down a mammal, or its sign", "kind": "record", "groups": ["mammal"], "ids": ["beaver_stump", "beaver_dam", "moose_browse", "deer_browse_line", "bear_claw_marks"], "distinct": "subject", "n": 3, "seasons": ["winter"] }
+      ],
+      "after": "Drawn out on the map it is not a line at all. It is a sort of rope, frayed at the ends, from the spruce down through the ravine to the pond, and everything uses it, and it is forty steps wide where it crosses the haul road. I never saw a fisher cross there. I saw where one had stood and thought about it. - M.T."
+    }
+  ],
+  "closing": [
+    { "id": "closing_promise", "title": "Who I was", "text": "You will want to know who I was. My mother grew up within hearing of this brook and left it at twenty. I first came at seven, in the winter of 1947, because my father drove a team for the crew that cut the sugarbush. I was proud of the noise. I came again at forty-one, after she died, and stayed for forty years. Near the end she had asked me whether the brook still talked. I said it did, which was true that spring, and I told her I would see that it went on being true. That was the promise. I have mentioned it elsewhere without saying what it was. - M.T." },
+    { "id": "closing_book", "title": "What I was trying to finish", "text": "A book that would let a stranger read this place without me. I had the counts, and most of the answers, and I could not make it work, and in the end I saw why. A count made once is an anecdote. It needs somebody else to go and stand in the same spot, with different eyes, and find out whether it was so. No book can do that for itself. So I took mine apart and put each page where it was about. If I had left it whole you would have read it, and thanked me, and gone home. - M.T." },
+    { "id": "closing_shelf", "title": "The other shelf", "text": "I am not lost, whatever they say at the store. I am at my niece's, two valleys over, with a window on the wrong river. They cut the reach while I was in the hospital with my hip. The man who owned it is not a bad man. He had a tax bill. I would have gone and stood in front of the machines, but by then somebody would have had to bring me a chair. Put yours next to mine. Where they agree, you can begin to trust us both. Where they don't, go and look. - Maren Thorne" }
+  ]
+}

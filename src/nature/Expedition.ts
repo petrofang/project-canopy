@@ -11,9 +11,12 @@ import skyData from '../data/constellations.json';
 import speciesData from '../data/species.json';
 import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
+import { Crafts, type Craft, type CraftStep } from './Crafts';
 import { FIELD_TOOLS, type FieldTool } from './Field';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
+import { CLOSING_PAGES, TripBook, type Trip, type TripContext, type TripEvent } from './Trips';
+import { dayPartOf } from './Logbook';
 import type { EvidenceRecord, FaunaRecord, FloraRecord, Observation, SkyRecord } from './types';
 
 export const FAUNA_RECORDS = faunaData.fauna as unknown as FaunaRecord[];
@@ -43,14 +46,18 @@ export type ExpeditionEvent =
   | { type: 'case_solved'; case: StoryCase; verdict: Verdict }
   | { type: 'tool'; tool: FieldTool }
   | { type: 'page'; case: StoryCase; text: string }
+  | { type: 'craft'; craft: Craft; step: CraftStep }
+  | { type: 'trip_offered'; trip: Trip }
+  | TripEvent
+  /** The player's own book of the valley has been put on the shelf. */
+  | { type: 'book' }
   | { type: 'place_revealed' | 'place_reached'; place: PlaceId; name: string }
   | { type: 'rank'; title: string };
 
 export interface Rank {
   title: string;
-  points: number;
-  /** Points at which the next title is earned, or null at the top. */
-  next: number | null;
+  /** What the next title asks for, in words, or null at the top. */
+  next: string | null;
 }
 
 const SAVE_VERSION = 1;
@@ -68,6 +75,11 @@ export class Expedition {
   onEvent: ((e: ExpeditionEvent) => void) | null = null;
   private readonly land: Land;
   private readonly status = new Map<string, CaseStatus>();
+  readonly crafts: Crafts;
+  readonly trips = new TripBook();
+  /** Day on which the player's book was finished. */
+  bookDay: number | null = null;
+  private readonly told = new Set<string>();
   private rankTitle = placesData.ranks[0].title;
 
   constructor(land: Land) {
@@ -89,6 +101,8 @@ export class Expedition {
       }),
     );
     this.cases = new CaseBook(casesData.cases as unknown as StoryCase[], this.logbook);
+    const { logbook, cases, visited, trips } = this;
+    this.crafts = new Crafts({ logbook, cases, visited, get trips() { return trips.done; } });
   }
 
   /** Cases the player may know about, in story order. */
@@ -106,7 +120,44 @@ export class Expedition {
 
   /** Pages of Maren's found so far. */
   get pages(): Array<{ id: string; title: string; text: string }> {
-    return this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: c.reward.page }] : []));
+    return [
+      ...this.cases.cases.flatMap((c) => (c.reward.page && this.cases.state(c.id).solved ? [{ id: c.id, title: c.title, text: c.reward.page }] : [])),
+      ...this.trips.records().map(({ trip }) => ({ id: trip.id, title: trip.title, text: trip.after })),
+      ...(this.bookDay === null ? [] : CLOSING_PAGES),
+    ];
+  }
+
+  /** Field trips the player may know about. */
+  get offeredTrips(): Trip[] {
+    const context: TripContext = {
+      solved: (id) => (id ? Number(!!this.cases.state(id).solved) : this.solvedCount),
+      visited: this.visited,
+      revealed: this.revealed,
+    };
+    return this.trips.offered(context);
+  }
+
+  /** Puts the player's own book on the shelf beside Maren's. Call once `assemble(...)` wants nothing more. */
+  finishBook(day: number): void {
+    if (this.bookDay !== null) return;
+    this.bookDay = day;
+    this.onEvent?.({ type: 'book' });
+  }
+
+  /** Call about once a second with where the player is, so that standing still and listening can count. */
+  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false): void {
+    this.tell(this.trips.pass(dt, { ...o, place: this.land.placeAt(o.x, o.z)?.id ?? null, compassUp }));
+  }
+
+  /** Notes a wayfinding lesson (`lesson:polaris`) or feat (`feat:stars`). */
+  learn(skill: string, quiet = false): void {
+    this.crafts.learn(skill);
+    this.review(quiet);
+  }
+
+  private tell(events: TripEvent[]): void {
+    for (const e of events) this.onEvent?.(e);
+    if (events.length) this.review();
   }
 
   /** The question most worth pursuing: something ready to answer, else the nearest open one. */
@@ -125,6 +176,10 @@ export class Expedition {
     const result = this.logbook.record(o);
     if (!result) return null;
     if (!result.suppressed) this.onEvent?.({ type: 'recorded', result });
+    const { id, group } = result.entry;
+    if (dayPartOf(o.hour) === 'dusk') this.crafts.mark('dusk', String(o.day));
+    if (o.unaware && group === 'mammal') this.crafts.mark('unaware', id);
+    this.tell(this.trips.note({ ...o, id }, group, this.land.placeAt(o.x, o.z)?.id ?? null));
     this.review();
     return result;
   }
@@ -168,16 +223,22 @@ export class Expedition {
     this.review();
   }
 
+  /** A title follows from questions answered and crafts learned, not from how much has been written down. */
   get rank(): Rank {
-    const p = this.logbook.progress();
-    const points = p.found + p.studied * 2 + p.known * 3 + this.solvedCount * 5;
-    const ranks = placesData.ranks;
+    const [cases, steps] = [this.solvedCount, this.crafts.stepsEarned];
+    const { ranks } = placesData;
     let i = 0;
-    while (i + 1 < ranks.length && points >= ranks[i + 1].points) i++;
-    return { title: ranks[i].title, points, next: ranks[i + 1]?.points ?? null };
+    while (i + 1 < ranks.length && cases >= ranks[i + 1].cases && steps >= ranks[i + 1].steps) i++;
+    const next = ranks[i + 1];
+    if (!next) return { title: ranks[i].title, next: null };
+    const wants = [
+      next.cases > cases ? `${next.cases - cases} more ${next.cases - cases === 1 ? 'question' : 'questions'} answered` : '',
+      next.steps > steps ? `${next.steps - steps} more ${next.steps - steps === 1 ? 'step' : 'steps'} in the field crafts` : '',
+    ].filter(Boolean);
+    return { title: ranks[i].title, next: `${next.title}: ${wants.join(' and ')}` };
   }
 
-  /** Announces cases that have just opened or become answerable, and new titles. */
+  /** Announces whatever has just opened, become answerable or been learned. */
   private review(quiet = false): void {
     for (const c of this.openCases) {
       const now = this.cases.progress(c.id).status;
@@ -187,6 +248,12 @@ export class Expedition {
       if (now === 'ready') this.onEvent?.({ type: 'case_ready', case: c });
       else if (now === 'open' && was !== 'ready') this.onEvent?.({ type: 'case_open', case: c });
     }
+    for (const trip of this.offeredTrips) {
+      if (this.told.has(trip.id)) continue;
+      this.told.add(trip.id);
+      if (!quiet) this.onEvent?.({ type: 'trip_offered', trip });
+    }
+    for (const { craft, step } of this.crafts.review()) if (!quiet) this.onEvent?.({ type: 'craft', craft, step });
     const { title } = this.rank;
     if (title !== this.rankTitle) {
       this.rankTitle = title;
@@ -202,12 +269,15 @@ export class Expedition {
       tools: [...this.tools],
       revealed: [...this.revealed],
       visited: [...this.visited],
+      crafts: this.crafts.serialize(),
+      trips: this.trips.serialize(),
+      bookDay: this.bookDay,
     });
   }
 
   /** Restores a save; anything missing or damaged falls back to a fresh start for that part. */
   load(saved: string | null | undefined): void {
-    let raw: { logbook?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown } = {};
+    let raw: { logbook?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
@@ -223,7 +293,12 @@ export class Expedition {
     for (const p of [...FIRST_PLACES, ...ids(raw.revealed)]) if (known(p)) this.revealed.add(p);
     this.visited.clear();
     for (const p of ids(raw.visited)) if (known(p)) this.visited.add(p);
+    this.crafts.load(raw.crafts);
+    this.trips.load(raw.trips);
+    this.bookDay = typeof raw.bookDay === 'number' ? raw.bookDay : null;
     this.status.clear();
+    this.told.clear();
+    // Saves from before there were crafts earn whatever their logbook already shows.
     this.review(true);
   }
 }

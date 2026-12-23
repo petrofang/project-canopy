@@ -1,0 +1,323 @@
+{
+  "crafts": [
+    {
+      "id": "woods",
+      "name": "Trees and forest history",
+      "about": "A forest is a record of what happened to it. A forester reads it standing up.",
+      "steps": [
+        {
+          "id": "tree_at_a_distance", "title": "Across the clearing",
+          "gives": "Hold your gaze and trees you know can be told from three times as far, by the shape of the crown.",
+          "how": "Up close you use leaf and bark. Further off those go, and what is left is the way a tree holds itself: the drooping tip of a hemlock, the vase of an elm, the flat sprays of a beech.",
+          "needs": [
+            { "kind": "found", "groups": ["tree"], "n": 5, "text": "Name five kinds of tree." },
+            { "kind": "spread", "groups": ["tree"], "over": "habitats", "n": 2, "text": "Meet trees in two kinds of country." }
+          ]
+        },
+        {
+          "id": "tree_age", "title": "Age at a glance",
+          "gives": "Look at a tree you know and you can judge how old it is, to within a decade or two.",
+          "how": "Girth alone will fool you: a thin hemlock in the shade can be older than a fat pine in the sun. You learn it by guessing first and then taking a core.",
+          "needs": [
+            { "kind": "found", "groups": ["tree"], "level": "studied", "n": 4, "text": "Know four trees well enough to have met them in more than one season or habitat." },
+            { "kind": "core", "n": 1, "text": "Read a tree core that settles a date." }
+          ]
+        },
+        {
+          "id": "tree_origin", "title": "How it began",
+          "gives": "You notice how a tree started and what it has been through: sprung from a stump, let into the light, or snapped at the top.",
+          "how": "Shape is history. A swollen or many-stemmed base was once a stump. A kink high in the trunk is where a side branch took over from a broken leader.",
+          "needs": [
+            { "kind": "case", "ids": ["pine_wood", "many_trunks", "tumbled_slope", "ridge_fire", "broken_tops", "never_cut"], "n": 3, "text": "Work out what happened to three pieces of forest." }
+          ]
+        },
+        {
+          "id": "stand_reading", "title": "The age of a wood",
+          "gives": "Stop and take in a wood, and you can say whether it all began at once, and about when.",
+          "how": "One generation of trees means one event cleared the ground. Every age together means that nothing has, for a very long time.",
+          "needs": [
+            { "kind": "case", "ids": ["pine_wood", "many_trunks", "tumbled_slope", "ridge_fire", "broken_tops", "never_cut"], "n": 5, "text": "Work out what happened to five pieces of forest." },
+            { "kind": "core", "n": 2, "text": "Read two tree cores." },
+            { "kind": "varied", "groups": ["tree"], "over": "seasons", "times": 2, "n": 6, "text": "See six trees both in leaf and out, or in any two seasons." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plants",
+      "name": "Plants and soils",
+      "about": "Plants are instruments. Learn what each one is measuring.",
+      "steps": [
+        {
+          "id": "odd_one_out", "title": "The odd one out",
+          "gives": "Stop and take in the ground, and you notice whether anything growing there is new to you, and which way it lies.",
+          "how": "Nobody sees every plant. Once most of a hillside is familiar, the stranger is what catches your eye.",
+          "needs": [
+            { "kind": "found", "groups": ["wildflower", "shrub", "fern", "graminoid", "moss", "lichen", "fungus"], "n": 8, "text": "Name eight plants smaller than a tree. Mosses, lichens and fungi count." },
+            { "kind": "spread", "groups": ["wildflower", "shrub", "fern", "graminoid", "moss", "lichen", "fungus"], "over": "habitats", "n": 2, "text": "Look at them in two kinds of country." }
+          ]
+        },
+        {
+          "id": "soil_by_plants", "title": "Soil without a spade",
+          "gives": "Look at a plant you know and you can say what the ground under it is like: sweet or sour, wet or dry.",
+          "how": "One plant might be luck. When several that want the same thing grow together, that is a reading.",
+          "needs": [
+            { "kind": "case", "ids": ["spring_garden", "closing_pond"], "n": 1, "text": "Work out why the plants of the rich cove, or of the bog, grow where they do." },
+            { "kind": "found", "groups": ["wildflower", "shrub", "fern", "graminoid", "moss", "lichen", "fungus"], "level": "studied", "n": 6, "text": "Know six small plants from more than one season or habitat." }
+          ]
+        },
+        {
+          "id": "flowering_time", "title": "When it will flower",
+          "gives": "Look at a plant you know and you can tell whether its flowers are over or still to come, and which season to come back in.",
+          "how": "A plant out of flower is most plants, most of the time. If you know its year you can recognise it in any week of it.",
+          "needs": [
+            { "kind": "states", "groups": ["wildflower", "shrub", "graminoid"], "states": ["in bloom"], "n": 8, "text": "Catch eight plants in flower." },
+            { "kind": "varied", "groups": ["wildflower", "shrub", "fern", "graminoid"], "over": "seasons", "times": 2, "n": 8, "text": "See eight plants in two different seasons." }
+          ]
+        },
+        {
+          "id": "ground_for_trees", "title": "What would grow here",
+          "gives": "Stop and take in any piece of ground, and you can say which native trees would thrive on it.",
+          "how": "Foresters call it reading the site: soil, water, light, and the plants already there. It is how you avoid planting a sugar maple in a bog.",
+          "needs": [
+            { "kind": "case", "ids": ["spring_garden", "closing_pond", "ridge_fire"], "n": 2, "text": "Work out two places where the soil decides what grows: the cove, the bog, the ridge." },
+            { "kind": "spread", "groups": ["wildflower", "shrub", "fern", "graminoid", "moss", "lichen"], "over": "habitats", "n": 7, "text": "Look at plants in seven kinds of country." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "birds",
+      "name": "Birds",
+      "about": "Most of birding is listening, and most of the rest is standing still.",
+      "steps": [
+        {
+          "id": "bird_by_shape", "title": "By its shape",
+          "gives": "A bird you know can be named beyond the range where its colours show, by its outline and the way it moves.",
+          "how": "Birders call it the bird's general impression: size, shape and manner. A woodpecker hitches up a trunk. A chickadee hangs upside down. A raven soars, and has a wedge for a tail.",
+          "needs": [
+            { "kind": "found", "groups": ["bird"], "n": 5, "text": "Name five kinds of bird." },
+            { "kind": "spread", "groups": ["bird"], "over": "habitats", "n": 2, "text": "Meet birds in two kinds of country." }
+          ]
+        },
+        {
+          "id": "bird_by_voice", "title": "A voice you know",
+          "gives": "Stand still, and when a bird you know calls you will know who it is and where it is calling from.",
+          "how": "Songs are learned the way faces are, by meeting the same one in different places. In a summer wood you may hear ten birds for every one you see.",
+          "needs": [
+            { "kind": "states", "groups": ["bird"], "states": ["singing", "calling", "drumming", "heard"], "n": 5, "text": "Write down five kinds of bird while they are singing, calling or drumming." },
+            { "kind": "varied", "groups": ["bird"], "over": "parts", "times": 2, "n": 3, "text": "Meet three birds at more than one time of day." }
+          ]
+        },
+        {
+          "id": "bird_alarm", "title": "What the scolding means",
+          "gives": "When small birds or squirrels are scolding a hunter, you will know that is what you are hearing, and roughly where to look.",
+          "how": "Small birds gather round an owl or a hawk and make a racket until it leaves. It is called mobbing, and it is the best way there is to find an owl by day.",
+          "needs": [
+            { "kind": "found", "groups": ["bird"], "level": "studied", "n": 6, "text": "Know six birds from more than one hour, season or habit." },
+            { "kind": "found", "ids": ["barred_owl", "broad_winged_hawk", "fisher", "american_marten", "bobcat", "red_fox"], "n": 1, "text": "See for yourself one of the hunters they are afraid of." }
+          ]
+        },
+        {
+          "id": "bird_calendar", "title": "Who should be here",
+          "gives": "You keep the year's arrivals and departures in your head. Your logbook will tell you when birds you know are due back, or about to go.",
+          "how": "A birder in April is not looking at random. She knows who came in last week, who is late, and who will be gone by the time the leaves turn.",
+          "needs": [
+            { "kind": "spread", "groups": ["bird"], "over": "seasons", "n": 4, "text": "Write down birds in all four seasons." },
+            { "kind": "varied", "groups": ["bird"], "over": "seasons", "times": 2, "n": 6, "text": "See six birds in two different seasons." },
+            { "kind": "trip", "ids": ["dawn_count", "winter_count", "hawk_watch"], "n": 1, "text": "Finish a bird count: at dawn, in winter, or of hawks in autumn." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mammals",
+      "name": "Mammals and their sign",
+      "about": "They know you are there long before you know they are. The craft is in closing that gap.",
+      "steps": [
+        {
+          "id": "animal_mood", "title": "Whether it minds you",
+          "gives": "You can tell from the set of an animal's body whether it has noticed you, and whether it is about to go.",
+          "how": "Ears and head come round first. Then it stops chewing. If you stop too, at that moment, it will very often go back to what it was doing.",
+          "needs": [
+            { "kind": "found", "groups": ["mammal"], "n": 3, "text": "Name three mammals." }
+          ]
+        },
+        {
+          "id": "soft_step", "title": "Walking quietly",
+          "gives": "You have learned to put your feet down softly. Animals are slower to notice you walking.",
+          "how": "Short steps, weight kept on the back foot until the front one is sure, and a stop every few yards. Things that stop and start are ordinary in a wood. Things that keep coming are not.",
+          "needs": [
+            { "kind": "found", "groups": ["mammal"], "level": "studied", "n": 3, "text": "Know three mammals from more than one hour, season or habit." },
+            { "kind": "any", "text": "Watch two mammals feeding or at rest, or finish sitting still under the wolf tree.", "of": [
+              { "kind": "states", "groups": ["mammal"], "states": ["foraging", "resting", "basking", "swimming", "climbing"], "n": 2, "text": "" },
+              { "kind": "trip", "ids": ["be_forgotten"], "n": 1, "text": "" },
+              { "kind": "mark", "id": "unaware", "n": 2, "text": "" }
+            ] }
+          ]
+        },
+        {
+          "id": "animal_hours", "title": "Whose ground this is",
+          "gives": "Stop and take in a place, and you know which of the mammals you have met use ground like this, and at what hour.",
+          "how": "Animals are creatures of habit and edge. If you know what one eats, what it is afraid of and when it wakes, you can be standing in the right place before it is.",
+          "needs": [
+            { "kind": "found", "groups": ["mammal"], "n": 6, "text": "Name six mammals." },
+            { "kind": "spread", "groups": ["mammal"], "over": "parts", "n": 3, "text": "Meet mammals at three times of day." },
+            { "kind": "any", "text": "Work out who climbed the beech or who drowned the trees, or walk the snow line.", "of": [
+              { "kind": "case", "ids": ["beech_climber", "lost_lake"], "n": 1, "text": "" },
+              { "kind": "trip", "ids": ["snow_line"], "n": 1, "text": "" }
+            ] }
+          ]
+        },
+        {
+          "id": "track_name", "title": "Whose foot", "awaits": "tracks",
+          "gives": "A print of an animal you know can be named at a glance, without kneeling.",
+          "how": "Count the toes, look for claws, then look at the pattern of the whole trail. How an animal moves is often plainer than the shape of its foot.",
+          "needs": [
+            { "kind": "mark", "id": "track", "n": 4, "text": "Name the maker of four kinds of track." }
+          ]
+        },
+        {
+          "id": "track_age", "title": "How long ago", "awaits": "tracks",
+          "gives": "You can tell a fresh print from an old one.",
+          "how": "Edges crumble, dew settles, leaves blow in, and snow goes grainy. Trackers learn it by making a print of their own and coming back to look at it.",
+          "needs": [
+            { "kind": "mark", "id": "track", "n": 6, "text": "Name the maker of six kinds of track." },
+            { "kind": "trip", "ids": ["snow_line"], "n": 1, "text": "Walk the snow line." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waters",
+      "name": "Waters",
+      "about": "Everything uphill ends up in the brook, and the brook can be asked.",
+      "steps": [
+        {
+          "id": "water_glance", "title": "By eye and by hand",
+          "gives": "Look into any water and you can tell, near enough, how cold it is, how clear, and whether there is breath in it.",
+          "how": "Cold water that tumbles holds oxygen. Warm water that slides does not. Your hand and your ear will tell you most of what a meter would.",
+          "needs": [
+            { "kind": "case", "ids": ["bare_banks"], "n": 1, "text": "Work out what happened to the banks of the reach." },
+            { "kind": "found", "groups": ["stream_life"], "n": 2, "text": "Find two kinds of larva with the kick-net." }
+          ]
+        },
+        {
+          "id": "water_tenants", "title": "Who could live here",
+          "gives": "Look into water and you can say which of the larvae you know could live there, before the net goes in.",
+          "how": "Each kind has a limit of heat and silt and thin air. Turn it round, and the water tells you the animals as surely as the animals tell you the water.",
+          "needs": [
+            { "kind": "found", "groups": ["stream_life"], "n": 3, "text": "Find three kinds of larva." },
+            { "kind": "case", "ids": ["never_cut", "lost_lake", "vanishing_pool"], "n": 1, "text": "Work out the story of another water: the ravine, the beaver pond or the vanishing pool." }
+          ]
+        },
+        {
+          "id": "ghost_pool", "title": "Where water was",
+          "gives": "Take in the ground in the dry months, and you can see where a spring pool stood.",
+          "how": "Leaves in a dry pool lie flat, grey and pasted together. The trunks round it carry a stain at the height the water reached.",
+          "needs": [
+            { "kind": "case", "ids": ["vanishing_pool"], "n": 1, "text": "Work out why so many creatures trust a pool that dries." },
+            { "kind": "found", "groups": ["amphibian"], "n": 4, "text": "Name four amphibians." }
+          ]
+        },
+        {
+          "id": "water_upstream", "title": "Looking upstream",
+          "gives": "Look into the brook and you can feel what the last stretch did to it: warmed it or cooled it, muddied it or let it settle.",
+          "how": "A single reading tells you how a stream is. Two readings and the ground between them tell you why.",
+          "needs": [
+            { "kind": "any", "text": "Sweep the brook stone by stone, in open water and in shade, or put together why it went quiet.", "of": [
+              { "kind": "trip", "ids": ["stone_by_stone"], "n": 1, "text": "" },
+              { "kind": "case", "ids": ["why_the_stream_died"], "n": 1, "text": "" }
+            ] },
+            { "kind": "case", "ids": ["never_cut", "lost_lake"], "n": 2, "text": "Work out the ravine and the beaver pond." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sky",
+      "name": "Weather and sky",
+      "about": "The clock, the calendar and the forecast were all up there before they were anywhere else.",
+      "steps": [
+        {
+          "id": "light_left", "title": "Hands above the hill",
+          "gives": "Look toward the sun in the afternoon and you can tell how much daylight is left.",
+          "how": "Hold a fist out at arm's length and it covers about ten degrees of sky. At this latitude the sun drops about that much in the last hour of the day.",
+          "needs": [
+            { "kind": "mark", "id": "dusk", "n": 2, "text": "Be out writing things down at dusk on two different days." }
+          ]
+        },
+        {
+          "id": "moon_clock", "title": "The moon's appointments",
+          "gives": "Look at the moon and you can say how full it is, when it will set, and what it will do tomorrow.",
+          "how": "The lit side faces the sun. Each night it is about fifty minutes later than the last. From those two facts the rest follows.",
+          "needs": [
+            { "kind": "states", "ids": ["moon"], "n": 3, "text": "See the moon at three different phases." }
+          ]
+        },
+        {
+          "id": "star_hour", "title": "The hour by the Dipper",
+          "gives": "Look at the Great Bear and you can tell the hour of the night.",
+          "how": "The Dipper turns once round the Pole Star in just under a day, against the clock's direction, so it moves fifteen degrees in an hour. It also gains a little each night: the same hour finds it a quarter-turn further on after three months.",
+          "needs": [
+            { "kind": "found", "ids": ["UMa", "UMi"], "n": 2, "text": "Find the Great Bear and the Little Bear." },
+            { "kind": "found", "groups": ["sky"], "n": 6, "text": "Know six things in the night sky." },
+            { "kind": "spread", "groups": ["sky"], "over": "seasons", "n": 2, "text": "Look up in two different seasons." }
+          ]
+        },
+        {
+          "id": "weather_tomorrow", "title": "Tomorrow in the clouds", "awaits": "weather",
+          "gives": "Look at the open sky and you have a fair idea of what the next day will bring.",
+          "how": "High thin cloud that thickens from the west, a wind that backs into the south and a falling glass mean rain within a day or so. Wind going round to the northwest means it is over.",
+          "needs": [
+            { "kind": "mark", "id": "weather", "n": 4, "text": "Be out and writing things down in four kinds of weather." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "way",
+      "name": "Finding the way",
+      "about": "A map in the pocket is useful. A map in the head is company.",
+      "steps": [
+        {
+          "id": "distance_by_eye", "title": "How far",
+          "gives": "Look at anything well off and you can judge how far away it is.",
+          "how": "Pace out a hundred metres a few times and you begin to see it lying on the ground ahead of you. Everything else is multiples of that.",
+          "needs": [
+            { "kind": "place", "n": 4, "text": "Walk to four of the valley's places." }
+          ]
+        },
+        {
+          "id": "map_in_the_head", "title": "What lies over there",
+          "gives": "Stop and look out over the land, and you know which of the places you have been to lies that way, and about how far.",
+          "how": "People who know a country do not remember a map. They remember standing in one place and looking toward another.",
+          "needs": [
+            { "kind": "place", "n": 8, "text": "Walk to eight of the valley's places." },
+            { "kind": "skill", "ids": ["lesson:pacing", "lesson:back_bearing", "lesson:handrail", "lesson:declination", "lesson:red_in_shed", "lesson:natural_compasses", "lesson:moss", "lesson:noon_sun", "lesson:polaris", "lesson:watch"], "n": 2, "text": "Pick up two of the lessons of finding the way." }
+          ]
+        },
+        {
+          "id": "sun_and_star_north", "title": "North without a needle",
+          "gives": "When the sun or the stars are out, stop and take in the view and you know which way you are facing.",
+          "how": "At midday the sun stands in the south and your shadow points north. At night there is one star that does not move. The rest of the day it takes arithmetic, and then practice, and then nothing.",
+          "needs": [
+            { "kind": "skill", "ids": ["lesson:shadow_stick", "lesson:noon_sun", "lesson:watch", "lesson:polaris", "lesson:orion", "lesson:crescent_moon"], "n": 2, "text": "Learn two ways to find north from the sky." }
+          ]
+        },
+        {
+          "id": "way_home", "title": "The way home",
+          "gives": "Stop and take in the view anywhere in the valley, and you know which way camp lies and what is between you and it.",
+          "how": "Turn round often. The country looks different going back, and the way home is the way you will be walking when you are tired.",
+          "needs": [
+            { "kind": "place", "n": 12, "text": "Walk to twelve of the valley's places." },
+            { "kind": "any", "text": "Arrive somewhere by bearing, by sun or by stars, or finish the walk with the needle in your pocket.", "of": [
+              { "kind": "skill", "ids": ["feat:bearing", "feat:sun", "feat:stars"], "n": 1, "text": "" },
+              { "kind": "trip", "ids": ["star_walk"], "n": 1, "text": "" }
+            ] }
+          ]
+        }
+      ]
+    }
+  ]
+}
