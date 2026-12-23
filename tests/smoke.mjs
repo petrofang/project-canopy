@@ -369,6 +369,19 @@ async function main() {
   await cdp.screenshot('story-core');
   check('marking the release settles when the wood was cut', await cdp.eval(`canopy.hud.expedition.cases.progress('many_trunks').coreRead`));
   await cdp.press('Escape');
+  const rest = await cdp.eval(`(async () => {
+    const { hud, scene } = canopy, pause = document.querySelector('.pause'), was = pause.classList.contains('hidden');
+    pause.classList.remove('hidden');
+    scene.paused = true;
+    const drawn = scene.frameCount, phase = scene.atmosphere.phase;
+    await new Promise((r) => setTimeout(r, 2000));
+    const frames = scene.frameCount - drawn, moved = scene.atmosphere.phase - phase, still = scene.paused;
+    pause.classList.toggle('hidden', true);
+    await new Promise((r) => setTimeout(r, 700));
+    pause.classList.toggle('hidden', was);
+    return { frames, moved, still, awake: !scene.paused };
+  })()`);
+  check('paused, the valley waits and is hardly drawn', rest.still && rest.awake && rest.moved < 1e-5 && rest.frames > 2 && rest.frames < 13, JSON.stringify(rest));
 
   if (process.env.SMOKE_SCREENSHOTS) {
     const shot = async (name, preset, setup) => {

@@ -371,7 +371,9 @@ export class HudController {
       if (!locked) this.tent.cancel();
       if (!locked) this.wayfinding.release();
       if (!locked) this.glasses.release();
-      this.showPause(!locked && !this.modalOpen);
+      const paused = !locked && !this.modalOpen;
+      this.showPause(paused);
+      this.scene.paused = paused;
     });
     document.addEventListener('mousedown', (e) => {
       if (!this.scene.pointerLocked) return;
@@ -910,6 +912,8 @@ export class HudController {
   // ---------------------------------------------------------------- per-frame
 
   private frame(dt: number): void {
+    // However the pause screen was left, for the valley or for the book, the game is awake again.
+    if (this.scene.paused && (this.modalOpen || this.el.pause.classList.contains('hidden'))) this.scene.paused = false;
     // Reading takes as long as it takes, however slow the frames.
     const now = performance.now();
     const wall = Math.min(1, (now - this.lastFrame) / 1000);

@@ -69,6 +69,8 @@ const PLENTY = 56;
 const MIN_SHARPNESS = 0.6;
 /** Shadows are redrawn every nth frame; they move too slowly for anyone to notice. */
 const SHADOW_INTERVAL = 2;
+/** Between pictures (ms) while the pause screen is up. */
+const PAUSED_MS = 250;
 
 const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: number; herbs: number; trees: number; lod: number }> = {
   low: { pixelRatio: 0.75, shadow: 1024, grass: 24, herbs: 12, trees: 30, lod: 85 },
@@ -151,6 +153,8 @@ export class SceneManager {
   private elapsed = 0;
   private frames = 0;
   private frameCount = 0;
+  /** While the pause screen is up, so that a game left open does not work the computer hard. */
+  paused = false;
   /** Share of full resolution currently rendered, lowered when the graphics card falls behind. */
   sharpness = 1;
   /** Lets the picture soften to keep motion smooth. */
@@ -711,8 +715,15 @@ export class SceneManager {
 
   private frame(): void {
     const now = performance.now();
-    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    if (this.paused && now - this.lastTime < PAUSED_MS) return;
+    // Paused, the valley all but stands still, and is drawn only often enough to show a changed setting.
+    const dt = this.paused ? 0.0005 : Math.min(0.05, (now - this.lastTime) / 1000);
     this.lastTime = now;
+    if (this.paused) {
+      // A rest says nothing about how fast this computer is.
+      this.frames = 0;
+      this.fpsSince = now;
+    }
     if (this.trailcams.expose()) {
       // Pictures from the trail cameras are made in place of the view, which says nothing about its speed.
       this.frames = 0;
