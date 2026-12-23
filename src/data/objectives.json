@@ -3,7 +3,7 @@
     {
       "id": "cool_channel",
       "title": "Cool the Channel",
-      "description": "Shade the stream until its mean temperature is 20 °C or less.",
+      "description": "Shade the stream until even the hottest weeks of summer would leave its mean temperature at 20 °C or less.",
       "deadline": 20,
       "conditions": [{ "type": "meanTempMax", "value": 20 }]
     },

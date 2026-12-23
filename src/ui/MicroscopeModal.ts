@@ -113,12 +113,13 @@ export class MicroscopeModal {
         <dt>Reach</dt><dd>(${tile.x}, ${tile.z})${tile.hasRiffle ? ' · riffle' : ''}</dd>
         <dt>Temp</dt><dd>${w.tempC.toFixed(1)} °C</dd>
         <dt>Diss. O₂</dt><dd>${w.dissolvedOxygen.toFixed(2)} mg/L</dd>
+        <dt>In high summer</dt><dd>${w.summerC.toFixed(0)} °C, ${w.summerDO.toFixed(1)} mg/L</dd>
         <dt>Turbidity</dt><dd>${w.turbidity.toFixed(2)}</dd>
         <dt>Flow</dt><dd>${w.flow.toFixed(2)}</dd>
       </dl>
       <h3>Specimens</h3>
       <ul class="specimens">${counts || '<li class="muted">No macroinvertebrates — only silt.</li>'}</ul>
-      <p class="muted small">Tolerant taxa (midges) signal degraded water; sensitive taxa (dragonfly & stonefly nymphs) signal recovery.</p>`;
+      <p class="muted small">They live here all year, so it is the hottest weeks that decide who they are. Tolerant taxa (midges) signal degraded water; sensitive taxa (dragonfly & stonefly nymphs) signal recovery.</p>`;
 
     this.root.classList.remove('hidden');
     this.open = true;

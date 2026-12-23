@@ -111,10 +111,10 @@ export function kickNetSample(tile: Tile): KickNetSpecimen[] {
   if (!tile.water) return [];
   const w = tile.water;
   const counts: Record<string, number> = {
-    midge_larva: Math.round(5 + 10 * Math.max(0, 1 - w.dissolvedOxygen / 7)),
-    caddisfly_larva: Math.round(2 + 3 * Math.min(1, (w.dissolvedOxygen - 5.5) / 3)),
-    dragonfly_nymph: Math.round(2 + 2 * Math.min(1, (w.dissolvedOxygen - 7.5) / 2)),
-    stonefly_larva: Math.round(2 + Math.min(2, (w.dissolvedOxygen - 9) * 2)),
+    midge_larva: Math.round(5 + 10 * Math.max(0, 1 - w.summerDO / 7)),
+    caddisfly_larva: Math.round(2 + 3 * Math.min(1, (w.summerDO - 5.5) / 3)),
+    dragonfly_nymph: Math.round(2 + 2 * Math.min(1, (w.summerDO - 7.5) / 2)),
+    stonefly_larva: Math.round(2 + Math.min(2, (w.summerDO - 9) * 2)),
   };
   return tile.fauna
     .map((id) => getFauna(id)!)
@@ -122,10 +122,11 @@ export function kickNetSample(tile: Tile): KickNetSpecimen[] {
     .map((sp) => ({ speciesId: sp.id, name: sp.name, count: Math.max(1, counts[sp.id] ?? 1), tolerance: sp.tolerance }));
 }
 
+/** The condition of the water as its larvae would grade it: by its summers. */
 export function waterQualityLabel(w: WaterState): string {
-  if (w.dissolvedOxygen >= 9 && w.turbidity <= 0.2) return 'Pristine';
-  if (w.dissolvedOxygen >= 7.5 && w.turbidity <= 0.3) return 'Good';
-  if (w.dissolvedOxygen >= 5.5) return 'Fair';
+  if (w.summerDO >= 9 && w.turbidity <= 0.2) return 'Pristine';
+  if (w.summerDO >= 7.5 && w.turbidity <= 0.3) return 'Good';
+  if (w.summerDO >= 5.5) return 'Fair';
   return 'Poor';
 }
 
@@ -159,8 +160,8 @@ export function fieldGuide(sim: WatershedSim, tile: Tile): FieldGuideReport {
   if (tile.water) {
     const w = tile.water;
     const shade = sim.shadeCount(tile);
-    if (w.tempC > 16) {
-      hints.push(`Water is ${fmt(w.tempC)} °C. Trees on adjacent banks shade it: each mature alder cools 2.5 °C, a hemlock more, and evergreens keep shading through winter (${fmt(shade)}/4 now).`);
+    if (w.summerC > 16) {
+      hints.push(`In the heat of summer this water would reach ${fmt(w.summerC)} °C. Trees on adjacent banks shade it: each mature alder cools 2.5 °C, a hemlock more, and evergreens keep shading through winter (${fmt(shade)}/4 now).`);
     }
     if (tile.hasDam) {
       hints.push('A beaver dam ponds this reach: silt settles out downstream, but the still water warms and loses oxygen. Notch it with Remove Beaver Dam if trout need the flow.');
@@ -175,9 +176,9 @@ export function fieldGuide(sim: WatershedSim, tile: Tile): FieldGuideReport {
       if (tile.fauna.includes(sp.id) || sp.rule.type !== 'water' || sp.rule.maxDO !== undefined) continue;
       const r = sp.rule;
       const needs: string[] = [];
-      if (r.minDO !== undefined && w.dissolvedOxygen < r.minDO) needs.push(`DO ≥ ${r.minDO} (now ${fmt(w.dissolvedOxygen)})`);
+      if (r.minDO !== undefined && w.summerDO < r.minDO) needs.push(`DO ≥ ${r.minDO} in summer (would be ${fmt(w.summerDO)})`);
       if (r.maxTurbidity !== undefined && w.turbidity > r.maxTurbidity) needs.push(`turbidity ≤ ${r.maxTurbidity} (now ${fmt(w.turbidity, 2)})`);
-      if (r.maxTempC !== undefined && w.tempC > r.maxTempC) needs.push(`temp ≤ ${r.maxTempC} °C (now ${fmt(w.tempC)})`);
+      if (r.maxTempC !== undefined && w.summerC > r.maxTempC) needs.push(`temp ≤ ${r.maxTempC} °C in summer (would be ${fmt(w.summerC)})`);
       if (needs.length) hints.push(`${sp.name} needs ${needs.join(', ')}.`);
     }
     const nymphDays = tile.streaks['dragonfly_nymph'] ?? 0;

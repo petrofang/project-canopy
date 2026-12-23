@@ -13,6 +13,7 @@ const flag = (name, fallback = '') => process.argv.find((a) => a.startsWith(`--$
 const only = flag('only').split(',').filter(Boolean);
 const read = (name) => JSON.parse(readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
 const CASES = read('cases').cases;
+const SHAPES = Object.fromEntries(read('reasoning').shapes.map((s) => [s.case, s]));
 const HINTS = Object.fromEntries(read('places').places.map((p) => [p.id, p.hint]));
 const EVIDENCE = new Set(read('evidence').evidence.map((e) => e.id));
 const FAUNA = new Set(read('fauna').fauna.map((e) => e.id));
@@ -82,6 +83,12 @@ const HELPERS = `(() => {
   };
   // A clue counts where the case is: a logging road by the brook says nothing about one in the sugarbush.
   play.at = null;
+  // Thinks through whatever tells the player what to go and measure.
+  play.think = (id) => {
+    const r = canopy.hud.expedition.reasoning, s = r.shape(id);
+    if (s?.shape === 'doubt') for (const x of s.signs) if (x.telling && r.telling(s).length < s.need) r.act(id, 'sign', x.id);
+    if (s?.shape === 'wait') { for (const h of canopy.hud.expedition.cases.get(id).hypotheses) for (const k of r.found(id)) if (!s.rivals.includes(h.id)) r.act(id, 'strike', h.id + '|' + k); r.act(id, 'plan', s.plans.find((p) => p.good).id); }
+  };
   play.found = (id) => (play.at ? book.isFound(id, play.at) : book.isFound(id));
   return true;
 })()`;
@@ -334,6 +341,14 @@ async function main() {
       await takeBearing(cdp, async () => (await state()).done).catch(() => false);
       await shoot(`${c.tag}-bearing`);
       await cdp.press('KeyN');
+    } else if (task.act === 'listen' && task.apart) {
+      // Four corners of the place, looking round in each.
+      for (let k = 0; k < 9 && !(await state()).done; k++) {
+        const a = k * 1.9;
+        await js(`(() => { const s = canopy.scene, x = ${centre.x} + Math.cos(${a}) * ${centre.radius * 0.72}, z = ${centre.z} + Math.sin(${a}) * ${centre.radius * 0.72}; if (s.terrain.land.waterAt(x, z) !== null) return; play.aim = null; s.player.teleport(x, z); s.player.lookAt(${centre.x}, s.terrain.heightAt(x, z) + 1.2, ${centre.z}); })()`);
+        const had = (await state()).count;
+        await waitFor(async () => (await state()).count > had, 45000, 'a look round').catch(() => false);
+      }
     } else if (task.act === 'listen') {
       await js(`(() => { const s = canopy.scene; s.setTimeOfDay('night'); play.aim = null; s.player.teleport(${centre.x} + Math.min(24, ${centre.radius} * 0.9), ${centre.z} + 8); })()`);
       await waitFor(async () => (await state()).done, 150000, 'the evening').catch(() => false);
@@ -350,6 +365,8 @@ async function main() {
           else { if (land.waterAt(x, z) !== null) return false; const h = ${JSON.stringify(task.habitats ?? null)}; if (h && !h.includes(land.habitatAt(x, z))) return false; s.player.teleport(x, z); s.player.lookAt(x - 1.6, land.height(x - 1.6, z), z); }
           return true; })()`);
         if (!ready) continue;
+        // On a slow machine the look has to catch up with the feet before the tool finds anything.
+        await js(`new Promise((done) => { let n = 6; const next = () => (n-- ? requestAnimationFrame(next) : done()); next(); })`);
         await sleep(450);
         await cdp.press('KeyE');
         await sleep(500);
@@ -361,30 +378,229 @@ async function main() {
     return (await state()).done;
   };
 
-  /** Bores real trees at a place until one shows the year the case turns on. */
+  /**
+   * Bores trees as somebody would who has read the line in the margin: first an ordinary one, to see what that is good
+   * for, then ones that show from outside that something happened to them, until one gives the date.
+   */
   const core = async (c, centre, row) => {
-    const trees = await js(`(() => { const s = canopy.scene; const t = s.landscape.trees.near(${centre.x}, ${centre.z}, ${centre.radius}).filter((t) => t.dbhCm >= 14); const years = ${JSON.stringify(c.core.releaseYears)}; const hit = (t) => t.releases.some((y) => years.some((q) => Math.abs(y - q) <= 2)); const good = t.filter(hit).sort((a, b) => b.dbhCm - a.dbhCm); return { all: t.length, good: good.length, kinds: [...new Set(good.map((g) => g.id))].slice(0, 5), pick: good[0] && { x: good[0].x, y: good[0].y, z: good[0].z, id: good[0].id, dbh: good[0].dbhCm, year: good[0].releases.find((y) => years.some((q) => Math.abs(y - q) <= 2)) } }; })()`);
-    row.core = `${trees.good} of ${trees.all} trees show ${c.core.releaseYears[0]} (${trees.kinds.join(', ')})`;
-    if (!trees.pick) return false;
-    const t = trees.pick;
-    await js(`canopy.scene.player.teleport(${t.x + 5}, ${t.z + 1})`);
-    await walkTo(t.x, t.z, 1.5, 12);
-    await js(`play.aim = () => ({ x: ${t.x}, y: ${t.y + 1.5}, z: ${t.z} })`);
-    await take('borer');
-    await sleep(400);
-    row.corePrompt = await js(`document.querySelector('.prompt').textContent.trim()`);
-    await cdp.press('KeyE');
-    await sleep(900);
-    await shoot(`${row.tag}-core`);
-    await js(`canopy.hud.core.view.mark(${t.year})`);
-    await sleep(300);
-    await cdp.press('Escape');
-    await js(`play.aim = null; canopy.hud.hidePause()`);
+    const show = { tumbled_slope: `t.lean !== null && !t.sprout && t.dbhCm > 24`, many_trunks: `t.sprout`, ridge_fire: `t.scar != null`, broken_tops: `t.brokenTop` }[c.id];
+    const trees = await js(`(() => { const s = canopy.scene; const all = s.landscape.trees.near(${centre.x}, ${centre.z}, ${centre.radius}).filter((t) => t.dbhCm >= 16 && !s.trails?.network?.blocks?.(t.x, t.z, 0)); const shown = all.filter((t) => ${show}); const spot = (t) => ({ x: t.x, y: t.y, z: t.z }); const plain = all.find((t) => !(${show}) && !t.releases.length && t.lean === null); return { all: all.length, shown: shown.length, plain: plain && spot(plain), picks: shown.filter((_, i) => i % Math.max(1, Math.floor(shown.length / 7)) === 0).slice(0, 7).map(spot) }; })()`);
+    row.core = `${trees.shown} of ${trees.all} trees show something from outside`;
+    row.cored = [];
+    const bore = async (t, name) => {
+      await js(`canopy.scene.player.teleport(${t.x + 4}, ${t.z + 1})`);
+      await walkTo(t.x, t.z, 1.5, 9);
+      await js(`play.aim = () => ({ x: ${t.x}, y: ${t.y + 1.5}, z: ${t.z} })`);
+      await take('borer');
+      await sleep(500);
+      const signs = await js(`document.querySelector('.prompt .signs')?.textContent.trim() ?? ''`);
+      if (name) await shoot(`${row.tag}-${name}-tree`);
+      await cdp.press('KeyE');
+      await sleep(700);
+      if (!(await js(`canopy.hud.core.isOpen`))) return false;
+      const said = await js(`document.querySelector('.core-said')?.textContent ?? ''`);
+      // Mark whatever the wood shows, nearest the bark first.
+      const years = await js(`canopy.hud.core.view.core.events.filter((e) => e.kind !== 'suppression').map((e) => e.year).reverse()`);
+      let answer = '';
+      for (const y of years) {
+        await js(`canopy.hud.core.view.mark(${y})`);
+        await sleep(200);
+        answer = await js(`document.querySelector('.lb-core-note').textContent + ' / ' + (document.querySelector('.core-said')?.textContent ?? '')`);
+        if (await js(`canopy.hud.expedition.cases.progress('${c.id}').coreRead`)) break;
+      }
+      if (name) await shoot(`${row.tag}-${name}-core`);
+      await cdp.press('Escape');
+      await js(`play.aim = null; canopy.hud.hidePause()`);
+      row.cored.push({ signs, said, answer });
+      return js(`canopy.hud.expedition.cases.progress('${c.id}').coreRead`);
+    };
+    if (trees.plain) {
+      await bore(trees.plain, 'plain');
+      check('an ordinary tree still has something to say', /Too young|Old enough|stump/.test(row.cored[0]?.said ?? '') || /pinned/.test(row.cored[0]?.answer ?? ''), row.cored[0]?.said);
+    }
+    for (const [i, t] of trees.picks.entries()) {
+      if (await js(`canopy.hud.expedition.cases.progress('${c.id}').coreRead`)) break;
+      await bore(t, i ? '' : 'chosen');
+    }
+    row.core += `; dated by core ${row.cored.length} (${row.cored.at(-1)?.signs}) ${row.cored.at(-1)?.answer}`;
     return js(`canopy.hud.expedition.cases.progress('${c.id}').coreRead`);
   };
 
+  // ------------------------------------------------------------------ questions argued in a way of their own
+
+  const openCase = async (c) => {
+    await js(`play.aim = null`);
+    if (!(await js(`canopy.hud.logbook.isOpen`))) await cdp.press('Tab');
+    await sleep(500);
+    await clickOn('tab', 'mysteries');
+    await sleep(150);
+    let shown = await clickOn('case', c.id);
+    for (let i = 0; !shown && i < 2 && (await clickOn('turn', '1')); i++) shown = await clickOn('case', c.id);
+    await sleep(500);
+    return shown;
+  };
+  const shutBook = async () => {
+    if (await js(`canopy.hud.logbook.isOpen`)) await cdp.press('Tab');
+    await sleep(300);
+    await js(`canopy.hud.hidePause()`);
+  };
+  /** One click on the page of a question, and what the page answers. */
+  const step = async (c, name, ...args) => {
+    const clicked = await clickOn(`rs-${name}`, [c.id, ...args].join('|'));
+    await sleep(120);
+    return clicked ? await js(`document.querySelector('.rs-said')?.textContent ?? ''`) : null;
+  };
+
+  /** What the page asks for before anything has been measured. */
+  const thinkFirst = async (c, tag) => {
+    const s = SHAPES[c.id];
+    if (!s || !['predict', 'doubt'].includes(s.shape)) return;
+    check('its page opens before anything is known', await openCase(c));
+    if (s.shape === 'predict') {
+      await step(c, 'idea', 'ordinary');
+      check('a forecast that does not follow is argued with', (await step(c, 'expect', 'ordinary', 'direction', 'northwest')) === s.why['ordinary.direction']);
+      await shoot(`${tag}-z0-forecast`);
+      for (const [idea, x] of Object.entries(s.expects)) {
+        await step(c, 'idea', idea);
+        for (const [test, option] of Object.entries(x)) await step(c, 'expect', idea, test, option);
+      }
+      await step(c, 'idea', 'hurricane');
+      await shoot(`${tag}-z1-before`);
+      check('nothing can be concluded from forecasts alone', !(await js(`!!document.querySelector('[data-act="rs-conclude"]')`)));
+    } else {
+      for (const x of s.signs.filter((q) => !q.telling).slice(0, 2)) check(`"${x.text}" is no test, and it says why`, (await step(c, 'sign', x.id)) === x.why);
+      for (const x of s.signs.filter((q) => q.telling).slice(0, s.need)) await step(c, 'sign', x.id);
+      await shoot(`${tag}-z1-doubt`);
+    }
+    await shutBook();
+  };
+
+  /** The argument itself, wrong steps and all. */
+  const reason = async (c, tag) => {
+    const s = SHAPES[c.id];
+    check('the case is in the logbook', await openCase(c));
+    const can = () => js(`!!document.querySelector('[data-act="rs-conclude"]')`);
+    if (s.shape === 'predict') {
+      await step(c, 'idea', 'ordinary');
+      await shoot(`${tag}-z2-fallen`);
+      check('a rival idea has fallen by its own forecast', await js(`document.querySelectorAll('.rs-ideas .refuted').length > 0`));
+      await step(c, 'idea', 'hurricane');
+    } else if (s.shape === 'order') {
+      const laid = [...s.cards].reverse();
+      for (const card of laid) await step(c, 'lay', card.id);
+      const said = await step(c, 'check');
+      check('an order that cannot be is answered with the reason', s.rules.some((r) => r.why === said), said);
+      await shoot(`${tag}-z2-clash`);
+      for (let k = 0; k < 40 && !(await can()); k++) {
+        const wrong = await js(`(() => { const r = canopy.hud.expedition.reasoning; return r.broken(r.shape('${c.id}')); })()`);
+        // Carry the earlier of the two up past the later.
+        if (wrong) for (let j = 0; j < s.cards.length && (await js(`(() => { const l = canopy.hud.expedition.reasoning.thought('${c.id}').line; return l.indexOf('${wrong.first}') > l.indexOf('${wrong.then}'); })()`)); j++) await step(c, 'up', wrong.first);
+        else await step(c, 'check');
+      }
+    } else if (s.shape === 'revise') {
+      await shoot(`${tag}-z0-first`);
+      await step(c, 'first', s.tempting);
+      check('a find that settles nothing is said to settle nothing', (await step(c, 'answer', 'coppiced_trunks')) === s.answers[`${s.tempting}.coppiced_trunks`]);
+      await step(c, 'answer', 'fire_scar');
+      await shoot(`${tag}-z2-pressed`);
+      await step(c, 'answer', 'charcoal_soil');
+      await step(c, 'now', c.hypotheses.find((h) => h.correct).id);
+    } else if (s.shape === 'doubt') {
+      const over = s.sayings.find((x) => !x.sound);
+      check('claiming too much is refused', (await step(c, 'say', over.id)) === over.why && !(await can()));
+      await step(c, 'say', s.sayings.find((x) => x.sound).id);
+    } else if (s.shape === 'wait') {
+      const bearing = `survey:${c.id}.bearing`;
+      await step(c, 'hold', 'sun');
+      check('what the two ideas share does not part them', (await step(c, 'strike', 'sun', bearing)) === s.spared.sun);
+      for (const id of ['air', 'cut']) {
+        await step(c, 'hold', id);
+        await step(c, 'strike', id, bearing);
+      }
+      const poor = s.plans.find((p) => !p.good);
+      check('a test that cannot fail is refused', (await step(c, 'plan', poor.id)) === poor.why);
+      await step(c, 'plan', s.plans.find((p) => p.good).id);
+      await shoot(`${tag}-z2-two-left`);
+      check('it waits for the season', !(await can()));
+      await shutBook();
+      await restUntil('winter');
+      const centre = await place(c.place);
+      await js(`(() => { const s = canopy.scene, q = s.evidence.pieces.find((q) => q.plan.id === 'flag_trees').plan; s.weather.force('wind'); s.setTimeOfDay('noon'); s.player.teleport(q.x + 3, q.z + 3); play.aim = () => ({ x: q.x, y: play.ground(q.x, q.z) + 1, z: q.z }); })()`);
+      await waitFor(() => js(`canopy.hud.expedition.survey('${c.id}').find((q) => q.task.id === '${s.task}').done`), 90000, 'the winter wind').catch(() => false);
+      await shoot(`${tag}-winter`);
+      await js(`canopy.scene.weather.force(null)`);
+      check('what was waited for can be met in winter', await js(`canopy.hud.expedition.survey('${c.id}').find((q) => q.task.id === '${s.task}').done`), centre.name);
+      await openCase(c);
+    } else {
+      const m = s.marks[0];
+      check('the wrong page is turned down with a reason', (await step(c, 'link', m.id, 'ridge_fire')) === s.not.ridge_fire);
+      await shoot(`${tag}-z2-joining`);
+      for (const q of s.marks) await step(c, 'link', q.id, q.from);
+    }
+    await shoot(`${tag}-z2-whole`);
+    check('the argument holds together', await can());
+    await clickOn('rs-conclude', c.id);
+    await sleep(700);
+  };
+
+  /** By day a salamander lies up under rotten wood. Rolls the limbs round the pool one after another. */
+  const underLimbs = async (id, shot, note) => {
+    const light = await js(`canopy.scene.hour`);
+    await js(`canopy.scene.setTimeOfDay('noon')`);
+    const n = await js(`canopy.scene.fallenWood.limbs.length`);
+    let ok = false;
+    let rolled = 0;
+    for (let k = 0; k < n && !ok; k++) {
+      const l = `canopy.scene.fallenWood.limbs[${k}]`;
+      await js(`(() => { const s = canopy.scene, l = ${l}; s.player.crouching = true; s.player.teleport(l.x + 1.1, l.z + 0.7); play.aim = () => ({ x: l.x, y: l.y + 0.05, z: l.z }); })()`);
+      await sleep(1200);
+      if (!k) await shoot(`${shot}-limb`);
+      await cdp.keyDown('KeyV');
+      if (await waitFor(() => js(`${l}.open === 1`), 15000, 'a limb to roll').catch(() => false)) rolled++;
+      if (await js(`canopy.scene.fallenWood.host === ${l}`)) {
+        await sleep(600);
+        await shoot(`${shot}-under`);
+        await cdp.keyUp('KeyV');
+        await sleep(300);
+        ok = await study(id, 40000);
+        if (!ok) note.push(`somebody at home, but "${await js(`document.querySelector('.look-label').textContent.trim()`)}"`);
+      }
+      await cdp.keyUp('KeyV');
+      await sleep(300);
+    }
+    await js(`play.aim = null; canopy.scene.player.crouching = false; canopy.scene.setTimeOfDay(${light} > 19 || ${light} < 5 ? 'night' : 'noon')`);
+    check('rotten limbs by the pool can be rolled aside by day', rolled > 0, ok ? `one was at home under limb ${rolled}` : `${rolled} rolled; ${note.join('; ') || 'nobody at home'}`);
+    note.push(ok ? `under a limb, the ${rolled}${['st', 'nd', 'rd'][rolled - 1] ?? 'th'} rolled` : 'nobody under the limbs');
+    return ok;
+  };
+
+  /** Argues a question in the ordinary way: a wrong idea first, for the answer it gets, and then the right one. */
+  const chooseOfFour = async (c, tag) => {
+    const right = c.hypotheses.find((h) => h.correct);
+    // The wrong idea a player would be likeliest to hold: one the clues in hand can answer.
+    const wrong = c.hypotheses.find((h) => !h.correct);
+    check('the case is in the logbook', await openCase(c));
+    await sleep(200);
+    await shoot(`${tag}-z1-case`);
+    await clickOn('idea', wrong.id);
+    const pins = await js(`[...document.querySelectorAll('.lb-clue[data-act="pin"]')].map((b) => b.dataset.arg)`);
+    for (const id of pins) {
+      await clickOn('pin', id);
+      await sleep(60);
+    }
+    await clickOn('argue');
+    await sleep(400);
+    await shoot(`${tag}-z2-wrong`);
+    const refuted = await js(`({ solved: !!canopy.hud.expedition.cases.state('${c.id}').solved, refuted: canopy.hud.expedition.cases.state('${c.id}').refuted.includes('${wrong.id}'), text: document.querySelector('.lb-verdict')?.textContent.trim().replace(/\\s+/g, ' ') })`);
+    check('a wrong idea is answered with a reason', !refuted.solved && refuted.refuted && refuted.text?.includes(wrong.feedback.slice(0, 40)));
+    await clickOn('idea', right.id);
+    await sleep(100);
+    await clickOn('argue');
+    await sleep(700);
+  };
+
   /** Writes a case off as solved, so the ones after it open as they should. */
-  const settle = (c) => js(`(() => { const e = canopy.hud.expedition; for (const { task } of e.survey('${c.id}')) if (task.act === 'core') e.readCore('${c.id}'); else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) { const q = canopy.scene.terrain.land.places.find((q) => q.id === (task.at ?? '${c.place}')) ?? { x: 0, z: 0 }; const at = { day: canopy.scene.day, season: 'spring', hour: 21, habitat: task.habitats?.[0] ?? 'hardwood', elevationM: 400, x: q.x + i * 6, z: q.z }; if (task.act === 'camera') e.observe({ ...at, kind: 'fauna', id: task.ids[0], means: 'camera', state: 'walking' }); else if (task.act === 'listen') for (let k = 0; k < 30; k++) e.pass(1, at); else e.measure({ ...at, act: task.act, value: task.aim ?? task.min ?? 9, id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means }); } for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } e.solve('${c.id}', '${c.hypotheses.find((h) => h.correct).id}', ${JSON.stringify(c.clues)}); return !!e.cases.state('${c.id}').solved; })()`);
+  const settle = (c) => js(`(() => { const e = canopy.hud.expedition; for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } for (const { task } of e.survey('${c.id}')) if (task.act === 'core') e.readCore('${c.id}'); else if (task.act) for (let i = 0; i < (task.n ?? 1); i++) { const q = canopy.scene.terrain.land.places.find((q) => q.id === (task.at ?? '${c.place}')) ?? { x: 0, z: 0 }; const at = { day: canopy.scene.day, season: 'spring', hour: 21, habitat: task.habitats?.[0] ?? 'hardwood', elevationM: 400, x: q.x + i * 6, z: q.z }; if (task.act === 'camera') e.observe({ ...at, kind: 'fauna', id: task.ids[0], means: 'camera', state: 'walking' }); else if (task.act === 'listen') { play.think('${c.id}'); for (let j = 0; j < (task.n ?? 1); j++) for (let k = 0; k < 30; k++) e.pass(1, { ...at, season: task.seasons?.[0] ?? 'spring', x: q.x + j * (task.apart ?? 0) }); } else e.measure({ ...at, act: task.act, value: task.aim ?? task.min ?? (['falls', 'ravine'].includes(task.at ?? '${c.place}') ? 6 : 9), id: task.ids?.[i % task.ids.length], distanceM: task.far ?? 2, means: task.means }); } for (const k of ${JSON.stringify(c.clues)}) for (const kind of ['evidence', 'flora', 'fauna']) if (e.logbook.entry(k, kind)) { const q = canopy.scene.terrain.land.places.find((q) => q.id === '${c.place}') ?? { x: 0, z: 0 }; e.observe({ kind, id: k, day: canopy.scene.day, season: canopy.scene.season, hour: 12, habitat: 'hardwood', elevationM: 400, x: q.x, z: q.z }); } e.solve('${c.id}', '${c.hypotheses.find((h) => h.correct).id}', ${JSON.stringify(c.clues)}); return !!e.cases.state('${c.id}').solved; })()`);
 
   let n = 0;
   const tried = new Set();
@@ -437,6 +653,7 @@ async function main() {
       row.lead = await js(`document.querySelector('.lead-question').textContent.trim().replace(/\\s+/g, ' ').slice(0, 200)`);
     }
 
+    await thinkFirst(c, tag);
     const plants = c.clues.filter((k) => FLORA.has(k) && k !== 'black_spruce');
     const survey = plants.length && centre ? await js(`play.survey(${JSON.stringify(plants)}, ${centre.x}, ${centre.z}, ${Math.min(centre.radius, 72)})`) : { found: {}, count: {} };
     for (const id of c.clues) {
@@ -459,7 +676,8 @@ async function main() {
       } else if (FAUNA.has(id)) {
         if (!LUCK.has(id)) {
           await js(`(() => { const a = 0.6, r = ${centre.radius} * 0.62; canopy.scene.player.teleport(${centre.x} + Math.cos(a) * r, ${centre.z} + Math.sin(a) * r); })()`);
-          ok = await wait(id, centre, shot, note, 150);
+          if (id === 'spotted_salamander') ok = await underLimbs(id, shot, note);
+          ok ||= await wait(id, centre, shot, note, 150);
         } else note.push('left to luck');
       } else if (AQUATIC.has(id)) ok = await net(id, shot, note);
       else {
@@ -493,12 +711,19 @@ async function main() {
     // The site survey, with whatever tools have been earned by now.
     row.survey = {};
     for (const task of c.survey ?? []) {
-      if (!task.act || task.act === 'core') continue;
+      if (!task.act || task.act === 'core' || task.seasons?.[0] === 'winter') continue;
       if (task.tool && !(await js(`canopy.hud.expedition.tools.has('${task.tool}')`))) {
         row.survey[task.id] = `no ${task.tool} yet`;
         continue;
       }
-      const done = await measure({ ...c, tag }, task, want.light);
+      let done = await measure({ ...c, tag }, task, want.light);
+      if (!done && (await js(`canopy.hud.expedition.survey('${c.id}').find((s) => s.task.id === '${task.id}').stale`))) {
+        // The first of the pair was read long ago, on the way to something else. The book says to take it again.
+        const said = await js(`canopy.hud.notes?.nextTask?.('${c.id}') ?? ''`);
+        const other = c.survey.find((t) => t.id === task.with);
+        done = await measure({ ...c, tag }, { ...task, at: other.at, text: other.text }, want.light);
+        row.survey.again = said;
+      }
       await glassesDown();
       const finding = await js(`canopy.hud.expedition.survey('${c.id}').find((s) => s.task.id === '${task.id}').finding`);
       row.survey[task.id] = done ? (finding ?? 'done') : 'NOT DONE';
@@ -507,35 +732,10 @@ async function main() {
       check(`the survey can be done: ${task.text}`, done, finding ?? '');
     }
 
-    check('there is enough here to argue from', (await js(`canopy.hud.expedition.cases.progress('${c.id}').status`)) === 'ready');
-    const right = c.hypotheses.find((h) => h.correct);
-    // The wrong idea a player would be likeliest to hold: one the clues in hand can answer.
-    const wrong = c.hypotheses.find((h) => !h.correct);
+    const own = SHAPES[c.id];
+    if (own?.shape !== 'wait') check('there is enough here to argue from', (await js(`canopy.hud.expedition.cases.progress('${c.id}').status`)) === 'ready');
     const before = await js(`({ tools: canopy.hud.expedition.tools.size, revealed: [...canopy.hud.expedition.revealed] })`);
-    await cdp.press('Tab');
-    await sleep(500);
-    await clickOn('tab', 'mysteries');
-    await sleep(150);
-    let shown = await clickOn('case', c.id);
-    for (let i = 0; !shown && i < 2 && (await clickOn('turn', '1')); i++) shown = await clickOn('case', c.id);
-    check('the case is in the logbook', shown);
-    await sleep(700);
-    await shoot(`${tag}-z1-case`);
-    await clickOn('idea', wrong.id);
-    const pins = await js(`[...document.querySelectorAll('.lb-clue[data-act="pin"]')].map((b) => b.dataset.arg)`);
-    for (const id of pins) {
-      await clickOn('pin', id);
-      await sleep(60);
-    }
-    await clickOn('argue');
-    await sleep(400);
-    await shoot(`${tag}-z2-wrong`);
-    const refuted = await js(`({ solved: !!canopy.hud.expedition.cases.state('${c.id}').solved, refuted: canopy.hud.expedition.cases.state('${c.id}').refuted.includes('${wrong.id}'), text: document.querySelector('.lb-verdict')?.textContent.trim().replace(/\\s+/g, ' ') })`);
-    check('a wrong idea is answered with a reason', !refuted.solved && refuted.refuted && refuted.text?.includes(wrong.feedback.slice(0, 40)));
-    await clickOn('idea', right.id);
-    await sleep(100);
-    await clickOn('argue');
-    await sleep(700);
+    await (own ? reason(c, tag) : chooseOfFour(c, tag));
     await shoot(`${tag}-z3-solved`);
     row.verdict = await js(`document.querySelector('.lb-verdict')?.textContent.trim().replace(/\\s+/g, ' ').slice(0, 160)`);
     check('the right idea is accepted', await js(`!!canopy.hud.expedition.cases.state('${c.id}').solved`), row.verdict);
@@ -553,6 +753,16 @@ async function main() {
     // Do not let one stubborn case hide the rest.
     if (!row.ok) await settle(c);
     report.push(row);
+    writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 1));
+  }
+
+  // The first question is answered before the borer is earned. Go back with it, as its margin says.
+  const slope = CASES.find((q) => q.id === 'tumbled_slope');
+  if (!only.length || only.includes(slope.id)) {
+    console.log(`\n${slope.title} (again, with a borer)`);
+    await js(`canopy.scene.setTimeOfDay('noon')`);
+    const row = report.find((r) => r.id === slope.id) ?? { tag: 'slope' };
+    check('a tree on the slope remembers 1938', await core(slope, await place(slope.place), row), row.core);
     writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 1));
   }
 

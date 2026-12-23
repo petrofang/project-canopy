@@ -11,6 +11,7 @@ import { sunDirection, sunTimes } from '../sky/Astronomy';
 import type { SceneManager } from '../world/SceneManager';
 import type { FieldStudyHooks } from './FieldStudy';
 import treesData from '../data/trees.json';
+import { Seeker } from './Seeker';
 import './progress.css';
 
 /** Seconds of looking at nothing in particular before the place begins to speak. */
@@ -51,12 +52,15 @@ export class Insights {
   private readonly toast: FieldStudyHooks['toast'];
   private readonly heard = new Map<string, number>();
   private held = 0;
+  private readonly seeker: Seeker;
   private clock = 0;
 
   constructor(scene: SceneManager, expedition: Expedition, toast: FieldStudyHooks['toast']) {
     this.scene = scene;
     this.expedition = expedition;
     this.toast = toast;
+    this.seeker = new Seeker(scene, expedition, (text) => toast(text, 'take-in'));
+    scene.fallenWood.onTurn = (found) => toast(found ? 'Somebody is at home. Look, and do not touch: the skin on your hands is dry, and theirs must not be.' : 'Nobody under this one. Try another.', 'info');
     const before = scene.fauna.onCall;
     scene.fauna.onCall = (record, at, volume) => {
       before?.(record, at, volume);
@@ -91,6 +95,7 @@ export class Insights {
   /** @param settled the player is still looking at something they have already written down */
   update(dt: number, looking: boolean, target: FocusTarget | null, settled = false): void {
     this.clock += dt;
+    this.seeker.update(dt, looking);
     this.scene.footfall = this.has('soft_step') ? SOFT : 1;
     const idle = looking && !this.scene.binoculars.raised && (settled || !target || (!!target.obstacle && target.obstacle !== 'needs_loupe'));
     const before = this.held;

@@ -100,6 +100,8 @@ export class Today implements Section {
 
   private missing(c: StoryCase): string {
     const list = missingFrom(this.desk, c);
+    const counsel = this.desk.ctx.expedition.reasoning.counsel(c.id, this.desk.ctx.now().season);
+    if (counsel) return `<p>${esc(counsel)}</p>`;
     const p = this.desk.ctx.expedition.cases.progress(c.id);
     const have = p.found.filter((k) => k !== CORE_CLUE).length;
     const shown = 4;

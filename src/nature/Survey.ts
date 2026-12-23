@@ -35,7 +35,8 @@ export interface SurveyTask {
   clue?: string;
   /** Met by a measurement; `core` by reading the case's tree core. */
   act?: Act | 'core';
-  finding?: { name: string; means: string };
+  /** `alike`: what it means instead when a paired reading comes out much the same as its fellow. */
+  finding?: { name: string; means: string; alike?: string };
   /** Ideas it argues for, and ideas it cannot be squared with. */
   for?: string[];
   against?: string[];
@@ -50,6 +51,12 @@ export interface SurveyTask {
   /** Metres beyond the edge of the place that still count. */
   margin?: number;
   seconds?: number;
+  /** For `listen` with more than one stop: metres between them. */
+  apart?: number;
+  /** Bearings the wind must be out of, clockwise from the first to the second, with some strength in it. */
+  wind?: [number, number];
+  /** Another reading of this survey that it only means something beside, taken within {@link PAIR_DAYS}. */
+  with?: string;
   /** True bearing it should come to, and by how much it may miss. Either way along the line will do. */
   aim?: number;
   within?: number;
@@ -71,7 +78,17 @@ interface Reading {
   x: number;
   z: number;
   id?: string;
+  day?: number;
 }
+
+/** Days within which two readings of water can fairly be set side by side. */
+export const PAIR_DAYS = 2;
+/** Said of a pair whose first reading was taken too long before the second. */
+export const AGAIN = 'The other reading is too old to set beside it now. Take that one again as well.';
+/** How much warmer (°C) open water must read than shaded before the two say anything about shade. */
+const TOLD_APART = 1.5;
+/** Least wind (m/s) worth the name. */
+const BLOWING = 2.5;
 
 const PREFIX = 'survey:';
 export const findingId = (caseId: string, taskId: string): string => `${PREFIX}${caseId}.${taskId}`;
@@ -121,6 +138,11 @@ export interface SurveyEvent {
   finding: string | null;
 }
 
+/** Whether the wind is what a task waits for: out of the right quarter, with some strength in it. */
+export function windSuits(t: SurveyTask, wind: { from: number; ms: number }): boolean {
+  return !t.wind || (wind.ms >= BLOWING && (wind.from - t.wind[0] + 360) % 360 <= (t.wind[1] - t.wind[0] + 360) % 360);
+}
+
 export class SurveyBook {
   private readonly readings = new Map<string, Reading[]>();
   private readonly cases: readonly SurveyCase[];
@@ -148,7 +170,20 @@ export class SurveyBook {
 
   has(id: string): boolean {
     const t = this.task(id);
-    return !!t && (this.readings.get(id)?.length ?? 0) >= (t.n ?? 1);
+    return !!t && (this.readings.get(id)?.length ?? 0) >= (t.n ?? 1) && this.paired(id, t);
+  }
+
+  /** Whether a reading was taken close enough in time to the one it is to be compared with. */
+  private paired(id: string, t: SurveyTask): boolean {
+    if (!t.with) return true;
+    const [mine, other] = [this.readings.get(id)?.[0], this.readings.get(id.replace(/\.[^.]+$/, `.${t.with}`))?.[0]];
+    // Readings from before days were kept are let stand.
+    return !!mine && !!other && (mine.day === undefined || other.day === undefined || Math.abs(mine.day - other.day) <= PAIR_DAYS);
+  }
+
+  /** Whether another reading still waits for this one to be taken again beside it. */
+  private awaited(c: SurveyCase, t: SurveyTask): boolean {
+    return !!c.survey?.some((o) => o.with === t.id && !!this.readings.get(findingId(c.id, o.id))?.length && !this.has(findingId(c.id, o.id)));
   }
 
   /** A finding in words, with the player's own figures in it. */
@@ -169,7 +204,12 @@ export class SurveyBook {
   }
 
   means(id: string): string {
-    return this.task(id)?.finding?.means ?? '';
+    const t = this.task(id);
+    if (t?.with && t.finding?.alike) {
+      const v = [id, id.replace(/\.[^.]+$/, `.${t.with}`)].map((k) => this.readings.get(k)?.[0]?.v);
+      if (v[0] != null && v[1] != null && v[1] - v[0] < TOLD_APART) return t.finding.alike;
+    }
+    return t?.finding?.means ?? '';
   }
 
   private fits(c: SurveyCase, t: SurveyTask, m: Pick<Measure, 'x' | 'z' | 'habitat' | 'season' | 'hour'>): boolean {
@@ -182,7 +222,7 @@ export class SurveyBook {
   measure(m: Measure): SurveyEvent[] {
     const out: SurveyEvent[] = [];
     for (const [c, t, key] of this.tasks()) {
-      if (t.act !== m.act || this.has(key) || !this.fits(c, t, m)) continue;
+      if (t.act !== m.act || (this.has(key) && !this.awaited(c, t)) || !this.fits(c, t, m)) continue;
       if (t.ids && !t.ids.includes(m.id ?? '')) continue;
       if (t.min !== undefined && (m.value ?? 0) < t.min) continue;
       if (t.means && t.means !== m.means) continue;
@@ -192,26 +232,37 @@ export class SurveyBook {
         const off = Math.abs(turn(t.aim, m.value ?? NaN));
         if (!(Math.min(off, 180 - off) <= (t.within ?? 30))) continue;
       }
-      const list = this.readings.get(key) ?? [];
+      const again = !!t.with || this.awaited(c, t);
+      const list = again ? [] : (this.readings.get(key) ?? []);
       // Looking at two things means two different things; measuring two trees means two different trees.
       if (list.some((r) => (t.act === 'look' && (t.n ?? 1) > 1 ? r.id === m.id : Math.hypot(r.x - m.x, r.z - m.z) < SAME_SPOT))) continue;
-      list.push({ v: m.value ?? null, x: m.x, z: m.z, id: m.id });
+      list.push({ v: m.value ?? null, x: m.x, z: m.z, id: m.id, day: m.day });
       this.readings.set(key, list);
       const done = this.has(key);
       out.push({ type: 'survey', caseId: c.id, task: t, done, finding: done ? this.name(key) : null });
+      // Taking one of a pair again can complete the other.
+      const other = c.survey?.find((o) => o.with === t.id);
+      if (again && other && this.has(findingId(c.id, other.id))) out.push({ type: 'survey', caseId: c.id, task: other, done: true, finding: this.name(findingId(c.id, other.id)) });
     }
     return out;
   }
 
-  /** Call about once a second. Standing still where a survey asks for it counts as listening. */
-  pass(dt: number, m: Omit<Measure, 'act'>, tools: ReadonlySet<string>): SurveyEvent[] {
+  /**
+   * Call about once a second. Standing still where a survey asks for it counts as listening.
+   * @param ready whether the player has thought of doing this task yet
+   */
+  pass(dt: number, m: Omit<Measure, 'act'>, tools: ReadonlySet<string>, wind?: { from: number; ms: number }, ready: (caseId: string, taskId: string) => boolean = () => true): SurveyEvent[] {
     if (Math.hypot(m.x - this.still.x, m.z - this.still.z) > STILL) this.still = { x: m.x, z: m.z, seconds: 0 };
     else this.still.seconds += dt;
     const out: SurveyEvent[] = [];
     for (const [c, t, key] of this.tasks()) {
-      if (t.act !== 'listen' || this.has(key) || (t.tool && !tools.has(t.tool)) || this.still.seconds < (t.seconds ?? 10) || !this.fits(c, t, m)) continue;
-      this.readings.set(key, [{ v: null, x: m.x, z: m.z }]);
-      out.push({ type: 'survey', caseId: c.id, task: t, done: true, finding: this.name(key) });
+      if (t.act !== 'listen' || this.has(key) || (t.tool && !tools.has(t.tool)) || this.still.seconds < (t.seconds ?? 10) || !this.fits(c, t, m) || !ready(c.id, t.id)) continue;
+      if (wind && !windSuits(t, wind)) continue;
+      const list = this.readings.get(key) ?? [];
+      if (list.some((r) => Math.hypot(r.x - m.x, r.z - m.z) < (t.apart ?? 0))) continue;
+      this.readings.set(key, [...list, { v: null, x: m.x, z: m.z, day: m.day }]);
+      const done = this.has(key);
+      out.push({ type: 'survey', caseId: c.id, task: t, done, finding: done ? this.name(key) : null });
     }
     return out;
   }
@@ -228,7 +279,7 @@ export class SurveyBook {
       const list = (raw as Record<string, unknown>)[key];
       if (!Array.isArray(list)) continue;
       const good = list.filter((r): r is Reading => typeof r === 'object' && r !== null && Number.isFinite((r as Reading).x) && Number.isFinite((r as Reading).z));
-      if (good.length) this.readings.set(key, good.map((r) => ({ v: Number.isFinite(r.v) ? r.v : null, x: r.x, z: r.z, id: typeof r.id === 'string' ? r.id : undefined })));
+      if (good.length) this.readings.set(key, good.map((r) => ({ v: Number.isFinite(r.v) ? r.v : null, x: r.x, z: r.z, id: typeof r.id === 'string' ? r.id : undefined, ...(Number.isFinite(r.day) ? { day: r.day } : {}) })));
     }
   }
 }

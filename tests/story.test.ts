@@ -76,7 +76,8 @@ describe('the cases', () => {
     const tools = new Set<string>(toolsData.start.naturalist);
     for (const c of casesData.cases) {
       expect(c.hypotheses.filter((h) => h.correct)).toHaveLength(1);
-      for (const h of c.hypotheses.filter((x) => !x.correct)) expect(h.contradictedBy.length, `${c.id}/${h.id}`).toBeGreaterThan(0);
+      const measured = (h: string) => c.survey.filter((t) => ((t as { against?: string[] }).against ?? []).includes(h)).length;
+      for (const h of c.hypotheses.filter((x) => !x.correct)) expect(h.contradictedBy.length + measured(h.id), `${c.id}/${h.id}`).toBeGreaterThan(0);
       const reward = c.reward as { tool?: string; reveals?: string[] };
       if (reward.tool) tools.add(reward.tool);
       for (const p of reward.reveals ?? []) revealed.add(p);

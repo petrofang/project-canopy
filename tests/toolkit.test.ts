@@ -23,7 +23,7 @@ function explore() {
     const places = new Set<string>(['reach', 'blowdown', ...solved.flatMap((c) => c.reward.reveals ?? [])]);
     const leads = cases.flatMap((c, i) => {
       if (state & (1 << i)) return [];
-      const known = c.requires?.cases ? solved.length >= c.requires.cases : places.has(c.place);
+      const known = c.requires?.cases ? solved.length >= c.requires.cases && (c.requires.solved ?? []).every((id) => solved.some((s) => s.id === id)) : places.has(c.place);
       return known && (c.requires?.tools ?? []).every((t) => tools.has(t)) ? [i] : [];
     });
     seen.set(state, leads);
@@ -35,6 +35,9 @@ function explore() {
 describe('the chain of tools', () => {
   it('always leaves a question the player can finish with what they carry, and usually a choice of two or three', () => {
     const states = explore();
+    // One question cannot be finished before winter. It must never be all there is to do.
+    const waits = cases.findIndex((c) => c.survey?.some((s) => s.seasons?.length === 1 && c.key?.includes(s.id)));
+    expect(cases[waits].id).toBe('leaning_trees');
     const total = (1 << cases.length) - 1;
     expect(states.has(total), 'the whole story can be finished').toBe(true);
     let single = 0;
@@ -42,6 +45,7 @@ describe('the chain of tools', () => {
       if (state === total) continue;
       const left = cases.filter((_, i) => !(state & (1 << i))).map((c) => c.id);
       expect(leads.length, `stuck with ${left.join(', ')} unsolved`).toBeGreaterThan(0);
+      if (left.length > 1) expect(leads.some((i) => i !== waits), `nothing to do before winter with ${left.join(', ')} unsolved`).toBe(true);
       if (leads.length === 1 && left.length > 4) single++;
     }
     expect(single / states.size, 'states with only one way forward').toBeLessThan(0.03);

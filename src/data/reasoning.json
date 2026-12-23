@@ -1,0 +1,186 @@
+{
+  "shapes": [
+    {
+      "case": "tumbled_slope",
+      "shape": "predict",
+      "lead": "Before you go and look, say what each idea expects you to find. An idea that would be content with anything has told you nothing.",
+      "tests": [
+        {
+          "id": "direction", "ask": "Which way will they lie, from hollow to hump?", "go": "Go and take a bearing along one.", "clue": "survey:tumbled_slope.bearing", "seen": "northwest", "said": "Your bearing says northwest, every one of them.",
+          "options": [
+            { "id": "east", "text": "Mostly toward the east and southeast" },
+            { "id": "any", "text": "Every way, with no rule to it" },
+            { "id": "northwest", "text": "All toward the northwest" },
+            { "id": "rows", "text": "In long straight rows" }
+          ]
+        },
+        {
+          "id": "ages", "ask": "Will they all be of an age?", "go": "Compare the trees that have come up since.", "clue": "even_aged_canopy", "seen": "one", "said": "Everything that has grown up since is much of an age.",
+          "options": [
+            { "id": "every", "text": "Every age, fresh ones beside ancient ones" },
+            { "id": "one", "text": "One age. It happened all at once" }
+          ]
+        },
+        {
+          "id": "foot", "ask": "What will you see at the foot of a fallen trunk?", "go": "Find trunks lying where they fell.", "clue": "aligned_deadfalls", "seen": "plate", "said": "At the foot of each stands a plate of roots and earth.",
+          "options": [
+            { "id": "cut", "text": "A level cut, and its stump still in the ground" },
+            { "id": "plate", "text": "A plate of roots and earth, torn out of the ground" },
+            { "id": "nothing", "text": "Nothing. There will be no trunks" }
+          ]
+        }
+      ],
+      "expects": {
+        "hurricane": { "direction": "northwest", "ages": "one", "foot": "plate" },
+        "ordinary": { "direction": "east", "ages": "every", "foot": "plate" },
+        "loggers": { "direction": "any", "ages": "one", "foot": "cut" },
+        "plough": { "direction": "rows", "ages": "one", "foot": "nothing" }
+      },
+      "why": {
+        "hurricane.direction": "This idea has its wind out of the southeast. Things fall away from a wind, not into it.",
+        "hurricane.ages": "One storm does its work in an afternoon. Everything that comes up afterward has the same start.",
+        "hurricane.foot": "The wind pushes high up on a living tree, and the roots still hold. Something has to give, and it is the ground.",
+        "ordinary.direction": "The everyday winds here are out of the west and northwest. Which way would they push a tree?",
+        "ordinary.ages": "One tree this winter, another in ten years. Would the hollows they left all look alike?",
+        "ordinary.foot": "It is still wind, and they are still living trees with their roots in the ground. Whatever the date, the earth comes up with them.",
+        "loggers.direction": "A feller drops each tree where there is room for it.",
+        "loggers.ages": "The saws come, and in a winter or two they are gone. Whatever grows back starts together.",
+        "loggers.foot": "A saw goes through above the roots. So what stays behind, and where?",
+        "plough.direction": "A team goes up a field and down it, over and over. So do its furrows.",
+        "plough.ages": "A field let go is let go all at once, and fills all at once.",
+        "plough.foot": "Would you leave a tree lying in a field you meant to plough?"
+      },
+      "sources": ["https://www.benningtonbanner.com/local-news/remembering-the-hurricane-of-1938/2995885", "https://en.wikipedia.org/wiki/Pit-and-mound_topography"]
+    },
+    {
+      "case": "pine_wood",
+      "shape": "order",
+      "lead": "Everything you have found here was left by somebody, or something, at a different time. Lay them in the order they happened. When the order is right, the story tells itself.",
+      "first": { "text": "The first forest is felled, and the hill is open", "when": "early 1800s" },
+      "last": { "text": "You, standing under trees", "when": "now" },
+      "cards": [
+        { "id": "wall", "text": "Big stones are rolled aside and stacked in a line", "clue": "stone_wall_large", "when": "most walls: before 1850" },
+        { "id": "wolf", "text": "One tree, left for shade, spreads its limbs on every side", "clue": "wolf_tree", "when": "while it stood alone" },
+        { "id": "juniper", "text": "Juniper spreads through the cropped grass", "clue": "pasture_juniper", "when": "while something ate the grass" },
+        { "id": "wire", "text": "Barbed wire is stapled to the trees along the wall", "clue": "barbed_wire_tree", "when": "after 1874" },
+        { "id": "pines", "text": "Young pines come up in full sun, and weevils kill their tops", "clue": "weeviled_pine", "when": "once the flock had gone" },
+        { "id": "crowd", "text": "Trees crowd in on every side, and the grass is gone", "clue": "survey:pine_wood.cores", "when": "your cores say when" }
+      ],
+      "rules": [
+        { "first": "wall", "then": "wire", "why": "The wire is stapled to trees that stand along the wall, and it has been swallowed by them. Wire like that was not to be had before 1874. By then most of these walls had stood for a generation or two." },
+        { "first": "wire", "then": "pines", "why": "Who would string wire round a pasture with nothing in it? While there was anything to keep in, a pine seedling was a mouthful. The pines had to wait until the mouths had gone." },
+        { "first": "juniper", "then": "pines", "why": "Juniper gets its start while there are still animals: they eat the grass and leave the prickles. The pines came after." },
+        { "first": "wall", "then": "pines", "why": "Nobody walls a pasture that has already gone to pine." },
+        { "first": "wolf", "then": "pines", "why": "That tree had its shape before there was a pine near it. With company it would have grown up, and not out." },
+        { "first": "wolf", "then": "crowd", "why": "Limbs like that only grow in full light. It had its shape before it had neighbours." },
+        { "first": "juniper", "then": "crowd", "why": "Juniper does not start in shade. It slowly dies there, and you can see it doing so." },
+        { "first": "pines", "then": "crowd", "why": "The weevil wants a young leader standing in the sun. These pines were here before the shade was." },
+        { "first": "wire", "then": "crowd", "why": "Wire holds something in, and it would have eaten the seedlings. The wood closed over when there was nothing left to hold." }
+      ],
+      "least": 4,
+      "holds": "Nothing in it gets in the way of anything else. Read it down the page: walls, sheep, wire, and then one day nobody came to shut the gate.",
+      "sources": ["https://northernwoodlands.org/articles/article/rust_in_peace", "https://stonewall.uconn.edu/resources/primer/frequently-asked-questions/", "https://extension.psu.edu/white-pine-weevil"]
+    },
+    {
+      "case": "ridge_fire",
+      "shape": "revise",
+      "lead": "Write down what you think as soon as you think it. Then do your best to break it. The first idea is often a good one, and often wrong.",
+      "tempting": "skid",
+      "objection": "Now suppose a neighbour leans on the wall and says: “Wounds at the foot of the trunks, and stumps sprouted all about. That was loggers, the same as down in the sugarbush.” He is no fool, and he has seen a good many woodlots. What have you found that he cannot explain?",
+      "pressed": "It was a sensible thing to think. In a woodlot, wounds low on the trunk and sprouted stumps do mean loggers. But hold it up against everything here. Which of your finds will it not explain?",
+      "pressedOther": "Hold it up against everything here, and be hard on it. Which of your finds will it not explain?",
+      "answers": {
+        "skid.fire_scar": "Every one of these wounds looks up the hill. Logs hauled down a road scar the trees on both sides of it, toward each other, and there is no road. Logs will not explain it.",
+        "skid.charcoal_soil": "Charcoal, in a thin scatter from one end of the ridge to the other. No chain ever left that.",
+        "skid.survey:ridge_fire.char": "Black grains under the leaves, wherever you push the corer in. No chain ever left that.",
+        "skid.coppiced_trunks": "That is no trouble to a logger. A stump sprouts when the tree above it is killed, by a saw or by a fire, and it does not say which.",
+        "lightning.fire_scar": "A bolt runs down one tree from high up. These are low, on tree after tree, and all on the same side.",
+        "lightning.coppiced_trunks": "So many trees killed to the ground at once, all across the ridge. One bolt does not do that. It may have lit the match.",
+        "porcupine.fire_scar": "Teeth leave tooth marks. And why would any animal only ever stand uphill of its dinner?",
+        "porcupine.charcoal_soil": "No animal leaves charcoal.",
+        "porcupine.survey:ridge_fire.char": "No animal leaves charcoal.",
+        "porcupine.coppiced_trunks": "Something killed these to the ground, all together. That is a great deal to ask of an animal.",
+        "coppiced_trunks": "Sprouts come up after a saw and after a fire alike. They do not say which.",
+        "core": "A good date. But it says when, and not what."
+      },
+      "need": 2,
+      "then": "So what do you say now?",
+      "sources": ["https://northernwoodlands.org/outside_story/article/how-often-does-fire-burn-the-northern-forest", "https://en.wikipedia.org/wiki/Fire_history"]
+    },
+    {
+      "case": "never_cut",
+      "shape": "doubt",
+      "lead": "This is a claim about something that did not happen, and no single find can prove it. So turn it round, and ask what would sink it.",
+      "claim": "Nobody has ever cut or cleared this wood.",
+      "ask": "What would you have to find here to give that up?",
+      "signs": [
+        { "id": "stumps", "text": "A stump with a level top, however mossy", "telling": true, "why": "Yes. A saw or an axe leaves a table. Wind never does." },
+        { "id": "logs", "text": "Big trunks lying where they fell", "telling": false, "why": "That would not trouble the idea at all. A logger takes the trunk away with him. It is what you would expect to see if nobody had ever come." },
+        { "id": "rings", "text": "Trunks standing in rings of three and four", "telling": true, "why": "Yes. That is what a hardwood stump sends up when the tree has been taken from it." },
+        { "id": "pits", "text": "Pits and mounds in the ground", "telling": false, "why": "They would show that nobody had ploughed. But loggers leave the ground as lumpy as they found it, so this cannot tell a cut wood from an uncut one." },
+        { "id": "wall", "text": "A wall, or a stretch of smooth ground", "telling": true, "why": "Yes. Either one means somebody meant to stay." },
+        { "id": "cold", "text": "Cold, clear water in the brook", "telling": false, "why": "Shade makes it cold, and a wood cut a hundred years ago gives shade again. It would be cold either way." },
+        { "id": "ages", "text": "Trees all of a size, as if they had started together", "telling": true, "why": "Yes. A wood that has been cleared comes back all at once." }
+      ],
+      "need": 3,
+      "search": "search",
+      "sayings": [
+        { "id": "never", "text": "“Nobody has ever cut a tree here.”", "sound": false, "why": "You have looked in four places, and not in all of them. You were not here in 1800. Say what you looked for, and that it was not there." },
+        { "id": "looked", "text": "“I looked where the signs of cutting and clearing would be, and there were none. Until somebody finds one, this wood has been let alone.”", "sound": true, "why": "That is as much as anybody can honestly say, and it is a good deal. Whoever doubts it knows exactly what to look for." },
+        { "id": "nobody", "text": "“There is no way of knowing.”", "sound": false, "why": "You know what cutting leaves behind it. You know where it would be. You have looked, and it is not there. That is worth more than a shrug." }
+      ],
+      "sources": ["https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/hemlock-forest", "https://en.wikipedia.org/wiki/Old-growth_forest"]
+    },
+    {
+      "case": "leaning_trees",
+      "shape": "wait",
+      "lead": "Some ideas can be struck out this afternoon. Take them one at a time, and say which of your finds will not have it.",
+      "rivals": ["wind", "sun"],
+      "spared": {
+        "sun": "The branches stream to the southeast. That is where the winter sun comes up. It does not rule this out; it is very likely what put it in your head.",
+        "sun.diapensia": "A cushion on open ground gets all the sun there is. It has nothing to say against this.",
+        "wind": "That sits quite happily with the wind.",
+        "air.glacial_striations": "The ice was here long before the trees. It cannot tell you what stops them now.",
+        "cut.glacial_striations": "The ice was here long before the axes. It has nothing to say about either.",
+        "air.diapensia": "Diapensia manages, but it is not a tree. That does not settle the matter of trees."
+      },
+      "ask": "Two are left, and they agree about everything you can see today. Both of them want the branches to point southeast. What would part them?",
+      "plans": [
+        { "id": "noon", "text": "Come at noon in June, and see whether the branches have turned to follow the sun.", "good": false, "why": "A branch is years in the growing. It does not turn round in an afternoon, whichever of them is right." },
+        { "id": "age", "text": "Find out how old the trees are.", "good": false, "why": "Old or young, both ideas would have them lean the same way. A test that cannot come out badly for either of them is not a test." },
+        { "id": "winter", "text": "Come back in winter, stand among them, and see what arrives on the bare side.", "good": true, "why": "Yes. If all they want is light, winter is nothing to them, and the bare side is only the shady side. If something kills the buds there, that is when it will be doing it." }
+      ],
+      "task": "winter",
+      "season": "winter",
+      "settled": "It came out of the west and northwest with ice in it, on to the side where nothing lives. Sunlight does not do that. One idea is left.",
+      "sources": ["https://en.wikipedia.org/wiki/Krummholz", "https://vtfishandwildlife.com/conserve/conservation-planning/natural-community-fact-sheets/subalpine-krummholz", "https://en.wikipedia.org/wiki/Diapensia_lapponica"]
+    },
+    {
+      "case": "why_the_stream_died",
+      "shape": "join",
+      "lead": "There is nothing new to find. You have been collecting the answer all along, a page at a time. Beside each thing that is wrong with the brook, put the place where you learned the reason for it.",
+      "marks": [
+        { "id": "brown", "text": "It runs brown.", "from": "house_field", "why": "Every spring for a generation or more the plough opened that hillside, and every hard rain carried some of it down. The brook has been moving it ever since, and bare banks add to it." },
+        { "id": "quick", "text": "A flood goes through it in an afternoon, and in a dry August there is hardly a brook at all.", "from": "lost_lake", "why": "A chain of ponds holds a flood back and lets it go slowly, and drops its silt on the way. When the beavers were trapped out, the brook lost every one of them." },
+        { "id": "warm", "text": "By July it is as warm as a bath, and only midges can breathe in it.", "from": "bare_banks", "why": "Its shade went up that track to the east on a truck, not many years ago." },
+        { "id": "was", "text": "And it was not always like this. How do you know?", "from": "never_cut", "why": "Because it is not like this in the ravine. That is the same brook, before anybody did anything to it. Without that page you would not know there was anything to mend." }
+      ],
+      "not": {
+        "tumbled_slope": "The hurricane flattened a slope in an afternoon. But a forest gets over wind, and so does its water. Fallen trees even help a brook. This was slower, and it was us.",
+        "ridge_fire": "It burned up there in 1912, and it has been oak ever since. Within a few years of a fire like that, a brook runs clear again.",
+        "many_trunks": "Close. The saws were in the sugarbush in 1947, and that will have muddied the water. But the stumps sprouted, the slope closed over, and it is not muddying anything now.",
+        "pine_wood": "Sheep on a hill are hard on a brook, and these were. But they ate the grass and did not turn the earth. For this you want something harder.",
+        "broken_tops": "That was high on the mountain, and the wood stayed standing. The brook will hardly have noticed.",
+        "vanishing_pool": "The pool has no way in and no way out. Whatever happens in it stays there.",
+        "closing_pond": "The bog gives nothing to the brook and takes nothing from it. It has its own story.",
+        "travelling_stone": "The ice made the valley the brook runs in. You cannot blame it for anything since.",
+        "rockfall": "Stones falling in the woods, a few each winter. They have never reached the water.",
+        "spring_garden": "What washes into that hollow stays there. That is the whole point of it.",
+        "beech_climber": "She was only after the nuts.",
+        "leaning_trees": "That is a matter between the wind and the trees."
+      },
+      "otherwise": "True, and worth knowing. But the brook never felt it.",
+      "holds": "No single blow, then. Each of these it could have lived with."
+    }
+  ]
+}

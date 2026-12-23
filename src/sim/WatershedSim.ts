@@ -3,7 +3,7 @@ import amendmentData from '../data/amendments.json';
 import objectiveData from '../data/objectives.json';
 import economyData from '../data/economy.json';
 import { Rng } from './Rng';
-import { NEUTRAL_SEASON, seasonEffects, type SeasonEffects } from './Seasons';
+import { NEUTRAL_SEASON, SUMMER_OPEN_C, SUMMER_SHADED_C, seasonEffects, type SeasonEffects } from './Seasons';
 import { rollDisturbances, stepInvasives, decayWeather } from './Disturbances';
 import { TREE_FLORA, coolingWeight } from './TreeSpecies';
 import type {
@@ -45,8 +45,9 @@ export const COLLAPSE_DAYS = 5;
 const BASE_FLOW = 0.3;
 const RIFFLE_FLOW_BONUS = 0.45;
 const FLOW_CARRY = 0.7;
-const SPRING_TEMP_C = 14;
-const UNSHADED_STREAM_TEMP_C = 25.5;
+/** What one mature alder takes off the summer heat of the water beside it (°C). */
+const COOLING_C = 2.5;
+const HEAT_WAVE_C = 3;
 const MAX_SHADE_COUNT = 4;
 const MIN_SUNLIGHT = 0.15;
 const OWN_TILE_SHADE = 0.35;
@@ -100,12 +101,13 @@ function rangeSuitability(v: number, [lo, hi]: [number, number], tolerance: numb
   return 1;
 }
 
+/** Who can live in a water. They are there all year, so it is the worst of summer that decides. */
 export function meetsWaterRule(water: WaterState, rule: WaterRule): boolean {
-  if (rule.minDO !== undefined && water.dissolvedOxygen < rule.minDO) return false;
-  if (rule.maxDO !== undefined && water.dissolvedOxygen > rule.maxDO) return false;
+  if (rule.minDO !== undefined && water.summerDO < rule.minDO) return false;
+  if (rule.maxDO !== undefined && water.summerDO > rule.maxDO) return false;
   if (rule.maxTurbidity !== undefined && water.turbidity > rule.maxTurbidity) return false;
-  if (rule.minTempC !== undefined && water.tempC < rule.minTempC) return false;
-  if (rule.maxTempC !== undefined && water.tempC > rule.maxTempC) return false;
+  if (rule.minTempC !== undefined && water.summerC < rule.minTempC) return false;
+  if (rule.maxTempC !== undefined && water.summerC > rule.maxTempC) return false;
   return true;
 }
 
@@ -225,7 +227,7 @@ export class WatershedSim {
             sunlight: 1,
             nitrogen: 0.15,
           },
-          water: isStream ? { flow: BASE_FLOW, turbidity: 0.6, tempC: UNSHADED_STREAM_TEMP_C, dissolvedOxygen: 0 } : null,
+          water: isStream ? { flow: BASE_FLOW, turbidity: 0.6, tempC: this.seasonInfo().openWaterC, dissolvedOxygen: 0, summerC: SUMMER_OPEN_C, summerDO: 0 } : null,
           grassCover: terrain === 'stream' ? 0 : 0.2,
           plants: [],
           invasive: 0,
@@ -301,9 +303,10 @@ export class WatershedSim {
   /**
    * Canopy shading a stream tile, in mature-alder equivalents (each cools 2.5 °C), weighted by
    * each species' cooling, maturity and seasonal leaf-out, then capped.
+   * @param leaves share of leaves on deciduous trees; by default what the ecology allows for the season
    */
-  shadeCount(tile: Tile): number {
-    const season = this.seasonInfo();
+  shadeCount(tile: Tile, leaves = this.seasonInfo().canopy): number {
+    const season = { ...this.seasonInfo(), canopy: leaves };
     let count = 0;
     for (const n of this.neighbors(tile)) {
       for (const p of n.plants) {
@@ -343,9 +346,8 @@ export class WatershedSim {
   }
 
   health(): HealthSummary {
-    const n = this.streamPath.length;
-    const meanTempC = this.streamPath.reduce((s, t) => s + t.water!.tempC, 0) / n;
-    const meanDO = this.streamPath.reduce((s, t) => s + t.water!.dissolvedOxygen, 0) / n;
+    const mean = (of: (w: WaterState) => number) => this.streamPath.reduce((s, t) => s + of(t.water!), 0) / this.streamPath.length;
+    const [meanTempC, meanDO, summerTempC, summerDO] = [mean((w) => w.tempC), mean((w) => w.dissolvedOxygen), mean((w) => w.summerC), mean((w) => w.summerDO)];
     const meanTurbidity = this.meanStreamTurbidity();
     const faunaCounts = this.faunaCounts();
 
@@ -359,8 +361,8 @@ export class WatershedSim {
       bioMax += w;
       if (faunaCounts[sp.id]) bio += w;
     }
-    const tempScore = clamp((28 - meanTempC) / 14);
-    const doScore = clamp((meanDO - 4) / 6);
+    const tempScore = clamp((28 - summerTempC) / 14);
+    const doScore = clamp((summerDO - 4) / 6);
     const turbScore = clamp(1 - meanTurbidity / 0.8);
     const bioScore = bioMax > 0 ? bio / bioMax : 0;
     const score = Math.round(100 * (0.25 * tempScore + 0.3 * doScore + 0.2 * turbScore + 0.25 * bioScore));
@@ -370,6 +372,8 @@ export class WatershedSim {
       grade,
       meanTempC,
       meanDO,
+      summerTempC,
+      summerDO,
       meanTurbidity,
       speciesPresent: Object.keys(faunaCounts).length,
       faunaCounts,
@@ -381,7 +385,7 @@ export class WatershedSim {
   private conditionProgress(c: ObjectiveCondition, h: HealthSummary): number {
     switch (c.type) {
       case 'meanTempMax':
-        return h.meanTempC <= c.value ? 1 : clamp(1 - (h.meanTempC - c.value) / 6);
+        return h.summerTempC <= c.value ? 1 : clamp(1 - (h.summerTempC - c.value) / 6);
       case 'meanTurbidityMax':
         return h.meanTurbidity <= c.value ? 1 : clamp(1 - (h.meanTurbidity - c.value) / 0.3);
       case 'faunaPresent':
@@ -502,6 +506,8 @@ export class WatershedSim {
     this.sighted = s.sighted;
     this.rng.state = s.rngState;
     this.log = s.log;
+    // Before the water had seasons, its one temperature was a summer one.
+    for (const { water: w } of s.tiles) if (w && !Number.isFinite(w.summerC)) [w.summerC, w.summerDO] = [w.tempC, w.dissolvedOxygen];
     s.tiles.forEach((t, i) => Object.assign(this.tiles[i], t));
     this.emit(kind);
   }
@@ -772,14 +778,16 @@ export class WatershedSim {
     const season = this.seasonInfo();
     const storm = this.weather.stormDays > 0;
     const baseFlow = clamp(BASE_FLOW + season.flowDelta + (storm ? 0.2 : 0), 0.05, 1);
-    const unshadedTemp = UNSHADED_STREAM_TEMP_C + season.airTempDelta + (this.weather.heatDays > 0 ? 3 : 0);
+    const heat = this.weather.heatDays > 0 ? HEAT_WAVE_C : 0;
     const ponded = this.pondedTiles();
 
     let upstream: WaterState = {
       flow: baseFlow,
       turbidity: storm ? 0.3 : 0.1,
-      tempC: SPRING_TEMP_C + season.springTempDelta,
+      tempC: season.shadedWaterC,
       dissolvedOxygen: 10,
+      summerC: SUMMER_SHADED_C,
+      summerDO: 10,
     };
     let carriedTurbidity = upstream.turbidity;
     for (const tile of this.streamPath) {
@@ -789,9 +797,13 @@ export class WatershedSim {
       w.flow = clamp(baseFlow + (tile.hasRiffle ? RIFFLE_FLOW_BONUS : 0) + FLOW_CARRY * (upstream.flow - baseFlow));
       if (pond) w.flow *= 0.4;
 
-      const localTemp = unshadedTemp - 2.5 * this.shadeCount(tile) + (pond ? 1.5 : 0);
-      const targetTemp = 0.6 * localTemp + 0.4 * upstream.tempC;
-      w.tempC = clamp(w.tempC + (targetTemp - w.tempC) * 0.5, 10, 28);
+      const settle = (now: number, local: number, above: number) => now + (0.6 * local + 0.4 * above - now) * 0.5;
+      const still = pond ? 1.5 : 0;
+      w.summerC = clamp(settle(w.summerC, SUMMER_OPEN_C + heat - COOLING_C * this.shadeCount(tile, 1) + still, upstream.summerC), 10, 28);
+      // Today's leaves draw today's water from what the sun would make of it toward what the ground does.
+      const shade = Math.min(1, (COOLING_C * this.shadeCount(tile, season.leaves)) / (SUMMER_OPEN_C - SUMMER_SHADED_C));
+      const today = season.openWaterC + heat + (season.shadedWaterC - season.openWaterC - heat) * shade + still;
+      w.tempC = clamp(settle(w.tempC, today, upstream.tempC), 0.5, 28);
 
       let runoff = 0;
       let filter = 0;
@@ -809,6 +821,7 @@ export class WatershedSim {
       w.turbidity = clamp(w.turbidity + (targetTurbidity - w.turbidity) * 0.5);
 
       w.dissolvedOxygen = computeDissolvedOxygen(w.tempC, w.flow, w.turbidity);
+      w.summerDO = computeDissolvedOxygen(w.summerC, w.flow, w.turbidity);
       upstream = w;
       // Dams trap sediment, sending clearer water downstream.
       carriedTurbidity = tile.hasDam ? w.turbidity * 0.35 : w.turbidity;

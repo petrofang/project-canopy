@@ -3,7 +3,8 @@ import type { FieldStudyHooks } from './FieldStudy';
 import { toolRecord } from '../nature/Toolkit';
 import { picture } from './pack/pictures';
 import { whenFor } from '../nature/Suggest';
-import { words } from '../nature/Insight';
+import { quarter, words } from '../nature/Insight';
+import { AGAIN, windSuits } from '../nature/Survey';
 import type { SceneManager } from '../world/SceneManager';
 import './progress.css';
 
@@ -42,6 +43,7 @@ export class ProgressNotes {
       const title = this.expedition.cases.get(e.caseId)?.title;
       const open = this.expedition.openCases.some((c) => c.id === e.caseId);
       if (e.done && e.finding && open) this.toast(`<b>${e.finding}.</b> Pinned to the evidence for ${title}.`, 'goal', { leads: `case:${e.caseId}` });
+      else if (!e.done && e.task.with) this.toast('Water changes from week to week. Take this reading and the other within a day or two of each other, or there is no comparing them.', 'info');
       else if (!e.done) this.toast('Good. One more like that, somewhere else here, would tell you something.', 'info');
       this.scene.cues?.pencil();
     } else if (e.type === 'craft') {
@@ -71,13 +73,17 @@ export class ProgressNotes {
 
   /** What is still to be done on the survey of a case, in one line for the corner of the screen. */
   nextTask(caseId: string): string {
-    const left = this.expedition.survey(caseId).filter((s) => !s.done && (!s.task.tool || this.expedition.tools.has(s.task.tool)));
+    const counsel = this.expedition.reasoning.counsel(caseId, this.scene.season);
+    if (counsel) return `<p class="next-task">${counsel}</p>`;
+    const left = this.expedition.survey(caseId).filter((s) => !s.done && this.expedition.meant(caseId, s.task.id) && (!s.task.tool || this.expedition.tools.has(s.task.tool)));
     // Measurements first: they are what the place has over a walk.
     const next = left.find((s) => s.task.act) ?? left[0];
     if (!next) return '';
     const key = next.task.tool ? this.keyFor(next.task.tool) : null;
-    const some = next.count ? ` ${words(next.count).replace(/^./, (c) => c.toUpperCase())} done.` : '';
-    return `<p class="next-task">${key ? `<kbd>${key}</kbd> ` : ''}${next.task.text}${some}</p>`;
+    const some = next.stale ? ` ${AGAIN}` : next.count && (next.task.n ?? 1) > 1 ? ` ${words(next.count).replace(/^./, (c) => c.toUpperCase())} done.` : '';
+    const { windFrom: from, windMs: ms } = this.scene.weatherNow;
+    const calm = next.task.wind && this.scene.season === next.task.seasons?.[0] && !windSuits(next.task, { from, ms }) ? ` Not just now: the wind is ${ms < 2.5 ? 'too light' : `in the ${quarter(from)}`}.` : '';
+    return `<p class="next-task">${key ? `<kbd>${key}</kbd> ` : ''}${next.task.text}${calm}${some}</p>`;
   }
 
   /** Forgets anything still waiting to be shown, as when another game is loaded. */

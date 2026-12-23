@@ -11,12 +11,16 @@ import skyData from '../data/constellations.json';
 import speciesData from '../data/species.json';
 import treesData from '../data/trees.json';
 import { CaseBook, type CaseRecord, type CaseStatus, type Verdict } from './CaseFile';
+import { CoreBook, firstReading, settles } from './Coring';
 import { Crafts, type Craft, type CraftStep } from './Crafts';
 import type { FieldTool } from './Field';
 import { fieldGuide } from './FieldMarks';
 import { Sightings, type Answer, type FieldGuide } from './Identify';
+import type { GrownTree } from './Forest';
+import type { MarkScore } from './TreeRings';
 import type { Land, PlaceId } from './Land';
 import { Logbook, buildCatalogue, dayPartOf, type GameFaunaLike, type GameFloraLike, type PlaceRecord, type RecordResult, type TreeLike } from './Logbook';
+import { Reasoning } from './Reasoning';
 import { SurveyBook, findingId, isFinding, withSurveys, type Measure, type SurveyEvent, type SurveyTask } from './Survey';
 import { isTool, startingTools } from './Toolkit';
 import { CLOSING_PAGES, TripBook, type Trip, type TripContext, type TripEvent } from './Trips';
@@ -44,7 +48,7 @@ export const SKY_RECORDS: SkyRecord[] = [MOON, ...((Array.isArray(skyData) ? sky
 /** A case as the story tells it: what it takes to read, and the survey to be done there. */
 export type StoryCase = CaseRecord & {
   /** Cases that must be solved first, and tools without which the place cannot be read. */
-  requires?: { cases?: number; tools?: FieldTool[] };
+  requires?: { cases?: number; solved?: string[]; tools?: FieldTool[] };
   /** What somebody without those tools makes of it. */
   tease?: string;
   survey?: SurveyTask[];
@@ -70,6 +74,14 @@ export type ExpeditionEvent =
   | { type: 'place_revealed' | 'place_reached'; place: PlaceId; name: string }
   | { type: 'rank'; title: string };
 
+/** What a core says to one open question before anything is marked in it. */
+export interface CoreReading {
+  case: StoryCase;
+  text: string;
+  /** It dates the event by itself. */
+  settled: boolean;
+}
+
 export interface Rank {
   title: string;
   /** What the next title asks for, in words, or null at the top. */
@@ -77,6 +89,8 @@ export interface Rank {
 }
 
 const SAVE_VERSION = 2;
+/** Metres beyond the edge of a place in which its trees still lived through what happened there. */
+const CORE_MARGIN = 40;
 const FIRST_PLACES: PlaceId[] = ['reach', 'blowdown'];
 /** Before version 2 these were in every pack from the first morning. */
 const ONCE_FREE: FieldTool[] = ['net', 'corer', 'kit'];
@@ -87,6 +101,10 @@ export class Expedition {
   /** In the order they were earned, which is their order on the toolbar. */
   readonly tools = new Set<FieldTool>(startingTools());
   readonly surveys: SurveyBook;
+  /** How far the arguments have got that are not a choice of one idea in four. */
+  readonly reasoning: Reasoning;
+  /** Trees cored for each question. */
+  readonly cores = new CoreBook();
   /** What each animal looks like, and the ones seen but not yet named. */
   readonly guide: FieldGuide;
   readonly sightings: Sightings;
@@ -136,6 +154,7 @@ export class Expedition {
       evidenceOf: (id) => (isFinding(id) ? ({ supports: [], rulesOut: [], means: this.surveys.means(id) } as unknown as EvidenceRecord) : book.evidenceOf(id)),
       creditCase: (id, clues, place) => book.creditCase(id, clues.filter((k) => !isFinding(k)), place),
     });
+    this.reasoning = new Reasoning(this.cases);
     const { logbook, cases, visited, trips } = this;
     this.crafts = new Crafts({ logbook, cases, visited, get trips() { return trips.done; } });
     this.guide = fieldGuide(this.logbook.entries.flatMap((e) => (e.subject.kind === 'fauna' ? [e.subject.record] : [])));
@@ -153,7 +172,7 @@ export class Expedition {
   }
 
   private known(c: StoryCase): boolean {
-    if (c.requires?.cases) return this.solvedCount >= c.requires.cases;
+    if (c.requires?.cases) return this.solvedCount >= c.requires.cases && (c.requires.solved ?? []).every((id) => !!this.cases.state(id).solved);
     return this.revealed.has(c.place as PlaceId) || this.visited.has(c.place as PlaceId);
   }
 
@@ -168,12 +187,15 @@ export class Expedition {
   }
 
   /** The survey of a case, with what has been done. */
-  survey(caseId: string): Array<{ task: SurveyTask; done: boolean; count: number; finding: string | null }> {
+  survey(caseId: string): Array<{ task: SurveyTask; done: boolean; count: number; finding: string | null; stale: boolean }> {
     const c = this.cases.get(caseId) as StoryCase | undefined;
     return (c?.survey ?? []).map((task) => {
       const id = findingId(caseId, task.id);
       const done = task.clue ? this.logbook.isFound(task.clue, c!.place) : task.act === 'core' ? this.cases.state(caseId).coreRead : this.surveys.has(id);
-      return { task, done, count: this.surveys.count(caseId, task.id), finding: done && task.finding ? this.surveys.name(id) : null };
+      const count = this.surveys.count(caseId, task.id);
+      // Both have been read, but not close enough together: it is the other one's turn again.
+      const stale = !done && !!task.with && count > 0 && this.surveys.count(caseId, task.with) > 0;
+      return { task, done, count, stale, finding: done && task.finding ? this.surveys.name(id) : null };
     });
   }
 
@@ -218,9 +240,9 @@ export class Expedition {
   }
 
   /** Call about once a second with where the player is, so that standing still and listening can count. */
-  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false, weather?: WeatherNow['sky']): void {
+  pass(dt: number, o: Omit<Observation, 'kind' | 'id'>, compassUp = false, weather?: WeatherNow['sky'], wind?: { from: number; ms: number }): void {
     this.weather = weather ?? null;
-    const heard = this.surveys.pass(dt, o, this.tools);
+    const heard = this.surveys.pass(dt, o, this.tools, wind, (id, task) => this.meant(id, task));
     for (const e of heard) this.onEvent?.(e);
     if (heard.length) this.review();
     this.tell(this.trips.pass(dt, { ...o, place: this.land.placeAt(o.x, o.z)?.id ?? null, compassUp }));
@@ -243,7 +265,10 @@ export class Expedition {
    * else one for the tool most lately earned, which is where Maren's page has just pointed, else the next in the story.
    */
   leadCase(x: number, z: number): StoryCase | null {
-    const open = this.openCases.filter((c) => !this.cases.state(c.id).solved);
+    const all = this.openCases.filter((c) => !this.cases.state(c.id).solved);
+    // A question that must wait for another season is nothing to pursue meanwhile, unless there is nothing else.
+    const now = all.filter((c) => !this.reasoning.awaiting(c.id));
+    const open = now.length ? now : all;
     const ready = open.filter((c) => this.cases.progress(c.id).status === 'ready');
     const here = this.land.placeAt(x, z)?.id;
     const local = (list: StoryCase[]) => list.filter((c) => c.place === here);
@@ -299,6 +324,22 @@ export class Expedition {
     this.review();
   }
 
+  /** Some things only count once the player has worked out that they are worth doing. */
+  meant(caseId: string, task: string): boolean {
+    const s = this.reasoning.shape(caseId);
+    if (s?.shape === 'doubt' && s.search === task) return this.reasoning.telling(s).length >= s.need;
+    return s?.shape !== 'wait' || s.task !== task || this.reasoning.awaiting(caseId) !== null;
+  }
+
+  /** Writes down an argument that has been worked out in its own way, once it is whole. */
+  conclude(caseId: string): Verdict | null {
+    const c = this.reasoning.conclusion(caseId);
+    if (!c) return null;
+    // What was thought at first belongs in the book too.
+    if (c.gaveUp) this.cases.submit(caseId, c.gaveUp, c.clues);
+    return this.solve(caseId, c.hypothesis, c.clues);
+  }
+
   solve(caseId: string, hypothesis: string, clues: readonly string[]): Verdict {
     const before = !!this.cases.state(caseId).solved;
     const verdict = this.cases.submit(caseId, hypothesis, clues);
@@ -323,6 +364,38 @@ export class Expedition {
   readCore(caseId: string): void {
     this.cases.readCore(caseId);
     this.review();
+  }
+
+  /** Open questions that a tree standing here could help to date. */
+  datable(tree: { x: number; z: number }): StoryCase[] {
+    return this.openCases.filter((c) => {
+      const place = this.land.places.find((q) => q.id === c.place);
+      return !!c.core && !this.cases.state(c.id).coreRead && !!place && Math.hypot(place.x - tree.x, place.z - tree.z) < place.radius + CORE_MARGIN;
+    });
+  }
+
+  /** Notes that a tree has been cored, and says what that alone has to tell the questions open here. */
+  bore(tree: GrownTree): CoreReading[] {
+    return this.datable(tree).flatMap((c): CoreReading[] => {
+      this.cores.note(c.id, tree);
+      const together = this.cores.cohort(c.id, c.core!);
+      if (together !== null) {
+        this.readCore(c.id);
+        return [{ case: c, settled: true, text: `That makes three that all began within a few years of each other, and none before ${together}. One young tree is only a young tree. Several of an age mean that something cleared the way for all of them, just before ${together}.` }];
+      }
+      const text = firstReading(tree, c.core!);
+      const by = this.cores.before(c.id, c.core!);
+      const so = text && by !== null && by < tree.birthYear && this.cores.count(c.id) > 1 ? ` The oldest of the newcomers you have cored began about ${by}.` : '';
+      return text ? [{ case: c, settled: false, text: text + so }] : [];
+    });
+  }
+
+  /** Weighs a ring marked in a tree's core. Returns the questions it dates. */
+  markRing(tree: { x: number; z: number }, score: MarkScore): StoryCase[] {
+    if (!score.hit || !score.kind || score.year === null) return [];
+    const dated = this.datable(tree).filter((c) => settles(score.kind!, score.year!, c.core!));
+    for (const c of dated) this.readCore(c.id);
+    return dated;
   }
 
   /** A title follows from questions answered and crafts learned, not from how much has been written down. */
@@ -376,6 +449,8 @@ export class Expedition {
       cases: this.cases.serialize(),
       tools: [...this.tools],
       surveys: this.surveys.serialize(),
+      cores: this.cores.serialize(),
+      reasoning: this.reasoning.serialize(),
       revealed: [...this.revealed],
       visited: [...this.visited],
       crafts: this.crafts.serialize(),
@@ -390,7 +465,7 @@ export class Expedition {
    */
   load(saved: string | null | undefined, mode: GameMode = this.mode): void {
     this.mode = mode;
-    let raw: { version?: unknown; surveys?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
+    let raw: { version?: unknown; surveys?: unknown; cores?: unknown; reasoning?: unknown; logbook?: string; sightings?: string; cases?: string; tools?: unknown; revealed?: unknown; visited?: unknown; crafts?: unknown; trips?: unknown; bookDay?: unknown } = {};
     try {
       raw = JSON.parse(saved ?? '{}') ?? {};
     } catch {
@@ -411,6 +486,8 @@ export class Expedition {
     this.visited.clear();
     for (const p of ids(raw.visited)) if (known(p)) this.visited.add(p);
     this.surveys.load(raw.surveys);
+    this.cores.load(raw.cores);
+    this.reasoning.load(raw.reasoning);
     this.crafts.load(raw.crafts);
     this.trips.load(raw.trips);
     this.bookDay = typeof raw.bookDay === 'number' ? raw.bookDay : null;

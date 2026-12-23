@@ -4,11 +4,10 @@ import type { StoryCase } from '../../nature/Expedition';
 import { toolRecord } from '../../nature/Toolkit';
 import { coreFromCase, generateRings } from '../../nature/TreeRings';
 import { CoreView } from '../logbook/CoreView';
-import { seedOf } from '../logbook/sketch/pen';
-import { picture } from '../pack/pictures';
-import { missingFrom, taskFor } from './clues';
+import { cluePicture, missingFrom, shuffled, taskFor } from './clues';
 import type { BookItem, Desk, Outcome, Section, Spread } from './Desk';
 import { blank, esc, go, hand, plural } from './html';
+import { Reasoned } from './Reasoned';
 import { argOf, pageOf, type Route } from './route';
 import type { Findable } from './search';
 
@@ -20,23 +19,23 @@ interface Draft {
 
 type Letter = { id: string; title: string; text: string };
 
-/** Ideas in an order fixed for each case but unrelated to how they were written, so position gives nothing away. */
-const shuffled = (c: CaseRecord) => [...c.hypotheses].sort((a, b) => seedOf(`${c.id}/${a.id}`) - seedOf(`${c.id}/${b.id}`));
-
 export class Mysteries implements Section {
   readonly id = 'mysteries' as const;
   readonly label = 'Mysteries';
   private readonly desk: Desk;
   private readonly drafts = new Map<string, Draft>();
+  private readonly reasoned: Reasoned;
   private core: CoreView | null = null;
 
   constructor(desk: Desk) {
     this.desk = desk;
+    this.reasoned = new Reasoned(desk);
   }
 
   /** Forgets half-made arguments, as when another game is loaded. */
   reset(): void {
     this.drafts.clear();
+    this.reasoned.reset();
   }
 
   private get letters(): readonly Letter[] {
@@ -90,7 +89,7 @@ export class Mysteries implements Section {
     const c = page === 'case' || page === 'core' ? this.case(route) : undefined;
     if (!c) return this.index();
     if (page === 'core' && c.core) return this.corePage(c);
-    return this.desk.ctx.expedition.cases.state(c.id).solved ? this.solvedPage(c) : this.casePage(c);
+    return this.desk.ctx.expedition.cases.state(c.id).solved ? this.solvedPage(c) : (this.reasoned.spread(c, this.heading(c)) ?? this.casePage(c));
   }
 
   private place(c: CaseRecord): string {
@@ -162,9 +161,8 @@ export class Mysteries implements Section {
       }
       const b = v?.clues.find((k) => k.id === id)?.bearing;
       const pinned = d.pins.has(id);
-      const picture = isCore ? '<span class="lb-rings"></span>' : e ? `<canvas data-sketch="${esc(e.key)}"></canvas>` : this.measured(c, id);
       return `<button type="button" class="lb-clue ${pinned ? 'pinned' : ''} ${b ?? ''}" data-act="pin" data-arg="${esc(id)}" aria-pressed="${pinned}">
-        ${picture}<b>${esc(cases.clueName(id))}</b>${b ? `<em>${b === 'supports' ? 'fits' : b === 'contradicts' ? 'does not fit' : 'could be either'}</em>` : ''}</button>`;
+        ${cluePicture(this.desk, c, id)}<b>${esc(cases.clueName(id))}</b>${b ? `<em>${b === 'supports' ? 'fits' : b === 'contradicts' ? 'does not fit' : 'could be either'}</em>` : ''}</button>`;
     };
     // What has been found comes first; the rest says what there is to do.
     const missing = missingFrom(this.desk, c).map((m) => m.id);
@@ -209,12 +207,6 @@ export class Mysteries implements Section {
     return `<h3>What stands against it</h3><ul class="bk-against">${list.slice(0, 3).map((k) => `<li><b>${esc(k.name)}.</b> ${esc(brief(k.text.replace(/^Does not fit\. ?/, '')))}</li>`).join('')}</ul>`;
   }
 
-  /** The card for something measured. */
-  private measured(c: StoryCase, id: string): string {
-    const task = this.desk.ctx.expedition.survey(c.id).find((s) => id.endsWith(`.${s.task.id}`))?.task;
-    return `<span class="bk-measure">${task?.tool ? picture(task.tool, { size: 72 }) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 5.5l2 6.5-2 6.5-2-6.5z"/></svg>'}</span>`;
-  }
-
   /* ---------- answered ---------- */
 
   private solvedPage(c: StoryCase): Spread {
@@ -225,7 +217,7 @@ export class Mysteries implements Section {
     const proof = (s.solved?.clues ?? []).map((id) => {
       const e = logbook.entry(id);
       const name = esc(cases.clueName(id));
-      return e ? go(`entry:${e.key}`, `<canvas data-sketch="${esc(e.key)}" aria-hidden="true"></canvas><b>${name}</b>`, 'bk-thumb') : `<div class="bk-thumb">${id === CORE_CLUE ? '<span class="lb-rings"></span>' : this.measured(c, id)}<b>${name}</b></div>`;
+      return e ? go(`entry:${e.key}`, `<canvas data-sketch="${esc(e.key)}" aria-hidden="true"></canvas><b>${name}</b>`, 'bk-thumb') : `<div class="bk-thumb">${cluePicture(this.desk, c, id)}<b>${name}</b></div>`;
     }).join('');
     const { tool, reveals, page } = c.reward;
     const left = [
@@ -333,6 +325,7 @@ export class Mysteries implements Section {
     if (name === 'core') return `core:${arg}`;
     const c = this.case(route);
     if (!c) return false;
+    if (name.startsWith('rs-')) return this.reasoned.act(name, arg);
     const d = this.draft(c.id);
     switch (name) {
       case 'idea':

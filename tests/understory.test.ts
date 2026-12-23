@@ -34,7 +34,8 @@ const byId = (id: string) => RECORDS.find((r) => r.id === id)!;
 /** West of x = 0 is hardwood, east is bog; a stream 6 m wide runs along z = 40. */
 const TREES = Array.from({ length: 900 }, (_, k) => {
   const [x, z] = [-3 - (k % 30) * 4.3, -60 + Math.floor(k / 30) * 4.1];
-  return { x, y: x * 0.05, z, height: 14 + (k % 7), id: k % 3 ? 'sugar_maple' : 'paper_birch' };
+  // One maple in five is an old giant.
+  return { x, y: x * 0.05, z, height: 14 + (k % 7), id: k % 3 ? 'sugar_maple' : 'paper_birch', ...(k % 5 === 1 ? { radius: 0.36 } : {}) };
 }).filter((t) => Math.abs(t.z - 40) > 4);
 const inStream = (z: number) => Math.abs(z - 40) < 3;
 const world: WorldQuery = {
@@ -91,6 +92,7 @@ describe('understory placement', () => {
       expect(Math.hypot(p.x - tree.x, p.z - tree.z)).toBeCloseTo(trunkRadius(tree, above), 1);
       expect(Math.sin(p.yaw) * (p.x - tree.x) + Math.cos(p.yaw) * (p.z - tree.z)).toBeGreaterThan(0);
       if (of(p).id === 'birch_polypore') expect(tree.id).toBe('paper_birch');
+      if (of(p).id === 'lungwort') expect(tree.radius, 'lungwort wants old bark').toBeGreaterThan(0.3);
     }
     expect(everything.filter((p) => of(p).substrate === 'bark').every((p) => p.mount === 'trunk')).toBe(true);
   });

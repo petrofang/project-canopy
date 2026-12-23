@@ -3,6 +3,8 @@ import { CREW_ACTIONS_PER_DAY, WatershedSim, computeDissolvedOxygen } from '../s
 import { seasonOf } from '../src/sim/Seasons';
 import { fieldGuide, kickNetSample, litmusColor, rankTrees } from '../src/sim/Diagnostics';
 import type { Tile } from '../src/sim/Types';
+import { createValley } from '../src/nature/StreamLine';
+import { wildTile } from '../src/nature/WildTile';
 
 /** Bank tiles touching the stream (8-neighbourhood). */
 function riparianBanks(sim: WatershedSim): Tile[] {
@@ -241,6 +243,46 @@ describe('seasons', () => {
     sim.advanceDay(12);
     expect(young).toBeLessThan(0.5);
     expect(sim.shadeCount(target)).toBeCloseTo(1);
+  });
+});
+
+describe('water through the year', () => {
+  const { land } = createValley();
+  const falls = land.place('falls');
+  const year = (sim: WatershedSim) => Array.from({ length: 60 }, () => {
+    const day = { open: sim.streamPath[8].water!.tempC, shaded: wildTile(land, sim, falls.x, falls.z, true).water!.tempC, midges: sim.faunaCounts().midge_larva ?? 0 };
+    sim.advanceDay(1);
+    return day;
+  });
+  const days = year(new WatershedSim({ mode: 'naturalist' }));
+
+  it('is cold in April, in the twenties only in summer, and near freezing in winter', () => {
+    // Day 0 is 20 March and a game day is about six real ones, so April is days 2 to 7.
+    for (const d of days.slice(2, 8)) expect(d.open).toBeGreaterThan(5);
+    for (const d of days.slice(0, 8)) expect(d.open).toBeLessThan(12);
+    expect(days.flatMap((d, i) => (d.open > 20.5 ? [i] : [])).every((i) => i > 13 && i < 30)).toBe(true);
+    expect(Math.max(...days.map((d) => d.open))).toBeGreaterThan(24);
+    expect(Math.max(...days.slice(48, 56).map((d) => d.open))).toBeLessThan(3);
+    for (let i = 1; i < days.length; i++) expect(Math.abs(days[i].open - days[i - 1].open)).toBeLessThan(2);
+  });
+
+  it('is always cooler in the shade while the sun has any strength, by enough to read on a thermometer', () => {
+    for (const d of days.slice(0, 36)) expect(d.open - d.shaded).toBeGreaterThan(2);
+    expect(Math.max(...days.map((d) => d.shaded))).toBeLessThan(15);
+  });
+
+  it('keeps the same larvae in April as in August, because they have to live through both', () => {
+    expect(new Set(days.map((d) => d.midges)).size).toBe(1);
+    expect(days[0].midges).toBeGreaterThan(20);
+  });
+
+  it('reads a save from before the water had seasons', () => {
+    const sim = new WatershedSim({ mode: 'expedition' });
+    const old = JSON.parse(sim.serialize());
+    for (const t of old.tiles) if (t.water) t.water = { flow: 0.3, turbidity: 0.2, tempC: 15, dissolvedOxygen: 9.4 };
+    sim.load(JSON.stringify(old));
+    expect(sim.streamPath[3].water).toMatchObject({ summerC: 15, summerDO: 9.4 });
+    expect(sim.health().score).toBeGreaterThan(40);
   });
 });
 

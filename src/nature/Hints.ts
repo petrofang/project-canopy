@@ -117,6 +117,14 @@ const EVIDENCE_PHRASES: Record<EvidenceRecord['category'], string[]> = {
   succession: ['The living forest keeps its own record. Compare the sizes, ages and shapes of its trees.', 'Not all history is written by people. Compare the young growth with the old.', 'Not all history is written by people.'],
 };
 
+/** For the small and shy, where a general hint would leave somebody walking about all day. */
+const SEEKING: Record<string, string> = {
+  lungwort: 'Look up and down the oldest broad-leaved trunks, where the air is damp. Conifers do not suit it. Go all the way round each one.',
+  diapensia: 'Get down among the stones on the highest and barest ground, where the wind never lets snow lie. It keeps below your boot tops.',
+  pitcher_plant: 'Walk out on the wet moss, clear of the trees, and look down. It holds rain, and there is red in it.',
+  spotted_salamander: 'On a mild night of rain after the thaw, take a light round the pool that dries. By day, roll a rotten limb on the slope beside it.',
+};
+
 const WORD = /[a-zà-ÿ]+/g;
 /** Words in names too ordinary to give anything away. */
 const HARMLESS = new Set(['the', 'and', 'with', 'its', 'for', 'ssp', 'var', 'spp']);
@@ -143,6 +151,8 @@ export interface HintContext {
 
 export function hintFor(e: CatalogueEntry, now: HintContext = {}): string {
   const names = [e.name, e.latin ?? '', e.id, ...e.aliases];
+  const id = e.subject.record.id;
+  if (SEEKING[id] && !leaksName(SEEKING[id], names)) return SEEKING[id];
   const seed = hash(e.id);
   const safe = (options: readonly string[] | undefined): string => options?.find((o) => !leaksName(o, names)) ?? '';
   const vary = <T>(items: readonly T[], salt: number): T | undefined => (items.length ? items[(seed >>> salt) % items.length] : undefined);

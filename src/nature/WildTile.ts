@@ -3,10 +3,11 @@
  * ground and water are described by their natural community, in the same shape, so every tool works everywhere.
  */
 import type { Tile, WaterState } from '../sim/Types';
+import { SUMMER_OPEN_C, SUMMER_SHADED_C } from '../sim/Seasons';
 import { FAUNA, clamp, computeDissolvedOxygen, meetsWaterRule, type WatershedSim } from '../sim/WatershedSim';
 import { FALL_Z, type Land } from './Land';
 
-/** Water of the ponds: temperature (°C, summer), flow and turbidity. */
+/** Water of the ponds: temperature in high summer (°C), flow and turbidity. */
 const PONDS: Record<string, [number, number, number]> = {
   beaver_pond: [22, 0.08, 0.3],
   bog: [20, 0.02, 0.15],
@@ -14,20 +15,23 @@ const PONDS: Record<string, [number, number, number]> = {
   alpine: [12, 0.1, 0.02],
 };
 
+/** High in the hemlocks the brook has had less time to warm than where it leaves them. */
+const RAVINE_COOLER_C = 1;
+
 function wildWater(land: Land, sim: WatershedSim, x: number, z: number): WaterState {
-  const air = sim.seasonInfo().airTempDelta;
+  const { openWaterC, shadedWaterC } = sim.seasonInfo();
   const pond = PONDS[land.habitatAt(x, z)];
-  let state: Omit<WaterState, 'dissolvedOxygen'>;
-  if (pond) state = { tempC: Math.max(1, pond[0] + (air - 2) * 1.6), flow: pond[1], turbidity: pond[2] };
+  let state: Omit<WaterState, 'dissolvedOxygen' | 'summerDO'>;
+  if (pond) state = { tempC: Math.max(1, (openWaterC * pond[0]) / SUMMER_OPEN_C), summerC: pond[0], flow: pond[1], turbidity: pond[2] };
   else if (z < FALL_Z + 16) {
     // Never cleared, always shaded: what the whole brook was once like.
-    state = { tempC: Math.max(1, 12 + air * 0.5), flow: 0.85, turbidity: 0.04 };
+    state = { tempC: Math.max(1, shadedWaterC - RAVINE_COOLER_C), summerC: SUMMER_SHADED_C - RAVINE_COOLER_C, flow: 0.85, turbidity: 0.04 };
   } else {
     // Below the reach the brook carries whatever condition it left in.
     const last = sim.streamPath[z > 0 ? sim.streamPath.length - 1 : 0].water!;
     return { ...last };
   }
-  return { ...state, dissolvedOxygen: computeDissolvedOxygen(state.tempC, state.flow, state.turbidity) };
+  return { ...state, dissolvedOxygen: computeDissolvedOxygen(state.tempC, state.flow, state.turbidity), summerDO: computeDissolvedOxygen(state.summerC, state.flow, state.turbidity) };
 }
 
 export function wildTile(land: Land, sim: WatershedSim, x: number, z: number, onWater: boolean): Tile {

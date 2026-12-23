@@ -47,10 +47,10 @@ function profile(sim: WatershedSim, brief = false): string {
     sim.tiles.some((t) => t.plants.length) ? '<span class="plant">planted banks</span>' : '', path.some((t) => t.hasRiffle) ? '<span>riffles</span>' : '',
     path.some((t) => t.hasDam) ? '<span>dams</span>' : '', sim.tiles.some((t) => t.invasive > 0) ? '<span class="weed">knotweed</span>' : '',
   ].filter(Boolean);
-  const about = `From the top of the reach, on the left, down to the bottom. The green bands are where it could be healthy.`;
+  const about = `From the top of the reach, on the left, down to the bottom. The green bands are where it could be healthy. Warmth and oxygen are for high summer, which decides who can live here.`;
   const drawn = below.length ? 206 : 166;
   return `<figure class="bk-profile${brief ? ' brief' : ''}"><svg viewBox="0 0 ${w} ${drawn}" role="img" aria-label="Temperature, oxygen and silt along the brook. ${about}">
-    ${band(6, 42, 'Warmth', '°C', (t) => t.water!.tempC, 8, 26, [8, 16])}${band(60, 42, 'Oxygen', 'mg/L', (t) => t.water!.dissolvedOxygen, 3, 12, [7.5, 12])}${band(114, 42, 'Silt', '0 to 1', (t) => t.water!.turbidity, 0, 1, [0, 0.3])}${below.length ? marks : ''}</svg>
+    ${band(6, 42, 'Warmth', '°C in July', (t) => t.water!.summerC, 8, 26, [8, 16])}${band(60, 42, 'Oxygen', 'mg/L then', (t) => t.water!.summerDO, 3, 12, [7.5, 12])}${band(114, 42, 'Silt', '0 to 1', (t) => t.water!.turbidity, 0, 1, [0, 0.3])}${below.length ? marks : ''}</svg>
     ${brief ? '' : `<figcaption>${about}${below.length ? ` Below: ${below.join(', ')}.` : ' Nothing is planted along it yet.'}</figcaption>`}</figure>`;
 }
 
@@ -80,7 +80,7 @@ export function brookPage(desk: Desk): Spread {
   const dams = sim.streamPath.filter((t) => t.hasDam).length;
   const notes = [...sim.log].reverse().filter((e) => e.kind !== 'action').slice(0, sim.flags.objectives ? 2 : 7);
   const readings = [
-    ['Water', `${h.meanTempC.toFixed(1)} °C`], ['Oxygen', `${h.meanDO.toFixed(1)} mg/L`], ['Silt', h.meanTurbidity.toFixed(2)],
+    ['Water today', `${h.meanTempC.toFixed(1)} °C`], ['In high summer', `${h.summerTempC.toFixed(1)} °C`], ['Oxygen then', `${h.summerDO.toFixed(1)} mg/L`], ['Silt', h.meanTurbidity.toFixed(2)],
     ...(weed ? [['Knotweed', plural(weed, 'patch', 'patches')]] : []), ...(dams ? [['Beaver dams', String(dams)]] : []),
   ];
   const crowded = sim.flags.objectives && sim.objectiveProgress().filter((p) => p.state.status === 'active').length > 4;

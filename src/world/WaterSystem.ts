@@ -32,7 +32,7 @@ const MAX_DAM_LOGS = LOGS_PER_DAM * 4;
 /** 0 = murky/stagnant, 1 = clear and oxygen-rich. */
 function waterQuality(tile: Tile): number {
   const w = tile.water!;
-  return clamp((1 - w.turbidity / 0.65) * 0.55 + clamp((w.dissolvedOxygen - 4) / 6) * 0.45);
+  return clamp((1 - w.turbidity / 0.65) * 0.55 + clamp((w.summerDO - 4) / 6) * 0.45);
 }
 
 function hash(seed: number): number {

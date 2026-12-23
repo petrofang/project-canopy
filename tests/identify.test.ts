@@ -190,7 +190,6 @@ describe('cases', () => {
       const c = e.openCases.find((k) => !e.cases.state(k.id).solved);
       if (!c) break;
       const place = land.places.find((p) => p.id === c.place);
-      surveySite(e, land, c.id);
       for (const id of c.clues) {
         // Measurements are nobody's entry in the logbook.
         if (id.startsWith('survey:')) continue;
@@ -206,6 +205,7 @@ describe('cases', () => {
           expect(e.logbook.isFound(id, c.place), id).toBe(true);
         }
       }
+      surveySite(e, land, c.id);
       expect(e.solve(c.id, c.hypotheses.find((h) => h.correct)!.id, c.clues).outcome, c.id).toBe('solved');
     }
     expect(e.solvedCount).toBe(17);

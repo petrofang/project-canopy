@@ -3,7 +3,7 @@
  * the same seed and the same player always meet the same animals.
  */
 import { Hush, coverOf, flightDistance, footingAt, noiseOf, notice, openness, perceive, sightline, windVector, type Perception, type Situation } from '../../nature/Senses';
-import type { DayPart, FaunaRecord, HabitatId, WorldQuery } from '../../nature/types';
+import type { DayPart, FaunaRecord, HabitatId, WorldQuery, StandingTree } from '../../nature/types';
 import { warinessOf, type AlarmSound, type LessonId, type Wariness } from '../../nature/Wariness';
 import { Rng } from '../../sim/Rng';
 import type { Season } from '../../sim/Types';
@@ -407,7 +407,10 @@ export class FaunaBrain {
     if (!tree) return null;
     const [lo, hi] = a.traits.height;
     const h = Math.max(0.5, Math.min(tree.height * 0.72, (lo || 2) + ((hi || 5) - (lo || 2)) * a.rng.next()));
-    const r = trunkRadius(tree.height, h);
+    const r = trunkRadius(tree.height, h) * (tree.girth ?? 1);
+    // Where the trunk has got to at that height, if it leans.
+    const tx = tree.x + (tree.leanX ?? 0) * h;
+    const tz = tree.z + (tree.leanZ ?? 0) * h;
     const angle = a.rng.next() * TAU;
     const dx = Math.sin(angle);
     const dz = Math.cos(angle);
@@ -416,13 +419,13 @@ export class FaunaBrain {
       // Woodpeckers and roosting bats are modelled upright; everything else is tipped up against the bark.
       const upright = a.record.group === 'bird' || a.record.group === 'mammal';
       const roost = upright && a.traits.niche === 'air';
-      const support: Support = { kind: 'trunk', x: tree.x, y: tree.y, z: tree.z, tipX: tree.x, tipY: tree.y + tree.height, tipZ: tree.z };
-      return { x: tree.x + dx * r, y, z: tree.z + dz * r, heading: roost ? angle : angle + Math.PI, tilt: upright ? 0 : -Math.PI / 2, support };
+      const support: Support = { kind: 'trunk', x: tree.x, y: tree.y, z: tree.z, tipX: tree.x + (tree.leanX ?? 0) * tree.height, tipY: tree.y + tree.height, tipZ: tree.z + (tree.leanZ ?? 0) * tree.height };
+      return { x: tx + dx * r, y, z: tz + dz * r, heading: roost ? angle : angle + Math.PI, tilt: upright ? 0 : -Math.PI / 2, support };
     }
     const reach = r + 0.3 + a.size * 0.7 + a.rng.next() * 0.5;
     const end = reach + 0.25 + a.size * 0.5;
-    const support: Support = { kind: 'branch', x: tree.x + dx * r * 0.6, y: y - (reach - r * 0.6) * 0.12, z: tree.z + dz * r * 0.6, tipX: tree.x + dx * end, tipY: y + (end - reach) * 0.12, tipZ: tree.z + dz * end };
-    return { x: tree.x + dx * reach, y, z: tree.z + dz * reach, heading: angle + (a.rng.next() < 0.5 ? 1 : -1) * (Math.PI / 2 + (a.rng.next() - 0.5) * 0.7), tilt: 0, support };
+    const support: Support = { kind: 'branch', x: tx + dx * r * 0.6, y: y - (reach - r * 0.6) * 0.12, z: tz + dz * r * 0.6, tipX: tx + dx * end, tipY: y + (end - reach) * 0.12, tipZ: tz + dz * end };
+    return { x: tx + dx * reach, y, z: tz + dz * reach, heading: angle + (a.rng.next() < 0.5 ? 1 : -1) * (Math.PI / 2 + (a.rng.next() - 0.5) * 0.7), tilt: 0, support };
   }
 
   /** A natural starting place for a species near a point. */
@@ -1132,7 +1135,7 @@ export class FaunaBrain {
         if (tree && a.support?.kind !== 'trunk') {
           // Swing round to the far side of the trunk before climbing.
           const side = Math.atan2(tree.x - ctx.x, tree.z - ctx.z);
-          const r = trunkRadius(tree.height, 0.5);
+          const r = trunkRadius(tree.height, 0.5) * (tree.girth ?? 1);
           const gx = tree.x + Math.sin(side) * r;
           const gz = tree.z + Math.cos(side) * r;
           if (this.world.waterAt(gx, gz) === null) {
@@ -1300,7 +1303,7 @@ export class FaunaBrain {
     return true;
   }
 
-  private readonly pendingClimb = new Map<number, { x: number; y: number; z: number; height: number }>();
+  private readonly pendingClimb = new Map<number, StandingTree>();
 
   /** Farthest reachable point near a bearing, without crossing onto forbidden ground. */
   private openTarget(a: Individual, bearing: number, reach: number): [number, number] {
@@ -1503,12 +1506,12 @@ export class FaunaBrain {
 
     if (climb && Math.hypot(climb.x - a.x, climb.z - a.z) < 1) {
       const side = Math.atan2(a.x - climb.x, a.z - climb.z);
-      const r = trunkRadius(climb.height, 1);
+      const r = trunkRadius(climb.height, 1) * (climb.girth ?? 1);
       a.x = climb.x + Math.sin(side) * r;
       a.z = climb.z + Math.cos(side) * r;
       a.heading = side + Math.PI;
       a.tilt = -Math.PI / 2;
-      a.support = { kind: 'trunk', x: climb.x, y: climb.y, z: climb.z, tipX: climb.x, tipY: climb.y + climb.height, tipZ: climb.z };
+      a.support = { kind: 'trunk', x: climb.x, y: climb.y, z: climb.z, tipX: climb.x + (climb.leanX ?? 0) * climb.height, tipY: climb.y + climb.height, tipZ: climb.z + (climb.leanZ ?? 0) * climb.height };
       a.task = { kind: 'climb', y: climb.y + Math.min(climb.height * 0.6, 2.5 + rng.next() * 4), speed: Math.min(2.2, t.run * 0.5) };
       a.timer = 12;
       return;
@@ -1779,6 +1782,12 @@ export class FaunaBrain {
         const dy = task.y - a.y;
         const step = Math.min(Math.abs(dy), task.speed * dt);
         a.y += Math.sign(dy) * step;
+        if (a.support?.kind === 'trunk') {
+          // Keep to the bark of a leaning trunk.
+          const rise = (Math.sign(dy) * step) / Math.max(0.1, a.support.tipY - a.support.y);
+          a.x += (a.support.tipX - a.support.x) * rise;
+          a.z += (a.support.tipZ - a.support.z) * rise;
+        }
         a.tilt = dy < 0 ? Math.PI / 2 : -Math.PI / 2;
         if (a.support) a.heading = Math.atan2(a.support.x - a.x, a.support.z - a.z) + (dy < 0 ? Math.PI : 0);
         a.speed = task.speed;

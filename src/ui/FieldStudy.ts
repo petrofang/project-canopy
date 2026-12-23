@@ -165,7 +165,7 @@ export class FieldStudy {
       const p = this.scene.player.position;
       const place = this.scene.terrain.land.placeAt(p.x, p.z);
       if (place) this.expedition.arrive(place.id as PlaceId, this.moment(p.x, p.z));
-      this.expedition.pass(1, this.moment(p.x, p.z), this.scene.compass.up, this.scene.weatherNow.sky);
+      this.expedition.pass(1, this.moment(p.x, p.z), this.scene.compass.up, this.scene.weatherNow.sky, { from: this.scene.weatherNow.windFrom, ms: this.scene.weatherNow.windMs });
       this.renderLead();
       this.notes.update();
     }

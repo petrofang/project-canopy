@@ -6,6 +6,7 @@
 import { decodeForest } from './ForestFile';
 import type { PlannedTree } from './ForestPlan';
 import type { Land } from './Land';
+import { HURRICANE_FALL } from './StandHistory';
 import { rnd } from './noise';
 import type { FallCause } from './StandSim';
 import { MAX_SLOPE, slopeAt } from './StandSite';
@@ -25,6 +26,8 @@ export interface GrownTree extends PlannedTree {
   sapling: boolean;
   /** Direction the trunk leans (radians, atan2(z, x)), or null if upright. */
   lean: number | null;
+  /** Direction (radians, atan2(z, x)) of an open burn at its foot from the ridge fire, always uphill. */
+  scar?: number | null;
 }
 
 export interface Snag extends PlannedTree {
@@ -64,6 +67,26 @@ export interface Forest {
 const CORE_YEAR = 2025;
 /** Trunks go this far into the ground, so none floats on a slope. */
 const ROOT_DEPTH = 0.12;
+/** The ridge burned in the dry summer of 1912; see StandHistory. */
+const FIRE_YEAR = 1912;
+const HURRICANE_YEAR = 1938;
+/** Share of the trees that lived through it whose burn never closed. */
+const SCARRED = 0.7;
+
+/** Whether the hurricane pushed this tree over without bringing it down: it leans the way the others fell, and was there. */
+export function tiltedByWind(t: Pick<GrownTree, 'lean' | 'sprout' | 'birthYear'>): boolean {
+  if (t.lean === null || t.sprout || t.birthYear > HURRICANE_YEAR - 4) return false;
+  return Math.cos(t.lean - HURRICANE_FALL) > 0.92;
+}
+
+/** Leaves lodge against the upper side of a trunk, so that is where a ground fire bites. */
+function scarOf(t: GrownTree, land: Land): number | null {
+  if (t.birthYear > FIRE_YEAR - 8 || t.sprout || land.habitatAt(t.x, t.z) !== 'oak_ridge' || rnd(t.seed * 0.37 + 5) > SCARRED) return null;
+  const e = 1.5;
+  const gx = land.height(t.x + e, t.z) - land.height(t.x - e, t.z);
+  const gz = land.height(t.x, t.z + e) - land.height(t.x, t.z - e);
+  return Math.hypot(gx, gz) < 0.2 ? null : Math.atan2(gz, gx);
+}
 
 export function loadForest(buffer: ArrayBuffer, land: Land): Forest {
   const { year, trees, snags, logs } = decodeForest(buffer);
@@ -75,7 +98,8 @@ export function loadForest(buffer: ArrayBuffer, land: Land): Forest {
         if (land.waterAt(t.x, t.z) !== null) return false;
         const habitat = land.habitatAt(t.x, t.z);
         return habitat !== 'alpine' && (habitat !== 'krummholz' || slopeAt(land, t.x, t.z) <= MAX_SLOPE);
-      }),
+      })
+      .map((t) => ({ ...t, scar: scarOf(t, land) })),
     snags: snags.map(({ species, x, z, ...rest }, i) => ({ id: STAND_SPECIES[species].id, x, y: land.height(x, z) - ROOT_DEPTH, z, seed: i * 11 + 5, ...rest })),
     logs: logs.map(({ species, x, z, ...rest }) => ({
       id: STAND_SPECIES[species].id,
@@ -90,7 +114,7 @@ export function loadForest(buffer: ArrayBuffer, land: Land): Forest {
 
 export interface RingEvent {
   year: number;
-  kind: 'sprouted' | 'released' | 'top_broken';
+  kind: 'sprouted' | 'released' | 'top_broken' | 'scarred' | 'tilted';
 }
 
 export interface TreeRings {
@@ -119,6 +143,8 @@ export function ringsFor(tree: GrownTree): TreeRings {
   const events: RingEvent[] = releases.map((year) => ({ year, kind: 'released' }));
   if (tree.sprout) events.push({ year: birthYear, kind: 'sprouted' });
   if (tree.brokenTop) events.push({ year: 1998, kind: 'top_broken' });
+  if (tree.scar != null) events.push({ year: FIRE_YEAR, kind: 'scarred' });
+  if (tiltedByWind(tree)) events.push({ year: HURRICANE_YEAR + 1, kind: 'tilted' });
   events.sort((a, b) => a.year - b.year);
 
   const raw = Array.from({ length: rings }, (_, k) => {

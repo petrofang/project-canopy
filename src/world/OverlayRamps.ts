@@ -17,21 +17,21 @@ export interface OverlayDef {
 export const OVERLAYS: OverlayDef[] = [
   {
     id: 'temp',
-    label: 'Temp',
+    label: 'Summer temp',
     unit: '°C',
     min: 10,
     max: 28,
     stops: ['#2c4f8a', '#4d8fb5', '#9fc7c2', '#e8c77a', '#d4703c', '#a8322a'],
-    value: (t) => t.water?.tempC ?? null,
+    value: (t) => t.water?.summerC ?? null,
   },
   {
     id: 'do',
-    label: 'O₂',
+    label: 'Summer O₂',
     unit: 'mg/L',
     min: 3,
     max: 11,
     stops: ['#8c2d22', '#c96a3a', '#d9b25a', '#7fae6a', '#3f8f88', '#2c5f8a'],
-    value: (t) => t.water?.dissolvedOxygen ?? null,
+    value: (t) => t.water?.summerDO ?? null,
   },
   {
     id: 'turbidity',

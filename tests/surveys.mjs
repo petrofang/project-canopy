@@ -13,7 +13,7 @@ async function main() {
   await waitFor(() => cdp.eval(`/Renderer ready/.test(document.querySelector('.loading-note')?.textContent ?? '')`), 180000, '3D renderer');
   await cdp.eval(`document.querySelector('[data-choice="sandbox"]').click()`);
   await waitFor(() => cdp.eval(`!!window.canopy?.hud`), 20000, 'HUD');
-  await cdp.eval(`canopy.hud.hidePause(); canopy.sim.day = 8; canopy.scene.syncFromSim(); canopy.scene.setTimeOfDay('noon'); canopy.scene.setQuality('low')`);
+  await cdp.eval(`canopy.hud.hidePause(); canopy.sim.advanceDay(8); canopy.scene.syncFromSim(); canopy.scene.setTimeOfDay('noon'); canopy.scene.setQuality('low')`);
   await waitFor(() => cdp.eval(`canopy.scene.fps > 0`), 90000, 'first frames');
   const tasks = await cdp.eval(`canopy.hud.expedition.cases.cases.flatMap((c) => canopy.hud.expedition.survey(c.id).filter((s) => s.task.act && s.task.act !== 'core').map((s) => ({ ...s.task, case: c.id, place: s.task.at ?? c.place })))`);
   const done = (t) => cdp.eval(`canopy.hud.expedition.survey('${t.case}').find((s) => s.task.id === '${t.id}').done`);
@@ -64,6 +64,9 @@ async function main() {
       await cdp.eval(`(() => { const s = canopy.scene, p = ${p}; const q = s.evidence.pieces.find((q) => q.plan.place === '${t.place}' && ['aligned_deadfalls', 'flag_trees'].includes(q.plan.id)).plan; s.player.teleport(q.x + 3, q.z + 3, (-${t.aim + 20} * Math.PI) / 180, -0.1); canopy.hud.wayfinding.raise(true); })()`);
       ok = await takeBearing(cdp, () => done(t)).catch(() => false);
       await cdp.eval(`canopy.hud.wayfinding.raise(false)`);
+    } else if (t.act === 'listen' && (t.apart || t.seasons?.[0] === 'winter')) {
+      note = 'done only once it has been thought of: covered by playthrough.mjs';
+      ok = true;
     } else if (t.act === 'listen') {
       await cdp.eval(`(() => { const s = canopy.scene, p = ${p}; s.setTimeOfDay('dusk'); s.player.teleport(p.x + Math.min(24, p.radius * 0.9), p.z + 8); })()`);
       ok = await until(t, 120000);

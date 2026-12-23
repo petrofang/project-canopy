@@ -134,7 +134,7 @@ export class Places implements Section {
     const out: string[] = [];
     if (id === 'reach') {
       const h = ctx.sim.health();
-      out.push(`${go('brook', `The brook stands at ${h.score} of 100`, 'bk-link')}, with the water at ${h.meanTempC.toFixed(0)} °C.`);
+      out.push(`${go('brook', `The brook stands at ${h.score} of 100`, 'bk-link')}, with the water at ${h.meanTempC.toFixed(0)} °C. In high summer it comes to ${h.summerTempC.toFixed(0)}.`);
     }
     for (const line of ctx.almanac().lines) if (line.place === id) out.push(`${esc(line.text)} <span class="lb-quiet">Maren’s almanac.</span>`);
     for (const text of inSeason(id, ctx.now())) out.push(esc(text));
@@ -231,7 +231,7 @@ export class Places implements Section {
     if (tile.water) {
       const w = tile.water;
       return `<h3>The water here</h3><p>${waterQualityLabel(w)}. ${w.tempC > 18 ? 'Warm for a brook' : w.tempC > 14 ? 'Cool' : 'Cold'}, and ${w.turbidity > 0.5 ? 'brown with silt' : w.turbidity > 0.25 ? 'a little cloudy' : 'clear'}.</p>
-        ${tools.has('net') ? figures([['Water', `${w.tempC.toFixed(1)} °C`], ['Oxygen', `${w.dissolvedOxygen.toFixed(1)} mg/L`], ['Silt', w.turbidity.toFixed(2)]]) : ''}${this.advice(kit)}<p>${go('brook', 'The brook from top to bottom', 'bk-link')}</p>`;
+        ${tools.has('net') ? figures([['Water', `${w.tempC.toFixed(1)} °C`], ['In high summer', `${w.summerC.toFixed(1)} °C`], ['Oxygen', `${w.dissolvedOxygen.toFixed(1)} mg/L`], ['Silt', w.turbidity.toFixed(2)]]) : ''}${this.advice(kit)}<p>${go('brook', 'The brook from top to bottom', 'bk-link')}</p>`;
     }
     const c = soilCore(tile);
     const { sunlight, moisture } = tile.soil;

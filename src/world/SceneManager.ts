@@ -4,6 +4,7 @@ import type { Season, Tile } from '../sim/Types';
 import { Atmosphere, type TimePreset } from './Atmosphere';
 import { Camp } from './Camp';
 import { evidenceClearings, planEvidence } from '../nature/EvidencePlan';
+import { FallenWood } from './FallenWood';
 import { EvidenceField } from './evidence/EvidenceField';
 import { applyEvidenceSeason } from './evidence/EvidenceModels';
 import { FAUNA_RECORDS, FLORA_RECORDS } from '../nature/Expedition';
@@ -110,6 +111,8 @@ export class SceneManager {
   readonly camp: Camp;
   readonly waterfall: Waterfall;
   readonly evidence: EvidenceField;
+  /** Limbs round the vernal pool that can be rolled aside. */
+  readonly fallenWood: FallenWood;
   readonly evidencePlan: readonly PlacedEvidence[];
   /** The old footpaths, with their signs, blazes, cairns and bridges. */
   readonly trails: TrailField;
@@ -226,6 +229,7 @@ export class SceneManager {
     this.fauna = new FaunaDirector(FAUNA_RECORDS, this.landscape.query);
     this.passage = new Passage(FAUNA_RECORDS, this.landscape.query);
     this.understory = new UnderstoryRenderer(FLORA_RECORDS, this.landscape.query);
+    this.fallenWood = new FallenWood(this.terrain.land, this.landscape.query);
     this.foliage.tread = this.understory.tread = (x, z) => this.trails.treadAt(x, z);
     this.understory.setBareGround(this.camp.bareGround);
     this.scene.add(this.terrain.mesh, this.water.group, this.foliage.group, this.trees.group, this.wildlife.group, this.landscape.group, this.waterfall.group, this.evidence.group, this.fauna.group, this.passage.group, this.understory.group, this.trails.group);
@@ -282,7 +286,7 @@ export class SceneManager {
     this.trailcams = new TrailCams(this);
     this.falls = this.waterfall.base;
     this.wonders = new WonderDirector(this, this.camp.stationLamp);
-    this.scene.add(this.wonders.group);
+    this.scene.add(this.wonders.group, this.fallenWood.group);
 
     window.addEventListener('resize', () => this.resize());
   }
@@ -578,7 +582,7 @@ export class SceneManager {
 
   /** Things around the player that can be looked at closely (trees are listed separately). */
   observables(x: number, z: number): Observable[] {
-    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.passage.observables(), ...this.understory.observables(), ...this.wonders.observables(), ...(this.tracks?.observables(x, z) ?? [])];
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables(), ...this.evidence.observables(x, z), ...this.fauna.observables(), ...this.passage.observables(), ...this.understory.observables(), ...this.wonders.observables(), ...this.fallenWood.observables(), ...(this.tracks?.observables(x, z) ?? [])];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -809,6 +813,7 @@ export class SceneManager {
     this.tracks?.update(dt, trackContext(this));
     if (this.frameCount % 20 === 7) this.meetMaker();
     if (this.sim.flags.seasons) this.wonders.update(dt, this.elapsed, this.healthCache);
+    this.fallenWood.update(dt, this.camera, { day: this.sim.day, season: this.season, night: this.atmosphere.night > 0.6 });
     this.camp.tick(dt, this.elapsed, this.atmosphere.night, this.player.position);
     this.held.tick(dt, Math.min(1, this.player.speed / 3.2), this.elapsed);
     this.updateCompass(dt);
