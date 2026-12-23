@@ -1,6 +1,8 @@
 import type { Expedition } from '../nature/Expedition';
 import type { FieldTool } from '../nature/Field';
 import { TOOLS, toolRecord } from '../nature/Toolkit';
+import { loopKey } from './pack/carried';
+import { picture } from './pack/pictures';
 import './toolbar.css';
 
 export interface ToolOption {
@@ -15,13 +17,13 @@ export interface Tool {
   id: FieldTool;
   /** Defaults to its name in tools.json. */
   name?: string;
-  /** SVG markup or a single character. Defaults to a drawn icon. */
-  glyph?: string;
   /** Taken up, and put down. */
   select?(): void;
   deselect?(): void;
   /** Its key pressed while it is already in hand. */
   again?(): void;
+  /** Taken up by the player's own key, or out of the pack. */
+  taken?(): void;
   /** Left mouse or E, pressed and let go. */
   use?(): void;
   release?(): void;
@@ -30,24 +32,17 @@ export interface Tool {
   options?: readonly ToolOption[];
 }
 
-const icon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-/** Pencil drawings, one line thick. */
-const GLYPHS: Record<FieldTool, string> = {
-  binoculars: icon('<circle cx="6.6" cy="15.6" r="4.1"/><circle cx="17.4" cy="15.6" r="4.1"/><path d="M3.4 13 6 5.4h3.4l1.2 8M20.6 13 18 5.4h-3.4l-1.2 8M10.7 9.6h2.6M10.7 14.8q1.3-1 2.6 0"/>'),
-  net: icon('<path d="M13.5 10.5 21 3M4 9.6c2.6-2.8 7.6-2.8 10 .6M4 9.6c-1 4.4.4 9 3.4 11.2 3.6-1.6 6.6-6 6.6-10.6M4 9.6c2.6 2 7.4 2.6 10 .6M5 14.6l7.6.8M8.6 11.3l-1 9"/>'),
-  corer: icon('<path d="M7.5 3.5h9M12 3.5v5M10.2 8.5h3.6v10.5L12 21.5l-1.8-2.5zM10.2 12h3.6M10.2 15.5h3.6"/>'),
-  borer: icon('<path d="M3 6.5h11M8.5 6.5l0 3M7.3 9.5h2.4v8.5L8.5 21.5 7.3 18zM7.3 12.5l2.4 1.4M7.3 15.5l2.4 1.4"/><circle cx="18" cy="15" r="4"/><circle cx="18" cy="15" r="2.2"/><circle cx="18" cy="15" r=".5"/>'),
-  loupe: icon('<circle cx="10" cy="9.5" r="6"/><circle cx="10" cy="9.5" r="4.3"/><path d="M14.4 13.8 20.5 20M13.6 14.8 19.4 21.2M7.6 8.2q1-1.7 2.7-1.8"/>'),
-  tape: icon('<circle cx="9.5" cy="10" r="6.5"/><circle cx="9.5" cy="10" r="1.6"/><path d="M9.5 16.5H21v3M12.5 16.5v1.6M15.3 16.5v1.6M18.1 16.5v1.6"/>'),
-  ear: icon('<path d="M3.5 14.5 15 5q5 1.6 5.5 9.5L6 17.5zM15 5q-1.5 5.5 5.5 9.5M3.5 14.5q-1.5 2 .5 3.4L6 17.5"/>'),
-  tracks: icon('<path d="M3.5 17.5h17v4h-17zM6.3 17.5v2M9.1 17.5v1.3M11.9 17.5v2M14.7 17.5v1.3M17.5 17.5v2"/><path d="M9 13.2q3-3.4 6 0-1.4 1.7-3 1.2-1.6.5-3-1.2z"/><ellipse cx="7.3" cy="9" rx="1.2" ry="1.8"/><ellipse cx="10.5" cy="6.6" rx="1.2" ry="1.9"/><ellipse cx="13.7" cy="6.6" rx="1.2" ry="1.9"/><ellipse cx="16.8" cy="9" rx="1.2" ry="1.8"/>'),
-  camera: icon('<rect x="6" y="5" width="12" height="14" rx="1.5"/><circle cx="12" cy="12.7" r="2.7"/><path d="M8.5 8h7M6 7.5 2.5 6.7M6 16.5l-3.5.8M18 7.5l3.5-.8M18 16.5l3.5.8"/>'),
-  kit: icon('<path d="M12 13.5V21M12 13.5q-6 .5-6.5-5.5 6 0 6.5 5.5zM12 11q0-6.5 6.8-7-.5 7-6.8 7zM5 21h14"/>'),
-};
+/** Seconds the row of tools stays in view once a number has been pressed, a choice from the kit made, or a tool earned. */
+const ROW = 4.5;
+const STRIP = 8;
+const NEW = 14;
+/** Choices from the kit shown either side of the one in hand. */
+const EITHER_SIDE = 2;
 
 /**
- * The tools in the player's hands, which are empty to begin with. It starts nearly empty and grows by one slot at a time, in the order they are
- * earned, on keys 1 – 9 and then 0. Nothing is shown of what is not yet carried.
+ * The tools the player carries, on keys 1 – 9 and then 0 in the order they were earned, and which of them is in hand.
+ * The row is seen for a few seconds when a number is pressed; the pack (ui/pack) shows everything, and what is in
+ * hand is always in the corner.
  */
 export class Toolbar {
   /** Called after a different tool or option is taken up. */
@@ -55,15 +50,22 @@ export class Toolbar {
   private readonly expedition: Expedition;
   private readonly bar: HTMLElement;
   private readonly label: HTMLElement;
+  private readonly strip: HTMLElement;
   private readonly registry = new Map<FieldTool, Tool>();
   private readonly at = new Map<FieldTool, number>();
   private current: FieldTool | null = null;
   private shown = '';
+  /** Earned, and not yet seen going into its place. */
+  private readonly arriving: FieldTool[] = [];
+  private hiding = 0;
 
-  /** @param bar where the slots go, in front of anything already there */
+  /** @param bar where the slots go; its parent is shown and hidden */
   constructor(bar: HTMLElement, label: HTMLElement, expedition: Expedition) {
     this.bar = bar;
     this.label = label;
+    this.strip = document.createElement('div');
+    this.strip.className = 'kit-strip';
+    bar.after(this.strip);
     this.expedition = expedition;
     for (const t of TOOLS) this.registry.set(t.id, { id: t.id });
   }
@@ -107,9 +109,32 @@ export class Toolbar {
     const digit = /^Digit(\d)$/.exec(code);
     if (!digit) return false;
     const tool = this.carried[(Number(digit[1]) + 9) % 10];
-    if (tool && tool === this.current) this.tool!.again?.();
-    else if (tool) this.select(tool);
-    return !!tool;
+    if (!tool) return false;
+    this.reveal('row', ROW);
+    this.take(tool);
+    return true;
+  }
+
+  /** Takes a tool up as the player does, by its key or out of the pack. */
+  take(tool: FieldTool): void {
+    if (tool === this.current) return this.tool!.again?.();
+    this.select(tool);
+    if (this.current === tool) this.tool!.taken?.();
+  }
+
+  /** Shows the row of tools, or the choices either side of the one in hand, for a while. */
+  reveal(what: 'row' | 'strip', seconds = STRIP): void {
+    const { wrap } = this;
+    wrap.classList.toggle('row', what === 'row');
+    wrap.classList.toggle('strip', what === 'strip');
+    wrap.classList.add('out');
+    clearTimeout(this.hiding);
+    this.hiding = window.setTimeout(() => wrap.classList.remove('out'), seconds * 1000);
+  }
+
+  /** Puts the row away at once, for something that wants its place. */
+  tuck(): void {
+    this.wrap.classList.remove('out');
   }
 
   select(tool: FieldTool | null): void {
@@ -130,6 +155,7 @@ export class Toolbar {
     if (byGroup) while (to !== from && (options[to].group === options[from].group || options[(to + options.length - 1) % options.length].group === options[to].group)) to = (to + dir + options.length) % options.length;
     this.at.set(this.current, to);
     this.render();
+    this.reveal('strip');
     this.onChange?.();
     return true;
   }
@@ -139,6 +165,7 @@ export class Toolbar {
     if (i < 0) return;
     this.at.set(this.current!, i);
     this.render();
+    this.reveal('strip');
     this.onChange?.();
   }
 
@@ -149,35 +176,53 @@ export class Toolbar {
     if (carried.join() !== this.shown) this.render();
   }
 
-  /** A tool has just been earned: it slides into the bar, and stays lit for a while. */
+  /** A tool has just been earned. It is seen going into its place at the next free moment; see {@link arrive}. */
   welcome(tool: FieldTool): void {
     this.sync();
-    const slot = this.bar.querySelector<HTMLElement>(`[data-tool="${tool}"]`);
-    if (!slot) return;
-    slot.classList.add('joined');
-    setTimeout(() => slot.classList.remove('joined'), 14000);
+    if (this.carried.includes(tool)) this.arriving.push(tool);
+  }
+
+  /** Call when the player has eyes to spare. Returns the tools now seen joining the row. */
+  arrive(): FieldTool[] {
+    const list = this.arriving.splice(0);
+    for (const tool of list) {
+      const slot = this.bar.querySelector<HTMLElement>(`[data-tool="${tool}"]`);
+      slot?.classList.add('joined');
+      setTimeout(() => slot?.classList.remove('joined'), NEW * 1000);
+    }
+    if (list.length) this.reveal('row', NEW);
+    return list;
+  }
+
+  private get wrap(): HTMLElement {
+    return this.bar.parentElement!;
   }
 
   private render(): void {
-    const { carried, current } = this;
+    const { carried, current, tool, option } = this;
     const state = carried.join();
     if (state !== this.shown) {
       this.shown = state;
-      this.bar.querySelectorAll('.slot[data-tool]').forEach((s) => s.remove());
-      const html = carried.map((id, i) => {
-        const tool = this.registry.get(id)!;
-        const name = tool.name ?? toolRecord(id)!.name;
-        return `<div class="slot" data-tool="${id}" data-slot="${i}" title="${name}"><span class="key">${(i + 1) % 10}</span><span class="glyph">${tool.glyph ?? GLYPHS[id]}</span></div>`;
-      }).join('');
-      this.bar.insertAdjacentHTML('afterbegin', html);
+      this.bar.innerHTML = carried.map((id, i) => `<div class="slot" data-tool="${id}" data-slot="${i}"><span class="glyph">${picture(id, { size: 52 })}</span><span class="key">${loopKey(i)}</span></div>`).join('');
     }
-    this.bar.querySelectorAll<HTMLElement>('.slot[data-tool]').forEach((s) => s.classList.toggle('active', s.dataset.tool === current));
-    const tool = this.tool;
-    const { option } = this;
-    const name = tool ? (tool.name ?? toolRecord(tool.id)!.name) : '';
-    this.label.innerHTML = option ? `<span class="muted">${name}:</span> ${option.label} <span class="muted small">· scroll or <kbd>[</kbd> <kbd>]</kbd> to change, <kbd>Q</kbd> for the next kind</span>` : name;
+    this.bar.querySelectorAll<HTMLElement>('.slot').forEach((s) => s.classList.toggle('active', s.dataset.tool === current));
+    this.label.textContent = option?.label ?? (tool ? (tool.name ?? toolRecord(tool.id)!.name) : '');
+    this.renderStrip();
+  }
+
+  /** What is on either side of the thing in hand, with the keys that step to it. */
+  private renderStrip(): void {
+    const options = this.tool?.options;
+    if (!options) {
+      this.strip.innerHTML = '';
+      return;
+    }
+    const at = this.at.get(this.current!) ?? 0;
+    const cell = (by: number) => {
+      const o = options[(at + by + options.length) % options.length];
+      return `<span class="choice" data-by="${by}">${picture(o.id, { size: by ? 40 : 58 })}</span>`;
+    };
+    const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => cell(from + i)).join('');
+    this.strip.innerHTML = `${run(-EITHER_SIDE, -1)}<kbd class="pk-key">[</kbd>${cell(0)}<kbd class="pk-key">]</kbd>${run(1, EITHER_SIDE)}<span class="tray-key"><kbd class="pk-key">Q</kbd>tray</span>`;
   }
 }
-
-/** The drawing used for a tool on cards and in the logbook. */
-export const toolGlyph = (tool: string): string => GLYPHS[tool as FieldTool] ?? '';

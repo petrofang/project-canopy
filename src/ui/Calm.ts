@@ -1,7 +1,7 @@
 import type { SceneManager } from '../world/SceneManager';
 import './calm.css';
 
-/** Seconds the tool bar, and the tool itself, stay out after they were last wanted. */
+/** Seconds the tool in hand stays raised after it was last wanted. */
 const TOOLS_OUT = 7;
 /** Seconds of standing still, eyes up, before the page furniture steps aside for the view. */
 const STILL = 7;
@@ -11,8 +11,8 @@ const CAMP_KEYS = 12;
 const AT_THE_FIRE = 3.4;
 
 /**
- * Decides when the furniture of the screen can go: the tool bar once the tools are idle, and everything
- * else while the player takes in a view or the night sky. It works by classes on the root, so whoever
+ * Decides when the furniture of the screen can go: what tools have to say once they are idle, and nearly everything
+ * while the player takes in a view or the night sky. What is in hand (ui/pack) only fades. It works by classes on the root, so whoever
  * draws the furniture need not know.
  */
 export class Calm {
@@ -65,5 +65,6 @@ export class Calm {
     this.still = this.stargazing ? this.still + dt * 4 : eyesUp ? this.still + dt : 0;
     this.root.classList.toggle('tools-idle', !this.toolsOut);
     this.root.classList.toggle('gazing', this.still > STILL);
+    this.root.classList.toggle('stargazing', this.stargazing && this.still > STILL);
   }
 }

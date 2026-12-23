@@ -23,7 +23,7 @@ export class TitleScreen {
           <button data-choice="sandbox">Sandbox
             <small>Seasons only. Wander and experiment.</small></button>
         </div>
-        <p class="muted small">Best with headphones.</p>
+        <p class="muted small">Everything you carry is in your pack, on <b>B</b>. Best with headphones.</p>
         <p class="loading-note muted small">Loading 3D watershed…</p>
       </div>`;
     parent.appendChild(this.root);

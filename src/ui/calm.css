@@ -28,8 +28,7 @@
 .tutorial.slim .cue { display: block; }
 .tutorial.aside, .glasses-up .hud-margin { opacity: 0; }
 
-.hotbar-wrap, .hud-foot .camp-hint, .prompt { transition: opacity 0.7s; }
-.tools-idle .hotbar-wrap { opacity: 0; }
+.hud-foot .camp-hint, .prompt { transition: opacity 0.7s; }
 .gazing .status, .gazing .lead-question.slim, .gazing .trip-slip { opacity: 0; }
 .hud-foot .camp-hint { position: static; transform: none; font: 15px/1.9 Georgia, 'Times New Roman', serif; color: #f3ecdb; white-space: nowrap; }
 .camp-hint kbd + kbd { margin-left: 8px; }
