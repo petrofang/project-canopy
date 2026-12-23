@@ -28,7 +28,7 @@ async function main(): Promise<void> {
       console.warn('Discarding unreadable save', err);
     }
   }
-  if (!restored) sim.reset(choice === 'sandbox' ? 'sandbox' : 'expedition');
+  if (!restored) sim.reset(choice === 'continue' ? 'naturalist' : choice);
 
   const loading = document.createElement('div');
   loading.className = 'loading';
@@ -41,7 +41,8 @@ async function main(): Promise<void> {
     scene.atmosphere.phase = save.phase;
   }
   const hud = new HudController(app.querySelector('#hud')!, sim, scene, {
-    startTutorial: !restored && choice === 'expedition' && !SaveStore.tutorialDone,
+    field: restored ? save?.field : undefined,
+    startTutorial: !restored && choice !== 'sandbox' && !SaveStore.tutorialDone,
   });
 
   // Exposed for debugging and the smoke test.

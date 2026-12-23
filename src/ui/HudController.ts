@@ -1,10 +1,13 @@
-import { AMENDMENTS, FLORA, getFlora, type WatershedSim } from '../sim/WatershedSim';
+import { AMENDMENTS, FLORA, getFauna, getFlora, type WatershedSim } from '../sim/WatershedSim';
 import { SEASON_LENGTH, dayOfSeason } from '../sim/Seasons';
 import type { ActionResult, ChangeKind, GameMode, Tile } from '../sim/Types';
 import type { GroundTarget, SceneManager } from '../world/SceneManager';
 import type { ToolKind } from '../world/HeldTool';
 import { OVERLAYS, type OverlayMode } from '../world/OverlayRamps';
-import { FALL_Z } from '../world/TerrainMesh';
+import { Expedition } from '../nature/Expedition';
+import { HABITAT_LABEL } from '../nature/Logbook';
+import type { Observable } from '../nature/types';
+import { FieldStudy } from './FieldStudy';
 import { Journal } from './Journal';
 import { LitmusOverlay } from './LitmusOverlay';
 import { MicroscopeModal } from './MicroscopeModal';
@@ -39,7 +42,12 @@ interface Action {
   tutorial?: string;
 }
 
+/** How far (m) forest trees are offered for a closer look. */
+const TREE_RANGE = 34;
+
 export interface HudOptions {
+  /** Saved logbook, cases and tools. */
+  field?: string;
   startTutorial?: boolean;
 }
 
@@ -51,6 +59,8 @@ export class HudController {
   private readonly microscope: MicroscopeModal;
   private readonly journal: Journal;
   private readonly tutorial: Tutorial;
+  readonly expedition: Expedition;
+  private readonly study: FieldStudy;
   private slot = 0;
   private readonly optionIndex = new Map<number, number>();
   private lens = 0;
@@ -93,6 +103,14 @@ export class HudController {
     this.journal = new Journal(root, sim, scene);
     this.journal.onClose = () => this.scene.lockPointer();
     this.tutorial = new Tutorial(root);
+    this.expedition = new Expedition(scene.terrain.land);
+    this.study = new FieldStudy(root, scene, this.expedition, {
+      subjects: () => this.subjects(),
+      toast: (m, k) => this.toast(m, k),
+      cue: () => undefined,
+      progress: (e) => this.tutorial.notify(e),
+    });
+    this.expedition.load(options.field);
     this.applySettings();
     this.bind();
     this.selectSlot(0);
@@ -105,7 +123,7 @@ export class HudController {
       if (d < 0.6) this.toast('Lightning cracks close by.', 'event');
     };
     this.el.backend.textContent = scene.backend;
-    if (options.startTutorial) this.tutorial.start();
+    if (options.startTutorial) this.tutorial.start(sim.mode === 'naturalist');
     this.showPause(true);
   }
 
@@ -115,7 +133,7 @@ export class HudController {
       <div class="compass"><div class="compass-strip"></div><i class="compass-tick"></i></div>
       <div class="reticle"></div>
       <div class="prompt hidden"></div>
-      <div class="camp-hint hidden"><kbd>R</kbd> Sleep by the fire until dawn</div>
+      <div class="camp-hint hidden"><kbd>R</kbd> Sleep until dawn <kbd>T</kbd> Wait for evening <kbd>Y</kbd> Rest five days</div>
       <div class="toasts"></div>
       <div class="lens-legend hidden"></div>
       <aside class="soil-card hidden"><button class="close" title="Close">✕</button><div class="body"></div></aside>
@@ -132,8 +150,9 @@ export class HudController {
             <button data-act="journal">Field journal</button>
             <button data-act="save">Save</button>
             <button data-act="load">Load last save</button>
-            <button data-act="expedition">New expedition</button>
-            <button data-act="sandbox">New sandbox expedition</button>
+            <button data-act="naturalist">Begin a new logbook</button>
+            <button data-act="expedition">New restoration challenge</button>
+            <button data-act="sandbox">New sandbox</button>
           </div>
           <div class="settings">
             <label>Mouse sensitivity <input type="range" min="0.3" max="2.5" step="0.05" data-set="sensitivity"></label>
@@ -165,8 +184,18 @@ export class HudController {
       this.showPause(!locked && !this.modalOpen);
     });
     document.addEventListener('mousedown', (e) => {
-      if (this.scene.pointerLocked && e.button === 0) this.use();
+      if (!this.scene.pointerLocked) return;
+      if (e.button === 0) this.use();
+      if (e.button === 2) this.study.looking = true;
     });
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 2) this.study.looking = false;
+    });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyV') this.study.looking = false;
+    });
+    window.addEventListener('blur', () => (this.study.looking = false));
     document.addEventListener(
       'wheel',
       (e) => {
@@ -199,7 +228,10 @@ export class HudController {
         if (n >= 0 && n < SLOTS.length) this.selectSlot(n);
       } else if (e.code === 'KeyQ') this.cycleOption(1);
       else if (e.code === 'KeyE') this.use();
+      else if (e.code === 'KeyV') this.study.looking = true;
       else if (e.code === 'KeyR') this.trySleep();
+      else if (e.code === 'KeyY') this.trySleep(5);
+      else if (e.code === 'KeyT') this.waitForEvening();
       else if (e.code === 'KeyF') this.openJournal('here');
       else if (e.code === 'KeyM') this.openJournal('map');
       else if (e.code === 'KeyO') this.cycleLens();
@@ -250,28 +282,43 @@ export class HudController {
       if (!save) return this.toast('No saved expedition found.', 'warning');
       try {
         this.sim.load(save.sim);
+        this.expedition.load(save.field);
         this.scene.player.teleport(save.player.x, save.player.z, save.player.yaw, save.player.pitch);
         this.scene.atmosphere.phase = save.phase;
         this.toast(`Loaded day ${this.sim.day}.`, 'info');
       } catch (err) {
         this.toast(`Could not load save: ${(err as Error).message}`, 'warning');
       }
-    } else if (act === 'expedition' || act === 'sandbox') this.newGame(act);
+    } else if (act === 'naturalist' || act === 'expedition' || act === 'sandbox') this.newGame(act);
   }
 
   newGame(mode: GameMode): void {
     this.sim.reset(mode);
+    this.expedition.load(null);
     const camp = this.scene.landscape.camp;
     this.scene.player.teleport(camp.x + 1.5, camp.z + 3.5, Math.PI, -0.06);
     this.scene.atmosphere.phase = 0.262;
     this.closeSoil();
     this.el.modal.classList.add('hidden');
-    this.toast(mode === 'expedition' ? 'A new expedition begins at dawn.' : 'Sandbox expedition: no deadlines, no disturbances.', 'info');
+    this.toast(mode === 'naturalist' ? 'A clean page. The first line is yours.' : mode === 'expedition' ? 'A new expedition begins at dawn.' : 'Sandbox: no deadlines, no disturbances.', 'info');
   }
 
   save(): boolean {
     const p = this.scene.player;
-    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase });
+    return SaveStore.write({ sim: this.sim.serialize(), player: { x: p.position.x, z: p.position.z, yaw: p.yaw, pitch: p.pitch }, phase: this.scene.atmosphere.phase, field: this.expedition.serialize() });
+  }
+
+  /** Everything near the player that can be looked at closely. */
+  private subjects(): Observable[] {
+    const p = this.scene.player.position;
+    const out: Observable[] = [...this.scene.observables(p.x, p.z)];
+    for (const t of this.scene.landscape.trees.near(p.x, p.z, TREE_RANGE)) {
+      const h = 20 * t.scale;
+      // The trunk at eye level, and the crown.
+      out.push({ kind: 'flora', id: t.id, x: t.x, y: t.y + Math.min(1.6, h * 0.4), z: t.z, radius: 0.45 });
+      out.push({ kind: 'flora', id: t.id, x: t.x, y: t.y + h * 0.7, z: t.z, radius: h * 0.22 });
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- tools
@@ -321,9 +368,10 @@ export class HudController {
     if (!t) return null;
     const tile = t.tile;
     const kind = SLOTS[this.slot].kind;
-    if (!tile) return { label: 'Outside the survey reach', valid: false };
+    if (!tile) return null;
+    if (t.wild && kind !== 'corer' && kind !== 'net') return null;
     const sim = this.sim;
-    const where = tile.terrain === 'stream' ? 'stream' : tile.terrain === 'bank' ? 'riparian bank' : 'meadow';
+    const where = t.wild ? HABITAT_LABEL[this.scene.terrain.land.habitatAt(t.point.x, t.point.z)].toLowerCase() : tile.terrain === 'stream' ? 'stream' : tile.terrain === 'bank' ? 'riparian bank' : 'meadow';
     switch (kind) {
       case 'corer':
         if (t.onWater) return { label: 'The corer needs dry ground', valid: false };
@@ -390,10 +438,13 @@ export class HudController {
     if (action.sound) this.scene.sound.toolSound(action.sound);
     const kind = SLOTS[this.slot].kind;
     if (kind === 'corer' && action.tile) {
-      this.openSoil(action.tile);
+      this.openSoil(action.tile, this.target?.wild ? HABITAT_LABEL[this.scene.terrain.land.habitatAt(this.target.point.x, this.target.point.z)] : undefined);
     } else if (kind === 'net' && action.tile) {
       document.exitPointerLock();
       this.microscope.show(action.tile);
+      // Whatever is wriggling in the tray goes into the logbook.
+      const at = this.target!.point;
+      for (const id of action.tile.fauna) if (getFauna(id)?.group === 'aquatic') this.study.note({ kind: 'fauna', id, x: at.x, y: at.y, z: at.z, radius: 0.02, state: 'in the net' });
     } else if (action.run) {
       const result = action.run();
       this.toast(result.message, result.ok ? 'action' : 'warning');
@@ -403,9 +454,9 @@ export class HudController {
     this.pickTimer = 0;
   }
 
-  private openSoil(tile: Tile): void {
+  private openSoil(tile: Tile, wildName?: string): void {
     this.el.soil.classList.remove('hidden');
-    const name = tile.terrain === 'bank' ? 'Riparian bank' : tile.terrain === 'stream' ? 'Streambed' : 'Meadow';
+    const name = wildName ? wildName : tile.terrain === 'bank' ? 'Riparian bank' : tile.terrain === 'stream' ? 'Streambed' : 'Meadow';
     this.el.soilBody.innerHTML = `<h2>${name} · soil core</h2><div class="litmus-host"></div>`;
     this.litmus.render(this.el.soilBody.querySelector('.litmus-host')!, tile);
     this.soilAt = { x: this.scene.player.position.x, z: this.scene.player.position.z };
@@ -428,14 +479,27 @@ export class HudController {
     else this.openJournal();
   }
 
-  private trySleep(): void {
+  private waitForEvening(): void {
+    if (this.scene.campDistance > 6) return this.toast('Sit by the campfire to let time pass.', 'warning');
+    this.pass(() => this.toast(this.scene.waitForEvening() < 20 ? 'The light goes long and gold.' : 'Dark now. The woods sound different.', 'event'));
+  }
+
+  private trySleep(nights = 1): void {
     if (this.scene.campDistance > 6) return this.toast('You can only sleep back at camp.', 'warning');
     if (this.sim.status !== 'playing') return;
+    this.pass(() => {
+      this.scene.sleep(nights);
+      this.tutorial.notify('sleep');
+    });
+  }
+
+  /** Fades out, lets time pass, and fades back in. */
+  private pass(change: () => void): void {
+    if (this.sleeping) return;
     this.sleeping = true;
     this.el.fade.classList.add('on');
     setTimeout(() => {
-      this.scene.sleep(1);
-      this.tutorial.notify('sleep');
+      change();
       setTimeout(() => {
         this.el.fade.classList.remove('on');
         this.sleeping = false;
@@ -472,11 +536,12 @@ export class HudController {
       }
       this.el.reticle.classList.toggle('active', !!a?.valid);
       const showTile = !!a && SLOTS[this.slot].kind !== 'corer' && SLOTS[this.slot].kind !== 'net';
-      this.scene.showTile(showTile ? (a.tile ?? this.target?.tile ?? null) : null);
+      this.scene.showTile(showTile && !this.target?.wild ? (a.tile ?? this.target?.tile ?? null) : null);
       this.el.camp.classList.toggle('hidden', this.scene.campDistance > 6);
       this.renderStatus();
     }
     this.renderCompass();
+    this.study.update(dt);
     if (this.soilAt && Math.hypot(p.x - this.soilAt.x, p.z - this.soilAt.z) > 8) this.closeSoil();
 
     this.saveTimer -= dt;
@@ -508,7 +573,10 @@ export class HudController {
     const bearing = (x: number, z: number) => ((Math.atan2(x - this.scene.player.position.x, -(z - this.scene.player.position.z)) * 180) / Math.PI + 360) % 360;
     const camp = this.scene.landscape.camp;
     label(bearing(camp.x, camp.z), '⌂', 'poi');
-    label(bearing(this.scene.terrain.axisX(FALL_Z), FALL_Z), '≋', 'poi');
+    for (const p of this.scene.terrain.land.places) {
+      if (!this.expedition.revealed.has(p.id) || Math.hypot(p.x - this.scene.player.position.x, p.z - this.scene.player.position.z) < p.radius) continue;
+      label(bearing(p.x, p.z), this.expedition.visited.has(p.id) ? '◆' : '◇', 'poi place');
+    }
     this.el.compass.innerHTML = marks.join('');
   }
 
@@ -525,7 +593,7 @@ export class HudController {
     }
     this.renderedLog = this.sim.log.length;
     if (this.journal.isOpen) this.journal.render();
-    if (this.sim.mode !== 'expedition' && this.tutorial.active && kind === 'restore') this.tutorial.hide();
+    if (this.sim.mode === 'sandbox' && this.tutorial.active && kind === 'restore') this.tutorial.hide();
     if (this.sim.status !== this.shownStatus) {
       this.shownStatus = this.sim.status;
       if (this.sim.status !== 'playing') this.showEndModal();
@@ -581,6 +649,9 @@ export class HudController {
       journalOpen: () => this.journal.isOpen,
       closeMicroscope: () => this.microscope.close(),
       hidePause: () => this.showPause(false),
+      expedition: this.expedition,
+      look: (on: boolean) => (this.study.looking = on),
+      subject: () => this.study.subject,
     };
   }
 }

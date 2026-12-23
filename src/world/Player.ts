@@ -20,6 +20,8 @@ export class Player {
   yaw = 0;
   pitch = -0.05;
   sensitivity = 0.0022;
+  /** Slows the view while looking through a lens. */
+  lookScale = 1;
   crouching = false;
   /** Water depth at the player's feet (0 when on land). */
   wading = 0;
@@ -48,7 +50,8 @@ export class Player {
     window.addEventListener('blur', () => this.keys.clear());
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== dom || !this.enabled) return;
-      this.look(-e.movementX * this.sensitivity, -e.movementY * this.sensitivity);
+      const s = this.sensitivity * this.lookScale;
+      this.look(-e.movementX * s, -e.movementY * s);
     });
   }
 

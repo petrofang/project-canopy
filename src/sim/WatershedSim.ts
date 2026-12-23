@@ -60,6 +60,8 @@ export const MODE_FLAGS: Record<GameMode, SimFlags> = {
   campaign: { seasons: true, disturbances: true, objectives: true, crew: true, maturity: true, economy: true },
   /** First-person exploration: walking and real time pace play instead of crew hours and funds. */
   expedition: { seasons: true, disturbances: true, objectives: true, crew: false, maturity: true, economy: false },
+  /** The story: explore, record and read the land at any pace. The stream is still yours to mend. */
+  naturalist: { seasons: true, disturbances: false, objectives: false, crew: false, maturity: true, economy: false },
 };
 
 export const CREW_ACTIONS_PER_DAY = 6;

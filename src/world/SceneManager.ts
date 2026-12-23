@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { WatershedSim } from '../sim/WatershedSim';
-import type { Tile } from '../sim/Types';
+import type { Season, Tile } from '../sim/Types';
 import { Atmosphere, type TimePreset } from './Atmosphere';
 import { FoliageRenderer, windStrength } from './FoliageRenderer';
 import { HeldTool } from './HeldTool';
@@ -16,11 +16,14 @@ import { TreeRenderer } from './trees/TreeRenderer';
 import { applySeason } from './trees/TreeMaterials';
 import { YEAR_LENGTH } from '../sim/Seasons';
 import { snowLine, vernalFillAt } from '../nature/Land';
+import type { Observable } from '../nature/types';
+import { wildTile } from '../nature/WildTile';
 import { COVER_TINT, coverTint, snowLineUniform } from './GroundMaterial';
 
 /** Seconds of real time per in-game day. */
 export const DAY_SECONDS = 480;
 const DAWN = 0.25;
+const BASE_FOV = 68;
 
 export type Quality = 'low' | 'medium' | 'high';
 /** Frame rates (per second) at which the picture is softened or sharpened to stay smooth. */
@@ -39,6 +42,8 @@ const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: numb
 export interface GroundTarget {
   point: THREE.Vector3;
   tile: Tile | null;
+  /** Outside the restorable reach: readable, but not to be planted or altered. */
+  wild: boolean;
   onWater: boolean;
   distance: number;
 }
@@ -87,6 +92,7 @@ export class SceneManager {
   private canopyTimer = 0;
   private canopyTarget = 0;
   private readonly view = new ViewDetail();
+  private targetFov = BASE_FOV;
   private readonly falls: THREE.Vector3;
 
   private constructor(container: HTMLElement, sim: WatershedSim) {
@@ -100,7 +106,7 @@ export class SceneManager {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     container.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(68, container.clientWidth / container.clientHeight, 0.08, 4200);
+    this.camera = new THREE.PerspectiveCamera(BASE_FOV, container.clientWidth / container.clientHeight, 0.08, 4200);
     this.scene.add(this.camera);
 
     this.terrain = new TerrainMesh(sim);
@@ -156,6 +162,24 @@ export class SceneManager {
     await sm.renderer.compileAsync(sm.scene, sm.camera);
     sm.renderer.setAnimationLoop(() => sm.frame());
     return sm;
+  }
+
+  /** Narrows the view to look closely (vertical degrees), or null to return to the naked eye. */
+  setZoom(fov: number | null): void {
+    this.targetFov = fov ?? BASE_FOV;
+  }
+
+  get day(): number {
+    return this.sim.day;
+  }
+
+  get season(): Season {
+    return this.sim.seasonInfo().season;
+  }
+
+  /** Hour of the day, 0 – 24. */
+  get hour(): number {
+    return this.atmosphere.phase * 24;
   }
 
   get canvas(): HTMLCanvasElement {
@@ -223,6 +247,15 @@ export class SceneManager {
     this.onDawn?.();
   }
 
+  /** Lets the day run on to evening, or from evening into full night. Returns the hour reached. */
+  waitForEvening(): number {
+    const dusk = 0.765;
+    const night = 0.91;
+    this.atmosphere.preset = 'cycle';
+    this.atmosphere.phase = this.atmosphere.phase >= DAWN && this.atmosphere.phase < dusk - 0.01 ? dusk : night;
+    return this.hour;
+  }
+
   /** Marches a ray from the eye to find the ground or water surface the player is looking at. */
   pickGround(maxDist = 6.5): GroundTarget | null {
     const origin = this.camera.getWorldPosition(new THREE.Vector3());
@@ -239,7 +272,8 @@ export class SceneManager {
         const cell = tileAt(p.x, p.z);
         const raw = cell ? (this.sim.tile(cell[0], cell[1]) ?? null) : null;
         const onWater = water !== null && water > ground + 0.02;
-        return { point: p.clone(), tile: raw ? this.effectiveTile(raw, p, onWater) : null, onWater, distance: t };
+        const tile = raw ? this.effectiveTile(raw, p, onWater) : wildTile(this.terrain.land, this.sim, p.x, p.z, onWater);
+        return { point: p.clone(), tile, wild: !raw, onWater, distance: t };
       }
     }
     return null;
@@ -279,6 +313,11 @@ export class SceneManager {
     this.trees.sync();
     this.wildlife.sync();
     this.atmosphere.setStorm(this.sim.weather.stormDays > 0 ? 1 : 0);
+  }
+
+  /** Things around the player that can be looked at closely (trees are listed separately). */
+  observables(x: number, z: number): Observable[] {
+    return [...this.foliage.observables(x, z, 16), ...this.wildlife.observables()];
   }
 
   /** Distance and flow of the nearest stream reach, for sound and HUD. */
@@ -357,6 +396,14 @@ export class SceneManager {
     windStrength.value += ((storm ? 2.6 : 1) - windStrength.value) * (1 - Math.exp(-dt * 0.6));
 
     const before = this.atmosphere.phase;
+    if (Math.abs(this.camera.fov - this.targetFov) > 0.05) {
+      this.camera.fov += (this.targetFov - this.camera.fov) * (1 - Math.exp(-dt * 7));
+      this.camera.updateProjectionMatrix();
+      // Mouse movement feels the same through a lens as without one.
+      this.player.lookScale = this.camera.fov / BASE_FOV;
+      this.view.zoom = Math.min(5, BASE_FOV / this.camera.fov);
+    }
+    this.held.root.visible = this.camera.fov > BASE_FOV - 6;
     this.player.update(dt);
     this.canopyTimer -= dt;
     if (this.canopyTimer <= 0) {

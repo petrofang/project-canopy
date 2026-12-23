@@ -1,6 +1,6 @@
 import { SaveStore } from './SaveStore';
 
-export type TutorialEvent = 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
+export type TutorialEvent = 'look' | 'place' | 'answer' | 'move' | 'soil' | 'kicknet' | 'plant:speckled_alder' | 'riffle' | 'journal' | 'sleep';
 
 interface Step {
   title: string;
@@ -8,6 +8,45 @@ interface Step {
   /** Event that completes the step; steps without one use a Next button. */
   until?: TutorialEvent;
 }
+
+const STORY_STEPS: Step[] = [
+  {
+    title: 'A borrowed notebook',
+    body: 'The field station is yours for a year. The last naturalist here, Maren Thorne, left a logbook with most of its pages missing. Nobody remembers this valley as it was. The land does.',
+  },
+  {
+    title: 'Go and look',
+    body: 'Click to look around. <b>WASD</b> to walk, <b>Shift</b> to stride, <b>C</b> to crouch. Head down toward the sound of water.',
+    until: 'move',
+  },
+  {
+    title: 'Look closely',
+    body: 'Walk up to a tree or a flower. Hold <b>V</b> (or the right mouse button) with the dot on it until the ring fills. What you recognise goes into your logbook.',
+    until: 'look',
+  },
+  {
+    title: 'Ask the water',
+    body: 'Take the <b>kick-net</b> (2), aim at the brook and press <b>E</b>. What lives in the water tells you how the water is.',
+    until: 'kicknet',
+  },
+  {
+    title: 'Ask the land',
+    body: 'Something shaded this brook once. Look closely at the odd things along its banks. Your current question is at the top left, with how many clues you have.',
+  },
+  {
+    title: 'Make your case',
+    body: 'When you have enough clues, press <b>Tab</b> to open the logbook. Under <b>Cases</b>, choose what you think happened and pin the evidence that supports it. You can be wrong; you will learn why.',
+    until: 'answer',
+  },
+  {
+    title: 'Let time pass',
+    body: 'Some things only show themselves at dusk, in the rain, or for nine days in May. By the campfire: <b>R</b> sleeps until dawn, <b>T</b> waits for evening, <b>Y</b> rests five days.',
+  },
+  {
+    title: 'The valley is open',
+    body: 'Diamonds on the compass mark places worth visiting. Go slowly near animals; crouching helps. And when you are ready, mend the brook: it is what she would have wanted.',
+  },
+];
 
 const STEPS: Step[] = [
   {
@@ -58,6 +97,7 @@ const STEPS: Step[] = [
 export class Tutorial {
   private readonly root: HTMLElement;
   private index = -1;
+  private steps = STEPS;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -69,24 +109,25 @@ export class Tutorial {
     return this.index >= 0;
   }
 
-  start(): void {
+  start(story = false): void {
+    this.steps = story ? STORY_STEPS : STEPS;
     this.index = 0;
     this.render();
   }
 
   notify(event: string): void {
     if (this.index < 0) return;
-    if (STEPS[this.index].until === event) this.advance();
+    if (this.steps[this.index].until === event) this.advance();
   }
 
   /** Advances a Next-button step (also bound to Enter). */
   next(): void {
-    if (this.index >= 0 && !STEPS[this.index].until) this.advance();
+    if (this.index >= 0 && !this.steps[this.index].until) this.advance();
   }
 
   private advance(): void {
     this.index++;
-    if (this.index >= STEPS.length) this.finish();
+    if (this.index >= this.steps.length) this.finish();
     else this.render();
   }
 
@@ -102,10 +143,10 @@ export class Tutorial {
   }
 
   private render(): void {
-    const step = STEPS[this.index];
-    const last = this.index === STEPS.length - 1;
+    const step = this.steps[this.index];
+    const last = this.index === this.steps.length - 1;
     this.root.innerHTML = `
-      <div class="tutorial-head"><span>Field notes ${this.index + 1}/${STEPS.length}</span><button class="link skip">skip</button></div>
+      <div class="tutorial-head"><span>Field notes ${this.index + 1}/${this.steps.length}</span><button class="link skip">skip</button></div>
       <h3>${step.title}</h3>
       <p>${step.body}</p>
       ${step.until ? '' : `<button class="next">${last ? 'Begin' : 'Next'} <span class="muted">(Enter)</span></button>`}`;

@@ -6,6 +6,8 @@ export interface ExpeditionSave {
   sim: string;
   player: { x: number; z: number; yaw: number; pitch: number };
   phase: number;
+  /** Logbook, cases, tools and places (see nature/Expedition). */
+  field?: string;
 }
 
 export interface Settings {

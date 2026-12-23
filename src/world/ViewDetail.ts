@@ -19,6 +19,10 @@ export class ViewDetail {
   shadowHalf = 55;
   shadowDepth = 125;
 
+  /** 1 for the naked eye; above 1 through a lens or glasses, which bring distant detail closer. */
+  zoom = 1;
+  private lastFov = 0;
+
   private readonly forward = new THREE.Vector3();
   private readonly lightDir = new THREE.Vector3(0, 1, 0);
   private readonly right = new THREE.Vector3(1, 0, 0);
@@ -34,7 +38,8 @@ export class ViewDetail {
     const e = camera.matrixWorld.elements;
     const position = this.tmp.set(e[12], e[13], e[14]);
     const forward = new THREE.Vector3(-e[8], -e[9], -e[10]).normalize();
-    if (position.distanceTo(this.position) < MOVE_LIMIT && forward.angleTo(this.forward) < TURN_LIMIT && lightDir.angleTo(this.lightDir) < TURN_LIMIT) return false;
+    if (position.distanceTo(this.position) < MOVE_LIMIT && forward.angleTo(this.forward) < TURN_LIMIT && lightDir.angleTo(this.lightDir) < TURN_LIMIT && Math.abs(camera.fov - this.lastFov) < 4) return false;
+    this.lastFov = camera.fov;
     this.position.copy(position);
     this.forward.copy(forward);
     this.lightDir.copy(lightDir);
@@ -62,7 +67,7 @@ export class ViewDetail {
   }
 
   distance(x: number, z: number): number {
-    return Math.hypot(x - this.position.x, z - this.position.z);
+    return Math.hypot(x - this.position.x, z - this.position.z) / this.zoom;
   }
 
   /** Whether a bounding sphere may be on screen before the next pass. */

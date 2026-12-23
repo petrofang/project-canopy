@@ -6,7 +6,7 @@ import type { FloraForm, Season, Tile } from '../sim/Types';
 
 /** Herbs and shrubs; trees (alder included) are grown and drawn by trees/TreeRenderer. */
 const HERBS = FLORA.filter((sp) => sp.form !== 'tree');
-import type { HabitatId } from '../nature/types';
+import type { HabitatId, Observable } from '../nature/types';
 import { snowLineUniform } from './GroundMaterial';
 import { TILE_SIZE, fbm, tileAt, tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from './ViewDetail';
@@ -569,6 +569,20 @@ export class FoliageRenderer {
     this.grass.instanceColor!.needsUpdate = true;
     this.grassCenter.set(cx, cz);
     this.grassDirty = false;
+  }
+
+  /** Planted herbs near a point, for looking closely. */
+  observables(x: number, z: number, range: number): Observable[] {
+    const out: Observable[] = [];
+    for (const [id, batch] of this.batches) {
+      for (const colony of batch.colonies.values()) {
+        for (const r of colony) {
+          if (r.scale < 0.1 || (r.x - x) ** 2 + (r.z - z) ** 2 > range * range) continue;
+          out.push({ kind: 'flora', id, x: r.x, y: r.y + 0.4 * r.scale, z: r.z, radius: 0.28 * r.scale, state: r.bloom ? 'in bloom' : 'in leaf' });
+        }
+      }
+    }
+    return out;
   }
 
   /** Eases every plant toward its target size. Returns whether any are still growing. */

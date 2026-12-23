@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { WatershedSim } from '../sim/WatershedSim';
+import type { Observable } from '../nature/types';
 import type { Tile } from '../sim/Types';
 import { tileCenterXZ, type TerrainMesh } from './TerrainMesh';
 import type { WaterSystem } from './WaterSystem';
@@ -277,6 +278,15 @@ export class WildlifeRenderer {
       const x = cx + Math.sin(i * 12.9) * 5;
       const z = cz + Math.cos(i * 7.3) * 5;
       return { x, y: this.terrain.heightAt(x, z) + 0.5 + (i % 5) * 0.3, z, phase: i * 1.37, speed: 0.3 + (i % 7) * 0.05 };
+    });
+  }
+
+  /** Animals of the restored reach, for looking closely. */
+  observables(): Observable[] {
+    const ids = Object.fromEntries(SPAWNS.map((s) => [s.kind, s.fauna]));
+    return [...this.creatures.values()].filter((c) => c.object.visible).map((c) => {
+      const p = c.object.position;
+      return { kind: 'fauna', id: ids[c.kind], x: p.x, y: p.y, z: p.z, radius: c.kind === 'trout' ? 0.2 : 0.12, state: c.kind === 'trout' ? 'swimming' : 'in flight' };
     });
   }
 

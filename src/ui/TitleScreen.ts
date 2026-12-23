@@ -1,4 +1,4 @@
-export type TitleChoice = 'continue' | 'expedition' | 'sandbox';
+export type TitleChoice = 'continue' | 'naturalist' | 'expedition' | 'sandbox';
 
 /** Opening screen shown while the 3D world streams in behind it. */
 export class TitleScreen {
@@ -10,15 +10,18 @@ export class TitleScreen {
     this.root.innerHTML = `
       <div class="title-card glass">
         <h1>Project Canopy</h1>
-        <p class="subtitle">A watershed restoration expedition</p>
-        <p class="lede">At the head of a quiet valley, a silted, sun-baked stream winds through cleared meadow.
-        Walk its banks, read its soil and water, and coax it back to life: shade, stone, roots and time.</p>
+        <p class="subtitle">A field naturalist's year in the north woods</p>
+        <p class="lede">For forty years Maren Thorne kept the logbook of one New England valley, from the brook to the bald summit.
+        She left her pages where she stopped, and one question she never answered. Learn to read the land, write down what you find,
+        and work out what silenced the brook.</p>
         <div class="title-actions">
-          ${hasSave ? '<button data-choice="continue" class="primary">Continue expedition</button>' : ''}
-          <button data-choice="expedition" class="${hasSave ? '' : 'primary'}">New expedition
-            <small>Seasons, storms, invasives and beavers. Seven objectives with deadlines.</small></button>
-          <button data-choice="sandbox">Sandbox expedition
-            <small>Seasons only. No deadlines or disturbances. Wander and experiment.</small></button>
+          ${hasSave ? '<button data-choice="continue" class="primary">Continue</button>' : ''}
+          <button data-choice="naturalist" class="${hasSave ? '' : 'primary'}">Begin the logbook
+            <small>Explore, identify and solve the valley's sixteen mysteries. No deadlines.</small></button>
+          <button data-choice="expedition">Restoration challenge
+            <small>Heal the stream against the clock: storms, invasives, beavers and seven deadlines.</small></button>
+          <button data-choice="sandbox">Sandbox
+            <small>Seasons only. Wander and experiment.</small></button>
         </div>
         <p class="muted small">Best with headphones.</p>
         <p class="loading-note muted small">Loading 3D watershed…</p>

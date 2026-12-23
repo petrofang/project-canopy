@@ -1,0 +1,132 @@
+{
+  "places": [
+    {
+      "id": "reach",
+      "habitats": ["stream", "alder_bank", "meadow"],
+      "description": "An open field with a brown brook winding through it. There is nothing between the water and the sun.",
+      "hint": "Go down from camp toward the sound of slow water.",
+      "fact": "A stream running through a clearing can be several degrees warmer than the same stream in the woods a few hundred steps away.",
+      "history": "Alder and silver maple shaded these banks until a few years ago. The logs left along the track to the east. The stumps are still firm."
+    },
+    {
+      "id": "falls",
+      "habitats": ["stream", "hemlock_ravine"],
+      "description": "The brook drops over a lip of ledge into a churning pool. The air is cool and tastes of stone.",
+      "hint": "Follow the brook upstream until you can hear it falling.",
+      "fact": "Falling water traps air as it breaks up, so the pool below a fall is among the best-oxygenated water on a stream.",
+      "history": "The ledge is harder than the rock on either side. The brook has been working at it since the ice left."
+    },
+    {
+      "id": "ravine",
+      "habitats": ["hemlock_ravine", "stream"],
+      "description": "Steep, dim and cool, even in July. Hemlocks close overhead and the brook runs clear over clean stone.",
+      "hint": "Climb past the falls and keep to the brook, where the hills lean in.",
+      "fact": "So little light reaches the floor of a hemlock stand that seedlings may wait a century, barely growing, for a gap to open above them.",
+      "history": "Too steep for a plough and too awkward for a sled, it was passed over by every generation. Some of these trees were already old when the farm was cleared."
+    },
+    {
+      "id": "farm",
+      "habitats": ["old_field"],
+      "description": "A sunny bench of grass inside tumbled walls, with a lilac standing guard over a hole in the ground.",
+      "hint": "Look for open ground on the gentle slope to the east.",
+      "fact": "New England farmers built stone walls long enough, laid end to end, to circle the globe many times over.",
+      "history": "Cleared around 1790 and ploughed near the house. The last of the family left around 1880. The forest has been coming back ever since, one birch at a time."
+    },
+    {
+      "id": "sugarbush",
+      "habitats": ["hardwood"],
+      "description": "Tall maples in rings of three and four, with an old track running between them.",
+      "hint": "Climb the hardwood slope north of the old farm.",
+      "fact": "It takes roughly forty litres of sugar maple sap to make one litre of syrup.",
+      "history": "Tapped for sugar for most of a century, then cut for lumber in 1947. Most of the trunks you see grew from the stumps."
+    },
+    {
+      "id": "vernal",
+      "habitats": ["vernal_pool", "hardwood"],
+      "description": "A shallow bowl in the woods. In spring it brims with black water and voices. By autumn it is a mat of leaves.",
+      "hint": "In spring, listen after dark for quacking where there are no ducks, in the woods east of the reach.",
+      "fact": "A wood frog can survive the winter with much of the water in its body frozen solid.",
+      "history": "It has probably filled and dried every year since the ice left. There is no inlet and no outlet, only snowmelt and rain."
+    },
+    {
+      "id": "blowdown",
+      "habitats": ["hardwood"],
+      "description": "The forest floor rolls like a sea: hollow, hump, hollow, hump, all facing the same way.",
+      "hint": "Cross the brook and climb west, onto the slope that faces the morning sun.",
+      "fact": "A pit and mound can outlast the tree that made them by hundreds of years.",
+      "history": "Flattened in an afternoon by the hurricane of 21 September 1938. Nearly every tree here has grown up since."
+    },
+    {
+      "id": "cove",
+      "habitats": ["rich_cove"],
+      "description": "A fold in the hill where the soil is black and soft. In May it is carpeted with flowers.",
+      "hint": "On the west side, look for a hollow below the hill where the ferns grow in circles.",
+      "fact": "Many spring wildflowers wrap their seeds in a morsel of fat, and ants carry them home to eat it, planting the seeds as they go.",
+      "history": "Leaves and minerals have been creeping down into this hollow for thousands of years. It may never have been ploughed."
+    },
+    {
+      "id": "bog",
+      "habitats": ["bog"],
+      "description": "A ring of stunted spruce around a raft of moss, with a dark eye of water in the middle. The ground trembles.",
+      "hint": "Far to the southwest, look for a gap in the forest where the trees grow small.",
+      "fact": "Bog water is so cold, sour and short of oxygen that a fallen log can lie in the peat for thousands of years.",
+      "history": "A block of ice was left behind when the glacier melted, buried in gravel. The hole it left has been filling with moss ever since."
+    },
+    {
+      "id": "beaver",
+      "habitats": ["beaver_pond"],
+      "description": "Still water behind a long wall of sticks, with silver trees standing dead in it and dragonflies everywhere.",
+      "hint": "Follow the brook downstream to the far south.",
+      "fact": "A beaver's front teeth never stop growing, and their orange face is hardened with iron.",
+      "history": "Beavers were trapped out of these hills long ago and began to return in the last century. This family has held the pond for years."
+    },
+    {
+      "id": "erratic",
+      "habitats": ["hardwood"],
+      "description": "A boulder the size of a cottage sits alone among young pines, near a tree with arms like a candelabra.",
+      "hint": "South of the reach and a little east, look for one tree far bigger than its neighbours.",
+      "fact": "The largest known glacial erratic in New England, the Madison Boulder in New Hampshire, is thought to weigh about 5,000 tons.",
+      "history": "Sheep pasture from about 1810, let go around 1890. The pines came first, then hardwoods in their shade."
+    },
+    {
+      "id": "ridge",
+      "habitats": ["oak_ridge"],
+      "description": "Dry, bright and open. Oaks and pines on thin soil, with acorns crunching underfoot and a wide view west.",
+      "hint": "Climb northeast, up out of the maples, until the ground turns dry and stony.",
+      "fact": "White oak acorns sprout within weeks of falling. Red oak acorns wait for spring, which is why squirrels bury the red ones and eat the white.",
+      "history": "Burned in the dry summer of 1912. The oaks sprouted again from the root, and the pines seeded in behind them."
+    },
+    {
+      "id": "talus",
+      "habitats": ["oak_ridge", "hardwood"],
+      "description": "Below a grey cliff lies a slope of broken blocks, with cold air breathing out from between them.",
+      "hint": "Look beneath the cliffs on the west face of the oak ridge.",
+      "fact": "Ice can linger deep between the blocks of a talus slope well into summer, and the air that seeps out is cold enough to suit plants from much further north.",
+      "history": "The glacier plucked this face steep. Every winter since, frost has taken a little more of it down."
+    },
+    {
+      "id": "spruce",
+      "habitats": ["spruce_fir"],
+      "description": "Dark, mossy and quiet, smelling of balsam. Half the trees have lost their heads.",
+      "hint": "High on the western mountain, go up until the maples give out.",
+      "fact": "Balsam fir's resin blisters were once used to glue glass microscope slides, because the dried resin is almost perfectly clear.",
+      "history": "Hit by the great ice storm of January 1998. New leaders have grown from side branches, so many trees now have a kink where their first top broke."
+    },
+    {
+      "id": "summit",
+      "habitats": ["alpine", "krummholz"],
+      "description": "Above the last trees there is rock, sedge, wind and the whole valley laid out below.",
+      "hint": "Keep climbing the western mountain until there is nothing left to climb.",
+      "fact": "In 1934 observers on Mount Washington, New Hampshire, measured a gust of 231 miles an hour, a world record at the time.",
+      "history": "Bare since the glacier uncovered it. The cushion plants here are the same kinds that grow in Labrador and Greenland."
+    }
+  ],
+  "ranks": [
+    { "points": 0, "title": "Newcomer" },
+    { "points": 12, "title": "Walker" },
+    { "points": 35, "title": "Observer" },
+    { "points": 80, "title": "Naturalist" },
+    { "points": 150, "title": "Field ecologist" },
+    { "points": 260, "title": "Keeper of the valley" }
+  ]
+}

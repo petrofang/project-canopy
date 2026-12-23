@@ -181,7 +181,7 @@ export interface EconomyConfig {
   costs: { riffle: number; clearInvasive: number; removeDam: number };
 }
 
-export type GameMode = 'lab' | 'sandbox' | 'campaign' | 'expedition';
+export type GameMode = 'lab' | 'sandbox' | 'campaign' | 'expedition' | 'naturalist';
 export type GameStatus = 'playing' | 'won' | 'lost';
 
 export interface WeatherState {
