@@ -132,7 +132,7 @@ export class TrailField {
     // Feet spread wider here and there.
     const half = trail.width * 0.5 * (0.85 + fbm(x * 0.13, z * 0.13) * 0.5);
     const across = distance / half;
-    if (trail.kind !== 'road') return Math.min(1, trail.wear * 1.25) * (1 - smoothstep(0.5, 1.35, across));
+    if (trail.kind !== 'road') return Math.min(0.92, trail.wear * 1.05) * (1 - smoothstep(0.3, 1.2, across));
     const rut = 1 - smoothstep(0.12, 0.42, Math.abs(across - 0.62));
     return Math.min(1, trail.wear * 1.6) * Math.max(rut, 0.25 * (1 - smoothstep(0.8, 1.2, across)));
   }

@@ -16,6 +16,8 @@ export const snowLineUniform = uniform(400);
 export const groundWetness = uniform(0);
 /** How much of the deciduous canopy is in leaf, 0 – 1. */
 export const leafShade = uniform(1);
+/** This year's leaves lying loose over everything near a tree, 0 – 1. */
+const freshLeaves = uniform(0);
 /** Seasonal multiplier on living ground cover. */
 export const coverTint = uniform(new THREE.Color(1, 1, 1));
 export const COVER_TINT: Record<Season, [number, number, number]> = {
@@ -36,6 +38,7 @@ const SEASON_TINT: Record<Season, Tints> = {
   autumn: { hardwood_litter: [1.32, 1.02, 0.72], needle_duff: [0.92, 0.95, 0.96], farm_soil: SOIL, feather_moss: [0.86, 1.04, 0.88], meadow_turf: [1.5, 1.14, 0.86], alpine_turf: [1.45, 0.98, 0.68], sphagnum: [1.25, 0.86, 0.8] },
   winter: { hardwood_litter: [0.88, 0.86, 0.85], needle_duff: DUFF, farm_soil: SOIL, feather_moss: [0.86, 1, 0.88], meadow_turf: [1.75, 1.3, 1.1], alpine_turf: [1.3, 1.08, 0.92], sphagnum: [1.1, 0.85, 0.8] },
 };
+const SNOW = GROUND_IDS.indexOf('snow');
 const layerTable = GROUND_IDS.map((id) => new THREE.Vector4(1, 1, 1, 1 / GROUND_SIZE[id]));
 
 /** Moves the covers toward a season's colours; `k` = 1 goes all the way. */
@@ -43,6 +46,7 @@ export function easeCovers(season: Season, k: number): void {
   const [r, g, b] = COVER_TINT[season];
   const c = coverTint.value;
   c.setRGB(c.r + (r - c.r) * k, c.g + (g - c.g) * k, c.b + (b - c.b) * k);
+  freshLeaves.value += ((season === 'autumn' ? 1 : 0) - freshLeaves.value) * k;
   GROUND_IDS.forEach((id, i) => {
     const [x, y, z] = SEASON_TINT[season][id] ?? [1, 1, 1];
     const t = layerTable[i];
@@ -155,7 +159,9 @@ export function blendGround({ weights, position = positionWorld.xz as Vec2Node, 
     /** Where on its tile a layer is read. Every laying is turned and shifted, so features never line up into rows. */
     const place = (index: FloatNode, variant: FloatNode) => {
       const row = vec4(table.element(index.toInt()) as never).toVar();
-      const turn = vec2(variant.mul(2.4).cos(), variant.mul(2.4).sin()).toVar();
+      // The wind lays all snow one way.
+      const angle = variant.mul(2.4).mul(step(0.5, index.sub(SNOW).abs()));
+      const turn = vec2(angle.cos(), angle.sin()).toVar();
       const st = vec2(at.x.mul(turn.x).sub(at.y.mul(turn.y)), at.x.mul(turn.y).add(at.y.mul(turn.x))).mul(row.w).add(vec2(variant.mul(0.37), variant.mul(0.61))).toVar();
       const lod = pixel.add(row.w.log2()).add(10).toVar();
       // From far off a tile is a smudge that repeats; its average looks more natural.
@@ -235,13 +241,14 @@ export function groundMaterial(frayed = false): MatteMaterial {
   const groups = [attr4('ground0'), attr4('ground1'), attr4('ground2')];
   const shade = attr4('groundShade');
   const tint = attr4('groundTint');
-  const wear = groundWear.node().toVar();
+  const drifted = shade.y.mul(freshLeaves).mul(0.5).toVar();
+  const wear = groundWear.node().mul(drifted.oneMinus()).toVar();
   // Evergreens hold a good part of the snow up in their crowns.
   const snow = smoothstep(snowLineUniform.sub(15), snowLineUniform.add(30), positionWorld.y).mul(smoothstep(0.45, 0.72, normalWorldGeometry.y)).mul(shade.x.mul(-0.3).add(1)).toVar();
   const kept = wear.oneMinus().mul(snow.oneMinus());
   const weights = Object.fromEntries(COVERS.map((id, i) => {
     const w = groups[i >> 2][(['x', 'y', 'z', 'w'] as const)[i & 3]] as FloatNode;
-    return [id, id === 'farm_soil' ? w.mul(kept).add(wear.mul(snow.oneMinus()).mul(1.3)) : w.mul(kept)];
+    return [id, id === 'farm_soil' ? w.mul(kept).add(wear.mul(snow.oneMinus()).mul(1.3)) : id === 'hardwood_litter' ? w.mul(kept).add(drifted.mul(snow.oneMinus()).mul(0.8)) : w.mul(kept)];
   })) as Partial<Record<GroundId, FloatNode>>;
   weights.snow = snow.mul(1.25) as FloatNode;
   const nodes = blendGround({ weights, broad: shade.w });
@@ -249,7 +256,7 @@ export function groundMaterial(frayed = false): MatteMaterial {
   const light = canopyLight(shade);
   // Far off, seedlings and ferns too small to draw still hide much of the forest floor in summer.
   const thicket = smoothstep(0.2, 0.75, nodes.noise.x.mul(0.6).add(nodes.noise.z.mul(0.4)));
-  const undergrowth = light.beyond.mul(shade.y.mul(leafShade).mul(1.4).add(shade.x.mul(0.5)).min(0.95)).mul(thicket.mul(0.7).add(0.3)).mul(snow.oneMinus());
+  const undergrowth = light.beyond.mul(shade.y.max(groups[0].x.mul(0.7)).mul(leafShade).mul(1.4).add(shade.x.mul(0.5)).min(0.95)).mul(thicket.mul(0.7).add(0.3)).mul(snow.oneMinus());
   mat.colorNode = mix(nodes.color.mul(mix(tint.rgb.mul(2), vec3(1), snow)).mul(soak.mul(-0.38).add(1)), vec3(0.05, 0.07, 0.021), undergrowth);
   mat.normalNode = nodes.normal;
   // Leaves overhead turn the shade green; snow would show it far more than the eye, adapting, does.
