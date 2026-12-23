@@ -47,6 +47,8 @@ const STALE: Record<Priority, number> = { whisper: 25, note: 90, news: Infinity,
 const PATIENCE = 30;
 /** Quiet between one notice and the next. */
 const GAP = 0.6;
+/** Seconds after which a notice on screen takes no more additions. */
+const SETTLED = 2.5;
 const MAX_LINES = 4;
 const MAX_WAITING = 10;
 
@@ -71,21 +73,25 @@ export class NoticeQueue {
 
   say(text: string, priority: Priority = 'note', o: NoticeOptions = {}): void {
     const line: NoticeLine = { text, kind: o.kind ?? priority, items: o.join === undefined ? [] : [o.join] };
+    const group = o.group ?? null;
     const all = this.current ? [this.current, ...this.waiting] : this.waiting;
     for (const n of all) {
+      if (n.group !== group) continue;
       const same = n.lines.find((l) => l.text === text);
+      // Words already being read should not change under the reader's eye.
+      if (n === this.current && n.shown > SETTLED && !(same && o.join === undefined)) continue;
       if (same) {
         if (o.join !== undefined && !same.items.includes(o.join)) same.items.push(o.join);
         n.shown = Math.min(n.shown, 1);
         return this.raise(n, priority);
       }
-      if (o.group && n.group === o.group && n.lines.length < MAX_LINES) {
+      if (group && n.lines.length < MAX_LINES) {
         n.lines.push(line);
         n.shown = Math.min(n.shown, 1);
         return this.raise(n, priority);
       }
     }
-    const made: Notice = { priority, group: o.group ?? null, fresh: o.fresh ?? STALE[priority], lines: [line], waited: 0, shown: 0 };
+    const made: Notice = { priority, group, fresh: o.fresh ?? STALE[priority], lines: [line], waited: 0, shown: 0 };
     if (priority !== 'answer') {
       this.waiting.push(made);
       if (this.waiting.length > MAX_WAITING) this.waiting.splice(this.waiting.indexOf(this.least()), 1);

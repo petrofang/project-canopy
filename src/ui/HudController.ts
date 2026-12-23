@@ -58,7 +58,7 @@ interface Action {
 }
 
 /** How much each kind of notice matters. Anything not listed is an ordinary note. */
-const PRIORITY: Record<string, Priority> = { action: 'answer', warning: 'answer', info: 'answer', spawn: 'whisper', despawn: 'whisper', goal: 'news' };
+const PRIORITY: Record<string, Priority> = { action: 'answer', warning: 'answer', info: 'answer', spawn: 'whisper', despawn: 'whisper', goal: 'news', morning: 'answer' };
 
 /** How far (m) forest trees are offered for a closer look. */
 const TREE_RANGE = 34;
@@ -726,7 +726,9 @@ export class HudController {
 
   private dawn(): void {
     const s = this.sim.seasonInfo();
-    this.toast(`Day ${this.sim.day}, ${s.season}.${this.sim.health().grade === 'A' ? ' The valley is thriving.' : ''}`, 'day', { group: 'morning' });
+    const text = `Day ${this.sim.day}, ${s.season}.${this.sim.health().grade === 'A' ? ' The valley is thriving.' : ''}`;
+    // On waking, the morning comes before any other news.
+    this.notices.say(text, this.sleeping ? 'answer' : 'note', { kind: 'day', group: 'morning' });
     this.save();
   }
 
@@ -771,7 +773,9 @@ export class HudController {
     if (this.tutorial.needsTools) this.calm.reach(1);
     const attention = this.attention;
     const speaking = this.notices.queue.current;
-    this.tutorial.update(dt, attention !== 'free' || (!!speaking && speaking.priority !== 'answer'));
+    // A lesson need not blink for every bird that crosses the view.
+    const elsewhere = attention === 'covered' || this.study.looking || this.study.reading || this.calm.stargazing || this.wayfinding.reading;
+    this.tutorial.update(dt, elsewhere || (!!speaking && speaking.priority !== 'answer'));
     this.notices.update(attention);
     this.tent.update(dt);
     this.wayfinding.update(dt);

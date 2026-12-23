@@ -331,6 +331,11 @@ async function main() {
           if (trees[0]) spot = { ...trees[0], from: Math.round(trees[0].n) };
           note.push(`${trees.length} trees`);
         } else note.push(`${survey.count[id] ?? 0} plants, met after ${spot?.walked ?? '-'} m of looking`);
+        // Lichens may grow on a piece of evidence instead of the forest floor. Take the side facing the way in.
+        if (!spot) {
+          spot = await js(`(() => { const s = canopy.scene, o = s.evidence.observables(${centre.x}, ${centre.z}, ${centre.radius}).filter((o) => o.id === '${id}').sort((a, b) => (b.facing?.x ?? 0) - (a.facing?.x ?? 0))[0]; return o ? { x: o.x, y: o.y, z: o.z, radius: o.radius, facing: o.facing, from: Math.round(Math.hypot(o.x - ${centre.x}, o.z - ${centre.z})) } : null; })()`);
+          if (spot?.facing) await js(`canopy.scene.player.teleport(${spot.x + spot.facing.x * 12}, ${spot.z + spot.facing.z * 12})`);
+        }
         if (spot) {
           from = spot.from;
           ok = await approach(id, spot, shot, note);

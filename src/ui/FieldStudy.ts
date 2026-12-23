@@ -253,7 +253,7 @@ export class FieldStudy {
         cue(e.result.isNew ? 'discover' : 'write');
         break;
       case 'case_open':
-        toast('Something to puzzle out: {}.', 'event', { group: 'arrival', join: e.case.title, fresh: 25 });
+        toast('Something to puzzle out: {}.', 'event', { group: `arrival:${e.case.place}`, join: e.case.title, fresh: 25 });
         break;
       case 'case_ready':
         toast('You have enough to argue {}. Open the logbook with <kbd>Tab</kbd> and make your case.', 'goal', { join: `<b>${e.case.title}</b>` });
@@ -279,7 +279,7 @@ export class FieldStudy {
         toast('Marked on your map: {}.', 'goal', { group: 'reward', join: e.name });
         break;
       case 'place_reached':
-        toast(e.name, 'place', { group: 'arrival', fresh: 25 });
+        toast(e.name, 'place', { group: `arrival:${e.place}`, fresh: 25 });
         break;
       case 'rank':
         toast(`Your notes are getting good. You could call yourself a ${e.title.toLowerCase()}.`, 'event');

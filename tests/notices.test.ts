@@ -33,6 +33,16 @@ describe('the notice queue', () => {
     expect(q.pending).toBe(0);
   });
 
+  it('does not rewrite what is being read, or mix one place with the next', () => {
+    const q = new NoticeQueue();
+    q.say('The Old Farm', 'note', { group: 'farm' });
+    q.say('A question: {}.', 'note', { group: 'farm', join: 'the field' });
+    run(q, 2.8);
+    q.say('A question: {}.', 'note', { group: 'farm', join: 'the wall' });
+    q.say('Oak Ridge', 'note', { group: 'ridge' });
+    expect(run(q, 14)).toEqual(['The Old Farm A question: the field.', 'A question: the wall.', 'Oak Ridge']);
+  });
+
   it('holds back while the player is watching something, but not for ever', () => {
     const q = new NoticeQueue();
     q.say('Rain is coming.');
