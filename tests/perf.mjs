@@ -23,6 +23,8 @@ const VIEWS = {
     canopy.scene.player.teleport(t.x - s * 15, t.z + 7);
     canopy.scene.player.lookAt(t.x, canopy.scene.terrain.heightAt(t.x, t.z) + 7, t.z);
   })()`,
+  'farm clearing': `(() => { const p = canopy.scene.terrain.land.place('farm'); canopy.scene.player.teleport(p.x, p.z); canopy.scene.player.lookAt(-520, 260, -500); })()`,
+  'bog': `(() => { const p = canopy.scene.terrain.land.place('bog'); canopy.scene.player.teleport(p.x + 40, p.z + 30); canopy.scene.player.lookAt(p.x, p.z > 0 ? 50 : 50, p.z); })()`,
   'alder bank': standBeside(9, 1, 0.6),
 };
 
@@ -55,7 +57,7 @@ const MEASURE = `async (batches) => {
       const t = performance.now();
       info.reset();
       step();
-      draws = info.render.drawCalls; tris = info.render.triangles;
+      draws += info.render.drawCalls / frames; tris += info.render.triangles / frames;
       cpu.push(performance.now() - t);
     }
     await queue?.onSubmittedWorkDone();
@@ -65,7 +67,7 @@ const MEASURE = `async (batches) => {
   const median = (a) => a.sort((x, y) => x - y)[a.length >> 1];
   sm.renderer.setAnimationLoop(() => sm.frame());
   return {
-    cpu: median(cpu), total: median(total), draws, tris,
+    cpu: median(cpu), total: median(total), draws: Math.round(draws), tris,
     parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, +(v / frames).toFixed(2)])),
   };
 }`;
@@ -78,7 +80,7 @@ const tier = (i) => {
 };
 const TOGGLES = {
   'everything hidden': { off: `canopy.scene.scene.visible = false`, on: `canopy.scene.scene.visible = true` },
-  'no shadows': { off: `canopy.scene.atmosphere.sun.shadow.autoUpdate = false`, on: `canopy.scene.atmosphere.sun.shadow.autoUpdate = true` },
+  'no shadows': { off: `canopy.scene.renderer.shadowMap.enabled = false`, on: `canopy.scene.renderer.shadowMap.enabled = true` },
   'no forest': hide('landscape.forest.group'),
   'no near forest': tier(0),
   'no mid forest': tier(1),
@@ -91,6 +93,10 @@ const TOGGLES = {
   'no waterfall': hide('waterfall.group'),
   'no sky': { off: `canopy.scene.atmosphere.sky.material.visible = false`, on: `canopy.scene.atmosphere.sky.material.visible = true` },
   'no mist': { off: `canopy.scene.atmosphere.mist.forEach(m => m.visible = false)`, on: `canopy.scene.atmosphere.mist.forEach(m => m.visible = true)` },
+  'without horizon culling': {
+    off: `canopy.scene.landscape.horizon.hides = () => false; canopy.scene.view.invalidate()`,
+    on: `delete canopy.scene.landscape.horizon.hides; canopy.scene.view.invalidate()`,
+  },
   'half resolution': { off: `canopy.scene.renderer.setPixelRatio(0.5)`, on: `canopy.scene.renderer.setPixelRatio(1)` },
 };
 
@@ -104,7 +110,7 @@ async function main() {
   console.log('GPU', await cdp.eval(`navigator.gpu?.requestAdapter().then((a) => a ? [a.info.vendor, a.info.architecture, a.info.description].join(' ') : 'none')`), '| 1600x900,', await cdp.eval(`canopy.scene.backend`));
   await cdp.eval(RESTORE);
   await sleep(2500);
-  await cdp.eval(`canopy.scene.trees.flush(); canopy.scene.setTimeOfDay('noon')`);
+  await cdp.eval(`canopy.scene.adaptive = false; canopy.scene.trees.flush(); canopy.scene.setTimeOfDay('noon')`);
   await sleep(2500);
 
   const report = async (label) => {

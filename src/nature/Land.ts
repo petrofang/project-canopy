@@ -114,11 +114,11 @@ export class Land {
       { id: 'cove', name: 'The Rich Cove', x: COVE.x, z: COVE.z, radius: 55 },
       { id: 'bog', name: 'Kettle Bog', x: BOG.x, z: BOG.z, radius: 75 },
       { id: 'beaver', name: 'Beaver Meadow', x: axisX(DAM_Z - 34), z: DAM_Z - 36, radius: 62 },
-      { id: 'erratic', name: "The Traveller's Stone", x: 130, z: 262, radius: 20 },
+      { id: 'erratic', name: "The Traveller's Stone", x: 130, z: 262, radius: 45 },
       { id: 'ridge', name: 'Oak Ridge', x: RIDGE.x, z: RIDGE.z, radius: 85 },
       { id: 'talus', name: 'The Rockfall', x: CLIFF_X - 14, z: -285, radius: 28 },
       { id: 'spruce', name: 'The Dark Woods', x: -375, z: -325, radius: 65 },
-      { id: 'summit', name: 'Bald Summit', x: SUMMIT.x, z: SUMMIT.z, radius: 75 },
+      { id: 'summit', name: 'Bald Summit', x: SUMMIT.x, z: SUMMIT.z, radius: 140 },
     ];
   }
 

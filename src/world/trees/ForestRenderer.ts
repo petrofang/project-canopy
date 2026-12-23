@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { PlannedTree } from '../../nature/ForestPlan';
+import type { Horizon } from '../../nature/Horizon';
 import { makeInstanced, rnd } from '../FoliageRenderer';
 import { SHADOW_LAYER, uploadInstances, type ViewDetail } from '../ViewDetail';
 import { TreeGrowth, type TreeEnv, type TreeForm } from './TreeGrower';
@@ -47,6 +48,8 @@ interface Cell {
   y: number;
   z: number;
   radius: number;
+  /** Height of the tallest treetop. */
+  top: number;
   trees: ForestTree[];
 }
 
@@ -60,6 +63,8 @@ export class ForestRenderer {
   lodDistance = 130;
   /** Distance (m) beyond which silhouettes become puffs. */
   farDistance = 330;
+  /** Shrinks every detail distance, for example under a closed canopy where little is visible far off. */
+  detailScale = 1;
   private readonly variants: VariantMeshes[] = [];
   private readonly cells: Cell[] = [];
 
@@ -111,7 +116,7 @@ export class ForestRenderer {
         box.expandByPoint(new THREE.Vector3(t.x - r, t.y, t.z - r)).expandByPoint(new THREE.Vector3(t.x + r, t.y + t.height * 1.1, t.z + r));
       }
       const s = box.getBoundingSphere(new THREE.Sphere());
-      this.cells.push({ x: s.center.x, y: s.center.y, z: s.center.z, radius: s.radius, trees });
+      this.cells.push({ x: s.center.x, y: s.center.y, z: s.center.z, radius: s.radius, top: box.max.y, trees });
     }
   }
 
@@ -159,13 +164,13 @@ export class ForestRenderer {
   }
 
   /** Chooses which trees to draw from this viewpoint, how detailed each is, and which cast shadows. */
-  update(view: ViewDetail): void {
+  update(view: ViewDetail, horizon?: Horizon): void {
     for (const v of this.variants) {
       v.counts.fill(0);
       v.shadowCount = 0;
     }
     for (const c of this.cells) {
-      const seen = view.sees(c.x, c.y, c.z, c.radius);
+      const seen = view.sees(c.x, c.y, c.z, c.radius) && !horizon?.hides(c.x, c.top, c.z, c.radius);
       const shades = view.shades(c.x, c.y, c.z, c.radius);
       if (!seen && !shades) continue;
       for (const t of c.trees) {
@@ -175,7 +180,7 @@ export class ForestRenderer {
         if (seen && view.sees(t.x, y, t.z, radius)) {
           const d = view.distance(t.x, t.z);
           // Smaller trees lose their detail sooner.
-          const size = t.swap * Math.min(1, 0.35 + t.height / 18);
+          const size = this.detailScale * t.swap * Math.min(1, 0.35 + t.height / 18);
           const limits = [this.nearDistance, this.lodDistance, this.farDistance];
           let tier = 0;
           while (tier < 3 && d > limits[tier] * size + (t.tier <= tier ? HYSTERESIS : 0)) tier++;

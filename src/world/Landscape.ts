@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TreeIndex, planForest, type Clearing } from '../nature/ForestPlan';
+import { Horizon } from '../nature/Horizon';
 import { LAND_HALF } from '../nature/Land';
 import type { HabitatId } from '../nature/types';
 import { HALF_EXTENT, TERRAIN_HALF, fbm, type TerrainMesh } from './TerrainMesh';
@@ -47,6 +48,7 @@ export class Landscape {
   readonly forest: ForestRenderer;
   readonly wild: WildTerrain;
   readonly ponds: Ponds;
+  readonly horizon: Horizon;
   /** Where forest trees stand, for collisions and animals. */
   readonly trees: TreeIndex;
 
@@ -56,6 +58,7 @@ export class Landscape {
     const cx = terrain.axisX(cz) + 14;
     this.wild = new WildTerrain(terrain.land, TERRAIN_HALF);
     this.ponds = new Ponds(terrain.land);
+    this.horizon = new Horizon(terrain.land);
     const plan = planForest(terrain.land, [{ x: cx, z: cz, radius: 12 }, ...clearings]);
     this.trees = new TreeIndex(plan);
     this.forest = new ForestRenderer(plan);
@@ -69,7 +72,8 @@ export class Landscape {
 
   /** Picks which forest trees to draw, and how detailed, for the current view. */
   updateLod(view: ViewDetail): void {
-    this.forest.update(view);
+    this.horizon.update(view.position.x, view.position.y + 1, view.position.z);
+    this.forest.update(view, this.horizon);
   }
 
   private buildRocks(): void {

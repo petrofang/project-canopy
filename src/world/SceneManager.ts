@@ -23,6 +23,13 @@ export const DAY_SECONDS = 480;
 const DAWN = 0.25;
 
 export type Quality = 'low' | 'medium' | 'high';
+/** Frame rates (per second) at which the picture is softened or sharpened to stay smooth. */
+const TOO_SLOW = 36;
+const PLENTY = 56;
+const MIN_SHARPNESS = 0.6;
+/** Shadows are redrawn every nth frame; they move too slowly for anyone to notice. */
+const SHADOW_INTERVAL = 2;
+
 const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; grass: number; herbs: number; trees: number; lod: number }> = {
   low: { pixelRatio: 0.75, shadow: 1024, grass: 24, herbs: 12, trees: 30, lod: 85 },
   medium: { pixelRatio: 1, shadow: 2048, grass: 34, herbs: 20, trees: 45, lod: 130 },
@@ -67,6 +74,13 @@ export class SceneManager {
   private fpsSince = performance.now();
   private elapsed = 0;
   private frames = 0;
+  private frameCount = 0;
+  /** Share of full resolution currently rendered, lowered when the graphics card falls behind. */
+  sharpness = 1;
+  /** Lets the picture soften to keep motion smooth. */
+  adaptive = true;
+  private maxPixelRatio = 1;
+  private steadySeconds = 0;
   private healthCache = 0;
   private healthTimer = 0;
   private lightningTimer = 12;
@@ -166,7 +180,9 @@ export class SceneManager {
   /** Trades fidelity for frame rate: resolution, shadow detail, grass and forest detail distances. */
   setQuality(level: Quality): void {
     const q = QUALITY[level];
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
+    this.maxPixelRatio = Math.min(window.devicePixelRatio, q.pixelRatio);
+    this.sharpness = 1;
+    this.renderer.setPixelRatio(this.maxPixelRatio);
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
     const shadow = this.atmosphere.sun.shadow;
     if (shadow.mapSize.x !== q.shadow) {
@@ -308,6 +324,21 @@ export class SceneManager {
     this.landscape.ponds.update();
   }
 
+  /** Once a second: trades resolution for smoothness, quickly when slow and cautiously when fast. */
+  private adaptSharpness(): void {
+    if (!this.adaptive || document.hidden || this.elapsed < 5) return;
+    this.steadySeconds = this.fps >= PLENTY ? this.steadySeconds + 1 : 0;
+    let next = this.sharpness;
+    if (this.fps < TOO_SLOW) next = Math.max(MIN_SHARPNESS, this.sharpness * (this.fps < TOO_SLOW * 0.7 ? 0.82 : 0.91));
+    else if (this.steadySeconds >= 6) {
+      next = Math.min(1, this.sharpness * 1.08);
+      this.steadySeconds = 0;
+    }
+    if (Math.abs(next - this.sharpness) < 0.01) return;
+    this.sharpness = next;
+    this.renderer.setPixelRatio(this.maxPixelRatio * next);
+  }
+
   private frame(): void {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastTime) / 1000);
@@ -319,6 +350,7 @@ export class SceneManager {
       this.fps = Math.round((this.frames * 1000) / (now - this.fpsSince));
       this.frames = 0;
       this.fpsSince = now;
+      this.adaptSharpness();
     }
 
     const storm = this.sim.weather.stormDays > 0;
@@ -385,7 +417,11 @@ export class SceneManager {
       season: this.sim.seasonInfo().season,
     });
 
+    this.landscape.forest.detailScale = 1 - 0.3 * this.atmosphere.canopy;
     this.onFrame?.(dt);
+    const shadow = this.atmosphere.sun.shadow;
+    shadow.autoUpdate = false;
+    if (this.frameCount++ % SHADOW_INTERVAL === 0) shadow.needsUpdate = true;
     this.renderer.render(this.scene, this.camera);
   }
 }

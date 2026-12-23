@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAM_Z, LAND_HALF, Land, WORLD_HALF, snowAt, streamLevel, vernalFillAt, valleyGrade } from '../src/nature/Land';
+import { Horizon } from '../src/nature/Horizon';
 import { HABITATS, type HabitatId } from '../src/nature/types';
 
 const land = new Land(() => 0, (x) => Math.abs(x));
@@ -77,5 +78,35 @@ describe('land', () => {
 
   it('has finite ground everywhere', () => {
     for (let x = -LAND_HALF; x <= LAND_HALF; x += 37) for (let z = -LAND_HALF; z <= LAND_HALF; z += 37) expect(Number.isFinite(land.height(x, z))).toBe(true);
+  });
+});
+
+describe('horizon', () => {
+  it('never hides anything that can be seen, yet hides a good share of the land', () => {
+    const horizon = new Horizon(land);
+    let hidden = 0;
+    let total = 0;
+    for (const id of ['reach', 'farm', 'bog', 'summit', 'ravine'] as const) {
+      const p = land.place(id);
+      const eye = land.height(p.x + 5, p.z + 5) + 1.65;
+      horizon.update(p.x + 5, eye, p.z + 5);
+      for (let k = 0; k < 400; k++) {
+        const x = Math.sin(k * 12.9) * 780;
+        const z = Math.cos(k * 7.7) * 780;
+        const top = land.height(x, z) + 22;
+        total++;
+        if (!horizon.hides(x, top, z, 25)) continue;
+        hidden++;
+        // March the real ground: something must stand above the line of sight to the top.
+        const dist = Math.hypot(x - p.x - 5, z - p.z - 5);
+        let blocked = false;
+        for (let s = 4; s < dist - 4 && !blocked; s += 2) {
+          const t = s / dist;
+          blocked = land.height(p.x + 5 + (x - p.x - 5) * t, p.z + 5 + (z - p.z - 5) * t) > eye + (top - eye) * t;
+        }
+        expect(blocked, `${id} wrongly hides ${x.toFixed(0)},${z.toFixed(0)}`).toBe(true);
+      }
+    }
+    expect(hidden / total).toBeGreaterThan(0.15);
   });
 });
